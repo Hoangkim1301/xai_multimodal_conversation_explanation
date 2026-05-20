@@ -68,13 +68,13 @@ async def upload_model(
             detail={"code": "file_too_large", "message": f"file exceeds {settings.max_upload_size_mb} MB"},
         )
 
-    model_hash = hashlib.sha256(file_bytes).hexdigest()
-    model_id = model_hash[:32]
+    model_id = hashlib.sha256(file_bytes).hexdigest()
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored_filename = f"{model_id}.pkl"
     stored_path = upload_dir / stored_filename
-    stored_path.write_bytes(file_bytes)
+    if not stored_path.exists():
+        stored_path.write_bytes(file_bytes)
 
     _, model_type = load_pickle_model(stored_path)
 

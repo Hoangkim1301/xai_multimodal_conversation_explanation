@@ -41,7 +41,7 @@ def test_upload_happy_path_persists_and_returns_model_record(client: TestClient)
     assert body["filename"] == "iris.pkl"
     assert body["metadata"] == metadata
     assert body["model_type"] == "sklearn_classifier"
-    assert len(body["model_id"]) == 32
+    assert len(body["model_id"]) == 64
     stored_path = Path(body["stored_path"])
     assert stored_path.exists()
     assert stored_path.read_bytes() == payload
