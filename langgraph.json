@@ -1,0 +1,6 @@
+{
+  "dependencies": ["./backend"],
+  "graphs": {
+    "xai_agent": "./backend/src/agent/graph.py:graph"
+  }
+}
