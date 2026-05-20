@@ -7,13 +7,13 @@ def detect_model_type(model: object) -> str:
     try:
         from sklearn.base import ClassifierMixin, RegressorMixin  # type: ignore
     except Exception:  # pragma: no cover - fallback when sklearn is unavailable
-        ClassifierMixin = tuple()  # type: ignore[assignment]
-        RegressorMixin = tuple()  # type: ignore[assignment]
+        ClassifierMixin = None  # type: ignore[assignment]
+        RegressorMixin = None  # type: ignore[assignment]
 
-    if isinstance(model, ClassifierMixin):
+    if ClassifierMixin is not None and isinstance(model, ClassifierMixin):
         return "sklearn_classifier"
 
-    if isinstance(model, RegressorMixin):
+    if RegressorMixin is not None and isinstance(model, RegressorMixin):
         return "sklearn_regressor"
 
     if hasattr(model, "predict_proba") and hasattr(model, "classes_"):

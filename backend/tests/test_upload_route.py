@@ -13,9 +13,9 @@ from src.config.settings import settings
 
 
 @pytest.fixture()
-def client(tmp_path: Path):
-    settings.upload_dir = str(tmp_path / "uploads")
-    settings.max_upload_size_mb = 1
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "max_upload_size_mb", 1)
     return TestClient(create_app())
 
 
@@ -60,8 +60,8 @@ def test_upload_rejects_invalid_extension(client: TestClient):
     assert response.json()["detail"]["code"] == "invalid_extension"
 
 
-def test_upload_rejects_oversized_file(client: TestClient):
-    settings.max_upload_size_mb = 0
+def test_upload_rejects_oversized_file(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "max_upload_size_mb", 0)
     metadata = {"model_name": "too-big", "target_name": "y"}
 
     response = client.post(
