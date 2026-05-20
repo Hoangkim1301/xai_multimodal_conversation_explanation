@@ -6,7 +6,7 @@ def detect_model_type(model: object) -> str:
     """Detect a broad model type for uploaded estimators."""
     try:
         from sklearn.base import ClassifierMixin, RegressorMixin  # type: ignore
-    except Exception:  # pragma: no cover - fallback when sklearn is unavailable
+    except ImportError:  # pragma: no cover - fallback when sklearn is unavailable
         ClassifierMixin = None  # type: ignore[assignment]
         RegressorMixin = None  # type: ignore[assignment]
 
