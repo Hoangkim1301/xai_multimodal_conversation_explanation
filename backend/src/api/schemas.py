@@ -20,3 +20,21 @@ class ChatResponse(BaseModel):
 
     response: str
     history: list[ChatMessage]
+
+
+class ModelUploadMetadata(BaseModel):
+    """Metadata provided with a model upload."""
+
+    model_name: str = Field(min_length=1, max_length=120)
+    target_name: str = Field(min_length=1, max_length=120)
+
+
+class ModelUploadResponse(BaseModel):
+    """Response returned after a successful model upload."""
+
+    model_id: str
+    filename: str
+    stored_path: str
+    size_bytes: int
+    model_type: str
+    metadata: ModelUploadMetadata

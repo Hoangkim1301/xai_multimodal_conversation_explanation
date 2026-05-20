@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.config.settings import settings
 from src.api.routes.health import router as health_router
 from src.api.routes.chat import router as chat_router
+from src.api.routes.upload import router as upload_router
 
 
 @asynccontextmanager
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     # Routes
     app.include_router(health_router, tags=["health"])
     app.include_router(chat_router, tags=["chat"])
+    app.include_router(upload_router, tags=["upload"])
 
     return app
 
