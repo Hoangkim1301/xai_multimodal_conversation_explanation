@@ -73,9 +73,9 @@ Then edit `scripts/start-system.local.ps1`:
 
 ```powershell
 # Example — Siemens OpenAI-compatible endpoint
-$ModelName   = "gpt-oss-120b"
+$ModelName   = "gpt-5.4"
 $ApiKey      = "YOUR_API_KEY"
-$LlmBaseUrl  = "https://api.siemens.com/llm/v1"
+$LlmBaseUrl  = "https://api.openai.com/v1"
 $LlmProvider = "openai-compatible"
 
 # Example — local Ollama

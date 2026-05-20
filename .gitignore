@@ -16,7 +16,6 @@ scripts/*.local.ps1
 scripts/*.local.sh
 *.local.ps1
 *.local.sh
-
 # Claude IDE local settings (may contain auth tokens or API keys)
 .claude/
 
