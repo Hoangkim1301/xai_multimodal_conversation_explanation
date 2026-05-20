@@ -73,11 +73,12 @@ async def upload_model(
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored_filename = f"{model_id}.pkl"
     stored_path = upload_dir / stored_filename
+    already_exists = stored_path.exists()
     try:
         with stored_path.open("xb") as file_obj:
             file_obj.write(file_bytes)
     except FileExistsError:
-        pass
+        already_exists = True
 
     _, model_type = load_pickle_model(stored_path)
 
@@ -87,5 +88,6 @@ async def upload_model(
         stored_path=str(stored_path),
         size_bytes=file_size,
         model_type=model_type,
+        already_exists=already_exists,
         metadata=parsed_metadata,
     )

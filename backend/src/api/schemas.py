@@ -37,4 +37,5 @@ class ModelUploadResponse(BaseModel):
     stored_path: str
     size_bytes: int
     model_type: str
+    already_exists: bool
     metadata: ModelUploadMetadata

@@ -41,6 +41,7 @@ def test_upload_happy_path_persists_and_returns_model_record(client: TestClient)
     assert body["filename"] == "iris.pkl"
     assert body["metadata"] == metadata
     assert body["model_type"] == "sklearn_classifier"
+    assert body["already_exists"] is False
     assert len(body["model_id"]) == 64
     stored_path = Path(body["stored_path"])
     assert stored_path.exists()
@@ -58,6 +59,28 @@ def test_upload_rejects_invalid_extension(client: TestClient):
 
     assert response.status_code == 400
     assert response.json()["detail"]["code"] == "invalid_extension"
+
+
+def test_upload_marks_duplicate_uploads(client: TestClient):
+    payload = _build_pickled_classifier()
+    metadata = {"model_name": "iris-logreg", "target_name": "species"}
+
+    first = client.post(
+        "/upload",
+        files={"file": ("iris.pkl", io.BytesIO(payload), "application/octet-stream")},
+        data={"metadata": json.dumps(metadata)},
+    )
+    second = client.post(
+        "/upload",
+        files={"file": ("iris.pkl", io.BytesIO(payload), "application/octet-stream")},
+        data={"metadata": json.dumps(metadata)},
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["model_id"] == second.json()["model_id"]
+    assert first.json()["already_exists"] is False
+    assert second.json()["already_exists"] is True
 
 
 def test_upload_rejects_oversized_file(client: TestClient, monkeypatch: pytest.MonkeyPatch):
