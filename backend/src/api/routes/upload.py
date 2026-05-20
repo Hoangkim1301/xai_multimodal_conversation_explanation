@@ -69,10 +69,10 @@ async def upload_model(
         )
 
     model_hash = hashlib.sha256(file_bytes).hexdigest()
-    model_id = model_hash[:16]
+    model_id = model_hash[:32]
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
-    stored_filename = f"{model_id}_{filename}"
+    stored_filename = f"{model_id}.pkl"
     stored_path = upload_dir / stored_filename
     stored_path.write_bytes(file_bytes)
 
