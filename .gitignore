@@ -1,0 +1,88 @@
+# =============================================================================
+# SECURITY — credentials, secrets, local config
+# =============================================================================
+
+# Environment variable files (any variant, any directory)
+.env
+.env.*
+**/.env
+**/.env.*
+# Keep example/template files
+!.env.example
+!**/.env.example
+
+# Local script overrides that hold API keys / URLs
+scripts/*.local.ps1
+scripts/*.local.sh
+*.local.ps1
+*.local.sh
+
+# Claude IDE local settings (may contain auth tokens or API keys)
+.claude/
+
+# =============================================================================
+# RUNTIME STATE — generated at runtime, never committed
+# =============================================================================
+
+# LangGraph Server checkpoint & vector store files
+.langgraph_api/
+
+# =============================================================================
+# AI CODING-AGENT FILES — workspace-specific context, not for version control
+# =============================================================================
+AGENTS.md
+CLAUDE.md
+IMPLEMENTATION_PLAN.md
+
+# AI coding-agent project memory
+memory/
+
+# =============================================================================
+# PYTHON
+# =============================================================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Test & coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# =============================================================================
+# NODE / FRONTEND
+# =============================================================================
+node_modules/
+frontend/dist/
+frontend/node_modules/
+
+# =============================================================================
+# MODELS & UPLOADS — large binary files, potentially untrusted
+# =============================================================================
+*.pkl
+*.pckl
+uploads/
+
+# =============================================================================
+# IDE
+# =============================================================================
+.vscode/
+.idea/
+
+# =============================================================================
+# LOGS
+# =============================================================================
+*.log
+logs/
+
+# =============================================================================
+# OS
+# =============================================================================
+.DS_Store
+Thumbs.db
