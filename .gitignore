@@ -5,6 +5,7 @@
 # Environment variable files (any variant, any directory)
 .env
 .env.*
+/documents
 **/.env
 **/.env.*
 # Keep example/template files
@@ -16,6 +17,7 @@ scripts/*.local.ps1
 scripts/*.local.sh
 *.local.ps1
 *.local.sh
+start-system.local.ps1.example
 # Claude IDE local settings (may contain auth tokens or API keys)
 .claude/
 
