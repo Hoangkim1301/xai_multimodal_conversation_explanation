@@ -1,0 +1,74 @@
+from langchain_core.messages import AIMessage
+
+from src.agent.message_utils import (
+    build_ai_message_from_openai_payload,
+    message_content_to_text,
+    normalize_ai_message_content,
+)
+
+
+def test_normalize_ai_message_content_leaves_plain_text_unchanged():
+    message = AIMessage(content="Plain answer")
+
+    normalized = normalize_ai_message_content(message)
+
+    assert normalized.content == "Plain answer"
+
+
+def test_normalize_ai_message_content_keeps_reasoning_and_text_parts():
+    message = AIMessage(
+        content=[
+            {"type": "reasoning", "summary": [{"text": "Check the features"}]},
+            {"type": "text", "text": "The model predicts class A."},
+        ],
+    )
+
+    normalized = normalize_ai_message_content(message)
+
+    assert normalized.content == [
+        {"type": "thinking", "thinking": "Check the features"},
+        {"type": "text", "text": "The model predicts class A."},
+    ]
+
+
+def test_normalize_ai_message_content_splits_think_tags_from_text():
+    message = AIMessage(content="<think>Compare the top features</think>Prediction stays positive.")
+
+    normalized = normalize_ai_message_content(message)
+
+    assert normalized.content == [
+        {"type": "thinking", "thinking": "Compare the top features"},
+        {"type": "text", "text": "Prediction stays positive."},
+    ]
+
+
+def test_normalize_ai_message_content_ignores_empty_reasoning_payloads():
+    message = AIMessage(content="Answer", additional_kwargs={"reasoning": []})
+
+    normalized = normalize_ai_message_content(message)
+
+    assert normalized.content == "Answer"
+
+
+def test_message_content_to_text_ignores_reasoning_parts():
+    content = [
+        {"type": "thinking", "thinking": "Hidden reasoning"},
+        {"type": "text", "text": "Visible answer"},
+    ]
+
+    flattened = message_content_to_text(content)
+
+    assert flattened == "Visible answer"
+
+
+def test_build_ai_message_from_openai_payload_preserves_reasoning_metadata():
+    message = build_ai_message_from_openai_payload(
+        {
+            "content": "4",
+            "reasoning": "Reasoning content",
+            "refusal": None,
+        },
+    )
+
+    assert message.content == "4"
+    assert message.additional_kwargs == {"reasoning": "Reasoning content"}

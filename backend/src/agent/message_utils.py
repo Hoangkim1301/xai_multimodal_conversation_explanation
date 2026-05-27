@@ -1,0 +1,146 @@
+import re
+from typing import Any
+
+from langchain_core.messages import AIMessage
+
+
+_THINK_PATTERN = re.compile(r"<think>([\s\S]*?)</think>", re.IGNORECASE)
+
+
+def _stringify_reasoning_payload(payload: Any) -> str:
+    if isinstance(payload, str):
+        return payload.strip()
+
+    if isinstance(payload, dict):
+        if isinstance(payload.get("reasoning"), str):
+            return payload["reasoning"].strip()
+
+        summary = payload.get("summary")
+        if isinstance(summary, list):
+            parts = [
+                item.get("text", "").strip()
+                for item in summary
+                if isinstance(item, dict) and isinstance(item.get("text"), str)
+            ]
+            return "\n\n".join(part for part in parts if part)
+
+    if isinstance(payload, list):
+        parts = [_stringify_reasoning_payload(item) for item in payload]
+        return "\n\n".join(part for part in parts if part)
+
+    return ""
+
+
+def _extract_reasoning_from_block(block: dict[str, Any]) -> tuple[str, str]:
+    block_type = block.get("type")
+
+    if block_type == "thinking":
+        thinking = block.get("thinking")
+        if isinstance(thinking, str):
+            return thinking.strip(), ""
+
+    if block_type == "reasoning":
+        reasoning = _stringify_reasoning_payload(block)
+        return reasoning, ""
+
+    if block_type in {"text", "text_delta"}:
+        text = block.get("text")
+        if isinstance(text, str):
+            return "", text
+
+    return "", ""
+
+
+def message_content_to_text(content: Any) -> str:
+    if isinstance(content, str):
+        return _THINK_PATTERN.sub("", content).strip()
+
+    if isinstance(content, list):
+        text_parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                text_parts.append(_THINK_PATTERN.sub("", item).strip())
+                continue
+
+            if not isinstance(item, dict):
+                continue
+
+            _, answer_text = _extract_reasoning_from_block(item)
+            if answer_text:
+                text_parts.append(answer_text.strip())
+
+        return "\n\n".join(part for part in text_parts if part)
+
+    return str(content).strip()
+
+
+def build_ai_message_from_openai_payload(payload: dict[str, Any]) -> AIMessage:
+    additional_kwargs: dict[str, Any] = {}
+
+    refusal = payload.get("refusal")
+    if refusal is not None:
+        additional_kwargs["refusal"] = refusal
+
+    reasoning = _stringify_reasoning_payload(payload.get("reasoning"))
+    if reasoning:
+        additional_kwargs["reasoning"] = reasoning
+
+    return AIMessage(
+        content=payload.get("content") or "",
+        additional_kwargs=additional_kwargs,
+    )
+
+
+def normalize_ai_message_content(message: AIMessage) -> AIMessage:
+    """Normalize provider reasoning into explicit thinking/text content blocks."""
+    reasoning_parts: list[str] = []
+    text_parts: list[str] = []
+
+    content = message.content
+    if isinstance(content, list):
+        for item in content:
+            if isinstance(item, str):
+                text_parts.append(item)
+                continue
+
+            if not isinstance(item, dict):
+                continue
+
+            reasoning_text, answer_text = _extract_reasoning_from_block(item)
+            if reasoning_text:
+                reasoning_parts.append(reasoning_text)
+            if answer_text:
+                text_parts.append(answer_text)
+
+    elif isinstance(content, str):
+        think_matches = _THINK_PATTERN.findall(content)
+        if think_matches:
+            reasoning_parts.extend(match.strip() for match in think_matches if match.strip())
+            answer_text = _THINK_PATTERN.sub("", content).strip()
+            if answer_text:
+                text_parts.append(answer_text)
+        else:
+            text_parts.append(content)
+
+    metadata_reasoning = _stringify_reasoning_payload(message.additional_kwargs.get("reasoning"))
+    if metadata_reasoning:
+        reasoning_parts.append(metadata_reasoning)
+
+    direct_reasoning = _stringify_reasoning_payload(getattr(message, "reasoning", ""))
+    if direct_reasoning:
+        reasoning_parts.append(direct_reasoning)
+
+    normalized_reasoning = "\n\n".join(part for part in reasoning_parts if part).strip()
+
+    if not normalized_reasoning:
+        return message
+
+    normalized_content: list[dict[str, str]] = [
+        {"type": "thinking", "thinking": normalized_reasoning},
+    ]
+
+    normalized_text = "\n\n".join(part for part in text_parts if part).strip()
+    if normalized_text:
+        normalized_content.append({"type": "text", "text": normalized_text})
+
+    return message.model_copy(update={"content": normalized_content})

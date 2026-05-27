@@ -1,5 +1,6 @@
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
+import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 
 export default function App() {
@@ -8,7 +9,7 @@ export default function App() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <div className="h-screen">
-        <Thread />
+        <Thread components={{ AssistantMessage: AssistantReasoningMessage }} />
       </div>
     </AssistantRuntimeProvider>
   );
