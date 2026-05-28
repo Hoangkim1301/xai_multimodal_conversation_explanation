@@ -125,7 +125,8 @@ frontend/
 │
 scripts/
 │   ├── start-system.ps1              # Starts all 3 services
-│   └── start-system.local.ps1.example  # Copy → .local.ps1, add your credentials
+│   ├── start-system.local.ps1.example  # Copy → .local.ps1, add your credentials
+│   └── test-backend.ps1              # Run backend pytest suites quickly
 │
 langgraph.json   # LangGraph Server config (graph entry point)
 ```
@@ -168,11 +169,36 @@ These are set automatically by `start-system.ps1` / `start-system.local.ps1`. Yo
 ## Running Tests
 
 ```powershell
-# Activate venv first
+# Activate venv (from repo root)
 .venv\Scripts\Activate.ps1
 
-cd backend
-pytest
+# Run all backend tests
+python -m pytest -q backend/tests
+
+# Run only API tests
+python -m pytest -q backend/tests/api
+
+# Run one specific test file
+python -m pytest -q backend/tests/agent/tools/test_prediction.py
+
+# Run tests that match a keyword/expression
+python -m pytest -q backend/tests -k prediction
+```
+
+You can also use the helper script:
+
+```powershell
+# Run full backend suite
+.\scripts\test-backend.ps1
+
+# Run suite by area
+.\scripts\test-backend.ps1 -Suite api
+.\scripts\test-backend.ps1 -Suite agent
+.\scripts\test-backend.ps1 -Suite models
+
+# Run one file and optionally filter tests
+.\scripts\test-backend.ps1 -Suite file -TestFile tests/agent/tools/test_prediction.py
+.\scripts\test-backend.ps1 -Suite file -TestFile tests/agent/tools/test_prediction.py -Filter returns_correct_type
 ```
 
 ---
