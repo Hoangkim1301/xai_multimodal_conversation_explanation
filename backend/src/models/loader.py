@@ -1,0 +1,268 @@
+import json
+import logging
+import pickle
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+_REGISTRY_FILENAME = "registry.json"
+
+
+@dataclass
+class ModelRecord:
+    model_id: str
+    path: Path
+    model: Any                          # the deserialized estimator
+    model_type: str                     # "classifier", "regressor", "unknown"
+    framework: str                      # "sklearn", "xgboost", "lightgbm", "unknown"
+    n_classes: int | None
+    classes: list[str] | None
+
+
+_REGISTRY: dict[str, ModelRecord] = {}
+_ACTIVE_MODEL_ID: str | None = None
+# In production this is always True (clear_registry is never called).
+# clear_registry() sets it to False so tests that explicitly wipe the
+# in-memory state don't trigger disk-sync and pick up stale registry.json.
+_DISK_SYNC_ENABLED: bool = True
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+
+def load_model(path: Path) -> ModelRecord:
+    """Deserialise a .pkl file and detect its type.
+
+    Security note: pickle.load executes arbitrary Python.  Only load files
+    you trust — document this limitation at the upload boundary.
+    """
+    with open(path, "rb") as f:
+        model = pickle.load(f)  # noqa: S301
+
+    classes = _get_classes(model)
+    return ModelRecord(
+        model_id=str(uuid.uuid4()),
+        path=path.resolve(),
+        model=model,
+        model_type=_detect_model_type(model),
+        framework=_detect_framework(model),
+        n_classes=len(classes) if classes is not None else None,
+        classes=[str(c) for c in classes] if classes is not None else None,
+    )
+
+
+def register(record: ModelRecord) -> None:
+    """Add a record to the in-memory registry and persist to disk."""
+    from src.config.settings import settings  # lazy — avoids circular at module load
+
+    global _ACTIVE_MODEL_ID
+    _REGISTRY[record.model_id] = record
+    _ACTIVE_MODEL_ID = record.model_id
+    save_registry(Path(settings.upload_dir))
+
+
+def get_active() -> ModelRecord | None:
+    """Return the active model record.
+
+    When _DISK_SYNC_ENABLED is True (always in production), reads registry.json
+    before returning so models uploaded or activated via a different process
+    (FastAPI) are visible here (LangGraph Server).
+
+    _DISK_SYNC_ENABLED is set to False by clear_registry() to keep tests
+    isolated from whatever lives in the real uploads/ directory.
+    """
+    global _ACTIVE_MODEL_ID
+
+    if _DISK_SYNC_ENABLED:
+        from src.config.settings import settings  # lazy — avoids circular at module load
+
+        upload_dir = Path(settings.upload_dir)
+        registry_path = upload_dir / _REGISTRY_FILENAME
+
+        if registry_path.exists():
+            try:
+                data = json.loads(registry_path.read_text(encoding="utf-8"))
+                disk_active_id = data.get("active_model_id")
+                if disk_active_id:
+                    if disk_active_id not in _REGISTRY:
+                        # Model not in memory yet — restore the full registry from disk
+                        restore_registry(upload_dir)
+                    elif disk_active_id != _ACTIVE_MODEL_ID:
+                        # Active model was switched by another process; update pointer
+                        _ACTIVE_MODEL_ID = disk_active_id
+            except (json.JSONDecodeError, OSError) as exc:
+                logger.warning("Could not read registry.json in get_active: %s", exc)
+
+    if _ACTIVE_MODEL_ID is None:
+        return None
+    return _REGISTRY.get(_ACTIVE_MODEL_ID)
+
+
+def get_all() -> list[ModelRecord]:
+    return list(_REGISTRY.values())
+
+
+def set_active(model_id: str) -> bool:
+    """Switch the active model.  Returns False if model_id is unknown."""
+    from src.config.settings import settings
+
+    global _ACTIVE_MODEL_ID
+    if model_id not in _REGISTRY:
+        return False
+    _ACTIVE_MODEL_ID = model_id
+    save_registry(Path(settings.upload_dir))
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Persistence
+# ---------------------------------------------------------------------------
+
+
+def save_registry(upload_dir: Path) -> None:
+    """Write the current registry state to {upload_dir}/registry.json."""
+    from src.models import metadata as meta_module
+
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    registry_path = upload_dir / _REGISTRY_FILENAME
+
+    models_data: dict[str, Any] = {}
+    for model_id, record in _REGISTRY.items():
+        entry: dict[str, Any] = {
+            "model_id": record.model_id,
+            "path": str(record.path),
+            "model_type": record.model_type,
+            "framework": record.framework,
+            "n_classes": record.n_classes,
+            "classes": record.classes,
+        }
+        meta = meta_module.get(model_id)
+        if meta is not None:
+            entry["metadata"] = meta.model_dump()
+        models_data[model_id] = entry
+
+    data = {
+        "active_model_id": _ACTIVE_MODEL_ID,
+        "models": models_data,
+    }
+    registry_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def restore_registry(upload_dir: Path) -> int:
+    """Restore the registry from {upload_dir}/registry.json on startup.
+
+    Returns the number of models successfully restored.
+    Missing .pkl files are logged and skipped — startup never crashes.
+    """
+    from src.models import metadata as meta_module
+    from src.models.metadata import ModelMetadata
+
+    global _ACTIVE_MODEL_ID
+
+    registry_path = upload_dir / _REGISTRY_FILENAME
+    if not registry_path.exists():
+        return 0
+
+    try:
+        data = json.loads(registry_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        logger.warning("Could not read registry.json: %s", exc)
+        return 0
+
+    restored = 0
+    for model_id, entry in data.get("models", {}).items():
+        pkl_path = Path(entry["path"])
+        if not pkl_path.exists():
+            logger.warning(
+                "Skipping model %s — .pkl not found at %s", model_id, pkl_path
+            )
+            continue
+
+        try:
+            with open(pkl_path, "rb") as f:
+                model = pickle.load(f)  # noqa: S301
+        except Exception as exc:
+            logger.warning(
+                "Skipping model %s — failed to load .pkl: %s", model_id, exc
+            )
+            continue
+
+        record = ModelRecord(
+            model_id=entry["model_id"],
+            path=pkl_path,
+            model=model,
+            model_type=entry.get("model_type", "unknown"),
+            framework=entry.get("framework", "unknown"),
+            n_classes=entry.get("n_classes"),
+            classes=entry.get("classes"),
+        )
+        _REGISTRY[model_id] = record
+
+        if "metadata" in entry:
+            try:
+                meta = ModelMetadata.model_validate(entry["metadata"])
+                meta_module.store(model_id, meta)
+            except Exception as exc:
+                logger.warning(
+                    "Could not restore metadata for model %s: %s", model_id, exc
+                )
+
+        restored += 1
+
+    active_id = data.get("active_model_id")
+    if active_id and active_id in _REGISTRY:
+        _ACTIVE_MODEL_ID = active_id
+    elif _REGISTRY:
+        _ACTIVE_MODEL_ID = next(iter(_REGISTRY))
+
+    return restored
+
+
+def clear_registry() -> None:
+    """Remove all in-memory state — used in tests.
+
+    Also disables disk-sync so subsequent get_active() calls don't
+    re-populate the registry from the real uploads/ directory.
+    """
+    global _ACTIVE_MODEL_ID, _DISK_SYNC_ENABLED
+    _REGISTRY.clear()
+    _ACTIVE_MODEL_ID = None
+    _DISK_SYNC_ENABLED = False
+
+
+# ---------------------------------------------------------------------------
+# Type detection helpers
+# ---------------------------------------------------------------------------
+
+
+def _detect_model_type(model: Any) -> str:
+    try:
+        from sklearn.base import is_classifier, is_regressor
+
+        if is_classifier(model):
+            return "classifier"
+        if is_regressor(model):
+            return "regressor"
+    except ImportError:
+        pass
+    return "unknown"
+
+
+def _detect_framework(model: Any) -> str:
+    module = type(model).__module__
+    if module.startswith("sklearn"):
+        return "sklearn"
+    if module.startswith("xgboost"):
+        return "xgboost"
+    if module.startswith("lightgbm"):
+        return "lightgbm"
+    return "unknown"
+
+
+def _get_classes(model: Any) -> list | None:
+    return getattr(model, "classes_", None)

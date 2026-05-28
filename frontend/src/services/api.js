@@ -121,3 +121,48 @@ export async function checkHealth() {
   const response = await fetch(`${API_BASE}/health`);
   return response.json();
 }
+
+// ---------------------------------------------------------------------------
+// Model upload
+// ---------------------------------------------------------------------------
+
+export async function uploadModel(file, metadata) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("metadata", JSON.stringify(metadata));
+
+  const response = await fetch(`${API_BASE}/upload`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? `Upload failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// ---------------------------------------------------------------------------
+// Model registry
+// ---------------------------------------------------------------------------
+
+export async function listModels() {
+  const response = await fetch(`${API_BASE}/models`);
+  if (!response.ok) {
+    throw new Error(`Failed to list models: ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function activateModel(modelId) {
+  const response = await fetch(`${API_BASE}/models/${encodeURIComponent(modelId)}/activate`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? `Activate failed: ${response.status}`);
+  }
+  return response.json();
+}

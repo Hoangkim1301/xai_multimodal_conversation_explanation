@@ -12,6 +12,7 @@
 !.env.example
 !**/.env.example
 
+.understand-anything/
 # Local script overrides that hold API keys / URLs
 scripts/*.local.ps1
 scripts/*.local.sh

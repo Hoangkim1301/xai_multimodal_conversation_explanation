@@ -1,0 +1,116 @@
+import json
+import pickle
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sklearn.datasets import load_iris
+from sklearn.tree import DecisionTreeClassifier
+
+from src.api.app import app
+from src.models import loader, metadata as meta_module
+
+METADATA_JSON = json.dumps(
+    {
+        "name": "Iris classifier",
+        "algorithm": "DecisionTree",
+        "dataset": {
+            "name": "Iris",
+            "feature_specs": [
+                {"name": "sepal_length", "dtype": "float"},
+                {"name": "sepal_width", "dtype": "float"},
+                {"name": "petal_length", "dtype": "float"},
+                {"name": "petal_width", "dtype": "float"},
+            ],
+            "target_classes": ["setosa", "versicolor", "virginica"],
+        },
+    }
+)
+
+
+@pytest.fixture(autouse=True)
+def reset_state():
+    loader.clear_registry()
+    meta_module.clear()
+    yield
+    loader.clear_registry()
+    meta_module.clear()
+
+
+@pytest.fixture
+def iris_pkl_bytes():
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
+    return pickle.dumps(clf)
+
+
+@pytest.fixture
+def client():
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+# ---------------------------------------------------------------------------
+# POST /upload
+# ---------------------------------------------------------------------------
+
+
+async def test_upload_valid_model(client, iris_pkl_bytes, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_type"] == "classifier"
+    assert body["framework"] == "sklearn"
+    assert body["n_classes"] == 3
+    assert body["feature_names"] == [
+        "sepal_length",
+        "sepal_width",
+        "petal_length",
+        "petal_width",
+    ]
+
+
+async def test_upload_wrong_extension(client, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("model.txt", b"data", "text/plain")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert response.status_code == 422
+    assert "pkl" in response.json()["detail"].lower()
+
+
+async def test_upload_oversized_file(client, iris_pkl_bytes, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    monkeypatch.setattr("src.config.settings.settings.max_upload_size_mb", 0)
+    response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert response.status_code == 413
+
+
+async def test_upload_invalid_metadata(client, iris_pkl_bytes, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": "not-valid-json"},
+    )
+    assert response.status_code == 422
+
+
+async def test_upload_invalid_pkl(client, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("broken.pkl", b"garbage bytes", "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert response.status_code == 422
+    assert "load" in response.json()["detail"].lower()
