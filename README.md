@@ -201,6 +201,23 @@ You can also use the helper script:
 .\scripts\test-backend.ps1 -Suite file -TestFile tests/agent/tools/test_prediction.py -Filter returns_correct_type
 ```
 
+### Interpreting Test Output Quickly
+
+- `30 passed` — all selected tests succeeded.
+- `1 passed, 4 deselected` — your `-k` filter selected one test and excluded four others. This is expected for focused runs.
+- `2 skipped` — tests were intentionally skipped (often platform-dependent or missing optional dependencies).
+- `1 failed` — at least one assertion failed. Re-run with more detail:
+
+```powershell
+python -m pytest backend/tests -vv -x
+```
+
+- `warnings summary` — warnings do not fail the run by default, but they can reveal data/model mismatches. For stricter CI checks, treat warnings as errors:
+
+```powershell
+python -m pytest backend/tests -W error
+```
+
 ---
 
 ## Troubleshooting
