@@ -60,3 +60,8 @@ class ModelListResponse(BaseModel):
 class ActivateResponse(BaseModel):
     model_id: str
     is_active: bool
+
+
+class DeleteResponse(BaseModel):
+    model_id: str
+    deleted: bool

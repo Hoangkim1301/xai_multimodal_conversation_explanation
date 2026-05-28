@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { activateModel, listModels } from "../../services/api";
+import { activateModel, deleteModel, listModels } from "../../services/api";
 
 export default function ModelList({ refreshTrigger }) {
   const [data, setData] = useState({ active_model_id: null, models: [] });
   const [activating, setActivating] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   async function fetchModels() {
     try {
@@ -27,6 +28,19 @@ export default function ModelList({ refreshTrigger }) {
       console.error("Activate failed:", err);
     } finally {
       setActivating(null);
+    }
+  }
+
+  async function handleDelete(modelId, modelName) {
+    if (!window.confirm(`Delete "${modelName}"? This also removes the .pkl file from disk.`)) return;
+    setDeleting(modelId);
+    try {
+      await deleteModel(modelId);
+      await fetchModels();
+    } catch (err) {
+      console.error("Delete failed:", err);
+    } finally {
+      setDeleting(null);
     }
   }
 
@@ -63,7 +77,7 @@ export default function ModelList({ refreshTrigger }) {
                 </p>
               )}
             </div>
-            <div className="shrink-0">
+            <div className="shrink-0 flex items-center gap-1">
               {model.is_active ? (
                 <span className="inline-block rounded-full bg-blue-600 px-2 py-0.5 text-white text-xs font-medium">
                   Active
@@ -77,6 +91,14 @@ export default function ModelList({ refreshTrigger }) {
                   {activating === model.model_id ? "…" : "Use"}
                 </button>
               )}
+              <button
+                onClick={() => handleDelete(model.model_id, model.name)}
+                disabled={deleting === model.model_id}
+                title="Delete model"
+                className="rounded border border-gray-200 px-1.5 py-0.5 text-gray-400 hover:border-red-300 hover:text-red-500 disabled:opacity-40 transition-colors"
+              >
+                {deleting === model.model_id ? "…" : "✕"}
+              </button>
             </div>
           </div>
         </div>

@@ -166,3 +166,14 @@ export async function activateModel(modelId) {
   }
   return response.json();
 }
+
+export async function deleteModel(modelId) {
+  const response = await fetch(`${API_BASE}/models/${encodeURIComponent(modelId)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? `Delete failed: ${response.status}`);
+  }
+  return response.json();
+}

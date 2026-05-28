@@ -58,12 +58,12 @@ def load_model(path: Path) -> ModelRecord:
 
 def register(record: ModelRecord) -> None:
     """Add a record to the in-memory registry and persist to disk."""
-    from src.config.settings import settings  # lazy — avoids circular at module load
-
     global _ACTIVE_MODEL_ID
     _REGISTRY[record.model_id] = record
     _ACTIVE_MODEL_ID = record.model_id
-    save_registry(Path(settings.upload_dir))
+    if _DISK_SYNC_ENABLED:
+        from src.config.settings import settings  # lazy — avoids circular at module load
+        save_registry(Path(settings.upload_dir))
 
 
 def get_active() -> ModelRecord | None:
@@ -116,6 +116,36 @@ def set_active(model_id: str) -> bool:
         return False
     _ACTIVE_MODEL_ID = model_id
     save_registry(Path(settings.upload_dir))
+    return True
+
+
+def delete_model(model_id: str) -> bool:
+    """Remove a model from the registry and delete its .pkl file from disk.
+
+    Returns True if found and deleted, False if model_id was unknown.
+    If the deleted model was active, the next available model becomes active.
+    """
+    global _ACTIVE_MODEL_ID
+
+    record = _REGISTRY.pop(model_id, None)
+    if record is None:
+        return False
+
+    from src.models import metadata as meta_module
+    meta_module.remove(model_id)
+
+    if _ACTIVE_MODEL_ID == model_id:
+        _ACTIVE_MODEL_ID = next(iter(_REGISTRY), None)
+
+    if _DISK_SYNC_ENABLED:
+        from src.config.settings import settings
+        save_registry(Path(settings.upload_dir))
+
+    try:
+        record.path.unlink(missing_ok=True)
+    except OSError as exc:
+        logger.warning("Could not delete .pkl for model %s: %s", model_id, exc)
+
     return True
 
 

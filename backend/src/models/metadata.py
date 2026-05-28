@@ -41,6 +41,11 @@ def get_all() -> dict[str, ModelMetadata]:
     return dict(_METADATA_STORE)
 
 
+def remove(model_id: str) -> None:
+    """Remove metadata for a single model — called on model deletion."""
+    _METADATA_STORE.pop(model_id, None)
+
+
 def clear() -> None:
     """Remove all metadata — used in tests."""
     _METADATA_STORE.clear()

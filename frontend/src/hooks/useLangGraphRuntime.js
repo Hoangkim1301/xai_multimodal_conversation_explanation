@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   unstable_createLangGraphStream,
   useLangGraphRuntime,
@@ -6,7 +7,6 @@ import { client } from "../lib/langgraph";
 
 /**
  * Builds the stream callback using the official assistant-ui helper.
- * Handles abort signals and defaults onDisconnect to "cancel".
  * The assistantId "xai_agent" must match the key in langgraph.json.
  */
 const stream = unstable_createLangGraphStream({
@@ -15,23 +15,82 @@ const stream = unstable_createLangGraphStream({
   streamMode: ["messages", "updates"],
 });
 
+// LangGraph thread IDs are UUID v4
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Runtime hook that bridges AssistantUI to LangGraph Server.
  *
- * - `create`: called once per new conversation — creates a thread on
- *   LangGraph Server and returns its thread_id as `externalId`.
- * - `stream`: called on every user message send — streams the response
- *   from the graph back to AssistantUI token-by-token.
- *
- * Thread ID is managed entirely by LangGraph Server; it is not stored in
- * frontend state. A new thread is created on each page load (M0 behaviour).
- * Thread persistence across browser sessions is addressed in Milestone 1.
+ * Uses unstable_threadListAdapter so that AssistantUI owns the thread list
+ * lifecycle. This ensures the `load` callback receives a valid externalId
+ * (already resolved from the list response) before it first runs, fixing
+ * the race condition that prevented historical threads from loading.
  */
 export function useXAIRuntime() {
-  const runtime = useLangGraphRuntime({
-    create: async () => {
+  const adapter = useMemo(() => ({
+    list: async () => {
+      try {
+        const result = await client.threads.search({ limit: 50 });
+        const items = Array.isArray(result) ? result : result?.threads ?? [];
+        return {
+          threads: items
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .map((t) => ({
+              status: "regular",
+              remoteId: t.thread_id,
+              externalId: t.thread_id,
+              title: t.metadata?.title ?? null,
+            })),
+        };
+      } catch {
+        return { threads: [] };
+      }
+    },
+
+    initialize: async (remoteId) => {
+      // If remoteId is a LangGraph UUID (from list()), use it directly.
+      // Otherwise (AssistantUI-generated ID for a brand-new thread), create one.
+      if (remoteId && UUID_RE.test(remoteId)) {
+        return { remoteId, externalId: remoteId };
+      }
       const thread = await client.threads.create();
-      return { externalId: thread.thread_id };
+      return { remoteId: thread.thread_id, externalId: thread.thread_id };
+    },
+
+    rename: async (remoteId, newTitle) => {
+      await client.threads.update(remoteId, { metadata: { title: newTitle } });
+    },
+
+    archive: () => Promise.resolve(),
+    unarchive: () => Promise.resolve(),
+
+    delete: async (remoteId) => {
+      await client.threads.delete(remoteId);
+    },
+
+    generateTitle: () => Promise.resolve(new ReadableStream()),
+
+    fetch: async (remoteId) => {
+      const thread = await client.threads.get(remoteId);
+      return {
+        status: "regular",
+        remoteId: thread.thread_id,
+        externalId: thread.thread_id,
+        title: thread.metadata?.title ?? null,
+      };
+    },
+  }), []);
+
+  const runtime = useLangGraphRuntime({
+    unstable_threadListAdapter: adapter,
+    load: async (id) => {
+      try {
+        const state = await client.threads.getState(id);
+        const messages = state?.values?.messages ?? [];
+        return { messages };
+      } catch {
+        return { messages: [] };
+      }
     },
     stream,
   });

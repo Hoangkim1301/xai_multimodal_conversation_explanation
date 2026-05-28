@@ -3,7 +3,7 @@ param(
 
     [string]$ApiKey = $env:LLM_API_KEY,
 
-    [string]$BackendPort = "8000",
+    [string]$BackendPort = "8001",
 
     [string]$FrontendPort = "5173",
 
@@ -42,6 +42,9 @@ Write-Host "Frontend: http://localhost:$FrontendPort"
 $env:AGENT_MODEL = $ModelName
 $env:LLM_BASE_URL = $LlmBaseUrl
 $env:LLM_PROVIDER = if ($LlmProvider) { $LlmProvider } else { "ollama" }
+# Absolute path so both LangGraph Server (runs from repo root) and FastAPI
+# (runs from backend/) resolve to the same uploads directory.
+$env:UPLOAD_DIR = Join-Path $repoRoot "uploads"
 
 if ($ApiKey) {
     $env:LLM_API_KEY = $ApiKey
@@ -54,6 +57,7 @@ elseif (Test-Path Env:\LLM_API_KEY) {
 # Must run from repo root so langgraph.json is found.
 $langgraphCommand = @"
 Set-Location '$repoRoot'
+`$env:UPLOAD_DIR = '$($env:UPLOAD_DIR)'
 if (Test-Path '$venvActivatePath') {
     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
     . '$venvActivatePath'
@@ -73,9 +77,10 @@ $langgraphArgs = @(
 
 Start-Process powershell -ArgumentList $langgraphArgs | Out-Null
 
-# 2. FastAPI — serves /upload, /health, /chat (port 8000, eval suite only)
+# 2. FastAPI — serves /upload, /health, /chat (port 8001, eval suite only)
 $backendCommand = @"
 Set-Location '$backendPath'
+`$env:UPLOAD_DIR = '$($env:UPLOAD_DIR)'
 if (Test-Path '$venvActivatePath') {
     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
     . '$venvActivatePath'

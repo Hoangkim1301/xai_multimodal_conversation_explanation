@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     llm_api_key: str | None = None
     agent_model: str = "llama3.1"
     cors_origins: list[str] = ["http://localhost:5173"]
-    upload_dir: str = "./uploads"
+    upload_dir: str = "../uploads"         # override with UPLOAD_DIR env var
     max_upload_size_mb: int = 100
 
     model_config = SettingsConfigDict(

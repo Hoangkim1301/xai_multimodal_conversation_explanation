@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
-from src.api.schemas import ActivateResponse, ModelListResponse, ModelSummary
+from src.api.schemas import ActivateResponse, DeleteResponse, ModelListResponse, ModelSummary
 from src.models import loader, metadata as meta_module
 
 router = APIRouter(prefix="/models", tags=["models"])
@@ -45,3 +45,15 @@ async def activate_model(model_id: str) -> ActivateResponse:
             detail=f"Model '{model_id}' not found. Upload it first.",
         )
     return ActivateResponse(model_id=model_id, is_active=True)
+
+
+@router.delete("/{model_id}", response_model=DeleteResponse)
+async def delete_model(model_id: str) -> DeleteResponse:
+    """Delete a model from the registry and remove its .pkl file from disk."""
+    success = loader.delete_model(model_id)
+    if not success:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Model '{model_id}' not found.",
+        )
+    return DeleteResponse(model_id=model_id, deleted=True)
