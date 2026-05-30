@@ -4,7 +4,6 @@ from langchain_core.messages import AIMessage, BaseMessage, SystemMessage, ToolM
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
-from langgraph.graph import END, START, StateGraph
 from openai import OpenAI
 
 from src.agent.message_utils import (
@@ -153,15 +152,3 @@ def call_model(state: AgentState) -> dict:
     else:
         response = normalize_ai_message_content(response)
     return {"messages": [response]}
-
-
-# --- Graph definition ---
-
-builder = StateGraph(AgentState)
-builder.add_node("agent", call_model)
-builder.add_edge(START, "agent")
-builder.add_edge("agent", END)
-
-# LangGraph Server manages the checkpointer automatically.
-# Do NOT pass checkpointer= here when using `langgraph dev`.
-graph = builder.compile()
