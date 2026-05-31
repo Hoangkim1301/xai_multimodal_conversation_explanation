@@ -1,6 +1,6 @@
 """Get prediction tool module."""
 
-# Export get_prediction for backward compatibility
+# Re-export the tool from the module that owns its implementation.
 from src.agent.tools.prediction.tool import get_prediction
 
 __all__ = ["get_prediction"]

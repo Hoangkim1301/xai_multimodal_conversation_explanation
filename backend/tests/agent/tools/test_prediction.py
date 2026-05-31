@@ -4,7 +4,7 @@ import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 
-from src.agent.tools.prediction import get_prediction
+from src.agent.tools.prediction.tool import get_prediction
 from src.models import loader, metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 

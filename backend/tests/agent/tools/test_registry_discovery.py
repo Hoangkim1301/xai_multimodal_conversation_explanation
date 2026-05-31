@@ -139,9 +139,9 @@ def test_module_level_tools_initialized():
     assert any(t.name == "get_prediction" for t in TOOLS)
 
 
-def test_get_prediction_import_backward_compat():
-    """Old import path still works: from src.agent.tools.prediction import get_prediction."""
-    from src.agent.tools.prediction import get_prediction
+def test_get_prediction_import_from_tool_module():
+    """Canonical import path works: from src.agent.tools.prediction.tool import get_prediction."""
+    from src.agent.tools.prediction.tool import get_prediction
     
     assert hasattr(get_prediction, "name")
     assert get_prediction.name == "get_prediction"
