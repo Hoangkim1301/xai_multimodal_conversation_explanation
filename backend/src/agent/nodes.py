@@ -5,6 +5,8 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 from openai import OpenAI
+from langchain_core.runnables import RunnableConfig
+from langgraph.types import StreamWriter
 
 from src.agent.message_utils import (
     build_ai_message_from_openai_payload,
@@ -13,6 +15,7 @@ from src.agent.message_utils import (
 )
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS, bind_tools
+from src.agent.title import generate_conversation_title
 from src.config.prompts import SYSTEM_PROMPT
 from src.config.settings import settings
 
@@ -152,3 +155,47 @@ def call_model(state: AgentState) -> dict:
     else:
         response = normalize_ai_message_content(response)
     return {"messages": [response]}
+
+
+def _has_title_in_config(config: RunnableConfig) -> bool:
+    """Check if thread already has a title in its metadata."""
+    metadata = config.get("configurable", {}).get("metadata", {})
+    if isinstance(metadata, str):
+        import json as _json
+
+        try:
+            metadata = _json.loads(metadata)
+        except (ValueError, TypeError):
+            pass
+    return isinstance(metadata, dict) and bool(metadata.get("title"))
+
+
+def _is_first_exchange(messages: list) -> bool:
+    """True when the conversation contains only the first user message plus
+    the assistant's first response (and any tool calls/responses from that
+    first turn)."""
+    human_count = 0
+    for m in messages:
+        if isinstance(m, AIMessage) or isinstance(m, ToolMessage):
+            continue
+        if not isinstance(m, SystemMessage):
+            human_count += 1
+    return human_count == 1
+
+
+def generate_conversation_title(
+    state: AgentState, config: RunnableConfig, writer: StreamWriter
+) -> dict:
+    """Generate a conversation title on the first exchange.
+
+    Returns an empty dict — the title is emitted via writer, not written to
+    graph state.
+    """
+    if _has_title_in_config(config):
+        return {}
+    if not _is_first_exchange(state["messages"]):
+        return {}
+    title = generate_conversation_title(state["messages"])
+    if title:
+        writer({"ns": "thread_title", "data": {"title": title}})
+    return {}

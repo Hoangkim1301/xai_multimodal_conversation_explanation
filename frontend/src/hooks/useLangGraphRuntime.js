@@ -6,14 +6,55 @@ import {
 import { client } from "../lib/langgraph";
 
 /**
- * Builds the stream callback using the official assistant-ui helper.
- * The assistantId "xai_agent" must match the key in langgraph.json.
+ * Builds the stream callback using the official assistant-ui helper, wrapped
+ * to intercept custom `thread_title` events emitted by the backend's
+ * generate_title node. When received, the title is persisted to thread
+ * metadata via client.threads.update().
  */
-const stream = unstable_createLangGraphStream({
-  client,
-  assistantId: "xai_agent",
-  streamMode: ["messages", "updates"],
-});
+function createStreamWithThreadTitleCapture() {
+  const baseStream = unstable_createLangGraphStream({
+    client,
+    assistantId: "xai_agent",
+    streamMode: ["messages", "updates", "custom"],
+  });
+
+  return async (messages, config) => {
+    const { externalId } = await config.initialize();
+
+    const response = await baseStream(messages, {
+      ...config,
+      initialize: async () => ({ externalId, threadId: externalId }),
+    });
+
+    return (async function* () {
+      for await (const chunk of response) {
+        if (
+          chunk.event === "custom" &&
+          chunk.data?.ns === "thread_title" &&
+          externalId
+        ) {
+          const title = chunk.data.data?.title;
+          if (title) {
+            try {
+              await client.threads.update(externalId, {
+                metadata: { title },
+              });
+            } catch {
+              // Best-effort — title should not block the conversation
+            }
+            // Don't yield — consumed here so it doesn't trigger console.warn
+          } else {
+            yield chunk;
+          }
+        } else {
+          yield chunk;
+        }
+      }
+    })();
+  };
+}
+
+const stream = createStreamWithThreadTitleCapture();
 
 // LangGraph thread IDs are UUID v4
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
