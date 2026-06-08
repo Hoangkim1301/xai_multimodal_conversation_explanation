@@ -1,6 +1,6 @@
 import json
 
-from langchain_core.messages import AIMessage, BaseMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
@@ -181,6 +181,93 @@ def _is_first_exchange(messages: list) -> bool:
         if not isinstance(m, SystemMessage):
             human_count += 1
     return human_count == 1
+
+
+def validate_tool_args(state: AgentState) -> dict:
+    """Validate latest tool call arguments against function specs.
+
+    Sets validation_ok and missing_args_info on the state.
+    Called before ToolNode — routes to tools if valid, clarify if not.
+    """
+    from src.conv.function_spec import FUNCTION_SPECS
+    from src.conv.validator import validate_args
+
+    last_message = state["messages"][-1] if state["messages"] else None
+    if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
+        return {"validation_ok": True, "missing_args_info": None}
+
+    missing_info = []
+    all_valid = True
+
+    for tc in last_message.tool_calls:
+        spec = FUNCTION_SPECS.get(tc["name"])
+        if spec is None:
+            continue  # Unknown tools pass through
+
+        result = validate_args(tc.get("args", {}), tc["name"])
+        if not result.valid:
+            all_valid = False
+            if result.missing_args:
+                missing_info.append({
+                    "tool_name": tc["name"],
+                    "missing_args": result.missing_args,
+                    "suggestion": f"Please provide the missing parameter(s): {', '.join(result.missing_args)}",
+                })
+            if result.type_errors:
+                missing_info.append({
+                    "tool_name": tc["name"],
+                    "type_errors": result.type_errors,
+                    "suggestion": f"Please fix: {'; '.join(result.type_errors)}",
+                })
+
+    return {
+        "validation_ok": all_valid,
+        "missing_args_info": missing_info if missing_info else None,
+    }
+
+
+def clarify_missing_args(state: AgentState) -> dict:
+    """Generate a clarification question for missing tool arguments.
+
+    Uses the LLM to produce a natural question asking the user for
+    the missing information, rather than a raw error message.
+    """
+    missing_info = state.get("missing_args_info") or []
+    if not missing_info:
+        return {"messages": [
+            AIMessage(content="I need some additional information to answer your question. Could you please provide more details?")
+        ]}
+
+    # Build a prompt for the LLM to generate the clarification question
+    details = []
+    for item in missing_info:
+        tool_name = item.get("tool_name", "unknown")
+        missing = item.get("missing_args", [])
+        type_errs = item.get("type_errors", [])
+        if missing:
+            details.append(f"- For `{tool_name}`: I still need the value of: {', '.join(missing)}")
+        if type_errs:
+            details.append(f"- For `{tool_name}`: I need you to fix: {'; '.join(type_errs)}")
+
+    details_text = "\n".join(details)
+
+    # Use LLM to generate a natural question
+    try:
+        llm = _create_llm()
+        response = llm.invoke([
+            SystemMessage(content="You are a helpful AI assistant. The user asked a question but "
+                                   "some required information is missing. Generate a concise, "
+                                   "natural question asking the user to provide the missing "
+                                   "information. Do NOT include any tool calls — just ask clearly."),
+            HumanMessage(content=f"The following information is needed:\n{details_text}\n\n"
+                                 f"Ask the user nicely to provide the missing values."),
+        ])
+        return {"messages": [response]}
+    except Exception:
+        # Fallback: generate a simple question without LLM
+        return {"messages": [
+            AIMessage(content=f"I need a bit more information to answer that:\n\n{details_text}")
+        ]}
 
 
 def generate_conversation_title(

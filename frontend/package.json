@@ -14,8 +14,10 @@
     "@assistant-ui/react-markdown": "^0.14.1",
     "@assistant-ui/react-ui": "^0.2.1",
     "@langchain/langgraph-sdk": "^1.9.2",
+    "plotly.js-dist-min": "^3.6.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-plotly.js": "^2.6.0",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {

@@ -1,0 +1,61 @@
+import { makeAssistantToolUI } from "@assistant-ui/react";
+
+const OutputInfoCardToolUI = makeAssistantToolUI({
+  toolName: "get_output_information",
+  render: ({ result }) => {
+    if (!result) {
+      return (
+        <div className="rounded-lg border border-gray-200 p-4 animate-pulse space-y-2">
+          <div className="h-3 bg-gray-200 rounded w-1/4" />
+          <div className="h-12 bg-gray-200 rounded" />
+        </div>
+      );
+    }
+
+    if (result.error) {
+      return (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {result.error}
+        </div>
+      );
+    }
+
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          Output Information
+        </p>
+
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div>
+            <span className="text-gray-400">Model type</span>
+            <p className="font-medium text-gray-700">{result.model_type || "—"}</p>
+          </div>
+          <div>
+            <span className="text-gray-400">Probabilities</span>
+            <p className="font-medium text-gray-700">
+              {result.has_probabilities ? "Available" : "Not available"}
+            </p>
+          </div>
+        </div>
+
+        {result.classes?.length > 0 && (
+          <div className="text-xs">
+            <span className="text-gray-400">Output classes: </span>
+            <span className="font-medium text-gray-700">
+              {result.classes.join(", ")}
+            </span>
+          </div>
+        )}
+
+        {result.output_description && (
+          <div className="text-xs text-gray-500 border-t border-gray-100 pt-2">
+            {result.output_description}
+          </div>
+        )}
+      </div>
+    );
+  },
+});
+
+export default OutputInfoCardToolUI;

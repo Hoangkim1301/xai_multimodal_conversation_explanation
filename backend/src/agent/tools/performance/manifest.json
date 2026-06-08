@@ -1,0 +1,7 @@
+{
+  "name": "get_model_performance",
+  "description": "Report a model performance metric such as accuracy, F1, precision, recall, or ROC-AUC. Requires training data.",
+  "enabled": true,
+  "class_name": "GetModelPerformance",
+  "manifest_version": "1"
+}

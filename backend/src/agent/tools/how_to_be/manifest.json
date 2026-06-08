@@ -1,0 +1,7 @@
+{
+  "name": "explain_how_to_be_that",
+  "description": "Suggest how the input could be changed to obtain a target label using counterfactual generation.",
+  "enabled": true,
+  "class_name": "ExplainHowToBeThat",
+  "manifest_version": "1"
+}

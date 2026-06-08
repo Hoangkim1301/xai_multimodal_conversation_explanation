@@ -1,0 +1,7 @@
+{
+  "name": "explain_why_not",
+  "description": "Explain why an expected label was not predicted for an instance using contrastive SHAP analysis.",
+  "enabled": true,
+  "class_name": "ExplainWhyNot",
+  "manifest_version": "1"
+}

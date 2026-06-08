@@ -20,6 +20,7 @@ class ModelRecord:
     framework: str                      # "sklearn", "xgboost", "lightgbm", "unknown"
     n_classes: int | None
     classes: list[str] | None
+    training_data_path: Path | None = None
 
 
 _REGISTRY: dict[str, ModelRecord] = {}
@@ -107,6 +108,26 @@ def get_all() -> list[ModelRecord]:
     return list(_REGISTRY.values())
 
 
+def get_by_id(model_id: str) -> ModelRecord | None:
+    """Return a specific model record by ID, or None if unknown."""
+    return _REGISTRY.get(model_id)
+
+
+def set_training_data(model_id: str, path: Path) -> bool:
+    """Associate training data path with a registered model.
+
+    Returns True on success, False if model_id is unknown.
+    """
+    record = _REGISTRY.get(model_id)
+    if record is None:
+        return False
+    record.training_data_path = Path(path)
+    if _DISK_SYNC_ENABLED:
+        from src.config.settings import settings  # lazy — avoids circular at module load
+        save_registry(Path(settings.upload_dir))
+    return True
+
+
 def set_active(model_id: str) -> bool:
     """Switch the active model.  Returns False if model_id is unknown."""
     from src.config.settings import settings
@@ -170,6 +191,7 @@ def save_registry(upload_dir: Path) -> None:
             "framework": record.framework,
             "n_classes": record.n_classes,
             "classes": record.classes,
+            "training_data_path": str(record.training_data_path) if record.training_data_path else None,
         }
         meta = meta_module.get(model_id)
         if meta is not None:
@@ -222,6 +244,7 @@ def restore_registry(upload_dir: Path) -> int:
             )
             continue
 
+        tdp = entry.get("training_data_path")
         record = ModelRecord(
             model_id=entry["model_id"],
             path=pkl_path,
@@ -230,6 +253,7 @@ def restore_registry(upload_dir: Path) -> int:
             framework=entry.get("framework", "unknown"),
             n_classes=entry.get("n_classes"),
             classes=entry.get("classes"),
+            training_data_path=Path(tdp) if tdp else None,
         )
         _REGISTRY[model_id] = record
 

@@ -65,3 +65,10 @@ class ActivateResponse(BaseModel):
 class DeleteResponse(BaseModel):
     model_id: str
     deleted: bool
+
+
+class TrainingDataUploadResponse(BaseModel):
+    model_id: str
+    training_data_path: str
+    n_samples: int
+    feature_stats: dict[str, dict[str, float]]

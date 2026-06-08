@@ -8,6 +8,16 @@ import ModelUpload from "./components/Upload/ModelUpload";
 import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
 import PredictionCardToolUI from "./components/Explanation/PredictionCard";
+import ShapExplanationToolUI from "./components/Explanation/ShapExplanation";
+import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
+import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
+import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
+import HowToStillCardToolUI from "./components/Explanation/HowToStillCard";
+import WhatIfCardToolUI from "./components/Explanation/WhatIfCard";
+import PerformanceMetricsToolUI from "./components/Explanation/PerformanceMetrics";
+import ModelInfoCardToolUI from "./components/Explanation/ModelInfoCard";
+import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
+import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 
 export default function App() {
@@ -28,6 +38,16 @@ export default function App() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <PredictionCardToolUI />
+      <ShapExplanationToolUI />
+      <GlobalExplanationToolUI />
+      <CounterfactualTableToolUI />
+      <WhyNotExplanationToolUI />
+      <HowToStillCardToolUI />
+      <WhatIfCardToolUI />
+      <PerformanceMetricsToolUI />
+      <ModelInfoCardToolUI />
+      <DataInfoCardToolUI />
+      <OutputInfoCardToolUI />
       <div className="flex h-screen overflow-hidden bg-gray-50">
         {/* ── Left Sidebar: Conversations ── */}
         <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-white">

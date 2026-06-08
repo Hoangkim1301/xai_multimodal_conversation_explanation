@@ -1,0 +1,7 @@
+{
+  "name": "get_data_information",
+  "description": "Provide information about the training and evaluation data.",
+  "enabled": true,
+  "class_name": "GetDataInformation",
+  "manifest_version": "1"
+}

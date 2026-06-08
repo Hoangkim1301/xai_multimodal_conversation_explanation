@@ -7,6 +7,8 @@ class FeatureSpec(BaseModel):
     description: str = ""
     min_value: float | None = None
     max_value: float | None = None
+    feature_mean: float | None = None
+    feature_std: float | None = None
 
 
 class DatasetMetadata(BaseModel):

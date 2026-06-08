@@ -28,6 +28,8 @@ xai = [
     "scikit-learn>=1.4.0",
     "pandas>=2.0",
     "numpy>=1.26",
+    "dice-ml>=0.11",
+    "plotly>=5.22",
 ]
 
 [build-system]

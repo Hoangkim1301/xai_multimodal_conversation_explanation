@@ -2,7 +2,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-from src.api.schemas import UploadResponse
+import io
+
+from src.api.schemas import TrainingDataUploadResponse, UploadResponse
 from src.config.settings import settings
 from src.models import loader, metadata as meta_module
 from src.models.metadata import ModelMetadata
@@ -72,4 +74,87 @@ async def upload_model(
         n_classes=record.n_classes,
         classes=record.classes,
         feature_names=[f.name for f in model_metadata.dataset.feature_specs],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Training data upload
+# ---------------------------------------------------------------------------
+
+_ALLOWED_CSV_EXTENSIONS = {".csv", ".txt"}
+
+
+@router.post("/upload/training-data", response_model=TrainingDataUploadResponse)
+async def upload_training_data(
+    model_id: str = Form(...),
+    file: UploadFile = File(...),
+) -> TrainingDataUploadResponse:
+    """Upload training data (CSV) associated with a registered model.
+
+    The CSV is stored alongside the model. Feature statistics (mean, std)
+    are computed and stored in the model's metadata.
+    """
+    # --- Validate model exists ---
+    record = loader.get_by_id(model_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Model {model_id} not found")
+
+    # --- Validate extension ---
+    filename = file.filename or ""
+    suffix = Path(filename).suffix.lower()
+    if suffix not in _ALLOWED_CSV_EXTENSIONS:
+        raise HTTPException(status_code=422, detail="Only CSV files are accepted")
+
+    # --- Read and check size ---
+    content = await file.read()
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    if len(content) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+
+    # --- Persist to disk ---
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    dest = upload_dir / f"{model_id}_training.csv"
+    dest.write_bytes(content)
+
+    # --- Parse CSV and compute feature stats ---
+    import pandas as pd
+
+    try:
+        df = pd.read_csv(io.BytesIO(content))
+    except Exception as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=422, detail=f"Failed to parse CSV: {exc}"
+        ) from exc
+
+    n_samples = len(df)
+
+    # Compute mean/std per numeric column
+    feature_stats: dict[str, dict[str, float]] = {}
+    for col in df.select_dtypes(include="number").columns:
+        feature_stats[col] = {
+            "mean": round(float(df[col].mean()), 4),
+            "std": round(float(df[col].std()), 4),
+        }
+
+    # Update metadata with feature_mean/feature_std
+    model_meta = meta_module.get(model_id)
+    if model_meta is not None:
+        for fspec in model_meta.dataset.feature_specs:
+            if fspec.name in feature_stats:
+                fspec.feature_mean = feature_stats[fspec.name]["mean"]
+                fspec.feature_std = feature_stats[fspec.name]["std"]
+
+    # Associate training data path with model
+    loader.set_training_data(model_id, dest)
+
+    return TrainingDataUploadResponse(
+        model_id=model_id,
+        training_data_path=str(dest),
+        n_samples=n_samples,
+        feature_stats=feature_stats,
     )

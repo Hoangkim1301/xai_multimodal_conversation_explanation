@@ -1,0 +1,7 @@
+{
+  "name": "get_local_explanation",
+  "description": "Explain why the model produced a specific prediction for an instance using SHAP feature attributions.",
+  "enabled": true,
+  "class_name": "GetLocalExplanation",
+  "manifest_version": "1"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "get_global_explanation",
+  "description": "Provide a global explanation of overall model behavior using SHAP global feature importance.",
+  "enabled": true,
+  "class_name": "GetGlobalExplanation",
+  "manifest_version": "1"
+}
