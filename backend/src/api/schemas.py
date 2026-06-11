@@ -29,6 +29,7 @@ class ChatResponse(BaseModel):
 
 class UploadResponse(BaseModel):
     model_id: str
+    name: str                   # from ModelMetadata.name
     model_type: str             # "classifier" | "regressor" | "unknown"
     framework: str              # "sklearn" | "xgboost" | "lightgbm" | "unknown"
     n_classes: int | None
@@ -65,6 +66,15 @@ class ActivateResponse(BaseModel):
 class DeleteResponse(BaseModel):
     model_id: str
     deleted: bool
+
+
+class RenameRequest(BaseModel):
+    name: str
+
+
+class RenameResponse(BaseModel):
+    model_id: str
+    name: str
 
 
 class TrainingDataUploadResponse(BaseModel):

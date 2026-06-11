@@ -1,0 +1,196 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Structure Graph</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 32px; }
+  h1 { text-align: center; margin-bottom: 8px; font-size: 1.4rem; color: #f8fafc; }
+  .subtitle { text-align: center; color: #64748b; font-size: 0.8rem; margin-bottom: 28px; }
+  .graph { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  .layer-label { width: 100%; text-align: center; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; padding: 4px 16px; border-radius: 4px; }
+  .layer-ui { background: rgba(124,58,237,0.13); color: #a78bfa; }
+  .layer-bridge { background: rgba(37,99,235,0.13); color: #60a5fa; }
+  .layer-agent { background: rgba(234,179,8,0.13); color: #facc15; }
+  .layer-conv { background: rgba(249,115,22,0.13); color: #fb923c; }
+  .layer-xai { background: rgba(34,197,94,0.13); color: #4ade80; }
+  .layer-support { background: rgba(100,116,139,0.13); color: #94a3b8; }
+  .layer-external { background: rgba(71,85,105,0.13); color: #64748b; }
+  .box { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px 16px; min-width: 140px; max-width: 260px; }
+  .box h3 { font-size: 0.75rem; font-weight: 600; margin-bottom: 6px; }
+  .box ul { list-style: none; padding: 0; }
+  .box li { font-size: 0.65rem; color: #94a3b8; padding: 1px 0; }
+  .box li::before { content: "  - "; color: #475569; }
+  .box.highlight { border-color: rgba(124,58,237,0.34); background: rgba(30,27,75,0.13); }
+  .box.highlight h3 { color: #a78bfa; }
+  .connector { display: flex; justify-content: center; color: #475569; font-size: 1.2rem; }
+  .tools-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tool-chip { background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 4px 8px; font-size: 0.6rem; text-align: center; }
+  .tool-chip.pred { border-color: rgba(34,197,94,0.27); color: #4ade80; }
+  .tool-chip.expl { border-color: rgba(59,130,246,0.27); color: #60a5fa; }
+  .tool-chip.cf { border-color: rgba(234,179,8,0.27); color: #facc15; }
+  .tool-chip.info { border-color: rgba(236,72,153,0.27); color: #f472b6; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.6rem; color: #64748b; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .legend-dot.pred { background: rgba(34,197,94,0.34); }
+  .legend-dot.expl { background: rgba(59,130,246,0.34); }
+  .legend-dot.cf { background: rgba(234,179,8,0.34); }
+  .legend-dot.info { background: rgba(236,72,153,0.34); }
+  .note { font-size: 0.65rem; color: #475569; text-align: center; margin-top: 16px; }
+  code { background: #1e293b; padding: 1px 4px; border-radius: 3px; font-size: 0.6rem; }
+</style>
+</head>
+<body>
+<h1>Multimodal Conversational XAI Agent</h1>
+<p class="subtitle">Architecture overview for continued development</p>
+
+<div class="graph">
+
+<div class="layer-label layer-ui">Frontend - React + Vite + Tailwind (port 5173)</div>
+<div class="row">
+  <div class="box highlight">
+    <h3>App.jsx / main.jsx</h3>
+    <ul><li>AssistantRuntimeProvider</li><li>Router & layout shell</li></ul>
+  </div>
+  <div class="box">
+    <h3>components/Chat/</h3>
+    <ul><li>ChatWindow.jsx</li><li>ChatInput.jsx</li><li>MessageBubble.jsx</li><li>ConversationList.jsx</li><li>MarkdownText.jsx</li><li>AssistantReasoningMessage.jsx</li></ul>
+  </div>
+  <div class="box">
+    <h3>components/Upload/</h3>
+    <ul><li>ModelUpload.jsx</li><li>MetadataForm.jsx</li><li>ModelList.jsx</li></ul>
+  </div>
+  <div class="box">
+    <h3>components/Explanation/</h3>
+    <ul><li>PredictionCard.jsx</li><li>GlobalExplanation.jsx</li><li>ShapExplanation.jsx</li><li>WhyNotExplanation.jsx</li><li>CounterfactualTable.jsx</li><li>PerformanceMetrics.jsx</li><li>ModelInfoCard.jsx</li><li>DataInfoCard.jsx</li><li>OutputInfoCard.jsx</li><li>WhatIfCard.jsx</li><li>HowToStillCard.jsx</li></ul>
+  </div>
+</div>
+
+<div class="connector"></div>
+
+<div class="layer-label layer-bridge">Bridge - LangGraph SDK + Direct API</div>
+<div class="row">
+  <div class="box">
+    <h3>hooks/ + lib/</h3>
+    <ul><li>useLangGraphRuntime.js -> SSE (8123)</li><li>useChat.js</li><li>langgraph.js -> @langchain/langgraph-sdk</li></ul>
+  </div>
+  <div class="box">
+    <h3>services/api.js</h3>
+    <ul><li>fetch() -> FastAPI (8000)</li><li>POST /upload, GET /health, GET /models</li></ul>
+  </div>
+</div>
+
+<div class="connector"></div>
+
+<div class="layer-label layer-agent">Backend - LangGraph (8123) + FastAPI (8000)</div>
+<div class="row">
+  <div class="box" style="min-width:320px;">
+    <h3>agent/ - LangGraph</h3>
+    <ul>
+      <li><b>graph.py</b> - StateGraph, compiled graph</li>
+      <li><b>nodes.py</b> - decide, call_tools, validate, respond</li>
+      <li><b>state.py</b> - AgentState (extends MessagesState)</li>
+      <li><b>title.py</b> - conversation title generation</li>
+      <li><b>message_utils.py</b> - message formatting</li>
+    </ul>
+  </div>
+  <div class="box" style="min-width:340px;">
+    <h3>api/ - FastAPI</h3>
+    <ul>
+      <li><b>app.py</b> - create_app(), lifespan, CORS</li>
+      <li><b>schemas.py</b> - Pydantic models</li>
+      <li><b>routes/upload.py</b> - POST /upload</li>
+      <li><b>routes/chat.py</b> - POST /chat (eval)</li>
+      <li><b>routes/health.py</b> - GET /health</li>
+      <li><b>routes/models.py</b> - GET /models</li>
+    </ul>
+  </div>
+</div>
+
+<div class="connector"></div>
+
+<div style="font-size:0.7rem; font-weight:600; color:#94a3b8; text-align:center;">11 XAI Tools - manifest-driven discovery</div>
+<div class="row" style="gap: 16px;">
+  <div class="tools-grid">
+    <div class="tool-chip pred">get_prediction</div>
+    <div class="tool-chip expl">get_global_explanation</div>
+    <div class="tool-chip expl">get_local_explanation</div>
+    <div class="tool-chip info">get_model_performance</div>
+    <div class="tool-chip info">get_data_information</div>
+    <div class="tool-chip info">get_model_information</div>
+    <div class="tool-chip info">get_output_information</div>
+    <div class="tool-chip cf">explain_why_not</div>
+    <div class="tool-chip cf">explain_how_to_be_that</div>
+    <div class="tool-chip cf">explain_how_to_still_be_this</div>
+    <div class="tool-chip cf">explain_what_if</div>
+    <div class="tool-chip" style="border-color:rgba(71,85,105,0.34); color:#94a3b8;">registry.py / manifests.py</div>
+  </div>
+</div>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot pred"></div>Prediction</div>
+  <div class="legend-item"><div class="legend-dot expl"></div>Explanation</div>
+  <div class="legend-item"><div class="legend-dot cf"></div>Counterfactual / What-If</div>
+  <div class="legend-item"><div class="legend-dot info"></div>Info / Metadata</div>
+</div>
+
+<div class="connector"></div>
+
+<div class="layer-label layer-conv">Conversation - SIMXAI Algorithm 1 (pure Python)</div>
+<div class="row">
+  <div class="box">
+    <h3>conv/</h3>
+    <ul><li><b>algorithm.py</b> - 6-step SIMXAI loop</li><li><b>function_spec.py</b> - 11 function spec schemas</li><li><b>validator.py</b> - argument validation</li></ul>
+  </div>
+</div>
+
+<div class="connector"></div>
+
+<div class="layer-label layer-xai">XAI Methods - Pure Python (zero framework deps)</div>
+<div class="row">
+  <div class="box">
+    <h3>xai/</h3>
+    <ul><li><b>base.py</b> - ExplainerBase ABC</li><li><b>tabular.py</b> - SHAP, LIME, permutation</li><li><b>counterfactual.py</b> - DiCE, MICE</li><li><b>performance.py</b> - accuracy, F1, ROC</li></ul>
+  </div>
+</div>
+
+<div class="connector"></div>
+
+<div class="layer-label layer-support">Support</div>
+<div class="row">
+  <div class="box">
+    <h3>models/</h3>
+    <ul><li><b>loader.py</b> - .pkl loader, type detection</li><li><b>metadata.py</b> - model/data cards, schema</li></ul>
+  </div>
+  <div class="box">
+    <h3>config/</h3>
+    <ul><li><b>settings.py</b> - Pydantic settings, env vars</li><li><b>prompts.py</b> - system prompt, tool descriptions</li></ul>
+  </div>
+</div>
+
+<div class="connector"></div>
+
+<div class="layer-label layer-external">External Dependencies</div>
+<div class="row">
+  <div class="box">
+    <h3>LLM Backend</h3>
+    <ul><li>LiteLLM (ChatLiteLLM)</li><li>Prefix: ollama/, openai/, etc.</li><li>AGENT_MODEL env var</li></ul>
+  </div>
+  <div class="box">
+    <h3>XAI Libraries</h3>
+    <ul><li>SHAP, LIME, Alibi (DiCE), Captum</li></ul>
+  </div>
+  <div class="box">
+    <h3>Model Storage</h3>
+    <ul><li>uploads/ - .pkl + registry.json</li></ul>
+  </div>
+</div>
+
+</div>
+
+<div class="note">New tool: create <code>agent/tools/&lt;name&gt;/</code> with <code>tool.py</code> + <code>manifest.json</code> -> registry.py auto-discovers</div>
+</body>
+</html>

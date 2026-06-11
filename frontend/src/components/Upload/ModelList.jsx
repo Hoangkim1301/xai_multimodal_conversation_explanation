@@ -1,5 +1,71 @@
-import { useEffect, useState } from "react";
-import { activateModel, deleteModel, listModels } from "../../services/api";
+import { useEffect, useRef, useState } from "react";
+import { activateModel, deleteModel, listModels, renameModel } from "../../services/api";
+
+function EditableName({ modelId, name, onRenamed }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const inputRef = useRef(null);
+
+  function handleStart() {
+    setValue(name);
+    setEditing(true);
+  }
+
+  useEffect(() => {
+    if (editing) {
+      inputRef.current?.select();
+    }
+  }, [editing]);
+
+  async function handleSave() {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === name) {
+      setEditing(false);
+      setValue(name);
+      return;
+    }
+    try {
+      await renameModel(modelId, trimmed);
+      onRenamed();
+    } catch {
+      setValue(name);
+    }
+    setEditing(false);
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Enter") {
+      inputRef.current?.blur();
+    } else if (e.key === "Escape") {
+      setValue(name);
+      setEditing(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={handleSave}
+        onKeyDown={handleKeyDown}
+        className="w-full rounded border border-blue-300 px-1 py-0.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-400"
+      />
+    );
+  }
+
+  return (
+    <button
+      onClick={handleStart}
+      className="group inline-flex items-center gap-1"
+    >
+      <span className="font-semibold text-gray-800 truncate max-w-[160px]">{name}</span>
+      <span className="text-gray-300 group-hover:text-blue-500 transition-colors text-[10px]">✎</span>
+    </button>
+  );
+}
 
 export default function ModelList({ refreshTrigger }) {
   const [data, setData] = useState({ active_model_id: null, models: [] });
@@ -62,8 +128,12 @@ export default function ModelList({ refreshTrigger }) {
           }`}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="font-semibold text-gray-800 truncate">{model.name}</p>
+            <div className="min-w-0 flex-1">
+              <EditableName
+                modelId={model.model_id}
+                name={model.name}
+                onRenamed={fetchModels}
+              />
               <p className="text-gray-500">
                 {model.framework} · {model.model_type}
                 {model.n_classes != null && ` · ${model.n_classes} classes`}

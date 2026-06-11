@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uploadModel } from "../../services/api";
 
 const DTYPES = ["float", "int", "category", "bool"];
@@ -77,6 +77,14 @@ export default function MetadataForm({ file, onUploadSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // Auto-fill model name from file name
+  useEffect(() => {
+    if (file) {
+      const stem = file.name.replace(/\.pkl$/i, "");
+      setModelName(stem);
+    }
+  }, [file]);
+
   // CSV import state
   const csvRef = useRef(null);
   const [csvColumns, setCsvColumns] = useState([]);   // all detected columns
@@ -119,10 +127,6 @@ export default function MetadataForm({ file, onUploadSuccess }) {
     e.preventDefault();
     if (!file) {
       setError("Select a .pkl file first.");
-      return;
-    }
-    if (!modelName.trim()) {
-      setError("Model name is required.");
       return;
     }
     if (!datasetName.trim()) {
@@ -178,7 +182,7 @@ export default function MetadataForm({ file, onUploadSuccess }) {
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
         <label className="block text-xs font-medium text-gray-600 mb-1">
-          Model name *
+          Model name
         </label>
         <input
           type="text"

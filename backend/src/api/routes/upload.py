@@ -49,6 +49,10 @@ async def upload_model(
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Invalid metadata: {exc}") from exc
 
+    # Auto-name: use filename stem if user left name empty
+    if not model_metadata.name:
+        model_metadata.name = Path(safe_name).stem
+
     # --- Persist to disk ---
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -69,6 +73,7 @@ async def upload_model(
 
     return UploadResponse(
         model_id=record.model_id,
+        name=model_metadata.name,
         model_type=record.model_type,
         framework=record.framework,
         n_classes=record.n_classes,
