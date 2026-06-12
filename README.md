@@ -27,7 +27,13 @@ FastAPI Backend                    port 8000   ← upload, health, eval (/upload
 | npm | ≥ 9 | Bundled with Node.js |
 | LLM endpoint | — | Ollama (local) **or** any OpenAI-compatible API |
 
-> **Ollama users**: install from [ollama.com](https://ollama.com) and pull a tool-calling model, e.g. `ollama pull llama3.1`.
+> **Ollama users**: install from [ollama.com](https://ollama.com) and pull a tool-calling model. 
+> **Recommended Models**: 
+> - `gemma4:31b`
+> - `qwen3.6:27b`
+> - `gpt-oss:120b`
+
+
 
 ---
 
@@ -72,7 +78,7 @@ Copy-Item scripts\start-system.local.ps1.example scripts\start-system.local.ps1
 Then edit `scripts/start-system.local.ps1`:
 
 ```powershell
-# Example — Siemens OpenAI-compatible endpoint
+# Example — OpenAI-compatible endpoint
 $ModelName   = "gpt-5.4"
 $ApiKey      = "YOUR_API_KEY"
 $LlmBaseUrl  = "https://api.openai.com/v1"
@@ -99,7 +105,7 @@ $LlmProvider = "openai-compatible"
 |---------|-----|---------|
 | Frontend | http://localhost:5173 | Chat UI |
 | LangGraph Server | http://localhost:8123 | Agent SSE stream |
-| FastAPI | http://localhost:8000 | Upload, health, eval |
+| FastAPI | http://localhost:8001 | Upload, health, eval |
 
 Open **http://localhost:5173** in your browser to start chatting.
 
@@ -110,18 +116,23 @@ Open **http://localhost:5173** in your browser to start chatting.
 ```
 backend/
 ├── src/
-│   ├── xai/          # Pure-Python XAI methods (SHAP, LIME, Grad-CAM, DiCE)
-│   ├── conv/         # SIMXAI Algorithm 1 — 6-step conversational loop
-│   ├── agent/        # LangGraph graph, nodes, 11 tool wrappers
-│   ├── api/          # FastAPI app, routes, Pydantic schemas
-│   └── config/       # Settings (env vars), system prompts
+│   ├── xai/                    # Pure-Python XAI methods (SHAP, LIME, Grad-CAM, DiCE)
+│   ├── conv/                   # SIMXAI Algorithm 1 — 6-step conversational loop
+│   ├── agent/                  # LangGraph orchestration (graph, nodes, state)
+│   │   └── tools/              # 11 XAI tool wrappers
+│   ├── models/                 # Classifier loader & metadata
+│   ├── api/                    # FastAPI app, routes, Pydantic schemas
+│   └── config/                 # Settings (env vars), system prompts
 │
 frontend/
 ├── src/
-│   ├── components/   # Chat UI + per-tool XAI visualisation components
-│   ├── hooks/        # useLangGraphRuntime (bridges AssistantUI → LangGraph SDK)
-│   ├── lib/          # LangGraph SDK client config
-│   └── services/     # Direct API calls (upload, health)
+│   ├── components/              # Chat UI + per-tool XAI visualisation components
+│   │   ├── Explanation/         # Generative UI components for XAI tools
+│   │   ├── Upload/              # Model/Metadata upload forms
+│   │   └── Layout/             # Shared UI structure
+│   ├── hooks/                  # useLangGraphRuntime (bridges AssistantUI → LangGraph SDK)
+│   ├── lib/                    # LangGraph SDK client config
+│   └── services/               # Direct API calls (upload, health)
 │
 scripts/
 │   ├── start-system.ps1              # Starts all 3 services
@@ -159,8 +170,8 @@ These are set automatically by `start-system.ps1` / `start-system.local.ps1`. Yo
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AGENT_MODEL` | `llama3.1` | Model name (provider-prefix format for LiteLLM) |
-| `LLM_PROVIDER` | `ollama` | `ollama` or `openai-compatible` |
+| `AGENT_MODEL` | `llama3.1` | Model name (provider-prefix format for LiteLLM, e.g. `ollama/llama3.1`, `gpt-4o-mini`) |
+| `LLM_PROVIDER` | `ollama` | `ollama` or `openai-compatible` (Note: LiteLLM is used in newer versions) |
 | `LLM_BASE_URL` | `http://localhost:11434` | LLM API base URL |
 | `LLM_API_KEY` | _(none)_ | API key — required for hosted endpoints |
 
