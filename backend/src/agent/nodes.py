@@ -15,7 +15,7 @@ from src.agent.message_utils import (
 )
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS, bind_tools
-from src.agent.title import generate_conversation_title
+from src.agent.title import generate_conversation_title as _generate_title
 from src.config.prompts import SYSTEM_PROMPT
 from src.config.settings import settings
 
@@ -275,14 +275,16 @@ def generate_conversation_title(
 ) -> dict:
     """Generate a conversation title on the first exchange.
 
-    Returns an empty dict — the title is emitted via writer, not written to
-    graph state.
+    Title is generated via LLM but NOT returned or written to state —
+    the frontend ``load`` callback reads it from graph state and persists
+    it to thread metadata.  This avoids leaking ``updates`` events into
+    the chat thread as visible text.
     """
     if _has_title_in_config(config):
         return {}
     if not _is_first_exchange(state["messages"]):
         return {}
-    title = generate_conversation_title(state["messages"])
+    title = _generate_title(state["messages"])
     if title:
         writer({"ns": "thread_title", "data": {"title": title}})
     return {}

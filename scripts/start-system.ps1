@@ -77,7 +77,7 @@ $langgraphArgs = @(
 
 Start-Process powershell -ArgumentList $langgraphArgs | Out-Null
 
-# 2. FastAPI — serves /upload, /health, /chat (port 8001, eval suite only)
+# 2. FastAPI — serves /upload, /health, /models (port 8001, eval suite only)
 $backendCommand = @"
 Set-Location '$backendPath'
 `$env:UPLOAD_DIR = '$($env:UPLOAD_DIR)'

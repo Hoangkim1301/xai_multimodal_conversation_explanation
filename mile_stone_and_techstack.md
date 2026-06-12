@@ -27,14 +27,14 @@
 - Build evaluation harness for parsing, faithfulness, and contextualization.
 - Add multi-model evaluation loop for direct model-to-model comparison.
 - Replace provider-specific branching with LiteLLM (`ChatLiteLLM`) and one model string (`AGENT_MODEL`).
-- Update graph and eval `/chat` endpoint to use same LiteLLM path.
+- Update graph and eval endpoints to use same LiteLLM path via LangGraph SDK.
 - Outcome: reproducible, model-agnostic evaluation and cleaner LLM backend design.
 
 ## Chosen Tech Stack and Why
 - **AssistantUI (`@assistant-ui/react`, `@assistant-ui/react-langgraph`)**: native LangGraph integration, rapid chat UI development, and tool rendering support.
 - **React + Vite + Tailwind CSS**: fast iteration, simple frontend architecture, and maintainable styling.
 - **LangGraph Server (`langgraph-cli[inmem]`) + LangGraph SDK**: built-in thread/run streaming protocol; avoids custom SSE route complexity.
-- **FastAPI + Uvicorn**: lightweight async API for non-agent endpoints (`/upload`, `/health`, `/chat` eval).
+- **FastAPI + Uvicorn**: lightweight async API for non-agent endpoints (`/upload`, `/health`, `/explain` eval).
 - **LLM layer**:
   - Milestones 0-3: `langchain-ollama` / `langchain-openai` for simple initial setup.
   - Milestone 4+: LiteLLM (`ChatLiteLLM`) for provider-agnostic routing and fair multi-model evaluation.

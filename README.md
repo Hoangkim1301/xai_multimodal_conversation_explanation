@@ -13,7 +13,7 @@ Frontend (React + AssistantUI)     port 5173
 LangGraph Server                   port 8123   ← agent SSE channel (/threads, /runs/stream)
     │
     ▼
-FastAPI Backend                    port 8000   ← upload, health, eval (/upload, /health, /chat)
+FastAPI Backend                    port 8000   ← upload, health, eval (/upload, /health, /explain)
 ```
 
 ---

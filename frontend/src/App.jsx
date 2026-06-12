@@ -7,6 +7,7 @@ import ConversationList from "./components/Chat/ConversationList";
 import ModelUpload from "./components/Upload/ModelUpload";
 import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
+import LoadingIndicator from "./components/Chat/LoadingIndicator";
 import PredictionCardToolUI from "./components/Explanation/PredictionCard";
 import ShapExplanationToolUI from "./components/Explanation/ShapExplanation";
 import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
@@ -79,6 +80,7 @@ export default function App() {
             components={{ AssistantMessage: AssistantReasoningMessage }}
             assistantMessage={{ components: { Text: MarkdownText } }}
           />
+          <LoadingIndicator />
         </main>
       </div>
 
