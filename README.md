@@ -13,7 +13,7 @@ Frontend (React + AssistantUI)     port 5173
 LangGraph Server                   port 8123   ← agent SSE channel (/threads, /runs/stream)
     │
     ▼
-FastAPI Backend                    port 8000   ← upload, health, eval (/upload, /health, /explain)
+FastAPI Backend                    port 8000   ← upload, health, eval (/upload, /health, /chat)
 ```
 
 ---
@@ -27,13 +27,7 @@ FastAPI Backend                    port 8000   ← upload, health, eval (/upload
 | npm | ≥ 9 | Bundled with Node.js |
 | LLM endpoint | — | Ollama (local) **or** any OpenAI-compatible API |
 
-> **Ollama users**: install from [ollama.com](https://ollama.com) and pull a tool-calling model. 
-> **Recommended Models**: 
-> - `gemma4:31b`
-> - `qwen3.6:27b`
-> - `gpt-oss:120b`
-
-
+> **Ollama users**: install from [ollama.com](https://ollama.com) and pull a tool-calling model, e.g. `ollama pull llama3.1`.
 
 ---
 
@@ -78,10 +72,10 @@ Copy-Item scripts\start-system.local.ps1.example scripts\start-system.local.ps1
 Then edit `scripts/start-system.local.ps1`:
 
 ```powershell
-# Example — OpenAI-compatible endpoint
-$ModelName   = "gpt-5.4"
+# Example — Siemens OpenAI-compatible endpoint
+$ModelName   = "gpt-oss-120b"
 $ApiKey      = "YOUR_API_KEY"
-$LlmBaseUrl  = "https://api.openai.com/v1"
+$LlmBaseUrl  = "https://api.siemens.com/llm/v1"
 $LlmProvider = "openai-compatible"
 
 # Example — local Ollama
@@ -105,7 +99,7 @@ $LlmProvider = "openai-compatible"
 |---------|-----|---------|
 | Frontend | http://localhost:5173 | Chat UI |
 | LangGraph Server | http://localhost:8123 | Agent SSE stream |
-| FastAPI | http://localhost:8001 | Upload, health, eval |
+| FastAPI | http://localhost:8000 | Upload, health, eval |
 
 Open **http://localhost:5173** in your browser to start chatting.
 
@@ -116,28 +110,22 @@ Open **http://localhost:5173** in your browser to start chatting.
 ```
 backend/
 ├── src/
-│   ├── xai/                    # Pure-Python XAI methods (SHAP, LIME, Grad-CAM, DiCE)
-│   ├── conv/                   # SIMXAI Algorithm 1 — 6-step conversational loop
-│   ├── agent/                  # LangGraph orchestration (graph, nodes, state)
-│   │   └── tools/              # 11 XAI tool wrappers
-│   ├── models/                 # Classifier loader & metadata
-│   ├── api/                    # FastAPI app, routes, Pydantic schemas
-│   └── config/                 # Settings (env vars), system prompts
+│   ├── xai/          # Pure-Python XAI methods (SHAP, LIME, Grad-CAM, DiCE)
+│   ├── conv/         # SIMXAI Algorithm 1 — 6-step conversational loop
+│   ├── agent/        # LangGraph graph, nodes, 11 tool wrappers
+│   ├── api/          # FastAPI app, routes, Pydantic schemas
+│   └── config/       # Settings (env vars), system prompts
 │
 frontend/
 ├── src/
-│   ├── components/              # Chat UI + per-tool XAI visualisation components
-│   │   ├── Explanation/         # Generative UI components for XAI tools
-│   │   ├── Upload/              # Model/Metadata upload forms
-│   │   └── Layout/             # Shared UI structure
-│   ├── hooks/                  # useLangGraphRuntime (bridges AssistantUI → LangGraph SDK)
-│   ├── lib/                    # LangGraph SDK client config
-│   └── services/               # Direct API calls (upload, health)
+│   ├── components/   # Chat UI + per-tool XAI visualisation components
+│   ├── hooks/        # useLangGraphRuntime (bridges AssistantUI → LangGraph SDK)
+│   ├── lib/          # LangGraph SDK client config
+│   └── services/     # Direct API calls (upload, health)
 │
 scripts/
 │   ├── start-system.ps1              # Starts all 3 services
-│   ├── start-system.local.ps1.example  # Copy → .local.ps1, add your credentials
-│   └── test-backend.ps1              # Run backend pytest suites quickly
+│   └── start-system.local.ps1.example  # Copy → .local.ps1, add your credentials
 │
 langgraph.json   # LangGraph Server config (graph entry point)
 ```
@@ -170,8 +158,8 @@ These are set automatically by `start-system.ps1` / `start-system.local.ps1`. Yo
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AGENT_MODEL` | `llama3.1` | Model name (provider-prefix format for LiteLLM, e.g. `ollama/llama3.1`, `gpt-4o-mini`) |
-| `LLM_PROVIDER` | `ollama` | `ollama` or `openai-compatible` (Note: LiteLLM is used in newer versions) |
+| `AGENT_MODEL` | `llama3.1` | Model name (provider-prefix format for LiteLLM) |
+| `LLM_PROVIDER` | `ollama` | `ollama` or `openai-compatible` |
 | `LLM_BASE_URL` | `http://localhost:11434` | LLM API base URL |
 | `LLM_API_KEY` | _(none)_ | API key — required for hosted endpoints |
 
@@ -180,53 +168,11 @@ These are set automatically by `start-system.ps1` / `start-system.local.ps1`. Yo
 ## Running Tests
 
 ```powershell
-# Activate venv (from repo root)
+# Activate venv first
 .venv\Scripts\Activate.ps1
 
-# Run all backend tests
-python -m pytest -q backend/tests
-
-# Run only API tests
-python -m pytest -q backend/tests/api
-
-# Run one specific test file
-python -m pytest -q backend/tests/agent/tools/test_prediction.py
-
-# Run tests that match a keyword/expression
-python -m pytest -q backend/tests -k prediction
-```
-
-You can also use the helper script:
-
-```powershell
-# Run full backend suite
-.\scripts\test-backend.ps1
-
-# Run suite by area
-.\scripts\test-backend.ps1 -Suite api
-.\scripts\test-backend.ps1 -Suite agent
-.\scripts\test-backend.ps1 -Suite models
-
-# Run one file and optionally filter tests
-.\scripts\test-backend.ps1 -Suite file -TestFile tests/agent/tools/test_prediction.py
-.\scripts\test-backend.ps1 -Suite file -TestFile tests/agent/tools/test_prediction.py -Filter returns_correct_type
-```
-
-### Interpreting Test Output Quickly
-
-- `30 passed` — all selected tests succeeded.
-- `1 passed, 4 deselected` — your `-k` filter selected one test and excluded four others. This is expected for focused runs.
-- `2 skipped` — tests were intentionally skipped (often platform-dependent or missing optional dependencies).
-- `1 failed` — at least one assertion failed. Re-run with more detail:
-
-```powershell
-python -m pytest backend/tests -vv -x
-```
-
-- `warnings summary` — warnings do not fail the run by default, but they can reveal data/model mismatches. For stricter CI checks, treat warnings as errors:
-
-```powershell
-python -m pytest backend/tests -W error
+cd backend
+pytest
 ```
 
 ---
