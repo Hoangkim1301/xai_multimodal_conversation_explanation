@@ -4,6 +4,7 @@ These tests verify that:
   - The graph correctly routes through ToolNode when the model emits a tool call.
   - The get_prediction tool is actually executed against the active model.
   - The tool result (ToolMessage) is returned in the final state.
+  - The clarification loop routes to clarify when args are missing.
 
 A deterministic mock is used for the LLM node so the tests run without a live
 Ollama/OpenAI endpoint.
@@ -17,6 +18,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 
+from src.agent.nodes import clarify_missing_args, validate_tool_args
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS
 from src.models import loader, metadata as meta_module
@@ -63,12 +65,8 @@ def iris_record(tmp_path):
     return record
 
 
-def _build_test_graph(mock_call_model):
-    """Build an isolated test graph using the supplied mock model node.
-
-    This mirrors the production graph topology exactly:
-      START → agent → (tools_condition) → tools → agent → END
-    """
+def _build_simple_test_graph(mock_call_model):
+    """Build a simple graph without validate/clarify for basic tool-call tests."""
     builder = StateGraph(AgentState)
     builder.add_node("agent", mock_call_model)
     builder.add_node("tools", ToolNode(TOOLS))
@@ -78,8 +76,38 @@ def _build_test_graph(mock_call_model):
     return builder.compile()
 
 
+def _build_full_test_graph(mock_call_model):
+    """Build an isolated test graph that mirrors the full production topology:
+      START → agent → (route_after_agent) → validate → (tools | clarify) → ...
+    """
+    builder = StateGraph(AgentState)
+    builder.add_node("agent", mock_call_model)
+    builder.add_node("validate", validate_tool_args)
+    builder.add_node("clarify", clarify_missing_args)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", _route_after_agent)
+    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_edge("clarify", END)
+    builder.add_edge("tools", "agent")
+    return builder.compile()
+
+
+def _route_after_agent(state: AgentState) -> str:
+    target = tools_condition(state)
+    if target == END:
+        return END
+    return "validate"
+
+
+def _route_after_validate(state: AgentState) -> str:
+    if state.get("validation_ok", True):
+        return "tools"
+    return "clarify"
+
+
 # ---------------------------------------------------------------------------
-# Tests
+# Tests — simple tool-calling route
 # ---------------------------------------------------------------------------
 
 
@@ -114,7 +142,7 @@ def test_graph_routes_to_tool_and_returns_tool_message(iris_record):
             return {"messages": [tool_call_msg]}
         return {"messages": [summary_msg]}
 
-    graph = _build_test_graph(mock_call_model)
+    graph = _build_simple_test_graph(mock_call_model)
     result = graph.invoke(
         {"messages": [HumanMessage(content="What does the model predict for sepal_length=5.1?")]}
     )
@@ -158,7 +186,7 @@ def test_tool_result_contains_predicted_label(iris_record):
             return {"messages": [tool_call_msg]}
         return {"messages": [summary_msg]}
 
-    graph = _build_test_graph(mock_call_model)
+    graph = _build_simple_test_graph(mock_call_model)
     result = graph.invoke(
         {"messages": [HumanMessage(content="Predict for this instance.")]}
     )
@@ -197,7 +225,7 @@ def test_tool_returns_error_when_no_model_loaded():
             return {"messages": [tool_call_msg]}
         return {"messages": [summary_msg]}
 
-    graph = _build_test_graph(mock_call_model)
+    graph = _build_simple_test_graph(mock_call_model)
     result = graph.invoke(
         {"messages": [HumanMessage(content="Predict something.")]}
     )
@@ -208,3 +236,92 @@ def test_tool_returns_error_when_no_model_loaded():
     tool_result = json.loads(tool_messages[0].content)
     assert "error" in tool_result
     assert "upload" in tool_result["error"].lower()
+
+
+# ---------------------------------------------------------------------------
+# Tests — clarification loop
+# ---------------------------------------------------------------------------
+
+
+def test_graph_routes_to_clarify_when_instance_missing():
+    """When the model emits a tool call missing the 'instance' arg, the
+    validate node should set validation_ok=False and route to clarify."""
+    tool_call_msg = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "id": "call_clarify_001",
+                "name": "get_local_explanation",
+                "args": {},
+                "type": "tool_call",
+            }
+        ],
+    )
+
+    def mock_call_model(state: AgentState) -> dict:
+        return {"messages": [tool_call_msg]}
+
+    def mock_clarify(state: AgentState) -> dict:
+        return {"messages": [AIMessage(content="I need more details.")]}
+
+    builder = StateGraph(AgentState)
+    builder.add_node("agent", mock_call_model)
+    builder.add_node("validate", validate_tool_args)
+    builder.add_node("clarify", mock_clarify)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", _route_after_agent)
+    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_edge("clarify", END)
+    builder.add_edge("tools", "agent")
+    graph = builder.compile()
+
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Why did it predict that?")]}
+    )
+
+    assert result.get("validation_ok") is False
+    assert result.get("missing_args_info") is not None
+    last_msg = result["messages"][-1]
+    assert isinstance(last_msg, AIMessage)
+
+
+def test_graph_routes_to_tools_when_args_valid(iris_record):
+    """When the model emits a tool call with a full instance, validate should
+    set validation_ok=True and route to the tools node."""
+    tool_call_msg = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "id": "call_valid_001",
+                "name": "get_prediction",
+                "args": {
+                    "instance": {
+                        "sepal_length": 5.1,
+                        "sepal_width": 3.5,
+                        "petal_length": 1.4,
+                        "petal_width": 0.2,
+                    }
+                },
+                "type": "tool_call",
+            }
+        ],
+    )
+    summary_msg = AIMessage(content="Done.")
+
+    call_count = {"n": 0}
+
+    def mock_call_model(state: AgentState) -> dict:
+        if call_count["n"] == 0:
+            call_count["n"] += 1
+            return {"messages": [tool_call_msg]}
+        return {"messages": [summary_msg]}
+
+    graph = _build_full_test_graph(mock_call_model)
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Predict for sepal_length=5.1")]}
+    )
+
+    assert result.get("validation_ok") is True
+    tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
+    assert len(tool_messages) >= 1
