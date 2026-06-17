@@ -76,3 +76,69 @@ def test_global_explanation_no_model_returns_error():
     result = get_global_explanation.invoke({})
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+def test_global_explanation_image_modality_routes_to_image_explainer(
+    iris_with_training_data, monkeypatch
+):
+    iris_with_training_data.modality = "image"
+
+    explain_calls = []
+
+    class MockImageExplainer:
+        def global_explain(self, model, data, **kwargs):
+            explain_calls.append(("image", data))
+            return {
+                "method": "gradcam_global",
+                "average_heatmap_b64": "fake_b64",
+                "sample_count": 5,
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.global_expl.tool.ImageExplainer", MockImageExplainer
+    )
+
+    result = get_global_explanation.invoke({})
+
+    assert len(explain_calls) == 1
+    assert explain_calls[0][0] == "image"
+    assert "error" not in result
+    assert result["method"] == "gradcam_global"
+
+
+def test_global_explanation_image_no_training_data_returns_error(
+    iris_record, iris_metadata, monkeypatch
+):
+    iris_record.modality = "image"
+    result = get_global_explanation.invoke({})
+    assert "error" in result
+    assert "training data" in result["error"].lower()
+
+
+def test_global_explanation_text_modality_routes_to_text_explainer(
+    iris_with_training_data, monkeypatch
+):
+    iris_with_training_data.modality = "text"
+
+    explain_calls = []
+
+    class MockTextExplainer:
+        def global_explain(self, model, data, **kwargs):
+            explain_calls.append(("text", data))
+            return {
+                "method": "lime_global",
+                "top_tokens": [{"token": "hello", "mean_abs_weight": 0.8}],
+                "sample_count": 10,
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.global_expl.tool.TextExplainer", MockTextExplainer
+    )
+
+    result = get_global_explanation.invoke({})
+
+    assert len(explain_calls) == 1
+    assert explain_calls[0][0] == "text"
+    assert "error" not in result
+    assert result["method"] == "lime_global"
+    assert "top_tokens" in result

@@ -1,25 +1,73 @@
-"""get_global_explanation tool — SHAP global mean |value|."""
+"""get_global_explanation tool — modality-aware dispatch."""
 
 from langchain_core.tools import tool
 
 from src.models import loader, metadata as meta_module
+from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
+from src.xai.text import TextExplainer
 
 
 @tool
 def get_global_explanation() -> dict:
     """Provide a global explanation of overall model behavior.
 
-    Uses SHAP summary on training data to show feature importance globally.
-    Falls back to model.feature_importances_ if SHAP fails.
+    Routes to the appropriate explainer based on the loaded model's modality:
+    - image: Grad-CAM average heatmap over training samples
+    - text: LIME/attention token importance across corpus
+    - tabular: SHAP global mean |value| (fallback to feature_importances_)
 
     Returns:
-        Dict with: method, feature_importances, top_features, plot_json.
+        Dict with explanation-specific keys per modality.
     """
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
+    if record.modality == "image":
+        explainer = ImageExplainer()
+
+        if record.training_data_path is None:
+            return {
+                "error": (
+                    "Training data required for global image explanation. "
+                    "Upload via POST /upload/training-data."
+                )
+            }
+
+        try:
+            import pandas as pd
+
+            df = pd.read_csv(record.training_data_path)
+            training_data = df.values
+        except Exception as exc:
+            return {"error": f"Failed to read training data CSV: {exc}"}
+
+        return explainer.global_explain(record.model, training_data)
+
+    if record.modality == "text":
+        explainer = TextExplainer()
+
+        if record.training_data_path is None:
+            return {
+                "error": (
+                    "Training data required for global text explanation. "
+                    "Upload via POST /upload/training-data."
+                )
+            }
+
+        try:
+            import pandas as pd
+
+            df = pd.read_csv(record.training_data_path)
+            text_col = df.columns[0]
+            training_data = df[text_col].tolist()
+        except Exception as exc:
+            return {"error": f"Failed to read training data CSV: {exc}"}
+
+        return explainer.global_explain(record.model, training_data)
+
+    # tabular / unknown
     if record.training_data_path is None:
         # Try feature_importances_ fallback
         if hasattr(record.model, "feature_importances_"):

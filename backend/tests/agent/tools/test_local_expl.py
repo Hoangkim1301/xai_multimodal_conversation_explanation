@@ -81,3 +81,91 @@ def test_local_explanation_missing_features_returns_result(iris_record, iris_met
         {"instance": {"wrong_feature": 1.0, "another_wrong": 2.0}}
     )
     assert isinstance(result, dict)
+
+
+def test_local_explanation_image_modality_routes_to_image_explainer(
+    iris_record, iris_metadata, monkeypatch
+):
+    iris_record.modality = "image"
+
+    explain_calls = []
+
+    class MockImageExplainer:
+        def explain(self, model, instance, **kwargs):
+            explain_calls.append(("image", instance))
+            return {
+                "method": "gradcam",
+                "heatmap_b64": "fake_b64",
+                "overlay_b64": "fake_b64",
+                "top_regions": [],
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer
+    )
+
+    result = get_local_explanation.invoke({"instance": {"path": "test.jpg"}})
+
+    assert len(explain_calls) == 1
+    assert explain_calls[0][0] == "image"
+    assert isinstance(result, dict)
+    assert "method" in result
+
+
+def test_local_explanation_text_modality_routes_to_text_explainer(
+    iris_record, iris_metadata, monkeypatch
+):
+    iris_record.modality = "text"
+
+    explain_calls = []
+
+    class MockTextExplainer:
+        def explain(self, model, instance, **kwargs):
+            explain_calls.append(("text", instance))
+            return {
+                "method": "lime",
+                "predicted_label": "class_0",
+                "tokens": ["hello", "world"],
+                "weights": [0.5, 0.3],
+                "highlighted_text": "hello[0.500] world[0.300]",
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.local_expl.tool.TextExplainer", MockTextExplainer
+    )
+
+    result = get_local_explanation.invoke({"instance": {"text": "hello world"}})
+
+    assert len(explain_calls) == 1
+    assert explain_calls[0][0] == "text"
+    assert "error" not in result
+    assert result["tokens"] == ["hello", "world"]
+    assert result["weights"] == [0.5, 0.3]
+
+
+def test_local_explanation_unknown_modality_falls_back_to_tabular(
+    iris_record, iris_metadata, monkeypatch
+):
+    iris_record.modality = "unknown"
+
+    explain_calls = []
+
+    class MockTabularExplainer:
+        def explain(self, model, instance, **kwargs):
+            explain_calls.append(("tabular", instance))
+            return {
+                "method": "shap",
+                "feature_importances": {"a": 1.0},
+                "top_positive": [],
+                "top_negative": [],
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.local_expl.tool.TabularExplainer", MockTabularExplainer
+    )
+
+    result = get_local_explanation.invoke({"instance": {"a": 1.0}})
+
+    assert len(explain_calls) == 1
+    assert explain_calls[0][0] == "tabular"
+    assert isinstance(result, dict)

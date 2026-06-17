@@ -17,10 +17,12 @@ class ModelRecord:
     path: Path
     model: Any                          # the deserialized estimator
     model_type: str                     # "classifier", "regressor", "unknown"
-    framework: str                      # "sklearn", "xgboost", "lightgbm", "unknown"
+    framework: str                      # "sklearn", "xgboost", "lightgbm", "torch", "tensorflow", "unknown"
+    modality: str                       # "tabular", "image", "text", "unknown"
     n_classes: int | None
     classes: list[str] | None
     training_data_path: Path | None = None
+    preprocessing: dict | None = None   # preprocessing pipeline config
 
 
 _REGISTRY: dict[str, ModelRecord] = {}
@@ -52,6 +54,7 @@ def load_model(path: Path) -> ModelRecord:
         model=model,
         model_type=_detect_model_type(model),
         framework=_detect_framework(model),
+        modality=_detect_modality(model),
         n_classes=len(classes) if classes is not None else None,
         classes=[str(c) for c in classes] if classes is not None else None,
     )
@@ -189,9 +192,11 @@ def save_registry(upload_dir: Path) -> None:
             "path": str(record.path),
             "model_type": record.model_type,
             "framework": record.framework,
+            "modality": record.modality,
             "n_classes": record.n_classes,
             "classes": record.classes,
             "training_data_path": str(record.training_data_path) if record.training_data_path else None,
+            "preprocessing": record.preprocessing,
         }
         meta = meta_module.get(model_id)
         if meta is not None:
@@ -251,9 +256,11 @@ def restore_registry(upload_dir: Path) -> int:
             model=model,
             model_type=entry.get("model_type", "unknown"),
             framework=entry.get("framework", "unknown"),
+            modality=entry.get("modality", "unknown"),
             n_classes=entry.get("n_classes"),
             classes=entry.get("classes"),
             training_data_path=Path(tdp) if tdp else None,
+            preprocessing=entry.get("preprocessing"),
         )
         _REGISTRY[model_id] = record
 
@@ -315,6 +322,50 @@ def _detect_framework(model: Any) -> str:
         return "xgboost"
     if module.startswith("lightgbm"):
         return "lightgbm"
+    try:
+        import torch
+        if isinstance(model, torch.nn.Module):
+            return "torch"
+    except ImportError:
+        pass
+    if module.startswith("torch"):
+        return "torch"
+    if module.startswith("tensorflow") or module.startswith("keras"):
+        return "tensorflow"
+    if hasattr(model, "layers"):
+        return "tensorflow"
+    return "unknown"
+
+
+def _detect_modality(model: Any) -> str:
+    # Check for image modality: torch model with forward accepting 4D tensors
+    try:
+        import torch
+        if isinstance(model, torch.nn.Module) and hasattr(model, "forward"):
+            return "image"
+    except ImportError:
+        pass
+
+    # Check for text modality: HF Pipeline or model with tokenizer
+    if hasattr(model, "tokenizer"):
+        return "text"
+    try:
+        from transformers import Pipeline
+        if isinstance(model, Pipeline):
+            return "text"
+    except ImportError:
+        pass
+
+    # Check for tabular modality: sklearn-based models
+    if hasattr(model, "feature_importances_") or hasattr(model, "coef_"):
+        return "tabular"
+    try:
+        from sklearn.base import is_classifier, is_regressor
+        if is_classifier(model) or is_regressor(model):
+            return "tabular"
+    except (ImportError, AttributeError):
+        pass
+
     return "unknown"
 
 

@@ -416,7 +416,9 @@ class ImageExplainer(ExplainerBase):
                 model.eval()
 
                 def predict_fn(images: np.ndarray) -> np.ndarray:
-                    batch = torch.from_numpy(images.transpose(0, 3, 1, 2)).float() / 255.0
+                    batch = torch.from_numpy(
+                        images.transpose(0, 3, 1, 2)
+                    ).contiguous().float() / 255.0
                     with torch.no_grad():
                         output = model(batch)
                     if hasattr(output, "numpy"):
@@ -488,6 +490,10 @@ class ImageExplainer(ExplainerBase):
         self, mask: np.ndarray, segments: np.ndarray, n_segments: int
     ) -> np.ndarray:
         """Expand an LIME superpixel mask into a full-size heatmap."""
+        if mask.ndim == 2 and mask.shape == segments.shape:
+            heatmap = np.abs(mask).astype(np.float32)
+            return self._normalize_heatmap(heatmap)
+
         heatmap = np.zeros(segments.shape, dtype=np.float32)
         for seg_id in range(n_segments):
             weight = float(mask[seg_id]) if seg_id < len(mask) else 0.0

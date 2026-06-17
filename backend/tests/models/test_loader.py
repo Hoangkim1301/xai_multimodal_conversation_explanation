@@ -1,10 +1,17 @@
+import json
 import pickle
+from pathlib import Path
 
 import pytest
 from sklearn.datasets import load_iris
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from src.models.loader import (
+    ModelRecord,
+    _detect_framework,
+    _detect_modality,
     clear_registry,
     get_active,
     get_all,
@@ -137,3 +144,112 @@ def test_restore_skips_missing_pkl(tmp_path, iris_pkl):
 def test_restore_returns_zero_when_no_registry(tmp_path):
     count = restore_registry(tmp_path)
     assert count == 0
+
+
+# ---------------------------------------------------------------------------
+# Modality detection
+# ---------------------------------------------------------------------------
+
+
+def test_modality_sklearn_classifier_is_tabular(iris_pkl):
+    record = load_model(iris_pkl)
+    assert record.modality == "tabular"
+
+
+def test_modality_sklearn_pipeline_is_tabular():
+    pipe = Pipeline([("scaler", StandardScaler()), ("clf", DecisionTreeClassifier(max_depth=2))])
+    # sklearn's Pipeline is recognizable by is_classifier/is_regressor regardless of fit state
+    assert _detect_modality(pipe) == "tabular"
+
+
+def test_modality_unknown_for_random_object():
+    class RandomModel:
+        pass
+
+    assert _detect_modality(RandomModel()) == "unknown"
+
+
+# ---------------------------------------------------------------------------
+# Framework detection
+# ---------------------------------------------------------------------------
+
+
+def test_framework_sklearn_returns_sklearn(iris_pkl):
+    record = load_model(iris_pkl)
+    assert record.framework == "sklearn"
+
+
+def test_framework_unknown_for_random_object():
+    class RandomModel:
+        pass
+
+    assert _detect_framework(RandomModel()) == "unknown"
+
+
+# ---------------------------------------------------------------------------
+# Preprocessing roundtrip
+# ---------------------------------------------------------------------------
+
+
+def test_preprocessing_survives_save_restore(tmp_path, iris_pkl):
+    record = load_model(iris_pkl)
+    record.preprocessing = {"scaler": "StandardScaler", "normalizer": "minmax"}
+    register(record)
+    save_registry(tmp_path)
+
+    clear_registry()
+    meta_module.clear()
+    restore_registry(tmp_path)
+
+    restored = get_active()
+    assert restored is not None
+    assert restored.preprocessing == {"scaler": "StandardScaler", "normalizer": "minmax"}
+
+
+# ---------------------------------------------------------------------------
+# Backward compatibility
+# ---------------------------------------------------------------------------
+
+
+def test_backward_compat_registry_without_modality(tmp_path, iris_pkl):
+    record = load_model(iris_pkl)
+    register(record)
+    save_registry(tmp_path)
+
+    # Manually remove modality and preprocessing from registry.json to simulate old format
+    registry_path = tmp_path / "registry.json"
+    data = json.loads(registry_path.read_text(encoding="utf-8"))
+    for model_id in data["models"]:
+        data["models"][model_id].pop("modality", None)
+        data["models"][model_id].pop("preprocessing", None)
+    registry_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    clear_registry()
+    meta_module.clear()
+    restored_count = restore_registry(tmp_path)
+
+    assert restored_count == 1
+    restored = get_active()
+    assert restored is not None
+    assert restored.modality == "unknown"
+    assert restored.preprocessing is None
+
+
+# ---------------------------------------------------------------------------
+# Modality persistence
+# ---------------------------------------------------------------------------
+
+
+def test_modality_persists_through_save_restore(tmp_path, iris_pkl):
+    record = load_model(iris_pkl)
+    assert record.modality == "tabular"
+    register(record)
+    save_registry(tmp_path)
+
+    clear_registry()
+    meta_module.clear()
+    restore_registry(tmp_path)
+
+    restored = get_active()
+    assert restored is not None
+    assert restored.modality == "tabular"

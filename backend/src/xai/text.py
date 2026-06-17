@@ -172,11 +172,19 @@ class TextExplainer(ExplainerBase):
                 num_samples=n_samples,
             )
 
+            if target_class is not None and target_class not in explanation.local_exp:
+                target_class = None
             if target_class is None:
-                try:
-                    target_class = int(explanation.top_labels[0])
-                except IndexError:
-                    return {"error": "LIME could not identify a top label."}
+                if explanation.top_labels is not None:
+                    try:
+                        target_class = int(explanation.top_labels[0])
+                    except (IndexError, TypeError):
+                        target_class = None
+                if target_class is None or target_class not in explanation.local_exp:
+                    if explanation.local_exp:
+                        target_class = int(list(explanation.local_exp.keys())[0])
+                    else:
+                        return {"error": "LIME could not identify a top label."}
 
             raw_weights = explanation.as_list(label=target_class)
 

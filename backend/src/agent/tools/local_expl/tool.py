@@ -1,30 +1,58 @@
-"""get_local_explanation tool — SHAP local + LIME fallback."""
+"""get_local_explanation tool — modality-aware dispatch."""
 
 from langchain_core.tools import tool
 
 from src.models import loader, metadata as meta_module
+from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
+from src.xai.text import TextExplainer
 
 
 @tool
 def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
     """Explain why the model produced a specific prediction for an instance.
 
-    Uses SHAP (Tree/Linear/Kernel) as primary method with LIME fallback.
+    Routes to the appropriate explainer based on the loaded model's modality.
 
     Args:
-        instance: Feature name -> value dict.
-            Example: {"sepal_length": 5.1, "sepal_width": 3.5}
+        instance: Feature name -> value dict for tabular models.
+            For image models: tensor path, base64, or numpy array description.
+            For text models: text string under "text" key.
         prediction_label: Optional expected label. Inferred if not provided.
 
     Returns:
-        Dict with: method, predicted_label, feature_importances,
-        top_positive, top_negative, plot_json.
+        Dict with explanation-specific keys per modality:
+        - tabular: method, predicted_label, feature_importances,
+            top_positive, top_negative, plot_json
+        - image: method, predicted_label, heatmap_b64, overlay_b64, top_regions
+        - text: method, predicted_label, tokens, weights, highlighted_text
     """
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
+    if record.modality == "image":
+        explainer = ImageExplainer()
+        result = explainer.explain(record.model, instance)
+
+        if "predicted_label" not in result:
+            try:
+                raw_pred = record.model.predict(instance)[0]
+                if record.classes:
+                    result["predicted_label"] = str(record.classes[int(raw_pred)])
+                else:
+                    result["predicted_label"] = str(raw_pred)
+            except Exception:
+                pass
+
+        return result
+
+    if record.modality == "text":
+        explainer = TextExplainer()
+        text_input = instance.get("text", str(instance)) if isinstance(instance, dict) else instance
+        return explainer.explain(record.model, text_input)
+
+    # tabular / unknown — existing logic
     model_meta = meta_module.get(record.model_id)
     feature_names = (
         [f.name for f in model_meta.dataset.feature_specs]
