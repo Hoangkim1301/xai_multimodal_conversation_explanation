@@ -73,3 +73,24 @@ export async function renameModel(modelId, name) {
   }
   return response.json();
 }
+
+// ---------------------------------------------------------------------------
+// Instance upload
+// ---------------------------------------------------------------------------
+
+export async function uploadInstance(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${API_BASE}/upload/instance`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? "Instance upload failed");
+  }
+
+  return response.json();
+}

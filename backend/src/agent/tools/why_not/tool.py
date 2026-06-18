@@ -28,6 +28,11 @@ def explain_why_not(instance: dict, expected_label: str) -> dict:
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
+    if record.modality in ("image", "text"):
+        return {
+            "error": f"explain_why_not is not supported for {record.modality} models yet."
+        }
+
     model_meta = meta_module.get(record.model_id)
     feature_names = (
         [f.name for f in model_meta.dataset.feature_specs]

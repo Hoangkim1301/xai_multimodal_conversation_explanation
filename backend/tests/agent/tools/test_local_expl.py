@@ -104,7 +104,13 @@ def test_local_explanation_image_modality_routes_to_image_explainer(
         "src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer
     )
 
-    result = get_local_explanation.invoke({"instance": {"path": "test.jpg"}})
+    import torch
+    monkeypatch.setattr(
+        "src.models.instance_store.load_tensor",
+        lambda instance_id: torch.zeros((1, 3, 224, 224))
+    )
+
+    result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})
 
     assert len(explain_calls) == 1
     assert explain_calls[0][0] == "image"
@@ -141,6 +147,68 @@ def test_local_explanation_text_modality_routes_to_text_explainer(
     assert "error" not in result
     assert result["tokens"] == ["hello", "world"]
     assert result["weights"] == [0.5, 0.3]
+
+
+def test_local_expl_image_missing_id(iris_record, monkeypatch):
+    """Image modality without instance_id returns error."""
+    iris_record.modality = "image"
+    result = get_local_explanation.invoke({"instance": {}})
+    assert "error" in result
+    assert "instance_id" in result["error"]
+
+
+def test_local_expl_image_with_instance_id(iris_record, monkeypatch):
+    """Image modality with instance_id routes to ImageExplainer."""
+    iris_record.modality = "image"
+
+    explain_calls = []
+    class MockImageExplainer:
+        def explain(self, model, instance, **kwargs):
+            explain_calls.append(("image", instance))
+            return {
+                "method": "gradcam",
+                "heatmap_b64": "fake_b64",
+                "overlay_b64": "fake_b64",
+                "top_regions": [],
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer
+    )
+    import torch
+    monkeypatch.setattr(
+        "src.models.instance_store.load_tensor",
+        lambda instance_id: torch.zeros((1, 3, 224, 224))
+    )
+
+    result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})
+    assert len(explain_calls) == 1
+    assert "error" not in result
+
+
+def test_local_expl_text_with_text_key(iris_record, monkeypatch):
+    """Text modality with text key routes to TextExplainer."""
+    iris_record.modality = "text"
+
+    explain_calls = []
+    class MockTextExplainer:
+        def explain(self, model, instance, **kwargs):
+            explain_calls.append(("text", instance))
+            return {
+                "method": "lime",
+                "predicted_label": "class_0",
+                "tokens": ["hello"],
+                "weights": [0.5],
+                "highlighted_text": "hello[0.500]",
+            }
+
+    monkeypatch.setattr(
+        "src.agent.tools.local_expl.tool.TextExplainer", MockTextExplainer
+    )
+
+    result = get_local_explanation.invoke({"instance": {"text": "hello world"}})
+    assert len(explain_calls) == 1
+    assert result["tokens"] == ["hello"]
 
 
 def test_local_explanation_unknown_modality_falls_back_to_tabular(

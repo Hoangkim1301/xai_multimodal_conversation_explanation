@@ -114,3 +114,53 @@ def test_prediction_returns_correct_type(iris_record):
         }
     )
     assert result["predicted_label"] in (iris_record.classes or [])
+
+
+# ---------------------------------------------------------------------------
+# Modality-aware dispatch
+# ---------------------------------------------------------------------------
+
+
+def test_predict_image_no_instance_id(iris_record, monkeypatch):
+    iris_record.modality = "image"
+    result = get_prediction.invoke({"instance": {}})
+    assert "error" in result
+    assert "instance_id" in result["error"]
+
+
+def test_predict_text_empty_string(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    result = get_prediction.invoke({"instance": {"text": ""}})
+    assert "error" in result
+
+
+def test_predict_text_returns_label(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    import numpy as np
+    def mock_predict_fn(self, m):
+        def fn(texts):
+            return np.array([[0.8, 0.1, 0.1]])
+        return fn
+    monkeypatch.setattr(
+        "src.xai.text.TextExplainer._build_predict_fn",
+        mock_predict_fn
+    )
+    result = get_prediction.invoke({"instance": {"text": "good movie"}})
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "text"
+
+
+def test_predict_tabular_unchanged(iris_record):
+    result = get_prediction.invoke(
+        {
+            "instance": {
+                "sepal_length": 5.1,
+                "sepal_width": 3.5,
+                "petal_length": 1.4,
+                "petal_width": 0.2,
+            }
+        }
+    )
+    assert "error" not in result
+    assert result["modality"] == "tabular"
+    assert isinstance(result["predicted_label"], str)

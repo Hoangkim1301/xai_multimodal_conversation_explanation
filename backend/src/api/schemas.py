@@ -61,3 +61,14 @@ class TrainingDataUploadResponse(BaseModel):
     training_data_path: str
     n_samples: int
     feature_stats: dict[str, dict[str, float]]
+
+
+# ---------------------------------------------------------------------------
+# Instance upload
+# ---------------------------------------------------------------------------
+
+
+class InstanceUploadResponse(BaseModel):
+    instance_id: str
+    type: str
+    original_name: str

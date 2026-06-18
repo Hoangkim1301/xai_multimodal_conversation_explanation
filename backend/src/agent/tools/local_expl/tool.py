@@ -32,16 +32,26 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
+        from src.models.instance_store import load_tensor
+        instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+        if not instance_id:
+            return {"error": "Upload an image first via the upload button, then provide instance_id."}
+        tensor = load_tensor(instance_id)
+        if tensor is None:
+            return {"error": f"Instance '{instance_id}' not found."}
         explainer = ImageExplainer()
-        result = explainer.explain(record.model, instance)
+        result = explainer.explain(record.model, tensor)
 
         if "predicted_label" not in result:
             try:
-                raw_pred = record.model.predict(instance)[0]
-                if record.classes:
-                    result["predicted_label"] = str(record.classes[int(raw_pred)])
-                else:
-                    result["predicted_label"] = str(raw_pred)
+                import torch
+                with torch.no_grad():
+                    raw_pred = record.model(tensor)
+                    pred_idx = int(torch.argmax(raw_pred, dim=1).item())
+                    if record.classes:
+                        result["predicted_label"] = str(record.classes[pred_idx])
+                    else:
+                        result["predicted_label"] = str(pred_idx)
             except Exception:
                 pass
 

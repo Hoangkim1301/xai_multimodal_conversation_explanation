@@ -1,4 +1,4 @@
-"""Get prediction tool implementation."""
+"""Get prediction tool implementation — modality-aware dispatch."""
 
 import pandas as pd
 from langchain_core.tools import tool
@@ -11,20 +11,17 @@ def get_prediction(instance: dict) -> dict:
     """Return the model's prediction for one data instance.
 
     Use this tool when the user asks what the model predicts for a specific
-    set of feature values.
+    set of feature values, a text string, or an uploaded image.
 
     Args:
-        instance: A dict mapping feature names to their values.
-                  Example: {"glucose": 148, "bmi": 33.6, "age": 50}
+        instance: One of the following shapes:
+          - Tabular: {"feature_name": value, ...}
+          - Text: {"text": "string to classify"}
+          - Image: {"instance_id": "uuid-from-upload"}
 
     Returns:
-        A dict with keys:
-          - predicted_label (str): The predicted class label.
-          - confidence (float | None): Probability of the predicted class (0–1),
-            or None if the model does not support predict_proba.
-          - all_probabilities (dict[str, float] | None): Per-class probabilities
-            if available, else None.
-          - model_id (str): The ID of the model used.
+        A dict with keys: predicted_label, confidence, all_probabilities,
+        model_id, modality.
     """
     record = loader.get_active()
     if record is None:
@@ -35,12 +32,74 @@ def get_prediction(instance: dict) -> dict:
             "error": f"Loaded model is a '{record.model_type}', not a classifier."
         }
 
-    # Validate features against metadata if available
+    if record.modality == "image":
+        return _predict_image(record, instance)
+    if record.modality == "text":
+        return _predict_text(record, instance)
+
+    return _predict_tabular(record, instance)
+
+
+def _predict_image(record, instance: dict) -> dict:
+    from src.models.instance_store import load_tensor
+
+    instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+    if not instance_id:
+        return {"error": "Upload an image first via the upload button, then provide instance_id."}
+
+    tensor = load_tensor(instance_id)
+    if tensor is None:
+        return {"error": f"Instance '{instance_id}' not found or is not an image."}
+
+    try:
+        import torch
+        with torch.no_grad():
+            output = record.model(tensor)
+        pred_idx = int(torch.argmax(output, dim=1).item())
+        label = record.classes[pred_idx] if record.classes else str(pred_idx)
+        return {
+            "predicted_label": label,
+            "confidence": None,
+            "all_probabilities": None,
+            "model_id": record.model_id,
+            "modality": "image",
+        }
+    except Exception as exc:
+        return {"error": f"Image prediction failed: {exc}"}
+
+
+def _predict_text(record, instance: dict) -> dict:
+    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    if not text or not text.strip():
+        return {"error": "Please provide text to classify in instance['text']."}
+    try:
+        from src.xai.text import TextExplainer
+        explainer = TextExplainer()
+        predict_fn = explainer._build_predict_fn(record.model)
+        if predict_fn is None:
+            return {"error": "Text prediction not supported for this model type."}
+        proba = predict_fn([text])
+        pred_idx = int(proba[0].argmax())
+        label = record.classes[pred_idx] if record.classes else str(pred_idx)
+        confidence = float(proba[0][pred_idx]) if proba.shape[1] > 1 else None
+        return {
+            "predicted_label": label,
+            "confidence": confidence,
+            "all_probabilities": None,
+            "model_id": record.model_id,
+            "modality": "text",
+        }
+    except Exception as exc:
+        return {"error": f"Text prediction failed: {exc}"}
+
+
+def _predict_tabular(record, instance: dict) -> dict:
     model_meta = meta_module.get(record.model_id)
     if model_meta and model_meta.dataset.feature_specs:
         expected = {f.name for f in model_meta.dataset.feature_specs}
         provided = set(instance.keys())
         missing = expected - provided
+        missing.discard("instance_id")
         if missing:
             return {"error": f"Missing required features: {sorted(missing)}"}
 
@@ -70,6 +129,7 @@ def get_prediction(instance: dict) -> dict:
             "confidence": confidence,
             "all_probabilities": all_proba,
             "model_id": record.model_id,
+            "modality": "tabular",
         }
     except Exception as exc:
         return {"error": f"Prediction failed: {exc}"}

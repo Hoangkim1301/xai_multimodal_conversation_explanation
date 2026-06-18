@@ -9,7 +9,8 @@ import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
 import LoadingIndicator from "./components/Chat/LoadingIndicator";
 import PredictionCardToolUI from "./components/Explanation/PredictionCard";
-import ShapExplanationToolUI from "./components/Explanation/ShapExplanation";
+import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
+import InstanceUpload from "./components/Instance/InstanceUpload";
 import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
 import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
 import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
@@ -39,7 +40,7 @@ export default function App() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <PredictionCardToolUI />
-      <ShapExplanationToolUI />
+      <LocalExplanationToolUI />
       <GlobalExplanationToolUI />
       <CounterfactualTableToolUI />
       <WhyNotExplanationToolUI />
@@ -61,6 +62,11 @@ export default function App() {
           {/* Conversation list (includes "New Chat" button) */}
           <div className="flex-1 overflow-y-auto">
             <ConversationList />
+          </div>
+
+          {/* Instance upload button */}
+          <div className="p-3 border-t border-gray-100">
+            <InstanceUpload onUploadSuccess={(result) => console.log("Uploaded:", result.instance_id)} />
           </div>
 
           {/* Models button at the bottom */}

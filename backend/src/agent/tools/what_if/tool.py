@@ -31,6 +31,65 @@ def explain_what_if(instance: dict) -> dict:
             "error": f"Loaded model is a '{record.model_type}', not a classifier."
         }
 
+    if record.modality == "image":
+        return _what_if_image(record, instance)
+    if record.modality == "text":
+        return _what_if_text(record, instance)
+
+    return _what_if_tabular(record, instance)
+
+
+def _what_if_image(record, instance: dict) -> dict:
+    from src.models.instance_store import load_tensor
+    instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+    if not instance_id:
+        return {"error": "Upload an image first, then provide instance_id."}
+    tensor = load_tensor(instance_id)
+    if tensor is None:
+        return {"error": f"Instance '{instance_id}' not found."}
+    try:
+        import torch
+        with torch.no_grad():
+            output = record.model(tensor)
+        pred_idx = int(torch.argmax(output, dim=1).item())
+        label = record.classes[pred_idx] if record.classes else str(pred_idx)
+        return {
+            "prediction": label,
+            "confidence": None,
+            "all_probabilities": None,
+            "input_features": instance,
+            "model_id": record.model_id,
+        }
+    except Exception as exc:
+        return {"error": f"What-if analysis failed: {exc}"}
+
+
+def _what_if_text(record, instance: dict) -> dict:
+    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    if not text or not text.strip():
+        return {"error": "Please provide text in instance['text']."}
+    try:
+        from src.xai.text import TextExplainer
+        explainer = TextExplainer()
+        predict_fn = explainer._build_predict_fn(record.model)
+        if predict_fn is None:
+            return {"error": "Text prediction not supported for this model type."}
+        proba = predict_fn([text])
+        pred_idx = int(proba[0].argmax())
+        label = record.classes[pred_idx] if record.classes else str(pred_idx)
+        confidence = float(proba[0][pred_idx]) if proba.shape[1] > 1 else None
+        return {
+            "prediction": label,
+            "confidence": confidence,
+            "all_probabilities": None,
+            "input_features": instance,
+            "model_id": record.model_id,
+        }
+    except Exception as exc:
+        return {"error": f"What-if analysis failed: {exc}"}
+
+
+def _what_if_tabular(record, instance: dict) -> dict:
     model_meta = meta_module.get(record.model_id)
     feature_names = (
         [f.name for f in model_meta.dataset.feature_specs]
