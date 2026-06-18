@@ -139,7 +139,8 @@ def set_active(model_id: str) -> bool:
     if model_id not in _REGISTRY:
         return False
     _ACTIVE_MODEL_ID = model_id
-    save_registry(Path(settings.upload_dir))
+    if _DISK_SYNC_ENABLED:
+        save_registry(Path(settings.upload_dir))
     return True
 
 
