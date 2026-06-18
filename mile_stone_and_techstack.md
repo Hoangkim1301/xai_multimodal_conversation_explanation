@@ -31,14 +31,25 @@
 - **UI**: Add heatmap overlays for images and token-importance highlighting for text explanations.
 - **Outcome**: A unified conversation layer supporting tabular, image, and text models.
 
-## Milestone 4: Evaluation Suite + LiteLLM
-- **Goal**: Measure system performance across different LLMs and remove provider lock-in.
-- **LiteLLM**: Replace `if/else` provider logic with `ChatLiteLLM`, allowing model switching via the `AGENT_MODEL` env var (e.g., `gpt-4o`, `ollama/llama3.1`).
+## Milestone 4: Model Intelligence + Evaluation Suite
+- **Goal**: Fix multi-model management gaps from M3 and implement the SIMXAI evaluation framework to measure parsing, faithfulness, and contextualization.
+- **Split into two parts**: Part 1 closes model-discovery/disambiguation gaps; Part 2 builds the evaluation harness.
+
+### Part 1 — Model Intelligence
+- **Problem**: After M3, the agent silently uses whatever model was last uploaded when multiple are registered. There is no tool to list models, no tool to switch models, and no disambiguation when multiple models share the same modality.
+- **`list_models` tool**: Wraps `loader.get_all()` — returns all registered models with `model_id`, `name`, `modality`, `framework`, `is_active`. The agent calls this to discover what is loaded.
+- **`set_active_model` tool**: Wraps `loader.set_active(model_id)` — lets the agent switch context when the user picks a model or the agent infers from modality mismatch.
+- **Graph disambiguation**: A modality-mismatch check before tool dispatch — if the active model's modality doesn't match the query's implied modality, or multiple models of the same modality are registered, the existing `clarify` branch triggers: "Found 3 image models (A, B, C). Which one should I use?"
+- **System prompt update**: Guides the LLM to call `list_models` after multi-model uploads and `set_active_model` after user picks one.
+- **Frontend sidebar**: Displays all registered models with modality badges and an "activate" button (REST, not agent channel).
+- **Outcome**: Agent correctly handles multi-model scenarios — no silent wrong-model usage.
+
+### Part 2 — Evaluation Suite
 - **Eval Harness**: Build a test runner in `evaluation/` to measure:
-  - **Parsing Accuracy**: Correctness of tool selection and argument extraction.
-  - **Faithfulness**: Comparison of LLM responses against actual XAI outputs (LLM-as-judge).
-  - **Contextualization**: Coherence and flow of multi-turn dialogues.
-- **Outcome**: Reproducible, model-agnostic evaluation metrics for the thesis.
+  - **Parsing Accuracy**: Correctness of tool selection and argument extraction (target ≥86% single-turn, ≥88% multi-turn, ≥92.5% dialogue-level).
+  - **Faithfulness**: Comparison of LLM responses against actual XAI outputs via LLM-as-judge (target ≥91%).
+  - **Contextualization**: Coherence and flow of multi-turn dialogues (target ≥90%).
+- **Outcome**: Reproducible evaluation metrics for the thesis using the existing LLM backend.
 
 ## Milestone 5: Polish & Production Readiness
 - **Goal**: Transform the research prototype into a stable, deployable system.
@@ -54,7 +65,6 @@
 - **LangGraph Server (`langgraph-cli[inmem]`) + LangGraph SDK**: built-in thread/run streaming protocol; avoids custom SSE route complexity.
 - **FastAPI + Uvicorn**: lightweight async API for non-agent endpoints (`/upload`, `/health`, `/explain` eval).
 - **LLM layer**:
-  - Milestones 0-3: `langchain-ollama` / `langchain-openai` for simple initial setup.
-  - Milestone 4+: LiteLLM (`ChatLiteLLM`) for provider-agnostic routing and fair multi-model evaluation.
+  - All milestones: `langchain-ollama` / `langchain-openai` via `_create_llm()` in `nodes.py`.
 - **XAI libraries**: SHAP, LIME, DiCE, Captum for local/global explanations, counterfactuals, and multimodal explainability.
 - **Testing**: pytest + httpx for reliable unit/API testing in Python workflows.
