@@ -42,15 +42,20 @@ function AgentTrace() {
                 {JSON.stringify(part.args, null, 2)}
               </pre>
               {part.result !== undefined ? (
-                <div className="mt-2">
-                  <div className="text-xs font-semibold text-slate-500 mb-1">Result</div>
-                  <pre className="text-xs bg-slate-100 rounded p-2 overflow-x-auto text-slate-700">
-                    {typeof part.result === "string"
-                      ? part.result
-                      : JSON.stringify(part.result, null, 2)}
-                  </pre>
-                </div>
-              ) : null}
+                 <div className="mt-2">
+                   <div className="text-xs font-semibold text-slate-500 mb-1">
+                     Result: {part.toolName}
+                    </div>
+                    <pre className="text-xs bg-slate-100 rounded p-2 overflow-auto max-h-64 text-slate-700 whitespace-pre-wrap break-all">
+                      {(() => {
+                        const raw = typeof part.result === "string"
+                          ? (() => { try { return JSON.parse(part.result) } catch { return part.result } })()
+                          : part.result;
+                        return typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
+                      })()}
+                    </pre>
+                 </div>
+               ) : null}
             </div>
           ))}
         </div>

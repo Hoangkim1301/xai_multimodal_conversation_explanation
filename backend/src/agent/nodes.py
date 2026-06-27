@@ -161,8 +161,7 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
                 "tool": first_tool,
             }
         })
-        clean_content = message_content_to_text(response.content) if response.content else ""
-        response = response.model_copy(update={"content": clean_content})
+        response = normalize_ai_message_content(response)
     else:
         response = normalize_ai_message_content(response)
     return {"messages": [response]}
