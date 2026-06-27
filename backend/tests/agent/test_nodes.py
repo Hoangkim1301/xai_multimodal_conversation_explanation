@@ -4,7 +4,6 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from src.agent.nodes import (
     call_model,
     clarify_missing_args,
-    generate_conversation_title,
     validate_tool_args,
 )
 from src.agent.state import AgentState
@@ -83,23 +82,3 @@ class TestClarifyMissingArgs:
         result = clarify_missing_args(state)
         assert "messages" in result
         assert isinstance(result["messages"][0], AIMessage)
-
-
-class TestGenerateConversationTitle:
-
-    def test_returns_empty_when_title_exists(self):
-        state: AgentState = {
-            "messages": [HumanMessage(content="Hello")]
-        }
-        config = {
-            "configurable": {
-                "metadata": '{"title": "Existing Title"}'
-            }
-        }
-
-        class FakeWriter:
-            def __call__(self, data):
-                pass
-
-        result = generate_conversation_title(state, config, FakeWriter())
-        assert result == {}

@@ -8,6 +8,8 @@ from src.xai.base import ExplainerBase
 class TabularExplainer(ExplainerBase):
     """Dispatches to the correct SHAP explainer or falls back to LIME."""
 
+    _LABEL_COLUMNS = {"target", "label", "labels", "class", "classes", "outcome", "y"}
+
     # ------------------------------------------------------------------
     # Local explanation
     # ------------------------------------------------------------------
@@ -40,6 +42,9 @@ class TabularExplainer(ExplainerBase):
         try:
             import numpy as np
             import pandas as pd
+
+            instance = self._normalize_instance(instance, feature_names, model)
+            feature_names = self._normalize_feature_names(feature_names, instance, model)
 
             instance_df = pd.DataFrame(
                 [instance] if isinstance(instance, dict) else instance,
@@ -191,6 +196,9 @@ class TabularExplainer(ExplainerBase):
         import pandas as pd
 
         try:
+            instance = self._normalize_instance(instance, feature_names, model)
+            feature_names = self._normalize_feature_names(feature_names, instance, model)
+
             instance_df = pd.DataFrame(
                 [instance], columns=feature_names
             )
@@ -553,6 +561,67 @@ class TabularExplainer(ExplainerBase):
             "top_features": importance,
             "plot_json": plot_json,
         }
+
+    def _normalize_instance(
+        self,
+        instance: dict | list[dict],
+        feature_names: list[str] | None,
+        model: Any,
+    ) -> dict | list[dict]:
+        """Remove label-like columns and keep only the model's input features."""
+        if isinstance(instance, list):
+            return [self._normalize_instance(item, feature_names, model) for item in instance]
+
+        if not isinstance(instance, dict):
+            return instance
+
+        cleaned = dict(instance)
+        model_feature_count = getattr(model, "n_features_in_", None)
+
+        if feature_names:
+            ordered_names = [
+                name
+                for name in feature_names
+                if name.lower() not in self._LABEL_COLUMNS and name in cleaned
+            ]
+            if isinstance(model_feature_count, int) and model_feature_count > 0:
+                ordered_names = ordered_names[:model_feature_count]
+            return {name: cleaned[name] for name in ordered_names}
+
+        for key in list(cleaned.keys()):
+            if key.lower() in self._LABEL_COLUMNS:
+                cleaned.pop(key, None)
+
+        if isinstance(model_feature_count, int) and model_feature_count > 0 and len(cleaned) > model_feature_count:
+            ordered_keys = list(cleaned.keys())[:model_feature_count]
+            cleaned = {key: cleaned[key] for key in ordered_keys}
+
+        return cleaned
+
+    def _normalize_feature_names(
+        self,
+        feature_names: list[str] | None,
+        instance: dict | list[dict],
+        model: Any,
+    ) -> list[str] | None:
+        """Drop label-like columns from the feature-name list."""
+        if feature_names is None:
+            return None
+
+        model_feature_count = getattr(model, "n_features_in_", None)
+        cleaned_names = [
+            name
+            for name in feature_names
+            if name.lower() not in self._LABEL_COLUMNS
+        ]
+
+        if isinstance(instance, dict):
+            cleaned_names = [name for name in cleaned_names if name in instance]
+
+        if isinstance(model_feature_count, int) and model_feature_count > 0:
+            cleaned_names = cleaned_names[:model_feature_count]
+
+        return cleaned_names
 
     def _get_background_sample(self, data: Any, n: int = 100) -> Any:
         """Subsample background data for KernelExplainer."""

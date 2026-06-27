@@ -6,6 +6,9 @@ from langchain_core.tools import tool
 from src.models import loader, metadata as meta_module
 
 
+_LABEL_COLUMNS = {"target", "label", "labels", "class", "classes", "outcome", "y"}
+
+
 @tool
 def get_prediction(instance: dict) -> dict:
     """Return the model's prediction for one data instance.
@@ -94,6 +97,8 @@ def _predict_text(record, instance: dict) -> dict:
 
 
 def _predict_tabular(record, instance: dict) -> dict:
+    instance = _normalize_tabular_instance(instance, record)
+
     model_meta = meta_module.get(record.model_id)
     if model_meta and model_meta.dataset.feature_specs:
         expected = {f.name for f in model_meta.dataset.feature_specs}
@@ -133,6 +138,30 @@ def _predict_tabular(record, instance: dict) -> dict:
         }
     except Exception as exc:
         return {"error": f"Prediction failed: {exc}"}
+
+
+def _normalize_tabular_instance(instance: dict, record) -> dict:
+    """Drop label-like columns and keep only the model's input features."""
+    if not isinstance(instance, dict):
+        return instance
+
+    cleaned = {
+        key: value
+        for key, value in instance.items()
+        if key.lower() not in _LABEL_COLUMNS
+    }
+
+    model_meta = meta_module.get(record.model_id)
+    if model_meta and model_meta.dataset.feature_specs:
+        feature_names = [f.name for f in model_meta.dataset.feature_specs]
+        cleaned = {name: cleaned[name] for name in feature_names if name in cleaned}
+
+    model_feature_count = getattr(record.model, "n_features_in_", None)
+    if isinstance(model_feature_count, int) and model_feature_count > 0 and len(cleaned) > model_feature_count:
+        ordered_keys = list(cleaned.keys())[:model_feature_count]
+        cleaned = {key: cleaned[key] for key in ordered_keys}
+
+    return cleaned
 
 
 __all__ = ["get_prediction"]

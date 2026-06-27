@@ -325,3 +325,61 @@ def test_graph_routes_to_tools_when_args_valid(iris_record):
     assert result.get("validation_ok") is True
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) >= 1
+
+
+# ---------------------------------------------------------------------------
+# Tests — run_tools wrapper (step event emission wrapper)
+# ---------------------------------------------------------------------------
+
+
+def test_run_tools_executes_tools(iris_record):
+    """run_tools wrapper should execute tools when included in a graph.
+
+    Uses graph.invoke() — same pattern as existing tests in this file.
+    """
+    from src.agent.tools.runner import run_tools
+
+    tool_call_msg = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "id": "call_step_001",
+                "name": "get_prediction",
+                "args": {
+                    "instance": {
+                        "sepal_length": 5.1,
+                        "sepal_width": 3.5,
+                        "petal_length": 1.4,
+                        "petal_width": 0.2,
+                    }
+                },
+                "type": "tool_call",
+            }
+        ],
+    )
+    summary_msg = AIMessage(content="Done.")
+    call_count = {"n": 0}
+
+    def mock_call_model(state: AgentState) -> dict:
+        if call_count["n"] == 0:
+            call_count["n"] += 1
+            return {"messages": [tool_call_msg]}
+        return {"messages": [summary_msg]}
+
+    builder = StateGraph(AgentState)
+    builder.add_node("agent", mock_call_model)
+    builder.add_node("validate", validate_tool_args)
+    builder.add_node("tools", run_tools)
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", _route_after_agent)
+    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_edge("tools", "agent")
+    graph = builder.compile()
+
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Predict.")]}
+    )
+
+    tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
+    assert len(tool_messages) >= 1
+    assert tool_messages[0].name == "get_prediction"

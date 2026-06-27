@@ -9,6 +9,7 @@ from src.api.routes.health import router as health_router
 from src.api.routes.upload import router as upload_router
 from src.api.routes.models import router as models_router
 from src.api.routes.instance import router as instance_router
+from src.api.routes.title import router as title_router
 
 
 @asynccontextmanager
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(upload_router, tags=["upload"])
     app.include_router(models_router)
     app.include_router(instance_router, tags=["instance"])
+    app.include_router(title_router, tags=["title"])
 
     return app
 

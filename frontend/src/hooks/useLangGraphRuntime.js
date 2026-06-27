@@ -3,15 +3,15 @@ import {
   unstable_createLangGraphStream,
   useLangGraphRuntime,
 } from "@assistant-ui/react-langgraph";
+import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
+import { setAgentStep } from "../lib/agentStep";
 
 /**
  * Builds the stream callback using the official assistant-ui helper, wrapped
- * to intercept custom `thread_title` events emitted by the backend's
- * generate_title node. When received, the title is persisted to thread
- * metadata via client.threads.update().
+ * to intercept custom `step` events for the StepIndicator component.
  */
-function createStreamWithThreadTitleCapture() {
+function createStreamWithStepCapture() {
   const baseStream = unstable_createLangGraphStream({
     client,
     assistantId: "xai_agent",
@@ -30,21 +30,11 @@ function createStreamWithThreadTitleCapture() {
       for await (const chunk of response) {
         if (
           chunk.event === "custom" &&
-          chunk.data?.ns === "thread_title" &&
-          externalId
+          chunk.data?.ns === "step"
         ) {
-          const title = chunk.data.data?.title;
-          if (title) {
-            try {
-              await client.threads.update(externalId, {
-                metadata: { title },
-              });
-            } catch {
-              // Best-effort — title should not block the conversation
-            }
-            // Don't yield — consumed here so it doesn't trigger console.warn
-          } else {
-            yield chunk;
+          const stepData = chunk.data.data;
+          if (stepData) {
+            setAgentStep(stepData);
           }
         } else {
           yield chunk;
@@ -54,7 +44,7 @@ function createStreamWithThreadTitleCapture() {
   };
 }
 
-const stream = createStreamWithThreadTitleCapture();
+const stream = createStreamWithStepCapture();
 
 // LangGraph thread IDs are UUID v4
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -89,8 +79,6 @@ export function useXAIRuntime() {
     },
 
     initialize: async (remoteId) => {
-      // If remoteId is a LangGraph UUID (from list()), use it directly.
-      // Otherwise (AssistantUI-generated ID for a brand-new thread), create one.
       if (remoteId && UUID_RE.test(remoteId)) {
         return { remoteId, externalId: remoteId };
       }
@@ -109,7 +97,24 @@ export function useXAIRuntime() {
       await client.threads.delete(remoteId);
     },
 
-    generateTitle: () => Promise.resolve(new ReadableStream()),
+    generateTitle: async (remoteId, messages) => {
+      try {
+        const response = await fetch("/api/title", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages }),
+        });
+        if (response.ok) {
+          const { title } = await response.json();
+          // Persist to LangGraph metadata so sidebar picks it up
+          await client.threads.update(remoteId, { metadata: { title } });
+          return createAssistantStream((controller) => {
+            controller.appendText(title);
+          });
+        }
+      } catch {}
+      return createAssistantStream(() => {});
+    },
 
     fetch: async (remoteId) => {
       const thread = await client.threads.get(remoteId);

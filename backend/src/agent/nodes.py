@@ -15,7 +15,6 @@ from src.agent.message_utils import (
 )
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS, bind_tools
-from src.agent.title import generate_conversation_title as _generate_title
 from src.config.prompts import SYSTEM_PROMPT
 from src.config.settings import settings
 
@@ -128,12 +127,19 @@ def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
     return ai_msg
 
 
-def call_model(state: AgentState) -> dict:
+def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) -> dict:
     """Single LLM node: prepend system prompt and call the model.
+
+    Emits step events to the frontend via StreamWriter:
+    - "analyzing" before LLM call
+    - "tool_selected" after LLM returns if tool_calls present
 
     Returns a dict with the assistant response appended to `messages`.
     MessagesState's reducer merges this list into the existing history.
     """
+    # Emit analyzing step immediately (before LLM call blocks)
+    writer({"ns": "step", "data": {"step": "analyzing", "label": "Analyzing your query..."}})
+
     messages = [SystemMessage(content=SYSTEM_PROMPT), *state["messages"]]
     provider = settings.llm_provider.lower().strip()
 
@@ -143,44 +149,23 @@ def call_model(state: AgentState) -> dict:
         llm = bind_tools(_create_llm())
         response = llm.invoke(messages)
 
-    # Tool-calling turns: strip any <think> content to plain text rather than
-    # converting to Anthropic-style structured blocks. Structured blocks confuse
-    # Ollama/OpenAI serializers when the message is replayed as conversation history,
-    # causing the model to lose awareness of its own prior tool call and loop forever.
-    # Thinking blocks are only structured on the final (non-tool-call) response,
-    # where they are safe to display in the UI.
+    # After LLM returns — emit tool_selected if the model chose a tool
     if response.tool_calls:
+        tool_names = [tc["name"] for tc in response.tool_calls]
+        first_tool = tool_names[0]
+        writer({
+            "ns": "step",
+            "data": {
+                "step": "tool_selected",
+                "label": f"Using: {first_tool}",
+                "tool": first_tool,
+            }
+        })
         clean_content = message_content_to_text(response.content) if response.content else ""
         response = response.model_copy(update={"content": clean_content})
     else:
         response = normalize_ai_message_content(response)
     return {"messages": [response]}
-
-
-def _has_title_in_config(config: RunnableConfig) -> bool:
-    """Check if thread already has a title in its metadata."""
-    metadata = config.get("configurable", {}).get("metadata", {})
-    if isinstance(metadata, str):
-        import json as _json
-
-        try:
-            metadata = _json.loads(metadata)
-        except (ValueError, TypeError):
-            pass
-    return isinstance(metadata, dict) and bool(metadata.get("title"))
-
-
-def _is_first_exchange(messages: list) -> bool:
-    """True when the conversation contains only the first user message plus
-    the assistant's first response (and any tool calls/responses from that
-    first turn)."""
-    human_count = 0
-    for m in messages:
-        if isinstance(m, AIMessage) or isinstance(m, ToolMessage):
-            continue
-        if not isinstance(m, SystemMessage):
-            human_count += 1
-    return human_count == 1
 
 
 def validate_tool_args(state: AgentState) -> dict:
@@ -268,23 +253,3 @@ def clarify_missing_args(state: AgentState) -> dict:
         return {"messages": [
             AIMessage(content=f"I need a bit more information to answer that:\n\n{details_text}")
         ]}
-
-
-def generate_conversation_title(
-    state: AgentState, config: RunnableConfig, writer: StreamWriter
-) -> dict:
-    """Generate a conversation title on the first exchange.
-
-    Title is generated via LLM but NOT returned or written to state —
-    the frontend ``load`` callback reads it from graph state and persists
-    it to thread metadata.  This avoids leaking ``updates`` events into
-    the chat thread as visible text.
-    """
-    if _has_title_in_config(config):
-        return {}
-    if not _is_first_exchange(state["messages"]):
-        return {}
-    title = _generate_title(state["messages"])
-    if title:
-        writer({"ns": "thread_title", "data": {"title": title}})
-    return {}
