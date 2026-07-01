@@ -108,3 +108,98 @@ def test_why_not_no_model_loaded_returns_error():
     )
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+# ── Modality-aware dispatch ──
+
+
+def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
+    import torch
+
+    iris_record.modality = "image"
+    iris_record.classes = ["cat", "dog"]
+    # Model favors index 0 (cat); expected label is dog (index 1)
+    iris_record.model = lambda t: torch.tensor([[2.0, 0.5]])
+
+    monkeypatch.setattr(
+        "src.models.instance_store.load_tensor",
+        lambda instance_id: torch.zeros((1, 3, 8, 8)),
+    )
+
+    captured = {}
+
+    class MockImageExplainer:
+        def explain(self, model, instance, **kwargs):
+            captured["target_class"] = kwargs.get("target_class")
+            return {
+                "method": "gradcam",
+                "heatmap_b64": "fake_heatmap",
+                "overlay_b64": "fake_overlay",
+                "top_regions": [],
+            }
+
+    monkeypatch.setattr("src.xai.image.ImageExplainer", MockImageExplainer)
+
+    result = explain_why_not.invoke(
+        {"instance": {"instance_id": "i1"}, "expected_label": "dog"}
+    )
+
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "image"
+    assert result["actual_prediction"] == "cat"
+    assert result["expected_label"] == "dog"
+    assert result["overlay_b64"] == "fake_overlay"
+    assert captured["target_class"] == 1
+
+
+def test_why_not_image_missing_instance_id(iris_record):
+    iris_record.modality = "image"
+    result = explain_why_not.invoke(
+        {"instance": {}, "expected_label": "dog"}
+    )
+    assert "error" in result
+    assert "instance_id" in result["error"]
+
+
+def test_why_not_text_routes_to_lime(iris_record, monkeypatch):
+    import numpy as np
+
+    iris_record.modality = "text"
+    iris_record.classes = ["neg", "pos"]
+
+    captured = {}
+
+    class MockTextExplainer:
+        def _build_predict_fn(self, model):
+            return lambda texts: np.array([[0.8, 0.2]])  # actual = neg (idx 0)
+
+        def explain(self, model, instance, **kwargs):
+            captured["target_class"] = kwargs.get("target_class")
+            return {
+                "method": "lime",
+                "tokens": ["good", "bad"],
+                "weights": [0.5, -0.3],
+                "highlighted_text": "good[0.5] bad[-0.3]",
+            }
+
+    monkeypatch.setattr("src.xai.text.TextExplainer", MockTextExplainer)
+
+    result = explain_why_not.invoke(
+        {"instance": {"text": "good bad"}, "expected_label": "pos"}
+    )
+
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "text"
+    assert result["actual_prediction"] == "neg"
+    assert result["expected_label"] == "pos"
+    assert captured["target_class"] == 1
+    assert result["opposing_tokens"] == [{"token": "bad", "weight": -0.3}]
+    assert result["supporting_tokens"] == [{"token": "good", "weight": 0.5}]
+
+
+def test_why_not_text_empty_returns_error(iris_record):
+    iris_record.modality = "text"
+    result = explain_why_not.invoke(
+        {"instance": {"text": ""}, "expected_label": "pos"}
+    )
+    assert "error" in result
