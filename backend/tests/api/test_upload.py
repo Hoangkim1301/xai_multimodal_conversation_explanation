@@ -74,6 +74,30 @@ async def test_upload_valid_model(client, iris_pkl_bytes, tmp_path, monkeypatch)
     ]
 
 
+async def test_upload_persists_metadata_to_registry(
+    client, iris_pkl_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
+    response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    model_id = response.json()["model_id"]
+
+    loader.clear_registry()
+    meta_module.clear()
+    restored = loader.restore_registry(tmp_path)
+
+    assert restored == 1
+    restored_meta = meta_module.get(model_id)
+    assert restored_meta is not None
+    assert restored_meta.name == "Iris classifier"
+
+
 async def test_upload_joblib_serialized_model(client, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     X, y = load_iris(return_X_y=True)

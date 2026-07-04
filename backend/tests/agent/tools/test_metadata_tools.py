@@ -100,6 +100,20 @@ def test_data_info_no_metadata_returns_error(iris_record):
     assert "metadata" in result["error"].lower()
 
 
+def test_data_info_refreshes_metadata_from_disk(
+    iris_record, iris_metadata, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    loader.save_registry(tmp_path)
+    meta_module.clear()
+    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
+
+    result = get_data_information.invoke({})
+    assert "error" not in result
+    assert result["dataset_name"] == "Iris"
+    assert len(result["features"]) == 4
+
+
 def test_output_info_returns_model_type_and_classes(iris_record, iris_metadata):
     result = get_output_information.invoke({})
     assert "error" not in result

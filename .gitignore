@@ -11,7 +11,7 @@
 # Keep example/template files
 !.env.example
 !**/.env.example
-
+.opencode.json
 .understand-anything/
 # Local script overrides that hold API keys / URLs
 scripts/*.local.ps1
@@ -22,6 +22,9 @@ start-system.local.ps1.example
 # Claude IDE local settings (may contain auth tokens or API keys)
 .claude/
 
+/docs
+/uploads_csv
+/uploads_temp
 # =============================================================================
 # RUNTIME STATE — generated at runtime, never committed
 # =============================================================================

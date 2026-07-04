@@ -62,6 +62,7 @@ def load_model(path: Path) -> ModelRecord:
 def register(record: ModelRecord) -> None:
     """Add a record to the in-memory registry and persist to disk."""
     global _ACTIVE_MODEL_ID
+    upload_dir: Path | None = None
     _REGISTRY[record.model_id] = record
     _ACTIVE_MODEL_ID = record.model_id
     if _DISK_SYNC_ENABLED:
@@ -103,7 +104,23 @@ def get_active() -> ModelRecord | None:
 
     if _ACTIVE_MODEL_ID is None:
         return None
-    return _REGISTRY.get(_ACTIVE_MODEL_ID)
+
+    active = _REGISTRY.get(_ACTIVE_MODEL_ID)
+    if active is None:
+        return None
+
+    if _DISK_SYNC_ENABLED and upload_dir is not None:
+        from src.models import metadata as meta_module
+
+        if meta_module.get(active.model_id) is None:
+            restore_registry(upload_dir)
+            if _ACTIVE_MODEL_ID is None:
+                return None
+            active = _REGISTRY.get(_ACTIVE_MODEL_ID)
+            if active is None:
+                return None
+
+    return active
 
 
 def get_all() -> list[ModelRecord]:

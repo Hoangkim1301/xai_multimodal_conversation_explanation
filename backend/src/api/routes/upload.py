@@ -68,8 +68,8 @@ async def upload_model(
             status_code=422, detail=f"Failed to load model: {exc}"
         ) from exc
 
-    loader.register(record)
     meta_module.store(record.model_id, model_metadata)
+    loader.register(record)
 
     return UploadResponse(
         model_id=record.model_id,
