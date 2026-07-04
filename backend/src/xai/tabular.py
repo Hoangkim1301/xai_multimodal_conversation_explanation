@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from src.models import loader
 from src.xai.base import ExplainerBase
 
 
@@ -53,10 +54,7 @@ class TabularExplainer(ExplainerBase):
 
             # Get prediction info
             raw_pred = model.predict(instance_df)[0]
-            if hasattr(model, "classes_") and model.classes_ is not None:
-                predicted_label = str(model.classes_[int(raw_pred)])
-            else:
-                predicted_label = str(raw_pred)
+            predicted_label = loader.prediction_label(model, raw_pred)
 
             # LIME path — works without training data
             if method == "lime":
@@ -209,11 +207,7 @@ class TabularExplainer(ExplainerBase):
                 if hasattr(model, "classes_") and model.classes_ is not None
                 else None
             )
-            actual_label = (
-                display_labels[int(raw_pred)]
-                if display_labels is not None and int(raw_pred) < len(display_labels)
-                else str(raw_pred)
-            )
+            actual_label = loader.prediction_label(model, raw_pred)
 
             if actual_label == expected_label:
                 return {
@@ -233,7 +227,7 @@ class TabularExplainer(ExplainerBase):
             else:
                 return {"error": "Model has no classes_ attribute — contrastive explanation requires named classes."}
 
-            actual_idx = int(raw_pred)
+            actual_idx = loader.prediction_class_index(model, raw_pred)
 
             # Run SHAP to get per-class contributions
             background = training_data if training_data is not None else None
@@ -634,22 +628,7 @@ class TabularExplainer(ExplainerBase):
 
     def _prediction_class_index(self, model: Any, raw_prediction: Any) -> int:
         """Resolve the class index for a predicted label."""
-        classes = getattr(model, "classes_", None)
-        if classes is None:
-            try:
-                return int(raw_prediction)
-            except (TypeError, ValueError):
-                return 0
-
-        class_list = list(classes)
-        try:
-            return class_list.index(raw_prediction)
-        except ValueError:
-            try:
-                index = int(raw_prediction)
-            except (TypeError, ValueError):
-                return 0
-            return index if 0 <= index < len(class_list) else 0
+        return loader.prediction_class_index(model, raw_prediction)
 
     def _select_shap_feature_values(
         self,

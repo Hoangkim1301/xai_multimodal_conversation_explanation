@@ -3,9 +3,8 @@ import Plot from "react-plotly.js";
 
 // ── Grad-CAM heatmap view ──
 function GradCamView({ result }) {
-  const overlaySrc = result.overlay_b64
-    ? `data:image/png;base64,${result.overlay_b64}`
-    : null;
+  const imageB64 = result.overlay_b64 || result.heatmap_b64 || null;
+  const imageSrc = imageB64 ? `data:image/png;base64,${imageB64}` : null;
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
@@ -20,10 +19,10 @@ function GradCamView({ result }) {
         Predicted: <span className="font-bold">{result.predicted_label}</span>
       </p>
 
-      {overlaySrc && (
+      {imageSrc && (
         <div className="flex justify-center">
           <img
-            src={overlaySrc}
+            src={imageSrc}
             alt="Grad-CAM heatmap overlay"
             className="max-w-full rounded-lg border border-gray-200"
             style={{ maxHeight: 300 }}

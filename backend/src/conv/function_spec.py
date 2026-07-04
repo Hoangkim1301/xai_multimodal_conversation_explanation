@@ -34,7 +34,7 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
         description="Return the model's prediction for a given instance.",
         args=[
             ArgSpec(name="instance", dtype="dict", required=True,
-                    description="Feature name -> value mapping"),
+                    description="Feature name -> value mapping; numeric values may arrive as text, and categorical features should stay as strings"),
         ],
         returns="Dict with predicted_label, confidence, all_probabilities.",
     ),

@@ -372,3 +372,71 @@ def _detect_modality(model: Any) -> str:
 
 def _get_classes(model: Any) -> list | None:
     return getattr(model, "classes_", None)
+
+
+def get_classes(source: Any) -> list[Any]:
+    """Return the model class values as a list.
+
+    Prefers the fitted estimator's ``classes_`` when available and falls back
+    to the persisted registry classes on ``ModelRecord`` objects.
+    """
+    model = getattr(source, "model", source)
+    classes = getattr(model, "classes_", None)
+    if classes is not None:
+        return list(classes)
+
+    record_classes = getattr(source, "classes", None)
+    if record_classes is not None:
+        return list(record_classes)
+
+    return []
+
+
+def prediction_class_index(source: Any, raw_prediction: Any) -> int:
+    """Resolve the class index for a model prediction."""
+    classes = get_classes(source)
+    if not classes:
+        try:
+            return int(raw_prediction)
+        except (TypeError, ValueError):
+            return 0
+
+    if raw_prediction in classes:
+        return classes.index(raw_prediction)
+
+    if isinstance(raw_prediction, str):
+        stripped = raw_prediction.strip()
+        if stripped in classes:
+            return classes.index(stripped)
+        try:
+            raw_prediction = int(float(stripped))
+        except (TypeError, ValueError):
+            return 0
+
+    try:
+        index = int(raw_prediction)
+    except (TypeError, ValueError):
+        return 0
+
+    return index if 0 <= index < len(classes) else 0
+
+
+def prediction_label(source: Any, raw_prediction: Any) -> str:
+    """Convert a raw prediction into a display label string."""
+    classes = get_classes(source)
+    if raw_prediction in classes:
+        return str(raw_prediction)
+
+    index = prediction_class_index(source, raw_prediction)
+    if 0 <= index < len(classes):
+        return str(classes[index])
+
+    return str(raw_prediction)
+
+
+def probability_label(source: Any, index: int) -> str:
+    """Return the label for a probability vector position."""
+    classes = get_classes(source)
+    if 0 <= index < len(classes):
+        return str(classes[index])
+    return str(index)

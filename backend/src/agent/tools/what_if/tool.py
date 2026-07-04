@@ -103,20 +103,16 @@ def _what_if_tabular(record, instance: dict) -> dict:
         df = pd.DataFrame([instance], columns=feature_names)
         raw_prediction = record.model.predict(df)[0]
 
-        label = (
-            record.classes[int(raw_prediction)]
-            if record.classes
-            else str(raw_prediction)
-        )
+        label = loader.prediction_label(record, raw_prediction)
 
         all_proba = None
         confidence = None
         if hasattr(record.model, "predict_proba"):
             proba = record.model.predict_proba(df)[0]
-            idx = int(raw_prediction) if record.classes else int(proba.argmax())
+            idx = loader.prediction_class_index(record, raw_prediction)
             confidence = float(proba[idx])
             all_proba = {
-                (record.classes[i] if record.classes else str(i)): float(p)
+                loader.probability_label(record, i): float(p)
                 for i, p in enumerate(proba)
             }
 
@@ -124,12 +120,38 @@ def _what_if_tabular(record, instance: dict) -> dict:
             "prediction": label,
             "confidence": confidence,
             "all_probabilities": all_proba,
-            "input_features": {k: float(v) for k, v in instance.items()},
+            "input_features": _normalize_display_features(instance),
             "model_id": record.model_id,
         }
 
     except Exception as exc:
         return {"error": f"What-if analysis failed: {exc}"}
+
+
+def _normalize_display_features(instance: dict) -> dict:
+    """Keep categorical values intact while normalizing numeric-looking text."""
+    if not isinstance(instance, dict):
+        return instance
+
+    normalized = {}
+    for key, value in instance.items():
+        if isinstance(value, (int, float)):
+            normalized[key] = value
+            continue
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped == "":
+                normalized[key] = value
+                continue
+            try:
+                normalized[key] = float(stripped)
+                continue
+            except (TypeError, ValueError):
+                normalized[key] = value
+                continue
+        normalized[key] = value
+
+    return normalized
 
 
 __all__ = ["explain_what_if"]

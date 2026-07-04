@@ -4,7 +4,9 @@ import pickle
 
 import pandas as pd
 import pytest
+import numpy as np
 from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 
 from src.xai.tabular import TabularExplainer
@@ -31,6 +33,15 @@ def iris_features():
 @pytest.fixture
 def iris_instance(iris_features):
     return {f: v for f, v in zip(iris_features, [5.1, 3.5, 1.4, 0.2])}
+
+
+@pytest.fixture
+def iris_model_string_labels():
+    X, y = load_iris(return_X_y=True)
+    labels = np.array(["setosa", "versicolor", "virginica"])[y]
+    clf = LogisticRegression(max_iter=200, random_state=42)
+    clf.fit(X, labels)
+    return clf
 
 
 # ---------------------------------------------------------------------------
@@ -64,6 +75,21 @@ class TestTabularExplainerLocal:
         )
 
         assert result["predicted_label"] in {"0", "1", "2"}
+
+    def test_lime_returns_string_class_label(
+        self, iris_model_string_labels, iris_instance, iris_features
+    ):
+        explainer = TabularExplainer()
+        result = explainer.explain(
+            iris_model_string_labels,
+            iris_instance,
+            training_data=None,
+            method="lime",
+            feature_names=iris_features,
+        )
+
+        assert "error" not in result, f"Got error: {result.get('error')}"
+        assert result["predicted_label"] in {"setosa", "versicolor", "virginica"}
 
     def test_shap_returns_plot_json(
         self, iris_model, iris_instance, iris_features

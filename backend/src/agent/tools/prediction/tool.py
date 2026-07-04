@@ -98,6 +98,7 @@ def _predict_text(record, instance: dict) -> dict:
 
 def _predict_tabular(record, instance: dict) -> dict:
     instance = _normalize_tabular_instance(instance, record)
+    instance = _coerce_tabular_instance(instance, record)
 
     model_meta = meta_module.get(record.model_id)
     if model_meta and model_meta.dataset.feature_specs:
@@ -110,22 +111,28 @@ def _predict_tabular(record, instance: dict) -> dict:
 
     try:
         df = pd.DataFrame([instance])
+        if _contains_raw_strings(df) and not _is_pipeline_model(record.model):
+            return {
+                "error": (
+                    "This tabular model was saved without its preprocessing "
+                    "pipeline. It cannot consume raw text categories yet. "
+                    "Please upload a pipeline-backed pickle or provide the "
+                    "already-encoded numeric values expected by the model."
+                )
+            }
+
         raw_prediction = record.model.predict(df)[0]
 
-        label = (
-            record.classes[int(raw_prediction)]
-            if record.classes
-            else str(raw_prediction)
-        )
+        label = _label_from_prediction(record, raw_prediction)
 
         all_proba = None
         confidence = None
         if hasattr(record.model, "predict_proba"):
             proba = record.model.predict_proba(df)[0]
-            idx = int(raw_prediction) if record.classes else int(proba.argmax())
+            idx = _probability_index(record, raw_prediction, proba)
             confidence = float(proba[idx])
             all_proba = {
-                (record.classes[i] if record.classes else str(i)): float(p)
+                _probability_label(record, i): float(p)
                 for i, p in enumerate(proba)
             }
 
@@ -162,6 +169,84 @@ def _normalize_tabular_instance(instance: dict, record) -> dict:
         cleaned = {key: cleaned[key] for key in ordered_keys}
 
     return cleaned
+
+
+def _coerce_tabular_instance(instance: dict, record) -> dict:
+    """Convert numeric-looking string values according to dataset metadata.
+
+    Categorical feature values stay as strings so saved preprocessing pipelines
+    can encode them at prediction time.
+    """
+    if not isinstance(instance, dict):
+        return instance
+
+    model_meta = meta_module.get(record.model_id)
+    if not model_meta or not model_meta.dataset.feature_specs:
+        return instance
+
+    spec_map = {spec.name: spec for spec in model_meta.dataset.feature_specs}
+    coerced = dict(instance)
+    for feature_name, value in instance.items():
+        spec = spec_map.get(feature_name)
+        if spec is None or value is None or isinstance(value, (int, float)):
+            continue
+        if not isinstance(value, str):
+            continue
+
+        stripped = value.strip()
+        if stripped == "":
+            continue
+
+        if spec.dtype == "float":
+            try:
+                coerced[feature_name] = float(stripped)
+            except (TypeError, ValueError):
+                pass
+        elif spec.dtype == "int":
+            try:
+                coerced[feature_name] = int(float(stripped))
+            except (TypeError, ValueError):
+                pass
+
+    return coerced
+
+
+def _contains_raw_strings(df: pd.DataFrame) -> bool:
+    for dtype in df.dtypes:
+        if dtype == "object" or str(dtype).startswith("string"):
+            return True
+    return False
+
+
+def _is_pipeline_model(model) -> bool:
+    try:
+        from sklearn.pipeline import Pipeline
+
+        if isinstance(model, Pipeline):
+            return True
+    except ImportError:
+        pass
+
+    return hasattr(model, "steps") and hasattr(model, "named_steps")
+
+
+def _model_classes(record) -> list:
+    return loader.get_classes(record)
+
+
+def _label_from_prediction(record, raw_prediction) -> str:
+    return loader.prediction_label(record, raw_prediction)
+
+
+def _probability_label(record, index: int) -> str:
+    return loader.probability_label(record, index)
+
+
+def _probability_index(record, raw_prediction, proba) -> int:
+    index = loader.prediction_class_index(record, raw_prediction)
+    if 0 <= index < len(proba):
+        return index
+    return int(proba.argmax())
 
 
 __all__ = ["get_prediction"]
