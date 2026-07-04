@@ -1,6 +1,7 @@
 import json
 import pickle
 
+import joblib
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sklearn.datasets import load_iris
@@ -71,6 +72,32 @@ async def test_upload_valid_model(client, iris_pkl_bytes, tmp_path, monkeypatch)
         "petal_length",
         "petal_width",
     ]
+
+
+async def test_upload_joblib_serialized_model(client, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
+    joblib_path = tmp_path / "iris_joblib.pkl"
+    joblib.dump(clf, joblib_path)
+
+    response = await client.post(
+        "/upload",
+        files={
+            "file": (
+                "iris_joblib.pkl",
+                joblib_path.read_bytes(),
+                "application/octet-stream",
+            )
+        },
+        data={"metadata": METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_type"] == "classifier"
+    assert body["framework"] == "sklearn"
+    assert body["n_classes"] == 3
 
 
 async def test_upload_wrong_extension(client, tmp_path, monkeypatch):

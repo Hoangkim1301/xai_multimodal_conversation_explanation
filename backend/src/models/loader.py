@@ -44,8 +44,7 @@ def load_model(path: Path) -> ModelRecord:
     Security note: pickle.load executes arbitrary Python.  Only load files
     you trust — document this limitation at the upload boundary.
     """
-    with open(path, "rb") as f:
-        model = pickle.load(f)  # noqa: S301
+    model = _deserialize_model(path)
 
     classes = _get_classes(model)
     return ModelRecord(
@@ -242,8 +241,7 @@ def restore_registry(upload_dir: Path) -> int:
             continue
 
         try:
-            with open(pkl_path, "rb") as f:
-                model = pickle.load(f)  # noqa: S301
+            model = _deserialize_model(pkl_path)
         except Exception as exc:
             logger.warning(
                 "Skipping model %s — failed to load .pkl: %s", model_id, exc
@@ -295,6 +293,30 @@ def clear_registry() -> None:
     _REGISTRY.clear()
     _ACTIVE_MODEL_ID = None
     _DISK_SYNC_ENABLED = False
+
+
+def _deserialize_model(path: Path) -> Any:
+    """Load a persisted model from disk.
+
+    Some historical `.pkl` uploads in this project were created with
+    `joblib.dump(...)` even though the UI and API describe them as pickle
+    files. `pickle.load(...)` fails on those artifacts with errors such as
+    `STACK_GLOBAL requires str`, so we retry with `joblib.load(...)`.
+    """
+    try:
+        with open(path, "rb") as f:
+            return pickle.load(f)  # noqa: S301
+    except pickle.UnpicklingError as pickle_exc:
+        try:
+            import joblib
+        except ImportError:
+            raise pickle_exc
+
+        logger.info("pickle.load failed for %s; retrying with joblib.load", path)
+        try:
+            return joblib.load(path)
+        except Exception:
+            raise pickle_exc
 
 
 # ---------------------------------------------------------------------------
