@@ -6,7 +6,8 @@ from langchain_core.tools import tool
 from src.models import loader, metadata as meta_module
 
 
-_LABEL_COLUMNS = {"target", "label", "labels", "class", "classes", "outcome", "y"}
+_LABEL_COLUMNS = {"target", "label", "labels",
+                  "class", "classes", "outcome", "y"}
 
 
 @tool
@@ -46,7 +47,8 @@ def get_prediction(instance: dict) -> dict:
 def _predict_image(record, instance: dict) -> dict:
     from src.models.instance_store import load_tensor
 
-    instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+    instance_id = instance.get("instance_id") if isinstance(
+        instance, dict) else None
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
 
@@ -72,7 +74,8 @@ def _predict_image(record, instance: dict) -> dict:
 
 
 def _predict_text(record, instance: dict) -> dict:
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    text = instance.get("text") if isinstance(
+        instance, dict) else str(instance)
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
     try:
@@ -112,22 +115,51 @@ def _predict_tabular(record, instance: dict) -> dict:
         df = pd.DataFrame([instance])
         raw_prediction = record.model.predict(df)[0]
 
-        label = (
-            record.classes[int(raw_prediction)]
-            if record.classes
-            else str(raw_prediction)
-        )
+        raw_label = str(raw_prediction)
+
+        if record.classes:
+            class_labels = [str(c) for c in record.classes]
+
+            if raw_label in class_labels:
+                label = raw_label
+                predicted_index = class_labels.index(raw_label)
+            else:
+                try:
+                    predicted_index = int(raw_prediction)
+                    label = class_labels[predicted_index]
+                except (ValueError, IndexError):
+                    label = raw_label
+                    predicted_index = None
+        else:
+            label = raw_label
+            predicted_index = None
+            class_labels = None
 
         all_proba = None
         confidence = None
+
         if hasattr(record.model, "predict_proba"):
             proba = record.model.predict_proba(df)[0]
-            idx = int(raw_prediction) if record.classes else int(proba.argmax())
-            confidence = float(proba[idx])
-            all_proba = {
-                (record.classes[i] if record.classes else str(i)): float(p)
-                for i, p in enumerate(proba)
-            }
+
+            if record.classes:
+                all_proba = {
+                    class_labels[i]: float(p)
+                    for i, p in enumerate(proba)
+                }
+
+                if predicted_index is not None:
+                    confidence = float(proba[predicted_index])
+                elif label in class_labels:
+                    confidence = float(proba[class_labels.index(label)])
+                else:
+                    confidence = float(max(proba))
+            else:
+                predicted_index = int(proba.argmax())
+                confidence = float(proba[predicted_index])
+                all_proba = {
+                    str(i): float(p)
+                    for i, p in enumerate(proba)
+                }
 
         return {
             "predicted_label": label,
@@ -136,6 +168,7 @@ def _predict_tabular(record, instance: dict) -> dict:
             "model_id": record.model_id,
             "modality": "tabular",
         }
+
     except Exception as exc:
         return {"error": f"Prediction failed: {exc}"}
 
@@ -154,7 +187,8 @@ def _normalize_tabular_instance(instance: dict, record) -> dict:
     model_meta = meta_module.get(record.model_id)
     if model_meta and model_meta.dataset.feature_specs:
         feature_names = [f.name for f in model_meta.dataset.feature_specs]
-        cleaned = {name: cleaned[name] for name in feature_names if name in cleaned}
+        cleaned = {name: cleaned[name]
+                   for name in feature_names if name in cleaned}
 
     model_feature_count = getattr(record.model, "n_features_in_", None)
     if isinstance(model_feature_count, int) and model_feature_count > 0 and len(cleaned) > model_feature_count:
