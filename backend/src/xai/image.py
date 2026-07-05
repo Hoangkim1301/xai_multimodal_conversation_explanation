@@ -1,37 +1,83 @@
+from __future__ import annotations
+
 """Image explainer: Grad-CAM and LIME for image classifiers."""
 
 import base64
+import pickle
 import io
 from typing import Any
-
+import torch.nn.functional as F
 import numpy as np
-
+import torchvision.transforms as transforms
 from src.xai.base import ExplainerBase
+from PIL import Image
+import cv2
+# GRAD-CAM IMPLEMENTATION
+class GradCAM:
+    def __init__(self, model, target_layer):
+        self.model = model
+        self.target_layer = target_layer
+        self.gradients = None
+        self.activations = None
 
+        target_layer.register_forward_hook(self._save_activation)
+        target_layer.register_full_backward_hook(self._save_gradient)
 
+    def _save_activation(self, module, input, output):
+        self.activations = output.detach()
+
+    def _save_gradient(self, module, grad_input, grad_output):
+        self.gradients = grad_output[0].detach()
+
+    def generate(self, input_tensor, class_idx=None):
+        self.model.zero_grad()
+
+        output = self.model(input_tensor)  # [1, num_classes]
+
+        if class_idx is None:
+            class_idx = output.argmax(dim=1).item()
+
+        score = output[:, class_idx]
+        score.backward()
+
+        weights = self.gradients.mean(dim=(2, 3), keepdim=True)  # [1, C, 1, 1]
+        cam = (weights * self.activations).sum(dim=1, keepdim=True)
+        cam = F.relu(cam)
+
+        cam = cam.squeeze().cpu().numpy()
+        cam = cam - cam.min()
+        if cam.max() != 0:
+            cam = cam / cam.max()
+
+        return cam, class_idx, output
+    
 class ImageExplainer(ExplainerBase):
     """Generates visual explanations for image classifiers.
 
     Supports Grad-CAM for PyTorch CNNs and LIME for arbitrary
     black-box image classifiers.
     """
-
+    def load_model(self, model_path: str) -> Any:
+        """ Load pkl file containing model state_dict and class. """
+        with open(model_path, 'rb') as f:
+            self.model = pickle.load(f)
+        return self.model
     def explain(
         self,
         model: Any,
-        instance: Any,
+        image_path: Any,
         target_class: int | None = None,
         layer_name: str | None = None,
         method: str = "auto",
         n_segments: int = 50,
         **kwargs,
     ) -> dict:
+        
         """Return local explanation for a single image instance.
 
         Args:
             model: PyTorch nn.Module with a forward method.
-            instance: Preprocessed image tensor (1, C, H, W) or a
-                      transformed tensor ready for model input.
+            image_path: Path to the image file.
             target_class: Index of the class to explain. If None,
                           uses the predicted class.
             layer_name: Name of the conv layer for Grad-CAM.
@@ -43,27 +89,57 @@ class ImageExplainer(ExplainerBase):
             Dict with keys: method, predicted_label, heatmap_b64,
             overlay_b64, top_regions, error (str|None).
         """
-        try:
-            if method == "lime":
-                return self._lime_explain(model, instance, target_class, n_segments)
+        def overlay_heatmap(cam, rgb_img, alpha=0.5):
+            cam_resized = cv2.resize(cam, (rgb_img.shape[1], rgb_img.shape[0]))
+            heatmap = cv2.applyColorMap(np.uint8(255 * cam_resized), cv2.COLORMAP_JET)
+            heatmap = cv2.cvtColor(heatmap, cv2.COLOR_BGR2RGB) / 255.0
 
-            if method in ("gradcam", "auto"):
-                result = self._gradcam_explain(model, instance, target_class, layer_name)
-                if "error" not in result:
-                    return result
-                if method == "gradcam":
-                    return result
+            overlay = (1 - alpha) * rgb_img + alpha * heatmap
+            overlay = overlay / overlay.max()
+            return overlay
+        def preprocess_image(image_path, img_size=28):
+            img = Image.open(image_path).convert("RGB")
+            transform = transforms.Compose([
+                transforms.Grayscale(),
+                transforms.Resize((img_size, img_size)),
+                transforms.ToTensor(),
+                transforms.Normalize((0.1307,), (0.3081,)),
+            ])
+            input_tensor = transform(img).unsqueeze(0)
+            rgb_img = np.array(img.resize((img_size, img_size))) / 255.0
+            return input_tensor, rgb_img
+        baseline_cam = GradCAM(model, model.layer4[-1])
+        input_tensor, rgb_img = preprocess_image(image_path)
+        cam_map, pred_idx, _ = baseline_cam.generate(input_tensor)
+        
+        overlay = overlay_heatmap(cam_map, rgb_img)
 
-            return {
-                "error": (
-                    f"Could not generate explanation with method '{method}'. "
-                    "Ensure the model is a PyTorch nn.Module for Grad-CAM."
-                ),
-                "method": method,
-            }
+        # Save overlay as image
+        overlay_img = Image.fromarray(np.uint8(overlay * 255))
+        overlay_path = image_path.rsplit('.', 1)[0] + '_overlay.png'
+        overlay_img.save(overlay_path)        
+                    
+        # try:
+        #     if method == "lime":
+        #         return self._lime_explain(model, instance, target_class, n_segments)
 
-        except Exception as exc:
-            return {"error": f"Image explanation failed: {exc}", "method": method}
+        #     if method in ("gradcam", "auto"):
+        #         result = self._gradcam_explain(model, instance, target_class, layer_name)
+        #         if "error" not in result:
+        #             return result
+        #         if method == "gradcam":
+        #             return result
+
+        #     return {
+        #         "error": (
+        #             f"Could not geneate explanation with method '{method}'. "
+        #             "Ensure the model is a PyTorch nn.Module for Grad-CAM."
+        #         ),
+        #         "method": method,
+        #     }
+
+        # except Exception as exc:
+        #     return {"error": f"Image explanation failed: {exc}", "method": method}r
 
     def global_explain(
         self,
@@ -552,3 +628,11 @@ class ImageExplainer(ExplainerBase):
                     stack.extend([(cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)])
 
         return labels
+
+def counterfactual_explanation(image, target_caption=None, number_of_iterations=1):
+    """Generate counterfactual explanations for an image."""
+    predictor = ImagePredictor()
+    counterfactuals = predictor.get_counterfactuals(
+        image, target_caption=target_caption, number_of_iterations=number_of_iterations
+    )
+    return counterfactuals
