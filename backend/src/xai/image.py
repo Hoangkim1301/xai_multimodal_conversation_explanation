@@ -1,638 +1,286 @@
-from __future__ import annotations
-
-"""Image explainer: Grad-CAM and LIME for image classifiers."""
-
-import base64
-import pickle
-import io
-from typing import Any
-import torch.nn.functional as F
 import numpy as np
-import torchvision.transforms as transforms
-from src.xai.base import ExplainerBase
 from PIL import Image
-import cv2
-# GRAD-CAM IMPLEMENTATION
-class GradCAM:
-    def __init__(self, model, target_layer):
-        self.model = model
-        self.target_layer = target_layer
-        self.gradients = None
-        self.activations = None
+from typing import Callable, Optional, Tuple
+import torch.nn as nn
+import torch.nn.functional as F
 
-        target_layer.register_forward_hook(self._save_activation)
-        target_layer.register_full_backward_hook(self._save_gradient)
 
-    def _save_activation(self, module, input, output):
-        self.activations = output.detach()
+# Compatibility class for models saved via torch.save(model, ...)
+# from test_mnist_pipeline.py where the class path is __main__.MnistCNN.
+class MnistCNN(nn.Module):
+    def __init__(self, num_classes: int = 10):
+        super().__init__()
+        self.conv1 = nn.Conv2d(3, 16, kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, padding=1)
+        self.pool = nn.MaxPool2d(2, 2)
+        self.fc1 = nn.Linear(32 * 56 * 56, 128)
+        self.fc2 = nn.Linear(128, num_classes)
 
-    def _save_gradient(self, module, grad_input, grad_output):
-        self.gradients = grad_output[0].detach()
+    def forward(self, x):
+        x = self.pool(F.relu(self.conv1(x)))
+        x = self.pool(F.relu(self.conv2(x)))
+        x = x.reshape(x.size(0), -1)
+        x = F.relu(self.fc1(x))
+        return self.fc2(x)
 
-    def generate(self, input_tensor, class_idx=None):
-        self.model.zero_grad()
-
-        output = self.model(input_tensor)  # [1, num_classes]
-
-        if class_idx is None:
-            class_idx = output.argmax(dim=1).item()
-
-        score = output[:, class_idx]
-        score.backward()
-
-        weights = self.gradients.mean(dim=(2, 3), keepdim=True)  # [1, C, 1, 1]
-        cam = (weights * self.activations).sum(dim=1, keepdim=True)
-        cam = F.relu(cam)
-
-        cam = cam.squeeze().cpu().numpy()
-        cam = cam - cam.min()
-        if cam.max() != 0:
-            cam = cam / cam.max()
-
-        return cam, class_idx, output
-    
-class ImageExplainer(ExplainerBase):
-    """Generates visual explanations for image classifiers.
-
-    Supports Grad-CAM for PyTorch CNNs and LIME for arbitrary
-    black-box image classifiers.
+class ModelIngestor:
+    """Detects the uploaded file type and loads it into a usable object.
+    Tries to always end up with a live PyTorch nn.Module when possible,
     """
-    def load_model(self, model_path: str) -> Any:
-        """ Load pkl file containing model state_dict and class. """
-        with open(model_path, 'rb') as f:
-            self.model = pickle.load(f)
-        return self.model
-    def explain(
-        self,
-        model: Any,
-        image_path: Any,
-        target_class: int | None = None,
-        layer_name: str | None = None,
-        method: str = "auto",
-        n_segments: int = 50,
-        **kwargs,
-    ) -> dict:
-        
-        """Return local explanation for a single image instance.
 
-        Args:
-            model: PyTorch nn.Module with a forward method.
-            image_path: Path to the image file.
-            target_class: Index of the class to explain. If None,
-                          uses the predicted class.
-            layer_name: Name of the conv layer for Grad-CAM.
-                        Defaults to the last conv layer.
-            method: "auto", "gradcam", or "lime".
-            n_segments: Number of superpixels for LIME segmentation.
+    def __init__(self, file_path: str, framework_hint: Optional[str] = None):
+        self.file_path = file_path
+        self.framework_hint = framework_hint
+        self.model = None
+        self.framework = None  # "torch" | "tf" | "onnx" | "sklearn"
 
-        Returns:
-            Dict with keys: method, predicted_label, heatmap_b64,
-            overlay_b64, top_regions, error (str|None).
-        """
-        def overlay_heatmap(cam, rgb_img, alpha=0.5):
-            cam_resized = cv2.resize(cam, (rgb_img.shape[1], rgb_img.shape[0]))
-            heatmap = cv2.applyColorMap(np.uint8(255 * cam_resized), cv2.COLORMAP_JET)
-            heatmap = cv2.cvtColor(heatmap, cv2.COLOR_BGR2RGB) / 255.0
+    def load(self):
+        ext = self.file_path.split(".")[-1].lower()
 
-            overlay = (1 - alpha) * rgb_img + alpha * heatmap
-            overlay = overlay / overlay.max()
-            return overlay
-        def preprocess_image(image_path, img_size=28):
-            img = Image.open(image_path).convert("RGB")
-            transform = transforms.Compose([
-                transforms.Grayscale(),
-                transforms.Resize((img_size, img_size)),
-                transforms.ToTensor(),
-                transforms.Normalize((0.1307,), (0.3081,)),
-            ])
-            input_tensor = transform(img).unsqueeze(0)
-            rgb_img = np.array(img.resize((img_size, img_size))) / 255.0
-            return input_tensor, rgb_img
-        baseline_cam = GradCAM(model, model.layer4[-1])
-        input_tensor, rgb_img = preprocess_image(image_path)
-        cam_map, pred_idx, _ = baseline_cam.generate(input_tensor)
-        
-        overlay = overlay_heatmap(cam_map, rgb_img)
+        if ext in ("pt", "pth"):
+            self._load_torch()
+        elif ext in ("h5", "keras") or "saved_model" in self.file_path:
+            self._load_tf()
+        elif ext == "onnx":
+            self._load_onnx()
+        elif ext in ("pkl", "joblib"):
+            self._load_sklearn()
+        else:
+            raise ValueError(f"Unsupported file extension: {ext}")
 
-        # Save overlay as image
-        overlay_img = Image.fromarray(np.uint8(overlay * 255))
-        overlay_path = image_path.rsplit('.', 1)[0] + '_overlay.png'
-        overlay_img.save(overlay_path)        
-                    
-        # try:
-        #     if method == "lime":
-        #         return self._lime_explain(model, instance, target_class, n_segments)
+        return self.model, self.framework
 
-        #     if method in ("gradcam", "auto"):
-        #         result = self._gradcam_explain(model, instance, target_class, layer_name)
-        #         if "error" not in result:
-        #             return result
-        #         if method == "gradcam":
-        #             return result
-
-        #     return {
-        #         "error": (
-        #             f"Could not geneate explanation with method '{method}'. "
-        #             "Ensure the model is a PyTorch nn.Module for Grad-CAM."
-        #         ),
-        #         "method": method,
-        #     }
-
-        # except Exception as exc:
-        #     return {"error": f"Image explanation failed: {exc}", "method": method}r
-
-    def global_explain(
-        self,
-        model: Any,
-        training_data: Any,
-        layer_name: str | None = None,
-        n_samples: int = 20,
-        **kwargs,
-    ) -> dict:
-        """Return global explanation as the average heatmap over samples.
-
-        Args:
-            model: PyTorch nn.Module.
-            training_data: Iterable of preprocessed image tensors.
-            layer_name: Target conv layer for Grad-CAM.
-            n_samples: Number of samples to average over.
-
-        Returns:
-            Dict with method, average_heatmap_b64, sample_count.
-        """
-        err = self._check_training_data(training_data)
-        if err is not None:
-            return err
-
-        try:
-            import torch
-
-            model.eval()
-            accumulated = None
-            count = 0
-
-            for i, batch in enumerate(training_data):
-                if i >= n_samples:
-                    break
-
-                tensor = self._ensure_tensor(batch)
-                if tensor is None:
-                    continue
-
-                result = self._compute_gradcam_heatmap(
-                    model, tensor, target_class=None, layer_name=layer_name
-                )
-                if result is None:
-                    continue
-
-                heatmap = result["heatmap"]
-                if accumulated is None:
-                    accumulated = heatmap.astype(np.float64)
-                else:
-                    accumulated += heatmap
-                count += 1
-
-            if count == 0:
-                return {"error": "No valid samples processed for global explanation."}
-
-            avg_heatmap = (accumulated / count).astype(np.float32)
-            heatmap_b64 = self._heatmap_to_base64(avg_heatmap)
-            overlay_b64 = self._overlay_to_base64(avg_heatmap)
-
-            return {
-                "method": "gradcam_global",
-                "average_heatmap_b64": heatmap_b64,
-                "overlay_b64": overlay_b64,
-                "sample_count": count,
-            }
-
-        except Exception as exc:
-            return {"error": f"Global image explanation failed: {exc}"}
-
-    def _gradcam_explain(
-        self,
-        model: Any,
-        instance: Any,
-        target_class: int | None,
-        layer_name: str | None,
-    ) -> dict:
-        """Generate a Grad-CAM heatmap for one image."""
-        try:
-            import torch
-
-            tensor = self._ensure_tensor(instance)
-            if tensor is None:
-                return {"error": "Invalid image input — expected a tensor or array."}
-
-            model.eval()
-            result = self._compute_gradcam_heatmap(
-                model, tensor, target_class=target_class, layer_name=layer_name
-            )
-            if result is None:
-                return {"error": "Grad-CAM failed — check model and layer configuration."}
-
-            heatmap = result["heatmap"]
-            used_target = result["target_class"]
-            pred_idx = result["predicted_class"]
-
-            predicted_label = self._format_label(model, pred_idx)
-
-            top_regions = self._extract_top_regions(heatmap, n=5)
-
-            return {
-                "method": "gradcam",
-                "predicted_label": predicted_label,
-                "predicted_class_index": int(pred_idx),
-                "target_class_index": int(used_target) if used_target is not None else None,
-                "heatmap_b64": self._heatmap_to_base64(heatmap),
-                "overlay_b64": self._overlay_to_base64(heatmap),
-                "top_regions": top_regions,
-            }
-
-        except ImportError:
-            return {"error": "PyTorch is required for Grad-CAM."}
-        except Exception as exc:
-            return {"error": f"Grad-CAM failed: {exc}"}
-
-    def _compute_gradcam_heatmap(
-        self,
-        model: Any,
-        tensor: Any,
-        target_class: int | None,
-        layer_name: str | None,
-    ) -> dict | None:
-        """Run the Grad-CAM computation and return heatmap + class info."""
+    def _load_torch(self):
         import torch
-
-        target_layer = self._resolve_target_layer(model, layer_name)
-        if target_layer is None:
-            return None
-
-        activations = []
-        gradients = []
-
-        def forward_hook(_module, _inputs, output):
-            activations.append(output.detach())
-
-        def backward_hook(_module, _grad_input, grad_output):
-            if grad_output[0] is not None:
-                gradients.append(grad_output[0].detach())
-
-        fwd_handle = target_layer.register_forward_hook(forward_hook)
-        bwd_handle = target_layer.register_full_backward_hook(backward_hook)
-
         try:
-            output = model(tensor)
-            if output.dim() == 1:
-                output = output.unsqueeze(0)
-            elif output.dim() > 2:
-                return None
+            obj = torch.load(self.file_path, map_location="cpu", weights_only=False)
+        except TypeError:
+            # older torch versions without weights_only kwarg
+            obj = torch.load(self.file_path, map_location="cpu")
+        if isinstance(obj, torch.nn.Module):
+            obj.eval()
+            self.model = obj
+            self.framework = "torch"
+        else:
+            # state_dict only -> cannot reconstruct architecture blindly
+            raise ValueError(
+                "Uploaded file is a state_dict only. Please upload a full "
+                "model (torch.save(model, path)) or provide the model class."
+            )
 
-            pred_idx = int(torch.argmax(output, dim=1).item())
-            used_target = target_class if target_class is not None else pred_idx
-            if used_target < 0 or used_target >= output.shape[1]:
-                used_target = pred_idx
+    def _load_tf(self):
+        import tensorflow as tf
+        self.model = tf.keras.models.load_model(self.file_path)
+        self.framework = "tf"
 
-            score = output[0, used_target]
-            model.zero_grad()
-            score.backward(retain_graph=False)
+    def _load_onnx(self):
+        import onnxruntime as ort
+        try:
+            # Attempt conversion to live PyTorch to unlock gradient methods
+            import onnx
+            from onnx2torch import convert
+            onnx_model = onnx.load(self.file_path)
+            torch_model = convert(onnx_model)
+            torch_model.eval()
+            self.model = torch_model
+            self.framework = "torch"
+        except Exception:
+            # Fallback: keep as pure black-box ONNX runtime session
+            self.model = ort.InferenceSession(self.file_path)
+            self.framework = "onnx"
 
-            if not activations or not gradients:
-                return None
+    def _load_sklearn(self):
+        import joblib
+        self.model = joblib.load(self.file_path)
+        self.framework = "sklearn"
 
-            act = activations[0]
-            grad = gradients[0]
 
-            if grad.dim() == 4:
-                weights = grad.mean(dim=(2, 3), keepdim=True)
-            elif grad.dim() == 3:
-                weights = grad.mean(dim=1, keepdim=True).transpose(-1, -2).unsqueeze(-1)
-            else:
-                return None
+# -----------------------------------------------------------------------
+# STAGE 2: UNIFIED PREDICT WRAPPER
+# -----------------------------------------------------------------------
 
-            cam = (weights * act).sum(dim=1, keepdim=True)
-            cam = torch.relu(cam)
+class UnifiedPredictor:
+    """Wraps any loaded model into a single predict_fn(images) -> probs interface.
+    images: np.ndarray of shape (N, H, W, C), values in [0, 255] or [0, 1]
+    """
 
-            cam = cam.squeeze().cpu().numpy()
-            if cam.size == 0:
-                return None
+    def __init__(self, model, framework: str, input_size: Tuple[int, int] = (224, 224)):
+        self.model = model
+        self.framework = framework
+        self.input_size = input_size
 
-            cam = self._normalize_heatmap(cam)
+    def predict_fn(self, images: np.ndarray) -> np.ndarray:
+        if self.framework == "torch":
+            return self._predict_torch(images)
+        elif self.framework == "tf":
+            return self._predict_tf(images)
+        elif self.framework == "onnx":
+            return self._predict_onnx(images)
+        elif self.framework == "sklearn":
+            return self._predict_sklearn(images)
+        else:
+            raise ValueError(f"Unknown framework: {self.framework}")
 
-            return {
-                "heatmap": cam,
-                "predicted_class": pred_idx,
-                "target_class": used_target,
-            }
+    def _preprocess_torch(self, images: np.ndarray):
+        import torch
+        x = images.astype(np.float32)
+        if x.max() > 1.5:
+            x = x / 255.0
+        x = np.transpose(x, (0, 3, 1, 2))  # NHWC -> NCHW
+        return torch.tensor(x, dtype=torch.float32)
 
-        finally:
-            fwd_handle.remove()
-            bwd_handle.remove()
+    def _predict_torch(self, images: np.ndarray) -> np.ndarray:
+        import torch
+        x = self._preprocess_torch(images)
+        with torch.no_grad():
+            logits = self.model(x)
+            probs = torch.softmax(logits, dim=-1)
+        return probs.cpu().numpy()
 
-    def _resolve_target_layer(self, model: Any, layer_name: str | None) -> Any:
-        """Locate the target conv layer for Grad-CAM."""
-        if layer_name is not None:
-            for name, module in model.named_modules():
-                if name == layer_name:
-                    return module
-            return None
+    def _predict_tf(self, images: np.ndarray) -> np.ndarray:
+        x = images.astype(np.float32)
+        if x.max() > 1.5:
+            x = x / 255.0
+        logits = self.model.predict(x, verbose=0)
+        exp = np.exp(logits - logits.max(axis=-1, keepdims=True))
+        return exp / exp.sum(axis=-1, keepdims=True)
 
-        last_conv = None
-        for module in model.modules():
+    def _predict_onnx(self, images: np.ndarray) -> np.ndarray:
+        x = images.astype(np.float32)
+        if x.max() > 1.5:
+            x = x / 255.0
+        x = np.transpose(x, (0, 3, 1, 2))
+        input_name = self.model.get_inputs()[0].name
+        outputs = self.model.run(None, {input_name: x})
+        logits = outputs[0]
+        exp = np.exp(logits - logits.max(axis=-1, keepdims=True))
+        return exp / exp.sum(axis=-1, keepdims=True)
+
+    def _predict_sklearn(self, images: np.ndarray) -> np.ndarray:
+        n = images.shape[0]
+        flat = images.reshape(n, -1)
+        return self.model.predict_proba(flat)
+def render_attribution_overlay(explanations, save_path: str = "output/attribution_overlay.png"):
+
+    import matplotlib.pyplot as plt
+    from matplotlib.figure import Figure
+
+    result = explanations.plot(index=0)
+
+    if isinstance(result, (list, tuple)):
+        figs = [f for f in result if isinstance(f, Figure)]
+        fig = figs[0] if figs else plt.gcf()
+    elif isinstance(result, Figure):
+        fig = result
+    else:
+        # plot() may have drawn on the current figure without returning one
+        fig = plt.gcf()
+    #check if folder exists
+    import os
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    fig.savefig(save_path, bbox_inches="tight", dpi=150)
+    plt.close(fig)
+    return save_path
+
+
+# -----------------------------------------------------------------------
+# STAGE 3: FEATURE ATTRIBUTION (HEATMAP OVERLAY)
+# -----------------------------------------------------------------------
+
+class FeatureAttributionExplainer:
+    """Produces an image with highlighted important regions.
+    Uses OmniXAI's vision explainers: Grad-CAM for white-box (torch/tf),
+    LIME for black-box (onnx/sklearn).
+    """
+
+    def __init__(self, predictor: UnifiedPredictor):
+        self.predictor = predictor
+
+    def explain(self, image: np.ndarray, target_class: Optional[int] = None):
+        from omnixai.data.image import Image as OmniImage
+
+        omni_img = OmniImage(image, batched=False)
+
+        if self.predictor.framework in ("torch", "tf"):
+            return self._gradcam_explain(omni_img, target_class)
+        else:
+            return self._lime_explain(omni_img, target_class)
+
+    def _gradcam_explain(self, omni_img, target_class):
+        from omnixai.explainers.vision import GradCAM
+
+        # IMPORTANT: preprocess_function must return the TENSOR fed into the
+        # model (for gradient computation), NOT the final prediction
+        # probabilities. GradCAM calls self.model(inputs) internally using
+        # whatever this function returns, so passing predict_fn here breaks
+        # things (it returns a [N, num_classes] tensor, not an image tensor).
+        if self.predictor.framework == "torch":
+            preprocess_fn = lambda ims: self.predictor._preprocess_torch(ims.to_numpy())
+        else:
+            preprocess_fn = lambda ims: ims.to_numpy()
+
+        explainer = GradCAM(
+            model=self.predictor.model,
+            target_layer=self._find_target_layer(),
+            preprocess_function=preprocess_fn,
+        )
+        explanations = explainer.explain(omni_img, y=target_class)
+        return explanations  # .ipython_plot() or .get_explanations() for overlay image
+
+    def _lime_explain(self, omni_img, target_class):
+        from omnixai.explainers.vision import LimeImage
+
+        # LIME correctly expects predict_function to return probabilities,
+        # since it is fully black-box (perturbs input, checks output).
+        explainer = LimeImage(
+            predict_function=lambda ims: self.predictor.predict_fn(ims.to_numpy())
+        )
+        explanations = explainer.explain(omni_img, y=target_class)
+        return explanations
+
+    def _find_target_layer(self):
+        if self.predictor.framework == "torch":
             import torch.nn as nn
+            model = self.predictor.model
+            conv_layers = [m for m in model.modules() if isinstance(m, nn.Conv2d)]
+            if not conv_layers:
+                raise ValueError("No Conv2d layer found for Grad-CAM.")
+            return conv_layers[-1]
+        return None  # TF: pass layer name string if needed
+    
+def feature_important(
+    model_file_path: str,
+    image_path: str,
+    target_class: Optional[int] = None,
+    # counterfactual_target_class: Optional[int] = None,
+):
+    """ upload -> ingest -> wrap -> explain -> render."""
 
-            if isinstance(module, (nn.Conv2d, nn.Conv3d)):
-                last_conv = module
+    # Stage 1
+    ingestor = ModelIngestor(model_file_path)
+    model, framework = ingestor.load()
 
-        return last_conv
+    # Stage 2
+    predictor = UnifiedPredictor(model, framework)
 
-    def _lime_explain(
-        self,
-        model: Any,
-        instance: Any,
-        target_class: int | None,
-        n_segments: int,
-    ) -> dict:
-        """LIME for image: superpixel perturbation explanation."""
-        try:
-            from lime import lime_image
-            from skimage.segmentation import slic
+    # Load and prep image
+    image = np.array(Image.open(image_path).convert("RGB").resize((224, 224)))
 
-            image = self._tensor_to_numpy(instance)
-            if image is None:
-                return {"error": "Could not convert input to numpy image array."}
+    # Stage 3: feature attribution
+    attribution_explainer = FeatureAttributionExplainer(predictor)
+    attribution_result = attribution_explainer.explain(image, target_class=target_class)
+    attribution_path = render_attribution_overlay(attribution_result)
 
-            segments = slic(image, n_segments=n_segments, compactness=10, start_label=1)
-            n_segments_actual = int(segments.max()) + 1
+    
 
-            predict_fn = self._build_predict_fn(model)
-            if predict_fn is None:
-                return {"error": "LIME requires a callable model with numpy I/O."}
+    return attribution_path
 
-            explainer = lime_image.LimeImageExplainer()
-            explanation = explainer.explain_instance(
-                image,
-                predict_fn,
-                top_labels=min(5, n_segments_actual),
-                hide_color=0,
-                num_samples=50,
-                segmentation_fn=lambda x: slic(
-                    x, n_segments=n_segments, compactness=10, start_label=1
-                ),
-            )
 
-            if target_class is None:
-                try:
-                    top_label = explanation.top_labels[0]
-                except IndexError:
-                    return {"error": "LIME could not identify a top label."}
-            else:
-                top_label = target_class
-
-            try:
-                temp, mask = explanation.get_image_and_mask(
-                    top_label, positive_only=True, num_features=5, hide_rest=False
-                )
-            except Exception:
-                return {"error": "LIME returned no image mask."}
-
-            heatmap = self._mask_to_heatmap(mask, segments, n_segments_actual)
-
-            predicted_label = self._format_label(model, top_label)
-            top_regions = self._extract_top_regions(heatmap, n=5)
-
-            return {
-                "method": "lime",
-                "predicted_label": predicted_label,
-                "predicted_class_index": int(top_label),
-                "heatmap_b64": self._heatmap_to_base64(heatmap),
-                "overlay_b64": self._overlay_to_base64(heatmap),
-                "top_regions": top_regions,
-                "n_segments": int(n_segments_actual),
-            }
-
-        except ImportError as exc:
-            return {
-                "error": f"LIME image requires scikit-image and lime: {exc}",
-                "method": "lime",
-            }
-        except Exception as exc:
-            return {"error": f"LIME image failed: {exc}", "method": "lime"}
-
-    def _ensure_tensor(self, instance: Any) -> Any:
-        """Convert a numpy array, PIL image, or pre-built tensor to a 4D tensor."""
-        try:
-            import torch
-        except ImportError:
-            return None
-
-        if isinstance(instance, torch.Tensor):
-            tensor = instance
-        elif isinstance(instance, np.ndarray):
-            tensor = torch.from_numpy(instance).float()
-        else:
-            try:
-                from PIL import Image
-
-                if isinstance(instance, Image.Image):
-                    arr = np.array(instance).astype(np.float32) / 255.0
-                    if arr.ndim == 3:
-                        arr = arr.transpose(2, 0, 1)
-                    tensor = torch.from_numpy(arr).float().unsqueeze(0)
-                else:
-                    return None
-            except ImportError:
-                return None
-
-        if tensor.dim() == 3:
-            tensor = tensor.unsqueeze(0)
-        if tensor.dim() != 4:
-            return None
-
-        return tensor
-
-    def _tensor_to_numpy(self, tensor: Any) -> np.ndarray | None:
-        """Convert a tensor to a displayable HWC numpy image."""
-        if isinstance(tensor, np.ndarray):
-            arr = tensor
-        else:
-            try:
-                import torch
-
-                if isinstance(tensor, torch.Tensor):
-                    arr = tensor.detach().cpu().numpy()
-                else:
-                    return None
-            except ImportError:
-                return None
-
-        if arr.ndim == 4:
-            arr = arr[0]
-        if arr.ndim == 3 and arr.shape[0] in (1, 3, 4):
-            arr = arr.transpose(1, 2, 0)
-
-        if arr.max() <= 1.0:
-            arr = (arr * 255).astype(np.uint8)
-        else:
-            arr = arr.astype(np.uint8)
-
-        if arr.ndim == 2:
-            arr = np.stack([arr] * 3, axis=-1)
-        elif arr.shape[-1] == 4:
-            arr = arr[..., :3]
-
-        return arr
-
-    def _build_predict_fn(self, model: Any):
-        """Wrap a model into a numpy-in / numpy-out predict function for LIME."""
-        try:
-            import torch
-
-            if isinstance(model, torch.nn.Module):
-                model.eval()
-
-                def predict_fn(images: np.ndarray) -> np.ndarray:
-                    batch = torch.from_numpy(
-                        images.transpose(0, 3, 1, 2)
-                    ).contiguous().float() / 255.0
-                    with torch.no_grad():
-                        output = model(batch)
-                    if hasattr(output, "numpy"):
-                        output = output.numpy()
-                    return output
-
-                return predict_fn
-        except ImportError:
-            pass
-
-        if callable(model):
-            return model
-
-        return None
-
-    def _format_label(self, model: Any, class_index: int) -> str:
-        """Resolve a class index into a human-readable label string."""
-        classes = getattr(model, "classes_", None)
-        if classes is not None and 0 <= int(class_index) < len(classes):
-            return str(classes[int(class_index)])
-        return f"class_{int(class_index)}"
-
-    def _normalize_heatmap(self, heatmap: np.ndarray) -> np.ndarray:
-        """Normalize a 2D heatmap to the [0, 1] range."""
-        heatmap = heatmap - heatmap.min()
-        max_val = heatmap.max()
-        if max_val > 0:
-            heatmap = heatmap / max_val
-        return heatmap.astype(np.float32)
-
-    def _heatmap_to_base64(self, heatmap: np.ndarray) -> str:
-        """Encode a heatmap as a base64 PNG."""
-        try:
-            import matplotlib
-            matplotlib.use("Agg")
-            import matplotlib.pyplot as plt
-        except ImportError:
-            return self._fallback_heatmap_b64(heatmap)
-
-        cmap = plt.get_cmap("jet")
-        colored = cmap(heatmap)[..., :3]
-        fig, ax = plt.subplots(figsize=(4, 4), dpi=100)
-        ax.imshow(colored)
-        ax.axis("off")
-        buf = io.BytesIO()
-        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=0)
-        plt.close(fig)
-        return base64.b64encode(buf.getvalue()).decode("ascii")
-
-    def _overlay_to_base64(self, heatmap: np.ndarray) -> str:
-        """Encode a jet heatmap as a base64 PNG string."""
-        return self._heatmap_to_base64(heatmap)
-
-    def _fallback_heatmap_b64(self, heatmap: np.ndarray) -> str:
-        """Encode a heatmap as base64 PNG without matplotlib."""
-        try:
-            from PIL import Image
-        except ImportError:
-            return ""
-
-        uint8 = (heatmap * 255).astype(np.uint8)
-        rgb = np.stack([uint8, uint8, uint8], axis=-1)
-        img = Image.fromarray(rgb, mode="RGB")
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return base64.b64encode(buf.getvalue()).decode("ascii")
-
-    def _mask_to_heatmap(
-        self, mask: np.ndarray, segments: np.ndarray, n_segments: int
-    ) -> np.ndarray:
-        """Expand an LIME superpixel mask into a full-size heatmap."""
-        if mask.ndim == 2 and mask.shape == segments.shape:
-            heatmap = np.abs(mask).astype(np.float32)
-            return self._normalize_heatmap(heatmap)
-
-        heatmap = np.zeros(segments.shape, dtype=np.float32)
-        for seg_id in range(n_segments):
-            weight = float(mask[seg_id]) if seg_id < len(mask) else 0.0
-            if weight <= 0:
-                continue
-            heatmap[segments == seg_id] = weight
-        return self._normalize_heatmap(heatmap)
-
-    def _extract_top_regions(self, heatmap: np.ndarray, n: int = 5) -> list[dict]:
-        """Return the top-N hot regions in a heatmap."""
-        flat = heatmap.flatten()
-        if flat.size == 0:
-            return []
-
-        threshold = float(np.percentile(flat, 90))
-        binary = heatmap >= threshold
-
-        labeled = self._simple_connected_components(binary)
-        regions = []
-
-        for region_id in range(1, labeled.max() + 1):
-            ys, xs = np.where(labeled == region_id)
-            if len(ys) == 0:
-                continue
-            regions.append(
-                {
-                    "centroid_y": int(round(float(ys.mean()))),
-                    "centroid_x": int(round(float(xs.mean()))),
-                    "area": int(len(ys)),
-                    "mean_intensity": round(float(heatmap[ys, xs].mean()), 4),
-                }
-            )
-
-        regions.sort(key=lambda r: r["mean_intensity"], reverse=True)
-        return regions[:n]
-
-    def _simple_connected_components(self, binary: np.ndarray) -> np.ndarray:
-        """Lightweight connected-component labelling (4-connectivity)."""
-        h, w = binary.shape
-        labels = np.zeros_like(binary, dtype=np.int32)
-        next_label = 0
-
-        for y in range(h):
-            for x in range(w):
-                if not binary[y, x] or labels[y, x] != 0:
-                    continue
-                next_label += 1
-                stack = [(y, x)]
-                while stack:
-                    cy, cx = stack.pop()
-                    if not (0 <= cy < h and 0 <= cx < w):
-                        continue
-                    if not binary[cy, cx] or labels[cy, cx] != 0:
-                        continue
-                    labels[cy, cx] = next_label
-                    stack.extend([(cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)])
-
-        return labels
-
-def counterfactual_explanation(image, target_caption=None, number_of_iterations=1):
-    """Generate counterfactual explanations for an image."""
-    predictor = ImagePredictor()
-    counterfactuals = predictor.get_counterfactuals(
-        image, target_caption=target_caption, number_of_iterations=number_of_iterations
+if __name__ == "__main__":
+    results = feature_important(
+        model_file_path="backend/tests/xai/image_sample/mnist_full_model.pt",
+        image_path="backend/tests/xai/image_sample/mnist_sample.png",
+        target_class=None,
+        # counterfactual_target_class=1,
     )
-    return counterfactuals
+    print(results)
