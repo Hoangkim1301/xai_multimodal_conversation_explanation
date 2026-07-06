@@ -1,5 +1,6 @@
 import json
 import pickle
+from pathlib import Path
 
 import joblib
 import pytest
@@ -27,6 +28,18 @@ METADATA_JSON = json.dumps(
     }
 )
 
+MNIST_METADATA_JSON = json.dumps(
+    {
+        "name": "MNIST TorchScript",
+        "algorithm": "MNISTNet",
+        "dataset": {
+            "name": "MNIST",
+            "feature_specs": [],
+            "target_classes": [str(i) for i in range(10)],
+        },
+    }
+)
+
 
 @pytest.fixture(autouse=True)
 def reset_state():
@@ -42,6 +55,17 @@ def iris_pkl_bytes():
     X, y = load_iris(return_X_y=True)
     clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
     return pickle.dumps(clf)
+
+
+@pytest.fixture
+def mnist_pt_bytes():
+    path = (
+        Path(__file__).resolve().parents[3]
+        / "uploads_temp"
+        / "picture_model"
+        / "mnist_model_scripted.pt"
+    )
+    return path.read_bytes()
 
 
 @pytest.fixture
@@ -124,6 +148,22 @@ async def test_upload_joblib_serialized_model(client, tmp_path, monkeypatch):
     assert body["n_classes"] == 3
 
 
+async def test_upload_torchscript_pt_model(client, mnist_pt_bytes, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("mnist_model_scripted.pt", mnist_pt_bytes, "application/octet-stream")},
+        data={"metadata": MNIST_METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_type"] == "classifier"
+    assert body["framework"] == "torch"
+    assert body["n_classes"] == 10
+    assert body["classes"] == [str(i) for i in range(10)]
+
+
 async def test_upload_wrong_extension(client, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     response = await client.post(
@@ -132,7 +172,8 @@ async def test_upload_wrong_extension(client, tmp_path, monkeypatch):
         data={"metadata": METADATA_JSON},
     )
     assert response.status_code == 422
-    assert "pkl" in response.json()["detail"].lower()
+    detail = response.json()["detail"].lower()
+    assert "pkl" in detail and "pt" in detail
 
 
 async def test_upload_oversized_file(client, iris_pkl_bytes, tmp_path, monkeypatch):

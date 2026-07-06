@@ -78,6 +78,28 @@ export async function renameModel(modelId, name) {
 // Instance upload
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Training-data upload
+// ---------------------------------------------------------------------------
+
+export async function uploadTrainingData(modelId, file) {
+  const formData = new FormData();
+  formData.append("model_id", modelId);
+  formData.append("file", file);
+
+  const response = await fetch(`${API_BASE}/upload/training-data`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? `Training-data upload failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
 export async function uploadInstance(file) {
   const formData = new FormData();
   formData.append("file", file);

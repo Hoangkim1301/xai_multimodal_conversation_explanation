@@ -107,7 +107,7 @@ def test_local_explanation_image_modality_routes_to_image_explainer(
     import torch
     monkeypatch.setattr(
         "src.models.instance_store.load_tensor",
-        lambda instance_id: torch.zeros((1, 3, 224, 224))
+        lambda instance_id, **kwargs: torch.zeros((1, 3, 224, 224))
     )
 
     result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})
@@ -178,7 +178,7 @@ def test_local_expl_image_with_instance_id(iris_record, monkeypatch):
     import torch
     monkeypatch.setattr(
         "src.models.instance_store.load_tensor",
-        lambda instance_id: torch.zeros((1, 3, 224, 224))
+        lambda instance_id, **kwargs: torch.zeros((1, 3, 224, 224))
     )
 
     result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})

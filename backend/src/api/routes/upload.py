@@ -11,7 +11,7 @@ from src.models.metadata import ModelMetadata
 
 router = APIRouter()
 
-_ALLOWED_EXTENSION = ".pkl"
+_ALLOWED_EXTENSIONS = {".pkl", ".pt"}
 
 
 @router.post("/upload", response_model=UploadResponse)
@@ -19,15 +19,19 @@ async def upload_model(
     file: UploadFile = File(...),
     metadata: str = Form(...),          # JSON string from MetadataForm
 ) -> UploadResponse:
-    """Upload a .pkl classifier and its dataset/model metadata.
+    """Upload a model artifact and its dataset/model metadata.
 
-    Security note: .pkl files execute arbitrary Python on load.
+    Security note: pickle/joblib artifacts execute arbitrary Python on load.
     Only upload files you trust.
     """
     # --- Validate extension ---
     filename = file.filename or ""
-    if not filename.lower().endswith(_ALLOWED_EXTENSION):
-        raise HTTPException(status_code=422, detail="Only .pkl files are accepted")
+    suffix = Path(filename).suffix.lower()
+    if suffix not in _ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=422,
+            detail="Only .pkl and .pt files are accepted",
+        )
 
     # --- Sanitise filename — no path traversal ---
     safe_name = Path(filename).name
@@ -68,6 +72,7 @@ async def upload_model(
             status_code=422, detail=f"Failed to load model: {exc}"
         ) from exc
 
+    loader.apply_metadata_hints(record, model_metadata, source_name=safe_name)
     meta_module.store(record.model_id, model_metadata)
     loader.register(record)
 

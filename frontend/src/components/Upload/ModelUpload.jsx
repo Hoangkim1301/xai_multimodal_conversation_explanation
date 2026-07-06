@@ -4,6 +4,10 @@ export default function ModelUpload({ selectedFile, onFileSelect }) {
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
 
+  function isSupportedModelFile(file) {
+    return file?.name?.toLowerCase().endsWith(".pkl") || file?.name?.toLowerCase().endsWith(".pt");
+  }
+
   function handleDragOver(e) {
     e.preventDefault();
     setDragging(true);
@@ -17,20 +21,20 @@ export default function ModelUpload({ selectedFile, onFileSelect }) {
     e.preventDefault();
     setDragging(false);
     const file = e.dataTransfer.files[0];
-    if (file?.name.endsWith(".pkl")) {
+    if (isSupportedModelFile(file)) {
       onFileSelect(file);
     }
   }
 
   function handleFileChange(e) {
     const file = e.target.files[0];
-    if (file) onFileSelect(file);
+    if (isSupportedModelFile(file)) onFileSelect(file);
   }
 
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-        Model (.pkl)
+        Model (.pkl or .pt)
       </p>
       <div
         onDragOver={handleDragOver}
@@ -46,12 +50,12 @@ export default function ModelUpload({ selectedFile, onFileSelect }) {
         {selectedFile ? (
           <span className="text-blue-700 font-medium">{selectedFile.name}</span>
         ) : (
-          <span className="text-gray-400">Drop .pkl here or click to browse</span>
+          <span className="text-gray-400">Drop .pkl/.pt here or click to browse</span>
         )}
         <input
           ref={inputRef}
           type="file"
-          accept=".pkl"
+          accept=".pkl,.pt"
           className="hidden"
           onChange={handleFileChange}
         />

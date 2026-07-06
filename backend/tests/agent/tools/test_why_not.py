@@ -123,7 +123,7 @@ def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
 
     monkeypatch.setattr(
         "src.models.instance_store.load_tensor",
-        lambda instance_id: torch.zeros((1, 3, 8, 8)),
+        lambda instance_id, **kwargs: torch.zeros((1, 3, 8, 8)),
     )
 
     captured = {}

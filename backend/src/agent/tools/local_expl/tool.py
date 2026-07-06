@@ -32,11 +32,13 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        from src.models.instance_store import load_tensor
+        from src.models.instance_store import get_latest_instance_id, load_tensor
         instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
         if not instance_id:
+            instance_id = get_latest_instance_id()
+        if not instance_id:
             return {"error": "Upload an image first via the upload button, then provide instance_id."}
-        tensor = load_tensor(instance_id)
+        tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
         if tensor is None:
             return {"error": f"Instance '{instance_id}' not found."}
         explainer = ImageExplainer()

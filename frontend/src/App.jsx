@@ -5,6 +5,7 @@ import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessa
 import MarkdownText from "./components/Chat/MarkdownText";
 import ConversationList from "./components/Chat/ConversationList";
 import ModelUpload from "./components/Upload/ModelUpload";
+import CsvUpload from "./components/Upload/CsvUpload";
 import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
 import StepIndicator from "./components/Chat/StepIndicator";
@@ -30,10 +31,13 @@ export default function App() {
 
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [csvFile, setCsvFile] = useState(null);
   const [modelRefresh, setModelRefresh] = useState(0);
+  const isImageModel = selectedFile?.name?.toLowerCase().endsWith(".pt");
 
   function handleUploadSuccess() {
     setSelectedFile(null);
+    setCsvFile(null);
     setModelRefresh((n) => n + 1);
   }
 
@@ -112,11 +116,19 @@ export default function App() {
             {/* Modal body */}
             <div className="overflow-y-auto p-5 space-y-5">
               <section className="space-y-3">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  Upload model (.pkl)
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    {isImageModel ? "Upload image model (.pt)" : "Upload model (.pkl)"}
+                  </p>
+                  <p className="text-[11px] leading-4 text-gray-400">
+                    {isImageModel
+                      ? "Image models use a smaller metadata card and skip training CSV fields."
+                      : "Tabular and text models can import features from CSV and edit metadata below."}
+                  </p>
+                </div>
                 <ModelUpload selectedFile={selectedFile} onFileSelect={setSelectedFile} />
-                <MetadataForm file={selectedFile} onUploadSuccess={handleUploadSuccess} />
+                {!isImageModel && <CsvUpload csvFile={csvFile} onCsvFileSelect={setCsvFile} />}
+                <MetadataForm file={selectedFile} csvFile={csvFile} onCsvFileClear={() => setCsvFile(null)} onUploadSuccess={handleUploadSuccess} />
               </section>
 
               <section className="space-y-2">

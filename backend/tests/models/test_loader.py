@@ -44,6 +44,16 @@ def iris_pkl(tmp_path):
     return path
 
 
+@pytest.fixture
+def mnist_scripted_pt():
+    return (
+        Path(__file__).resolve().parents[3]
+        / "uploads_temp"
+        / "picture_model"
+        / "mnist_model_scripted.pt"
+    )
+
+
 # ---------------------------------------------------------------------------
 # load_model
 # ---------------------------------------------------------------------------
@@ -81,6 +91,15 @@ def test_load_model_joblib_serialized_pkl(tmp_path):
     assert record.model_type == "classifier"
     assert record.framework == "sklearn"
     assert record.n_classes == 3
+
+
+def test_load_model_torchscript_classifier(mnist_scripted_pt):
+    record = load_model(mnist_scripted_pt)
+    assert record.model_type == "classifier"
+    assert record.framework == "torch"
+    assert record.modality == "image"
+    assert record.n_classes is None
+    assert record.classes is None
 
 
 # ---------------------------------------------------------------------------

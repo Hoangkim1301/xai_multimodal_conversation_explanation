@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { uploadModel } from "../../services/api";
+import { uploadModel, uploadTrainingData } from "../../services/api";
 
 const DTYPES = ["float", "int", "category", "bool"];
+
+function fileStem(file) {
+  return file?.name?.replace(/\.[^.]+$/, "") ?? "";
+}
+
+function isImageModel(file) {
+  return file?.name?.toLowerCase().endsWith(".pt");
+}
 
 /** Parse a single CSV line, respecting double-quoted fields. */
 function parseCSVLine(line) {
@@ -11,9 +19,12 @@ function parseCSVLine(line) {
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (ch === '"') {
-      // Handle escaped quotes ("")
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else inQuotes = !inQuotes;
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
     } else if (ch === "," && !inQuotes) {
       fields.push(current.trim());
       current = "";
@@ -37,7 +48,7 @@ function detectDtypeFromSample(values) {
   return "category";
 }
 
-/** Parse CSV text into { headers, rows } — rows is an array of string arrays. */
+/** Parse CSV text into { headers, rows } - rows is an array of string arrays. */
 function parseCSV(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (lines.length === 0) return { headers: [], rows: [] };
@@ -60,15 +71,15 @@ function deriveFromTarget(headers, rows, targetCol) {
     .join(", ");
 
   const uniqueTargets = [
-    ...new Set(
-      rows.map((r) => r[targetIdx]?.trim()).filter(Boolean)
-    ),
+    ...new Set(rows.map((r) => r[targetIdx]?.trim()).filter(Boolean)),
   ];
 
   return { featureStr, targetClasses: uniqueTargets.join(", ") };
 }
 
-export default function MetadataForm({ file, onUploadSuccess }) {
+export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSuccess }) {
+  const imageModel = isImageModel(file);
+
   const [modelName, setModelName] = useState("");
   const [algorithm, setAlgorithm] = useState("");
   const [datasetName, setDatasetName] = useState("");
@@ -77,19 +88,34 @@ export default function MetadataForm({ file, onUploadSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Auto-fill model name from file name
   useEffect(() => {
-    if (file) {
-      const stem = file.name.replace(/\.pkl$/i, "");
-      setModelName(stem);
+    if (!file) return;
+    setModelName(fileStem(file));
+    if (imageModel) {
+      onCsvFileClear?.();
+      setFeaturesRaw("");
     }
-  }, [file]);
+  }, [file, imageModel, onCsvFileClear]);
 
-  // CSV import state
   const csvRef = useRef(null);
-  const [csvColumns, setCsvColumns] = useState([]);   // all detected columns
-  const [csvRows, setCsvRows] = useState([]);          // parsed data rows
-  const [csvTargetCol, setCsvTargetCol] = useState(""); // user-selected target
+  const [csvColumns, setCsvColumns] = useState([]);
+  const [csvRows, setCsvRows] = useState([]);
+  const [csvTargetCol, setCsvTargetCol] = useState("");
+
+  useEffect(() => {
+    if (!csvFile || imageModel) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const { headers, rows } = parseCSV(ev.target.result);
+      if (headers.length === 0) return;
+      setCsvColumns(headers);
+      setCsvRows(rows);
+      const defaultTarget = headers[headers.length - 1];
+      applyTarget(headers, rows, defaultTarget);
+      setDatasetName((current) => current || fileStem(csvFile));
+    };
+    reader.readAsText(csvFile);
+  }, [csvFile, imageModel]);
 
   function applyTarget(headers, rows, targetCol) {
     const { featureStr, targetClasses: tc } = deriveFromTarget(headers, rows, targetCol);
@@ -99,23 +125,18 @@ export default function MetadataForm({ file, onUploadSuccess }) {
   }
 
   function handleCSVImport(e) {
-    const csvFile = e.target.files[0];
-    if (!csvFile) return;
+    const importFile = e.target.files[0];
+    if (!importFile) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
       const { headers, rows } = parseCSV(ev.target.result);
       if (headers.length === 0) return;
-
       setCsvColumns(headers);
       setCsvRows(rows);
-
-      // Default target = last column
-      const defaultTarget = headers[headers.length - 1];
-      applyTarget(headers, rows, defaultTarget);
-
-      if (!datasetName) setDatasetName(csvFile.name.replace(/\.[^.]+$/, ""));
+      applyTarget(headers, rows, headers[headers.length - 1]);
+      setDatasetName((current) => current || fileStem(importFile));
     };
-    reader.readAsText(csvFile);
+    reader.readAsText(importFile);
     e.target.value = "";
   }
 
@@ -126,29 +147,32 @@ export default function MetadataForm({ file, onUploadSuccess }) {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!file) {
-      setError("Select a .pkl file first.");
+      setError("Select a model file first.");
       return;
     }
-    if (!datasetName.trim()) {
+
+    const finalDatasetName = datasetName.trim();
+    if (!finalDatasetName) {
       setError("Dataset name is required.");
       return;
     }
 
-    // Parse "sepal_length:float, sepal_width:float, …" into FeatureSpec list
-    const featureSpecs = featuresRaw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => {
-        const [name, dtype = "float"] = s.split(":").map((p) => p.trim());
-        return { name, dtype: DTYPES.includes(dtype) ? dtype : "float" };
-      });
+    const featureSpecs = imageModel
+      ? []
+      : featuresRaw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((s) => {
+            const [name, dtype = "float"] = s.split(":").map((p) => p.trim());
+            return { name, dtype: DTYPES.includes(dtype) ? dtype : "float" };
+          });
 
     const metadata = {
       name: modelName.trim(),
       algorithm: algorithm.trim(),
       dataset: {
-        name: datasetName.trim(),
+        name: finalDatasetName,
         feature_specs: featureSpecs,
         target_classes: targetClasses
           .split(",")
@@ -161,8 +185,23 @@ export default function MetadataForm({ file, onUploadSuccess }) {
     setError(null);
     try {
       const result = await uploadModel(file, metadata);
+      const modelId = result.model_id;
+
+      if (csvFile && !imageModel) {
+        try {
+          await uploadTrainingData(modelId, csvFile);
+        } catch (csvErr) {
+          setError(
+            `Model uploaded successfully, but training data upload failed: ${csvErr.message}. ` +
+            "The model is registered; you can retry by uploading again."
+          );
+          setLoading(false);
+          return;
+        }
+      }
+
       onUploadSuccess?.(result);
-      // Reset form
+      onCsvFileClear?.();
       setModelName("");
       setAlgorithm("");
       setDatasetName("");
@@ -180,116 +219,144 @@ export default function MetadataForm({ file, onUploadSuccess }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">
-          Model name
-        </label>
-        <input
-          type="text"
-          value={modelName}
-          onChange={(e) => setModelName(e.target.value)}
-          placeholder="e.g. Diabetes Classifier"
-          className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
-        />
-      </div>
-
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">
-          Algorithm
-        </label>
-        <input
-          type="text"
-          value={algorithm}
-          onChange={(e) => setAlgorithm(e.target.value)}
-          placeholder="e.g. RandomForest"
-          className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
-        />
-      </div>
-
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">
-          Dataset name *
-        </label>
-        <input
-          type="text"
-          value={datasetName}
-          onChange={(e) => setDatasetName(e.target.value)}
-          placeholder="e.g. Pima Indians Diabetes"
-          className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
-        />
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="block text-xs font-medium text-gray-600">
-            Features{" "}
-            <span className="text-gray-400 font-normal">(name:dtype, …)</span>
+      <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">
+            Model name
           </label>
-          <button
-            type="button"
-            onClick={() => csvRef.current?.click()}
-            className="text-xs text-blue-500 hover:text-blue-700 underline"
-          >
-            Import from CSV
-          </button>
           <input
-            ref={csvRef}
-            type="file"
-            accept=".csv"
-            className="hidden"
-            onChange={handleCSVImport}
+            type="text"
+            value={modelName}
+            onChange={(e) => setModelName(e.target.value)}
+            placeholder={imageModel ? "e.g. MNIST image model" : "e.g. Diabetes Classifier"}
+            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
-        {/* Target column picker — shown after CSV is loaded */}
-        {csvColumns.length > 0 && (
-          <div className="flex items-center gap-2 mb-1.5 rounded bg-blue-50 border border-blue-100 px-2 py-1.5">
-            <span className="text-xs text-blue-700 shrink-0">Target column:</span>
-            <select
-              value={csvTargetCol}
-              onChange={(e) => handleTargetChange(e.target.value)}
-              className="flex-1 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400"
-            >
-              {csvColumns.map((col) => (
-                <option key={col} value={col}>{col}</option>
-              ))}
-            </select>
-            <span className="text-xs text-blue-400 shrink-0">{csvColumns.length} cols</span>
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">
+            Algorithm
+          </label>
+          <input
+            type="text"
+            value={algorithm}
+            onChange={(e) => setAlgorithm(e.target.value)}
+            placeholder={imageModel ? "e.g. MNISTNet" : "e.g. RandomForest"}
+            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">
+            Dataset name *
+          </label>
+          <input
+            type="text"
+            value={datasetName}
+            onChange={(e) => setDatasetName(e.target.value)}
+            placeholder={imageModel ? "e.g. MNIST" : "e.g. Pima Indians Diabetes"}
+            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+          />
+        </div>
+
+        {imageModel ? (
+          <div className="space-y-2 rounded-lg bg-gray-50 border border-gray-200 p-3">
+            <p className="text-xs font-medium text-gray-600">
+              Image model mode
+            </p>
+            <p className="text-[11px] leading-4 text-gray-500">
+              No training CSV or tabular feature specs are needed for `.pt`
+              image models. If you want the registry to show labels, fill in
+              the class list below.
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                Class labels
+              </label>
+              <input
+                type="text"
+                value={targetClasses}
+                onChange={(e) => setTargetClasses(e.target.value)}
+                placeholder="e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9"
+                className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+              />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-medium text-gray-600">
+                Features{" "}
+                <span className="text-gray-400 font-normal">(name:dtype, ...)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => csvRef.current?.click()}
+                className="text-xs text-blue-500 hover:text-blue-700 underline"
+              >
+                Import from CSV
+              </button>
+              <input
+                ref={csvRef}
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={handleCSVImport}
+              />
+            </div>
+
+            {csvColumns.length > 0 && (
+              <div className="mb-1.5 flex items-center gap-2 rounded bg-blue-50 border border-blue-100 px-2 py-1.5">
+                <span className="text-xs text-blue-700 shrink-0">Target column:</span>
+                <select
+                  value={csvTargetCol}
+                  onChange={(e) => handleTargetChange(e.target.value)}
+                  className="flex-1 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400"
+                >
+                  {csvColumns.map((col) => (
+                    <option key={col} value={col}>{col}</option>
+                  ))}
+                </select>
+                <span className="text-xs text-blue-400 shrink-0">{csvColumns.length} cols</span>
+              </div>
+            )}
+            <input
+              type="text"
+              value={featuresRaw}
+              onChange={(e) => setFeaturesRaw(e.target.value)}
+              placeholder="glucose:float, bmi:float, age:int"
+              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+            />
           </div>
         )}
-        <input
-          type="text"
-          value={featuresRaw}
-          onChange={(e) => setFeaturesRaw(e.target.value)}
-          placeholder="glucose:float, bmi:float, age:int"
-          className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
-        />
-      </div>
 
-      <div>
-        <label className="block text-xs font-medium text-gray-600 mb-1">
-          Target classes{" "}
-          <span className="text-gray-400 font-normal">(comma-separated)</span>
-        </label>
-        <input
-          type="text"
-          value={targetClasses}
-          onChange={(e) => setTargetClasses(e.target.value)}
-          placeholder="0, 1  or  negative, positive"
-          className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
-        />
-      </div>
+        {imageModel ? null : (
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">
+              Target classes{" "}
+              <span className="text-gray-400 font-normal">(comma-separated)</span>
+            </label>
+            <input
+              type="text"
+              value={targetClasses}
+              onChange={(e) => setTargetClasses(e.target.value)}
+              placeholder="0, 1  or  negative, positive"
+              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+            />
+          </div>
+        )}
 
-      {error && (
-        <p className="text-xs text-red-600 bg-red-50 rounded px-2 py-1">{error}</p>
-      )}
+        {error && (
+          <p className="text-xs text-red-600 bg-red-50 rounded px-2 py-1">{error}</p>
+        )}
+      </div>
 
       <button
         type="submit"
         disabled={loading || !file}
         className="w-full rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
-        {loading ? "Uploading…" : "Upload model"}
+        {loading ? "Uploading..." : "Upload model"}
       </button>
     </form>
   );
