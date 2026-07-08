@@ -1,6 +1,8 @@
 import json
 import pickle
+from pathlib import Path
 
+import joblib
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sklearn.datasets import load_iris
@@ -26,6 +28,18 @@ METADATA_JSON = json.dumps(
     }
 )
 
+MNIST_METADATA_JSON = json.dumps(
+    {
+        "name": "MNIST TorchScript",
+        "algorithm": "MNISTNet",
+        "dataset": {
+            "name": "MNIST",
+            "feature_specs": [],
+            "target_classes": [str(i) for i in range(10)],
+        },
+    }
+)
+
 
 @pytest.fixture(autouse=True)
 def reset_state():
@@ -41,6 +55,17 @@ def iris_pkl_bytes():
     X, y = load_iris(return_X_y=True)
     clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
     return pickle.dumps(clf)
+
+
+@pytest.fixture
+def mnist_pt_bytes():
+    path = (
+        Path(__file__).resolve().parents[3]
+        / "uploads_temp"
+        / "picture_model"
+        / "mnist_model_scripted.pt"
+    )
+    return path.read_bytes()
 
 
 @pytest.fixture
@@ -73,6 +98,72 @@ async def test_upload_valid_model(client, iris_pkl_bytes, tmp_path, monkeypatch)
     ]
 
 
+async def test_upload_persists_metadata_to_registry(
+    client, iris_pkl_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
+    response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    model_id = response.json()["model_id"]
+
+    loader.clear_registry()
+    meta_module.clear()
+    restored = loader.restore_registry(tmp_path)
+
+    assert restored == 1
+    restored_meta = meta_module.get(model_id)
+    assert restored_meta is not None
+    assert restored_meta.name == "Iris classifier"
+
+
+async def test_upload_joblib_serialized_model(client, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
+    joblib_path = tmp_path / "iris_joblib.pkl"
+    joblib.dump(clf, joblib_path)
+
+    response = await client.post(
+        "/upload",
+        files={
+            "file": (
+                "iris_joblib.pkl",
+                joblib_path.read_bytes(),
+                "application/octet-stream",
+            )
+        },
+        data={"metadata": METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_type"] == "classifier"
+    assert body["framework"] == "sklearn"
+    assert body["n_classes"] == 3
+
+
+async def test_upload_torchscript_pt_model(client, mnist_pt_bytes, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("mnist_model_scripted.pt", mnist_pt_bytes, "application/octet-stream")},
+        data={"metadata": MNIST_METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_type"] == "classifier"
+    assert body["framework"] == "torch"
+    assert body["n_classes"] == 10
+    assert body["classes"] == [str(i) for i in range(10)]
+
+
 async def test_upload_wrong_extension(client, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     response = await client.post(
@@ -81,7 +172,8 @@ async def test_upload_wrong_extension(client, tmp_path, monkeypatch):
         data={"metadata": METADATA_JSON},
     )
     assert response.status_code == 422
-    assert "pkl" in response.json()["detail"].lower()
+    detail = response.json()["detail"].lower()
+    assert "pkl" in detail and "pt" in detail
 
 
 async def test_upload_oversized_file(client, iris_pkl_bytes, tmp_path, monkeypatch):

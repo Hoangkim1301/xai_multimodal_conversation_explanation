@@ -2,6 +2,7 @@ import json
 import pickle
 from pathlib import Path
 
+import joblib
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.pipeline import Pipeline
@@ -43,6 +44,16 @@ def iris_pkl(tmp_path):
     return path
 
 
+@pytest.fixture
+def mnist_scripted_pt():
+    return (
+        Path(__file__).resolve().parents[3]
+        / "uploads_temp"
+        / "picture_model"
+        / "mnist_model_scripted.pt"
+    )
+
+
 # ---------------------------------------------------------------------------
 # load_model
 # ---------------------------------------------------------------------------
@@ -67,6 +78,28 @@ def test_load_model_invalid_pkl_raises(tmp_path):
     bad.write_bytes(b"not a valid pickle")
     with pytest.raises(Exception):
         load_model(bad)
+
+
+def test_load_model_joblib_serialized_pkl(tmp_path):
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
+    path = tmp_path / "iris_joblib.pkl"
+    joblib.dump(clf, path)
+
+    record = load_model(path)
+
+    assert record.model_type == "classifier"
+    assert record.framework == "sklearn"
+    assert record.n_classes == 3
+
+
+def test_load_model_torchscript_classifier(mnist_scripted_pt):
+    record = load_model(mnist_scripted_pt)
+    assert record.model_type == "classifier"
+    assert record.framework == "torch"
+    assert record.modality == "image"
+    assert record.n_classes is None
+    assert record.classes is None
 
 
 # ---------------------------------------------------------------------------

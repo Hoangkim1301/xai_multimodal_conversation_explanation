@@ -4,7 +4,13 @@ import pickle
 
 import pandas as pd
 import pytest
+import numpy as np
+from sklearn.compose import ColumnTransformer
 from sklearn.datasets import load_iris
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
 
 from src.xai.tabular import TabularExplainer
@@ -31,6 +37,15 @@ def iris_features():
 @pytest.fixture
 def iris_instance(iris_features):
     return {f: v for f, v in zip(iris_features, [5.1, 3.5, 1.4, 0.2])}
+
+
+@pytest.fixture
+def iris_model_string_labels():
+    X, y = load_iris(return_X_y=True)
+    labels = np.array(["setosa", "versicolor", "virginica"])[y]
+    clf = LogisticRegression(max_iter=200, random_state=42)
+    clf.fit(X, labels)
+    return clf
 
 
 # ---------------------------------------------------------------------------
@@ -64,6 +79,21 @@ class TestTabularExplainerLocal:
         )
 
         assert result["predicted_label"] in {"0", "1", "2"}
+
+    def test_lime_returns_string_class_label(
+        self, iris_model_string_labels, iris_instance, iris_features
+    ):
+        explainer = TabularExplainer()
+        result = explainer.explain(
+            iris_model_string_labels,
+            iris_instance,
+            training_data=None,
+            method="lime",
+            feature_names=iris_features,
+        )
+
+        assert "error" not in result, f"Got error: {result.get('error')}"
+        assert result["predicted_label"] in {"setosa", "versicolor", "virginica"}
 
     def test_shap_returns_plot_json(
         self, iris_model, iris_instance, iris_features
@@ -133,6 +163,58 @@ class TestTabularExplainerLIME:
 
         # Should succeed — either via LIME fallback or SHAP LinearExplainer
         assert "error" not in result or "Training data required" not in result.get("error", "")
+
+
+class TestTabularExplainerMixedCategorical:
+
+    def test_pipeline_with_raw_categorical_strings_works(
+        self,
+    ):
+        df = pd.DataFrame(
+            [
+                {"color": "red", "size": "small", "age": 25, "income": 32000},
+                {"color": "blue", "size": "large", "age": 40, "income": 58000},
+                {"color": "green", "size": "small", "age": 31, "income": 45000},
+                {"color": "red", "size": "medium", "age": 28, "income": 39000},
+                {"color": "blue", "size": "medium", "age": 52, "income": 72000},
+                {"color": "green", "size": "large", "age": 46, "income": 64000},
+            ]
+        )
+        y = np.array([0, 1, 0, 0, 1, 1])
+
+        model = Pipeline(
+            [
+                (
+                    "preprocessor",
+                    ColumnTransformer(
+                        [
+                            (
+                                "categorical",
+                                OneHotEncoder(handle_unknown="ignore"),
+                                ["color", "size"],
+                            ),
+                            ("numeric", "passthrough", ["age", "income"]),
+                        ]
+                    ),
+                ),
+                ("classifier", RandomForestClassifier(random_state=42, n_estimators=20)),
+            ]
+        )
+        model.fit(df, y)
+
+        explainer = TabularExplainer()
+        result = explainer.explain(
+            model,
+            df.iloc[0].to_dict(),
+            training_data=df,
+            method="auto",
+            feature_names=list(df.columns),
+        )
+
+        assert "error" not in result, f"Got error: {result.get('error')}"
+        assert result["method"] in ("shap", "lime")
+        assert result["predicted_label"] in {"0", "1"}
+        assert len(result["feature_importances"]) == 4
 
 
 # ---------------------------------------------------------------------------

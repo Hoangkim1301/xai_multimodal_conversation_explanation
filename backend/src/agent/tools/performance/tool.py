@@ -52,7 +52,11 @@ def get_model_performance(metric: str = "all") -> dict:
     else:
         target_cols = [df.columns[-1]]  # last column as target
 
-    X = df[feature_names].values if feature_names else df.iloc[:, :-1].values
+    if record.modality == "text":
+        text_col = feature_names[0] if feature_names else df.columns[0]
+        X = df[text_col].astype(str).tolist()
+    else:
+        X = df[feature_names].values if feature_names else df.iloc[:, :-1].values
     y = df[target_cols[0]].values if target_cols else df.iloc[:, -1].values
 
     return compute_performance(record.model, X, y, metric=metric, classes=record.classes)

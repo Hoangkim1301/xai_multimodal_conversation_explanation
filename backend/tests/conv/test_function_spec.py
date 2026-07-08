@@ -1,11 +1,10 @@
-"""Unit tests for src.conv.function_spec — all 11 FunctionSpecs."""
+"""Unit tests for src.conv.function_spec."""
 
 from src.conv.function_spec import FUNCTION_SPECS, FunctionSpec, get_spec
 
 
 class TestFunctionSpecs:
-
-    def test_all_11_specs_present(self):
+    def test_all_specs_present(self):
         assert len(FUNCTION_SPECS) == 11
 
     def test_get_prediction_has_instance_required(self):
@@ -15,9 +14,20 @@ class TestFunctionSpecs:
         instance_arg = next(a for a in spec.args if a.name == "instance")
         assert instance_arg.required is True
 
+    def test_get_llm_opinion_has_instance_required(self):
+        spec = get_spec("get_llm_opinion")
+        assert spec is not None
+        assert "instance" in [a.name for a in spec.args]
+        instance_arg = next(a for a in spec.args if a.name == "instance")
+        assert instance_arg.required is True
+
     def test_no_param_functions_have_empty_required(self):
-        for name in ["get_model_information", "get_data_information",
-                      "get_output_information", "get_global_explanation"]:
+        for name in [
+            "get_model_information",
+            "get_data_information",
+            "get_output_information",
+            "get_global_explanation",
+        ]:
             spec = get_spec(name)
             assert spec is not None, f"Missing spec: {name}"
             required = [a.name for a in spec.args if a.required]

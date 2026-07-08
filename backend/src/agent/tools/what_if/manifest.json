@@ -1,7 +1,0 @@
-{
-  "name": "explain_what_if",
-  "description": "Show how predictions change under input modifications by running the model on hypothetical feature values.",
-  "enabled": true,
-  "class_name": "ExplainWhatIf",
-  "manifest_version": "1"
-}

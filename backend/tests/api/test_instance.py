@@ -2,6 +2,7 @@ import json
 import pickle
 import struct
 import zlib
+from pathlib import Path
 
 import pytest
 import torch
@@ -11,6 +12,19 @@ from sklearn.tree import DecisionTreeClassifier
 
 from src.api.app import app
 from src.models import instance_store, loader, metadata as meta_module
+
+
+MNIST_METADATA_JSON = json.dumps(
+    {
+        "name": "MNIST TorchScript",
+        "algorithm": "MNISTNet",
+        "dataset": {
+            "name": "MNIST",
+            "feature_specs": [],
+            "target_classes": [str(i) for i in range(10)],
+        },
+    }
+)
 
 
 def _make_test_png() -> bytes:
@@ -45,6 +59,28 @@ def reset_state(tmp_path, monkeypatch):
 @pytest.fixture
 def client():
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+@pytest.fixture
+def mnist_model_bytes():
+    path = (
+        Path(__file__).resolve().parents[3]
+        / "uploads_temp"
+        / "picture_model"
+        / "mnist_model_scripted.pt"
+    )
+    return path.read_bytes()
+
+
+@pytest.fixture
+def mnist_png_bytes():
+    path = (
+        Path(__file__).resolve().parents[3]
+        / "uploads_temp"
+        / "picture_model"
+        / "mnist_digit_5.png"
+    )
+    return path.read_bytes()
 
 
 # ---------------------------------------------------------------------------
@@ -129,7 +165,6 @@ async def test_upload_invalid_type(client):
 async def test_upload_oversized(client, monkeypatch):
     """Mock max_instance_mb to 0, upload a file, expect 413."""
     monkeypatch.setattr("src.config.settings.settings.max_instance_mb", 0)
-    monkeypatch.setattr("src.api.routes.instance.MAX_BYTES", 0)
     response = await client.post(
         "/upload/instance",
         files={"file": ("test.txt", b"any content", "text/plain")},
@@ -189,6 +224,28 @@ async def test_load_tensor_invalid_id():
     """load_tensor with non-existent ID should return None."""
     result = instance_store.load_tensor("nonexistent-id")
     assert result is None
+
+
+async def test_load_tensor_with_mnist_preprocessing(client, mnist_png_bytes):
+    response = await client.post(
+        "/upload/instance",
+        files={"file": ("mnist_digit_5.png", mnist_png_bytes, "image/png")},
+        data={"instance_type": "auto"},
+    )
+    assert response.status_code == 200
+    instance_id = response.json()["instance_id"]
+
+    tensor = instance_store.load_tensor(
+        instance_id,
+        preprocessing={
+            "color_mode": "grayscale",
+            "size": [28, 28],
+            "normalize_mean": [0.1307],
+            "normalize_std": [0.3081],
+        },
+    )
+    assert tensor is not None
+    assert tuple(tensor.shape) == (1, 1, 28, 28)
 
 
 async def test_load_instance_text(client):
@@ -282,6 +339,41 @@ async def test_upload_and_local_expl_image(client, tmp_path, monkeypatch):
     from src.agent.tools.local_expl.tool import get_local_explanation
     result = get_local_explanation.invoke({"instance": {"instance_id": instance_id}})
     assert "error" not in result, f"Error: {result.get('error')}"
+
+
+async def test_upload_and_predict_mnist_torchscript(
+    client, mnist_model_bytes, mnist_png_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+
+    model_response = await client.post(
+        "/upload",
+        files={
+            "file": (
+                "mnist_model_scripted.pt",
+                mnist_model_bytes,
+                "application/octet-stream",
+            )
+        },
+        data={"metadata": MNIST_METADATA_JSON},
+    )
+    assert model_response.status_code == 200
+    assert model_response.json()["model_type"] == "classifier"
+
+    image_response = await client.post(
+        "/upload/instance",
+        files={"file": ("mnist_digit_5.png", mnist_png_bytes, "image/png")},
+        data={"instance_type": "auto"},
+    )
+    assert image_response.status_code == 200
+    instance_id = image_response.json()["instance_id"]
+
+    from src.agent.tools.prediction.tool import get_prediction
+
+    result = get_prediction.invoke({"instance": {"instance_id": instance_id}})
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "image"
+    assert result["predicted_label"] == "5"
 
 
 async def test_store_evicts_oldest():

@@ -68,6 +68,25 @@ def test_local_explanation_returns_shap_values(iris_record, iris_metadata):
         json.dumps(result["plot_json"])
 
 
+def test_local_explanation_accepts_null_prediction_label(
+    iris_record, iris_metadata
+):
+    result = get_local_explanation.invoke(
+        {
+            "instance": {
+                "sepal_length": 5.1,
+                "sepal_width": 3.5,
+                "petal_length": 1.4,
+                "petal_width": 0.2,
+            },
+            "prediction_label": None,
+        }
+    )
+
+    assert "error" not in result, f"Unexpected error: {result.get('error')}"
+    assert result["method"] in ("shap", "lime")
+
+
 def test_local_explanation_no_model_returns_error():
     result = get_local_explanation.invoke(
         {"instance": {"sepal_length": 5.1, "sepal_width": 3.5}}
@@ -107,7 +126,7 @@ def test_local_explanation_image_modality_routes_to_image_explainer(
     import torch
     monkeypatch.setattr(
         "src.models.instance_store.load_tensor",
-        lambda instance_id: torch.zeros((1, 3, 224, 224))
+        lambda instance_id, **kwargs: torch.zeros((1, 3, 224, 224))
     )
 
     result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})
@@ -152,6 +171,9 @@ def test_local_explanation_text_modality_routes_to_text_explainer(
 def test_local_expl_image_missing_id(iris_record, monkeypatch):
     """Image modality without instance_id returns error."""
     iris_record.modality = "image"
+    monkeypatch.setattr(
+        "src.models.instance_store.get_latest_instance_id", lambda: None
+    )
     result = get_local_explanation.invoke({"instance": {}})
     assert "error" in result
     assert "instance_id" in result["error"]
@@ -178,7 +200,7 @@ def test_local_expl_image_with_instance_id(iris_record, monkeypatch):
     import torch
     monkeypatch.setattr(
         "src.models.instance_store.load_tensor",
-        lambda instance_id: torch.zeros((1, 3, 224, 224))
+        lambda instance_id, **kwargs: torch.zeros((1, 3, 224, 224))
     )
 
     result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})

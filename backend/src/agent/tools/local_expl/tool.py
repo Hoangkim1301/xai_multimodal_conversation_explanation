@@ -9,7 +9,9 @@ from src.xai.text import TextExplainer
 
 
 @tool
-def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
+def get_local_explanation(
+    instance: dict, prediction_label: str | None = None
+) -> dict:
     """Explain why the model produced a specific prediction for an instance.
 
     Routes to the appropriate explainer based on the loaded model's modality.
@@ -32,11 +34,13 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        from src.models.instance_store import load_tensor
+        from src.models.instance_store import get_latest_instance_id, load_tensor
         instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
         if not instance_id:
+            instance_id = get_latest_instance_id()
+        if not instance_id:
             return {"error": "Upload an image first via the upload button, then provide instance_id."}
-        tensor = load_tensor(instance_id)
+        tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
         if tensor is None:
             return {"error": f"Instance '{instance_id}' not found."}
         explainer = ImageExplainer()
@@ -79,7 +83,7 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
 
         try:
             df = pd.read_csv(record.training_data_path)
-            training_data = df[feature_names].values if feature_names else df.values
+            training_data = df[feature_names] if feature_names else df
         except Exception:
             training_data = None
 
@@ -89,6 +93,7 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         training_data=training_data,
         method="shap",
         feature_names=feature_names,
+        record=record,
     )
 
     # SHAP failed → try LIME
@@ -96,9 +101,10 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         result = explainer.explain(
             record.model,
             instance,
-            training_data=None,
+            training_data=training_data,
             method="lime",
             feature_names=feature_names,
+            record=record,
         )
 
     # Add prediction info

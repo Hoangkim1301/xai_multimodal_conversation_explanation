@@ -4,7 +4,6 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from src.api.schemas import InstanceUploadResponse
-from src.config.settings import settings
 from src.models import instance_store
 from src.models.instance_store import InstanceRecord
 
@@ -12,7 +11,6 @@ router = APIRouter()
 
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 ALLOWED_TEXT_EXTENSIONS = {".txt", ".csv"}
-MAX_BYTES = settings.max_instance_mb * 1024 * 1024
 
 
 @router.post("/upload/instance", response_model=InstanceUploadResponse)
@@ -39,15 +37,15 @@ async def upload_instance(
         raise HTTPException(status_code=422, detail="instance_type must be 'image', 'text', or 'auto'")
 
     content = await file.read()
-    if len(content) > MAX_BYTES:
+    from src.config.settings import settings
+    if len(content) > settings.max_instance_mb * 1024 * 1024:
         raise HTTPException(
             status_code=413,
             detail=f"File exceeds max size of {settings.max_instance_mb} MB",
         )
 
     safe_name = Path(filename).name
-    upload_dir = Path(settings.instance_upload_dir)
-    upload_dir.mkdir(parents=True, exist_ok=True)
+    upload_dir = instance_store.get_instances_dir()
 
     instance_id = str(uuid.uuid4())
     dest = upload_dir / f"{instance_id}{ext}"
