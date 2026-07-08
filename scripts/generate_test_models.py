@@ -22,6 +22,7 @@ from sklearn.pipeline import Pipeline
 # Import TinyCNN from the backend so pickle serialisation works across contexts
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+from src.models.text import TextClassificationPipeline
 from src.xai.test_models import TinyCNN
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "uploads"
@@ -65,7 +66,7 @@ def train_text_model() -> Pipeline:
     ]
     labels = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
 
-    pipeline = Pipeline([
+    pipeline = TextClassificationPipeline([
         ("vec", TfidfVectorizer(stop_words="english")),
         ("clf", LogisticRegression(max_iter=1000)),
     ])
