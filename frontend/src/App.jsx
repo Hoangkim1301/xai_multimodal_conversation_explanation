@@ -17,7 +17,6 @@ import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation"
 import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
 import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
 import HowToStillCardToolUI from "./components/Explanation/HowToStillCard";
-import WhatIfCardToolUI from "./components/Explanation/WhatIfCard";
 import PerformanceMetricsToolUI from "./components/Explanation/PerformanceMetrics";
 import ModelInfoCardToolUI from "./components/Explanation/ModelInfoCard";
 import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
@@ -51,7 +50,6 @@ export default function App() {
       <CounterfactualTableToolUI />
       <WhyNotExplanationToolUI />
       <HowToStillCardToolUI />
-      <WhatIfCardToolUI />
       <PerformanceMetricsToolUI />
       <ModelInfoCardToolUI />
       <DataInfoCardToolUI />

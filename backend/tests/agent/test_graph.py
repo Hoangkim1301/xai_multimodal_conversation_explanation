@@ -383,3 +383,90 @@ def test_run_tools_executes_tools(iris_record):
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) >= 1
     assert tool_messages[0].name == "get_prediction"
+
+
+def test_graph_can_loop_through_prediction_then_llm_opinion(iris_record, monkeypatch):
+    """The existing graph can sequence get_prediction followed by get_llm_opinion."""
+    import json
+
+    prediction_msg = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "id": "call_seq_001",
+                "name": "get_prediction",
+                "args": {
+                    "instance": {
+                        "sepal_length": 5.1,
+                        "sepal_width": 3.5,
+                        "petal_length": 1.4,
+                        "petal_width": 0.2,
+                    }
+                },
+                "type": "tool_call",
+            }
+        ],
+    )
+    opinion_msg = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "id": "call_seq_002",
+                "name": "get_llm_opinion",
+                "args": {
+                    "instance": {
+                        "sepal_length": 5.1,
+                        "sepal_width": 3.5,
+                        "petal_length": 1.4,
+                        "petal_width": 0.2,
+                    }
+                },
+                "type": "tool_call",
+            }
+        ],
+    )
+    final_msg = AIMessage(content="Model prediction and LLM opinion are both setosa.")
+
+    call_count = {"n": 0}
+
+    def mock_call_model(state: AgentState) -> dict:
+        if call_count["n"] == 0:
+            call_count["n"] += 1
+            return {"messages": [prediction_msg]}
+        if call_count["n"] == 1:
+            call_count["n"] += 1
+            return {"messages": [opinion_msg]}
+        return {"messages": [final_msg]}
+
+    monkeypatch.setattr(
+        "src.agent.tools.llm_opinion.tool.create_llm",
+        lambda: type(
+            "FakeLLM",
+            (),
+            {
+                "invoke": lambda self, messages: type(
+                    "FakeResponse",
+                    (),
+                    {
+                        "content": json.dumps(
+                            {
+                                "opinion_label": "0",
+                                "confidence_level": "high",
+                                "rationale": "The pattern looks like the first class.",
+                                "alternatives": ["1"],
+                            }
+                        )
+                    },
+                )(),
+            },
+        )(),
+    )
+
+    graph = _build_simple_test_graph(mock_call_model)
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Give me the model prediction and a second opinion.")] }
+    )
+
+    tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
+    assert len(tool_messages) == 2
+    assert [m.name for m in tool_messages] == ["get_prediction", "get_llm_opinion"]

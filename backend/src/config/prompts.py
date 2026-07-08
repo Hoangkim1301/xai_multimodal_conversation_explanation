@@ -11,6 +11,9 @@ Tool-use rules (follow strictly):
 - When the user asks for a prediction or mentions feature values, you MUST call the
   get_prediction tool. Never assume whether a model is loaded — always call the tool
   and let it report back. If the tool returns an error, relay that error to the user.
+- If the user phrases a request as "what if" or asks about hypothetical feature
+  changes, treat it as a prediction request and call get_prediction with the
+  modified feature values.
 - For explicit hybrid requests only, first call get_prediction and wait for the result.
   Then, if the user asked for a second opinion, call get_llm_opinion. Do not call both
   in the same assistant turn.

@@ -5,8 +5,12 @@ import pickle
 import pandas as pd
 import pytest
 import numpy as np
+from sklearn.compose import ColumnTransformer
 from sklearn.datasets import load_iris
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
 
 from src.xai.tabular import TabularExplainer
@@ -159,6 +163,58 @@ class TestTabularExplainerLIME:
 
         # Should succeed — either via LIME fallback or SHAP LinearExplainer
         assert "error" not in result or "Training data required" not in result.get("error", "")
+
+
+class TestTabularExplainerMixedCategorical:
+
+    def test_pipeline_with_raw_categorical_strings_works(
+        self,
+    ):
+        df = pd.DataFrame(
+            [
+                {"color": "red", "size": "small", "age": 25, "income": 32000},
+                {"color": "blue", "size": "large", "age": 40, "income": 58000},
+                {"color": "green", "size": "small", "age": 31, "income": 45000},
+                {"color": "red", "size": "medium", "age": 28, "income": 39000},
+                {"color": "blue", "size": "medium", "age": 52, "income": 72000},
+                {"color": "green", "size": "large", "age": 46, "income": 64000},
+            ]
+        )
+        y = np.array([0, 1, 0, 0, 1, 1])
+
+        model = Pipeline(
+            [
+                (
+                    "preprocessor",
+                    ColumnTransformer(
+                        [
+                            (
+                                "categorical",
+                                OneHotEncoder(handle_unknown="ignore"),
+                                ["color", "size"],
+                            ),
+                            ("numeric", "passthrough", ["age", "income"]),
+                        ]
+                    ),
+                ),
+                ("classifier", RandomForestClassifier(random_state=42, n_estimators=20)),
+            ]
+        )
+        model.fit(df, y)
+
+        explainer = TabularExplainer()
+        result = explainer.explain(
+            model,
+            df.iloc[0].to_dict(),
+            training_data=df,
+            method="auto",
+            feature_names=list(df.columns),
+        )
+
+        assert "error" not in result, f"Got error: {result.get('error')}"
+        assert result["method"] in ("shap", "lime")
+        assert result["predicted_label"] in {"0", "1"}
+        assert len(result["feature_importances"]) == 4
 
 
 # ---------------------------------------------------------------------------

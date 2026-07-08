@@ -144,11 +144,10 @@ The agent exposes these capabilities through natural language:
 | 4 | `explain_why_not` | "Why didn't it predict class B?" |
 | 5 | `explain_how_to_be_that` | "What would need to change to get prediction B?" |
 | 6 | `explain_how_to_still_be_this` | "What can change without flipping the prediction?" |
-| 7 | `explain_what_if` | "What if feature X were higher?" |
-| 8 | `get_model_performance` | "How accurate is this model?" |
-| 9 | `get_data_information` | "What data was this trained on?" |
-| 10 | `get_model_information` | "What kind of model is this?" |
-| 11 | `get_output_information` | "What do the output labels mean?" |
+| 7 | `get_model_performance` | "How accurate is this model?" |
+| 8 | `get_data_information` | "What data was this trained on?" |
+| 9 | `get_model_information` | "What kind of model is this?" |
+| 10 | `get_output_information` | "What do the output labels mean?" |
 
 ---
 

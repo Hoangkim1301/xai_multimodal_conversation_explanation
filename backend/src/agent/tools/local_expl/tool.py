@@ -9,7 +9,9 @@ from src.xai.text import TextExplainer
 
 
 @tool
-def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
+def get_local_explanation(
+    instance: dict, prediction_label: str | None = None
+) -> dict:
     """Explain why the model produced a specific prediction for an instance.
 
     Routes to the appropriate explainer based on the loaded model's modality.
@@ -81,7 +83,7 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
 
         try:
             df = pd.read_csv(record.training_data_path)
-            training_data = df[feature_names].values if feature_names else df.values
+            training_data = df[feature_names] if feature_names else df
         except Exception:
             training_data = None
 
@@ -91,6 +93,7 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         training_data=training_data,
         method="shap",
         feature_names=feature_names,
+        record=record,
     )
 
     # SHAP failed → try LIME
@@ -98,9 +101,10 @@ def get_local_explanation(instance: dict, prediction_label: str = None) -> dict:
         result = explainer.explain(
             record.model,
             instance,
-            training_data=None,
+            training_data=training_data,
             method="lime",
             feature_names=feature_names,
+            record=record,
         )
 
     # Add prediction info

@@ -41,6 +41,7 @@ def test_discover_tools_finds_prediction_tool():
     # Check prediction tool is in loaded list
     loaded_names = [name for name, _ in result.loaded]
     assert "get_prediction" in loaded_names, f"get_prediction not in {loaded_names}"
+    assert "get_llm_opinion" in loaded_names, f"get_llm_opinion not in {loaded_names}"
 
 
 def test_discover_tools_returns_langchain_tool_objects():
@@ -94,6 +95,7 @@ def test_get_langchain_tools_prediction_tool_present():
     
     tool_names = [t.name for t in tools]
     assert "get_prediction" in tool_names, f"get_prediction not in {tool_names}"
+    assert "get_llm_opinion" in tool_names, f"get_llm_opinion not in {tool_names}"
 
 
 def test_get_langchain_tools_fallback_on_no_discovery():
@@ -103,6 +105,7 @@ def test_get_langchain_tools_fallback_on_no_discovery():
     
     assert len(tools) > 0, "Should use fallback static tools"
     assert any(t.name == "get_prediction" for t in tools), "Fallback should include get_prediction"
+    assert any(t.name == "get_llm_opinion" for t in tools), "Fallback should include get_llm_opinion"
 
 
 def test_get_langchain_tools_raises_on_duplicate_names():
@@ -137,6 +140,7 @@ def test_module_level_tools_initialized():
     assert isinstance(TOOLS, list)
     assert len(TOOLS) > 0
     assert any(t.name == "get_prediction" for t in TOOLS)
+    assert any(t.name == "get_llm_opinion" for t in TOOLS)
 
 
 def test_get_prediction_import_from_tool_module():

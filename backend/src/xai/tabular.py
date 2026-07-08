@@ -261,7 +261,7 @@ class TabularExplainer(ExplainerBase):
             opposing = []
             supporting = []
             for i, fname in enumerate(feature_names or [f"feature_{i}" for i in range(len(shap_actual))]):
-                val = float(instance_df.iloc[0, i])
+                val = self._json_safe_value(instance_df.iloc[0, i])
                 # A feature "opposes" expected_label if its SHAP value for expected is
                 # negative (pushing away from expected class)
                 exp_shap = float(shap_expected[i])
@@ -299,7 +299,11 @@ class TabularExplainer(ExplainerBase):
     # ------------------------------------------------------------------
 
     def _select_shap_explainer(
-        self, model: Any, background: Any, feature_names: list[str] | None
+        self,
+        model: Any,
+        background: Any,
+        feature_names: list[str] | None,
+        predict_fn: Any | None = None,
     ) -> Any:
         """Select SHAP explainer based on model type."""
         import shap
@@ -321,9 +325,12 @@ class TabularExplainer(ExplainerBase):
 
         # Kernel fallback for any other model
         sample = self._get_background_sample(background, n=100)
-        predict_fn = (
-            model.predict_proba if hasattr(model, "predict_proba") else model.predict
-        )
+        if predict_fn is None:
+            def predict_fn(data):
+                if hasattr(model, "predict_proba"):
+                    return model.predict_proba(data)
+                return model.predict(data)
+
         return shap.KernelExplainer(predict_fn, sample)
 
     def _shap_explain(
@@ -335,10 +342,17 @@ class TabularExplainer(ExplainerBase):
         predicted_label: str,
     ) -> dict:
         """Run SHAP local explanation."""
-        import shap
         import numpy as np
 
-        # TreeExplainer doesn't need background data
+        prepared = self._prepare_tabular_explanation_inputs(
+            model, instance_df, training_data, feature_names
+        )
+        instance_for_explainer = prepared["instance"]
+        background = prepared["training_data"]
+        predict_fn = prepared["predict_fn"]
+
+        # TreeExplainer doesn't need background data. Everything else needs a
+        # numeric background matrix, which we build from the raw tabular data.
         module = type(model).__module__
         needs_background = not (
             "tree" in module
@@ -347,7 +361,7 @@ class TabularExplainer(ExplainerBase):
             or hasattr(model, "tree_")
         )
 
-        if needs_background and training_data is None:
+        if needs_background and background is None:
             return {
                 "error": (
                     "Training data required for SHAP Kernel/Linear explainer. "
@@ -356,9 +370,16 @@ class TabularExplainer(ExplainerBase):
                 "method": "shap",
             }
 
-        background = training_data if training_data is not None else None
-        explainer = self._select_shap_explainer(model, background, feature_names)
-        shap_values = explainer.shap_values(instance_df)
+        if needs_background:
+            explainer = self._select_shap_explainer(
+                model, background, feature_names, predict_fn=predict_fn
+            )
+            shap_values = explainer.shap_values(instance_for_explainer)
+        else:
+            import shap
+
+            explainer = shap.TreeExplainer(model)
+            shap_values = explainer.shap_values(instance_for_explainer)
 
         # Determine expected value
         expected_value = explainer.expected_value
@@ -383,7 +404,11 @@ class TabularExplainer(ExplainerBase):
             contributions.append(
                 {
                     "feature": fname,
-                    "value": float(instance_df.iloc[0, i]) if hasattr(instance_df, "iloc") else 0,
+                    "value": (
+                        self._json_safe_value(instance_df.iloc[0, i])
+                        if hasattr(instance_df, "iloc")
+                        else 0
+                    ),
                     "shap_value": float(sv_for_class[i]),
                 }
             )
@@ -415,41 +440,63 @@ class TabularExplainer(ExplainerBase):
         instance_df: Any,
         feature_names: list[str] | None,
         predicted_label: str,
+        training_data: Any = None,
     ) -> dict:
         """Run LIME tabular explanation (works without training data)."""
         try:
             import numpy as np
             from lime.lime_tabular import LimeTabularExplainer
 
-            # Create synthetic training data for LIME
-            n_features = instance_df.shape[1] if hasattr(instance_df, "shape") else len(feature_names or [])
-            synthetic_data = np.random.randn(100, n_features)
-            feature_names = feature_names or [f"feature_{i}" for i in range(n_features)]
-
-            predict_fn = (
-                model.predict_proba if hasattr(model, "predict_proba")
-                else model.predict
+            prepared = self._prepare_tabular_explanation_inputs(
+                model, instance_df, training_data, feature_names
             )
+            instance_for_explainer = prepared["instance"]
+            background = prepared["training_data"]
+            predict_fn = prepared["predict_fn"]
+            categorical_features = prepared["categorical_features"]
+            categorical_names = prepared["categorical_names"]
+            feature_names = prepared["feature_names"]
+
+            if background is None:
+                if categorical_features:
+                    return {
+                        "error": (
+                            "Training data required for tabular explanations with "
+                            "categorical features. Upload via "
+                            "POST /upload/training-data."
+                        ),
+                        "method": "lime",
+                    }
+                n_features = instance_for_explainer.shape[1]
+                background = np.random.randn(100, n_features)
 
             explainer = LimeTabularExplainer(
-                synthetic_data,
+                background,
                 feature_names=feature_names,
                 class_names=getattr(model, "classes_", None),
+                categorical_features=categorical_features,
+                categorical_names=categorical_names,
                 discretize_continuous=True,
             )
 
             exp = explainer.explain_instance(
-                instance_df.values[0],
+                instance_for_explainer[0],
                 predict_fn,
                 num_features=len(feature_names),
             )
 
-            # Build contributions from LIME weights
-            lime_weights = dict(exp.as_list())
+            # Build contributions from LIME weights.
+            raw_prediction = model.predict(instance_df)[0]
+            pred_idx = self._prediction_class_index(model, raw_prediction)
+            lime_weights = dict(exp.as_map().get(pred_idx, []))
             contributions = []
-            for fname in feature_names:
-                weight = lime_weights.get(fname, 0.0)
-                val = float(instance_df.iloc[0][fname]) if hasattr(instance_df, "iloc") else 0
+            for i, fname in enumerate(feature_names):
+                weight = float(lime_weights.get(i, 0.0))
+                val = (
+                    self._json_safe_value(instance_df.iloc[0][fname])
+                    if hasattr(instance_df, "iloc")
+                    else 0
+                )
                 contributions.append(
                     {"feature": fname, "value": val, "shap_value": weight}
                 )
@@ -555,6 +602,154 @@ class TabularExplainer(ExplainerBase):
             "top_features": importance,
             "plot_json": plot_json,
         }
+
+    def _prepare_tabular_explanation_inputs(
+        self,
+        model: Any,
+        instance_df: Any,
+        training_data: Any,
+        feature_names: list[str] | None,
+    ) -> dict:
+        """Encode mixed tabular data into a numeric matrix for SHAP/LIME."""
+        import numpy as np
+        import pandas as pd
+
+        if not isinstance(instance_df, pd.DataFrame):
+            instance_df = pd.DataFrame([instance_df], columns=feature_names)
+
+        if feature_names is None:
+            feature_names = list(instance_df.columns)
+        else:
+            feature_names = [name for name in feature_names if name in instance_df.columns]
+            instance_df = instance_df.loc[:, feature_names]
+
+        training_df = None
+        if training_data is not None:
+            if isinstance(training_data, pd.DataFrame):
+                training_df = training_data.copy()
+            else:
+                training_df = pd.DataFrame(training_data, columns=feature_names)
+            training_df = training_df.loc[:, feature_names]
+
+        column_specs: list[dict[str, Any]] = []
+        for name in feature_names:
+            instance_series = instance_df[name]
+            training_series = (
+                training_df[name] if training_df is not None and name in training_df.columns else None
+            )
+
+            if training_series is not None and pd.api.types.is_numeric_dtype(training_series):
+                column_specs.append({"kind": "numeric"})
+                continue
+            if training_series is None and pd.api.types.is_numeric_dtype(instance_series):
+                column_specs.append({"kind": "numeric"})
+                continue
+
+            source_series = training_series if training_series is not None else instance_series
+            categories = [
+                str(value)
+                for value in pd.Series(source_series).dropna().astype(str).unique()
+            ]
+            if not categories:
+                categories = [str(instance_series.iloc[0])]
+            column_specs.append(
+                {
+                    "kind": "categorical",
+                    "categories": categories,
+                    "mapping": {label: idx for idx, label in enumerate(categories)},
+                }
+            )
+
+        def encode_frame(frame: Any) -> pd.DataFrame:
+            if frame is None:
+                return None
+            if not isinstance(frame, pd.DataFrame):
+                frame = pd.DataFrame(frame, columns=feature_names)
+            frame = frame.loc[:, feature_names]
+            encoded = pd.DataFrame(index=frame.index)
+            for name, spec in zip(feature_names, column_specs):
+                if spec["kind"] == "categorical":
+                    series = frame[name].astype(str)
+                    encoded[name] = series.map(spec["mapping"]).fillna(0).astype(float)
+                else:
+                    encoded[name] = (
+                        pd.to_numeric(frame[name], errors="coerce").fillna(0.0).astype(float)
+                    )
+            return encoded
+
+        def decode_rows(encoded_rows: Any) -> pd.DataFrame:
+            if isinstance(encoded_rows, pd.DataFrame):
+                arr = encoded_rows.to_numpy(dtype=float, copy=False)
+            else:
+                arr = np.asarray(encoded_rows, dtype=float)
+            if arr.ndim == 1:
+                arr = arr.reshape(1, -1)
+
+            decoded_rows = []
+            for row in arr:
+                decoded = {}
+                for idx, name in enumerate(feature_names):
+                    spec = column_specs[idx]
+                    value = row[idx]
+                    if spec["kind"] == "categorical":
+                        categories = spec["categories"]
+                        if not categories:
+                            decoded[name] = ""
+                            continue
+                        code = int(round(float(value)))
+                        code = max(0, min(code, len(categories) - 1))
+                        decoded[name] = categories[code]
+                    else:
+                        decoded[name] = float(value)
+                decoded_rows.append(decoded)
+            return pd.DataFrame(decoded_rows, columns=feature_names)
+
+        encoded_instance = encode_frame(instance_df)
+        encoded_training = encode_frame(training_df) if training_df is not None else None
+
+        categorical_features = [
+            idx for idx, spec in enumerate(column_specs) if spec["kind"] == "categorical"
+        ]
+        categorical_names = {
+            idx: spec["categories"]
+            for idx, spec in enumerate(column_specs)
+            if spec["kind"] == "categorical"
+        }
+
+        def predict_fn(encoded_rows: Any) -> Any:
+            raw_df = decode_rows(encoded_rows)
+            if hasattr(model, "predict_proba"):
+                return model.predict_proba(raw_df)
+
+            predictions = np.asarray(model.predict(raw_df))
+            classes = getattr(model, "classes_", None)
+            if classes is None:
+                if predictions.ndim == 1:
+                    return predictions[:, np.newaxis]
+                return predictions
+
+            probabilities = np.zeros((len(predictions), len(classes)), dtype=float)
+            for i, prediction in enumerate(predictions):
+                probabilities[i, loader.prediction_class_index(model, prediction)] = 1.0
+            return probabilities
+
+        return {
+            "instance": encoded_instance.to_numpy(),
+            "training_data": encoded_training.to_numpy() if encoded_training is not None else None,
+            "feature_names": feature_names,
+            "categorical_features": categorical_features,
+            "categorical_names": categorical_names,
+            "predict_fn": predict_fn,
+        }
+
+    def _json_safe_value(self, value: Any) -> Any:
+        """Convert numpy scalars to plain Python values, keep strings intact."""
+        if hasattr(value, "item"):
+            try:
+                return value.item()
+            except Exception:
+                return value
+        return value
 
     def _normalize_instance(
         self,

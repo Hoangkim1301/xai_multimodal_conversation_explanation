@@ -126,15 +126,6 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
         ],
         returns="Dict with current_prediction, stable_changes.",
     ),
-    "explain_what_if": FunctionSpec(
-        name="explain_what_if",
-        description="Show how predictions change under input modifications.",
-        args=[
-            ArgSpec(name="instance", dtype="dict", required=True,
-                    description="Feature name -> value mapping with modifications"),
-        ],
-        returns="Dict with prediction, sensitivity list.",
-    ),
 }
 
 
