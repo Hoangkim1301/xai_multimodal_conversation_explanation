@@ -30,18 +30,34 @@ def get_prediction(instance: dict) -> dict:
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
-
-    if record.model_type != "classifier":
-        return {
-            "error": f"Loaded model is a '{record.model_type}', not a classifier."
-        }
-
     if record.modality == "image":
+        if record.model_type != "classifier":
+            return {
+                "error": f"Image prediction currently supports classifiers only, got '{record.model_type}'."
+            }
         return _predict_image(record, instance)
+
     if record.modality == "text":
+        if record.model_type != "classifier":
+            return {
+                "error": f"Text prediction currently supports classifiers only, got '{record.model_type}'."
+            }
         return _predict_text(record, instance)
 
-    return _predict_tabular(record, instance)
+    if record.modality == "tabular":
+        if record.model_type == "classifier":
+            return _predict_tabular(record, instance)
+
+        if record.model_type == "regressor":
+            return _predict_tabular_regression(record, instance)
+
+        return {
+            "error": f"Unsupported tabular model type: '{record.model_type}'."
+        }
+
+    return {
+        "error": f"Unsupported model modality: '{record.modality}'."
+    }
 
 
 def _predict_image(record, instance: dict) -> dict:
@@ -171,6 +187,44 @@ def _predict_tabular(record, instance: dict) -> dict:
 
     except Exception as exc:
         return {"error": f"Prediction failed: {exc}"}
+
+
+def _predict_tabular_regression(record, instance: dict) -> dict:
+    instance = _normalize_tabular_instance(instance, record)
+
+    model_meta = meta_module.get(record.model_id)
+    if model_meta and model_meta.dataset.feature_specs:
+        expected = {f.name for f in model_meta.dataset.feature_specs}
+        provided = set(instance.keys())
+        missing = expected - provided
+        missing.discard("instance_id")
+        if missing:
+            return {"error": f"Missing required features: {sorted(missing)}"}
+
+    try:
+        df = pd.DataFrame([instance])
+        raw_prediction = record.model.predict(df)[0]
+
+        try:
+            predicted_value = float(raw_prediction)
+        except (TypeError, ValueError):
+            predicted_value = raw_prediction
+
+        return {
+            "predicted_value": predicted_value,
+
+            # Compatibility keys for existing frontend/LLM/tests
+            "predicted_label": str(predicted_value),
+            "confidence": None,
+            "all_probabilities": None,
+
+            "model_id": record.model_id,
+            "modality": "tabular",
+            "model_type": "regressor",
+        }
+
+    except Exception as exc:
+        return {"error": f"Regression prediction failed: {exc}"}
 
 
 def _normalize_tabular_instance(instance: dict, record) -> dict:
