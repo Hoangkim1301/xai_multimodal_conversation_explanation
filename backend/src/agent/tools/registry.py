@@ -188,6 +188,7 @@ def _get_static_tools() -> list:
     It ensures the system can boot even if manifests are misconfigured.
     """
     from src.agent.tools.prediction.tool import get_prediction
+    from src.agent.tools.llm_opinion.tool import get_llm_opinion
     from src.agent.tools.global_expl.tool import get_global_explanation
     from src.agent.tools.local_expl.tool import get_local_explanation
     from src.agent.tools.performance.tool import get_model_performance
@@ -201,6 +202,7 @@ def _get_static_tools() -> list:
 
     return [
         get_prediction,
+        get_llm_opinion,
         get_global_explanation,
         get_local_explanation,
         get_model_performance,

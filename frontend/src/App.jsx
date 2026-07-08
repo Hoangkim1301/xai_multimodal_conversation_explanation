@@ -10,6 +10,7 @@ import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
 import StepIndicator from "./components/Chat/StepIndicator";
 import PredictionCardToolUI from "./components/Explanation/PredictionCard";
+import LlmOpinionCardToolUI from "./components/Explanation/LlmOpinionCard";
 import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
 import InstanceUpload from "./components/Instance/InstanceUpload";
 import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
@@ -44,6 +45,7 @@ export default function App() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <PredictionCardToolUI />
+      <LlmOpinionCardToolUI />
       <LocalExplanationToolUI />
       <GlobalExplanationToolUI />
       <CounterfactualTableToolUI />

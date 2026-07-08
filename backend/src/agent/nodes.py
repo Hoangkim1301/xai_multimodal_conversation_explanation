@@ -2,8 +2,6 @@ import json
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.utils.function_calling import convert_to_openai_tool
-from langchain_ollama import ChatOllama
-from langchain_openai import ChatOpenAI
 from openai import OpenAI
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import StreamWriter
@@ -13,37 +11,11 @@ from src.agent.message_utils import (
     message_content_to_text,
     normalize_ai_message_content,
 )
+from src.agent.llm_factory import create_llm
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS, bind_tools
 from src.config.prompts import SYSTEM_PROMPT
 from src.config.settings import settings
-
-
-_OPENAI_COMPATIBLE_PROVIDERS = {"openai", "openai-compatible", "openai_compatible"}
-
-
-def _create_llm():
-    """Create the configured LLM client.
-
-    Called at node invocation time (not at module load) so that a missing
-    or unreachable LLM endpoint does not block LangGraph Server startup.
-    """
-    provider = settings.llm_provider.lower().strip()
-
-    if provider in _OPENAI_COMPATIBLE_PROVIDERS:
-        if not settings.llm_api_key:
-            raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
-
-        return ChatOpenAI(
-            model=settings.agent_model,
-            base_url=settings.llm_base_url,
-            api_key=settings.llm_api_key,
-        )
-
-    return ChatOllama(
-        model=settings.agent_model,
-        base_url=settings.llm_base_url,
-    )
 
 
 def _serialize_message_for_openai(message: BaseMessage) -> dict | None:
@@ -143,10 +115,10 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
     messages = [SystemMessage(content=SYSTEM_PROMPT), *state["messages"]]
     provider = settings.llm_provider.lower().strip()
 
-    if provider in _OPENAI_COMPATIBLE_PROVIDERS:
+    if provider in {"openai", "openai-compatible", "openai_compatible"}:
         response = _invoke_openai_compatible(messages)
     else:
-        llm = bind_tools(_create_llm())
+        llm = bind_tools(create_llm())
         response = llm.invoke(messages)
 
     # After LLM returns — emit tool_selected if the model chose a tool
@@ -237,7 +209,7 @@ def clarify_missing_args(state: AgentState) -> dict:
 
     # Use LLM to generate a natural question
     try:
-        llm = _create_llm()
+        llm = create_llm()
         response = llm.invoke([
             SystemMessage(content="You are a helpful AI assistant. The user asked a question but "
                                    "some required information is missing. Generate a concise, "

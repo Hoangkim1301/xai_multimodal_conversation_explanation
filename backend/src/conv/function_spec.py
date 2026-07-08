@@ -1,4 +1,4 @@
-"""Function specifications for all 11 SIMXAI functions.
+"""Function specifications for all SIMXAI functions plus auxiliary tools.
 
 Pydantic models with ArgSpec for thesis-readability.
 """
@@ -37,6 +37,19 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
                     description="Feature name -> value mapping; numeric values may arrive as text, and categorical features should stay as strings"),
         ],
         returns="Dict with predicted_label, confidence, all_probabilities.",
+    ),
+    "get_llm_opinion": FunctionSpec(
+        name="get_llm_opinion",
+        description="Return an independent LLM opinion for a given instance.",
+        args=[
+            ArgSpec(
+                name="instance",
+                dtype="dict",
+                required=True,
+                description="Feature name -> value mapping; same shape as get_prediction",
+            ),
+        ],
+        returns="Dict with opinion_label, confidence_level, rationale, alternatives.",
     ),
     "get_model_information": FunctionSpec(
         name="get_model_information",
