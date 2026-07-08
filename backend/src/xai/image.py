@@ -120,13 +120,10 @@ class ImageExplainer(ExplainerBase):
                 return {"error": "No valid samples processed for global explanation."}
 
             avg_heatmap = (accumulated / count).astype(np.float32)
-            heatmap_b64 = self._heatmap_to_base64(avg_heatmap)
-            overlay_b64 = self._overlay_to_base64(avg_heatmap)
-
             return {
                 "method": "gradcam_global",
-                "average_heatmap_b64": heatmap_b64,
-                "overlay_b64": overlay_b64,
+                "average_heatmap_b64": self._heatmap_to_base64(avg_heatmap),
+                "overlay_b64": self._overlay_to_base64(avg_heatmap),
                 "sample_count": count,
             }
 
@@ -159,19 +156,13 @@ class ImageExplainer(ExplainerBase):
             used_target = result["target_class"]
             pred_idx = result["predicted_class"]
 
-            predicted_label = self._format_label(model, pred_idx)
-
-            top_regions = self._extract_top_regions(heatmap, n=5)
-
-            return {
-                "method": "gradcam",
-                "predicted_label": predicted_label,
-                "predicted_class_index": int(pred_idx),
-                "target_class_index": int(used_target) if used_target is not None else None,
-                "heatmap_b64": self._heatmap_to_base64(heatmap),
-                "overlay_b64": self._overlay_to_base64(heatmap),
-                "top_regions": top_regions,
-            }
+            return self._build_visual_result(
+                method="gradcam",
+                model=model,
+                heatmap=heatmap,
+                predicted_class_index=pred_idx,
+                target_class_index=used_target,
+            )
 
         except ImportError:
             return {"error": "PyTorch is required for Grad-CAM."}
@@ -322,18 +313,14 @@ class ImageExplainer(ExplainerBase):
 
             heatmap = self._mask_to_heatmap(mask, segments, n_segments_actual)
 
-            predicted_label = self._format_label(model, top_label)
-            top_regions = self._extract_top_regions(heatmap, n=5)
-
-            return {
-                "method": "lime",
-                "predicted_label": predicted_label,
-                "predicted_class_index": int(top_label),
-                "heatmap_b64": self._heatmap_to_base64(heatmap),
-                "overlay_b64": self._overlay_to_base64(heatmap),
-                "top_regions": top_regions,
-                "n_segments": int(n_segments_actual),
-            }
+            result = self._build_visual_result(
+                method="lime",
+                model=model,
+                heatmap=heatmap,
+                predicted_class_index=top_label,
+            )
+            result["n_segments"] = int(n_segments_actual)
+            return result
 
         except ImportError as exc:
             return {
@@ -440,6 +427,27 @@ class ImageExplainer(ExplainerBase):
         if classes is not None and 0 <= int(class_index) < len(classes):
             return str(classes[int(class_index)])
         return f"class_{int(class_index)}"
+
+    def _build_visual_result(
+        self,
+        method: str,
+        model: Any,
+        heatmap: np.ndarray,
+        predicted_class_index: int,
+        target_class_index: int | None = None,
+    ) -> dict:
+        """Build the shared response payload for image explanation methods."""
+        return {
+            "method": method,
+            "predicted_label": self._format_label(model, predicted_class_index),
+            "predicted_class_index": int(predicted_class_index),
+            "target_class_index": (
+                int(target_class_index) if target_class_index is not None else None
+            ),
+            "heatmap_b64": self._heatmap_to_base64(heatmap),
+            "overlay_b64": self._overlay_to_base64(heatmap),
+            "top_regions": self._extract_top_regions(heatmap, n=5),
+        }
 
     def _normalize_heatmap(self, heatmap: np.ndarray) -> np.ndarray:
         """Normalize a 2D heatmap to the [0, 1] range."""

@@ -544,6 +544,34 @@ class TestFormatLabel:
 
 
 # ---------------------------------------------------------------------------
+# Utility: shared payload contract
+# ---------------------------------------------------------------------------
+
+
+class TestBuildVisualResult:
+
+    def test_uses_model_classes_and_common_schema(self, explainer):
+        class NamedModel:
+            classes_ = ["cat", "dog"]
+
+        heatmap = np.array([[0.0, 1.0], [0.2, 0.9]], dtype=np.float32)
+        result = explainer._build_visual_result(
+            method="gradcam",
+            model=NamedModel(),
+            heatmap=heatmap,
+            predicted_class_index=1,
+            target_class_index=0,
+        )
+
+        assert result["method"] == "gradcam"
+        assert result["predicted_label"] == "dog"
+        assert result["predicted_class_index"] == 1
+        assert result["target_class_index"] == 0
+        assert isinstance(result["top_regions"], list)
+        assert base64.b64decode(result["heatmap_b64"])[:1] == b"\x89"
+
+
+# ---------------------------------------------------------------------------
 # Edge cases
 # ---------------------------------------------------------------------------
 
