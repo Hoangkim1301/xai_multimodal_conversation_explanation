@@ -1,0 +1,197 @@
+# backend/AGENTS.md — Backend-Specific Rules
+
+> Backend coding agent context. Read root `AGENTS.md` first for global rules.
+
+---
+
+## CRITICAL: Documentation Fetching
+
+**Before writing code that touches LangGraph, langchain-ollama, FastAPI, SHAP, LIME, or any XAI library**, fetch the current docs. Your training data WILL be outdated for these. See root AGENTS.md for URLs.
+
+---
+
+## Architecture Boundaries (Non-Negotiable)
+
+```
+xai/  → zero framework deps. Pure pandas/numpy/sklearn/torch.
+conv/ → pure Python + pydantic. Imports xai/. No LangGraph/FastAPI.
+agent/ → thin LangGraph wrapper. Imports conv/ + xai/. No api/.
+api/   → FastAPI routes. Imports agent/ + models/. No frontend/.
+```
+
+If you need to cross a boundary, create an interface/dependency injection point — never import across layers directly.
+
+## LangGraph Gotchas
+
+- **Do NOT pass `checkpointer=` in `graph.py`** when using `langgraph dev`. LangGraph Server manages it automatically. Adding one causes double-persistence bugs.
+- `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
+- The graph is: `START → agent → validate → tools → agent → ...` with `clarify → END` and direct `END` as exits.
+- `StreamWriter` (from `langgraph.types`) is used in nodes to emit custom events (`analyzing`, `tool_selected`, `running_tool`) that the frontend's `StepIndicator` consumes.
+- Multi-model routing now inserts a `route_model` node between `agent` and `validate`.
+  Keep model selection there, not inside individual tool implementations. The
+  agent still injects a compact `model_catalog` into the system prompt each turn,
+  and the router uses a separate structured-output LLM call to choose or clarify
+  among models before the active-model switch happens.
+- The main `call_model()` node can return an `AIMessage` that contains both
+  visible text and `tool_calls`. LangGraph will still continue into `tools`,
+  so that intermediate text is streamed to the UI before the post-tool
+  follow-up assistant message. If a turn should show only one final answer,
+  suppress or strip visible text from tool-calling assistant messages.
+- Tool functions must be **stateless** — `ToolNode` can execute them in parallel.
+- **Title generation is NOT in the graph.** It's handled by a separate `POST /title` endpoint in `src/api/routes/title.py`. The frontend's `generateTitle` adapter calls this endpoint after the first run completes. This avoids `messages/*` event leaks from internal LLM calls inside graph nodes.
+
+## Tool Discovery Pattern
+
+Tools are **subdirectories**, not flat files:
+
+```
+tools/
+  prediction/
+    tool.py        ← @tool decorated function
+    manifest.json  ← { name, description, enabled, manifest_version }
+  local_expl/
+    tool.py
+    manifest.json
+```
+
+- `registry.py` scans subdirectories, loads manifests, validates, imports tool modules.
+- Duplicate tool names cause a hard startup error.
+- Adding a new tool: create subdir + `tool.py` + `manifest.json`, add import to `__init__.py`. That's it — discovery is automatic.
+- Static fallback list in `_get_static_tools()` exists for bootstrapping but should not be relied on.
+
+## LLM Provider Pattern
+
+`nodes.py` handles two providers:
+
+1. **Ollama** (default): `ChatOllama` from `langchain-ollama`. No API key needed.
+2. **OpenAI-compatible**: `ChatOpenAI` from `langchain-openai` with custom `base_url`. Requires `LLM_API_KEY`.
+
+Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_create_llm()` function is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
+
+## XAI Method Gotchas
+
+- **SHAP dispatch**: `TreeExplainer` for tree models (RF, XGBoost, LightGBM), `DeepExplainer` for neural nets, `KernelExplainer` as fallback. Never assume which explainer to use — check `model_type` from the model loader.
+- **Matplotlib → Plotly**: SHAP/LIME produce Matplotlib figures. Convert to Plotly JSON (`plotly.io.to_json()`) or base64 PNG before sending to frontend. Never send raw Matplotlib objects.
+- **Sync in async**: SHAP/LIME are synchronous. FastAPI routes are async. Wrap XAI calls in `run_in_executor` or use `asyncio.to_thread()`.
+- **`test_models.py` lives in `src/`** (not `tests/`) because `pickle.load()` needs the class importable from the app package. If TinyCNN were in `tests/`, unpickling fails with `AttributeError: Can't get attribute 'TinyCNN'`.
+- **Text modality detection**: `loader._detect_modality()` treats a model as text only if it has a `tokenizer` attribute or is a `transformers.Pipeline`. A plain sklearn text pipeline will be detected as tabular, so text smoke-test models need a pickle-safe importable class that satisfies the text heuristic.
+
+## API Route Inventory
+
+| Route | Method | Purpose |
+|-------|--------|---------|
+| `/health` | GET | Health check, model count |
+| `/upload` | POST | Upload `.pkl` classifier |
+| `/upload/training-data` | POST | Upload CSV training data |
+| `/models` | GET | List uploaded models |
+| `/models/{id}/activate` | POST | Set active model |
+| `/models/{id}/rename` | POST | Rename model |
+| `/models/{id}` | DELETE | Delete model |
+| `/upload/instance` | POST | Upload image/text instance |
+
+**No `/explain/*` routes yet** — Phase 4 (evaluation suite).
+
+## Model Registry
+
+- Models stored in `uploads/` with `registry.json` persistence
+- `restore_registry()` called at FastAPI startup (lifespan) to reload previous sessions
+- Each model entry: `id`, `filename`, `model_type`, `uploaded_at`, `metadata`
+- `instance_store.py` handles image/text instances separately from model files
+- When uploading a model, store metadata before calling `loader.register(...)` so the
+  first registry save includes it. `get_active()` also refreshes from disk if the active
+  model is loaded but its metadata cache is empty, which avoids stale cross-process state
+  in the LangGraph server.
+- `src.models.catalog` is the shared serializer for both `/models` responses and
+  agent prompt injection. If routing metadata changes, update that serializer first
+  instead of duplicating model-summary logic in API or agent code.
+- Routing tests should monkeypatch `src.agent.model_routing.create_llm` and return
+  fake structured decisions. Do not let model-routing tests hit a live Ollama or
+  OpenAI endpoint.
+
+## Test Patterns
+
+- **Never mock XAI methods** — test with a tiny real model (`DecisionTreeClassifier(max_depth=2)` on 10 rows)
+- Mock only: Ollama API calls, file I/O, network requests
+- Each tool gets ≥1 test: valid input, invalid input, correct return type
+- API tests: `httpx.AsyncClient` against FastAPI test client
+- Test files mirror `src/` structure exactly
+
+## Common Mistakes to Avoid
+
+1. Importing from `api/` inside `agent/` or `conv/` — breaks layer independence
+2. Adding checkpointer to `graph.py` — causes double-persistence with LangGraph Server
+3. Mocking SHAP/LIME in tests — hides real bugs in XAI method integration
+4. Forgetting `__init__.py` in new tool subdirectories — breaks manifest discovery
+5. Using `import matplotlib.pyplot as plt` in tool functions — not thread-safe, use explicit figure objects
+6. Uploading categorical feature metadata or a raw CSV does not recreate training-time encoding.
+   A tabular pickle must include its preprocessing pipeline, or prediction receives raw strings that
+   numeric estimators such as `RandomForestClassifier` cannot consume.
+7. Tabular prediction should coerce only numeric-looking values according to feature metadata.
+   Keep category strings untouched so a saved `Pipeline` with `OneHotEncoder` can handle them;
+   do not blanket-cast all tabular inputs to floats.
+8. Do not assume classifier outputs are `0/1` indices. Some models predict labels like
+   `"good"/"bad"` or `"pos"/"neg"` directly, so label resolution must use the model's
+   `classes_` values or the persisted `record.classes` list.
+9. Some legacy model files use `joblib.dump(...)` but still carry a `.pkl` extension.
+   `pickle.load(...)` can fail on those artifacts with `STACK_GLOBAL requires str`, so
+   model loading should fall back to `joblib.load(...)` for compatibility.
+9. Some legacy model files use `joblib.dump(...)` but still carry a `.pkl` extension.
+   `pickle.load(...)` can fail on those artifacts with `STACK_GLOBAL requires str`, so
+   model loading should fall back to `joblib.load(...)` for compatibility.
+10. The `uploads_temp/picture_model/` bundle is a TorchScript image model: its
+    `predict.py` uses `torch.jit.load(...)` on `mnist_model_scripted.pt`. That
+    artifact is not pickle-compatible, so it will not work with the current
+    `.pkl` upload path unless a dedicated `.pt` loader branch is added.
+11. If `.pt` support is added, `restore_registry()` must use the same
+    extension-aware load path as the upload route. Otherwise the model will
+    load once, then disappear after restart because startup still rehydrates
+    from the old pickle-only assumption.
+12. The current prediction gate rejects any loaded model whose `model_type`
+    is not `"classifier"`. TorchScript image models therefore need either a
+    classifier-aware type detector or a persisted `model_type="classifier"`
+    override, or `get_prediction()` will never reach the image branch.
+13. The bundled MNIST sample in `uploads_temp/picture_model/` expects grayscale
+    28x28 normalization, while `instance_store.load_tensor()` currently returns
+    raw RGB tensors at the original size. TorchScript image uploads need a
+    dedicated preprocessing path, not the generic image loader.
+14. Keep the upload and registry design regression-ready: `artifact format`
+    and `task type` should remain separate concepts so future `.pt` or `.pkl`
+    regressors can use the same pipeline without forcing classifier-only
+    assumptions into the loader or metadata format.
+15. `sklearn.base.is_classifier()` and `is_regressor()` can raise on
+    TorchScript `RecursiveScriptModule` objects because sklearn tries to read
+    `__sklearn_tags__`. Model-type detection for non-sklearn objects should
+    catch broad exceptions and then fall back to framework-specific heuristics.
+16. Image tools must pass `record.preprocessing` into
+    `instance_store.load_tensor(...)`. The generic RGB loader is fine for
+    basic image smoke tests, but TorchScript image models like the MNIST sample
+    rely on metadata-driven preprocessing such as grayscale conversion and
+    normalization.
+17. `src.agent.tools.global_expl`, `local_expl`, and `why_not` import
+    `src.xai.image.ImageExplainer` directly. If image XAI is refactored, keep
+    the `ImageExplainer.explain(...)` and `global_explain(...)` contract stable
+    or add a compatibility wrapper first; replacing the module with a different
+    entry point creates broad merge conflicts and immediate import/test failures.
+18. `get_llm_opinion()` is an auxiliary tool for text/tabular models only. The
+    uploaded model prediction remains authoritative, and hybrid requests should
+    sequence `get_prediction()` before `get_llm_opinion()` in the agent loop.
+19. Tabular local explanation must preserve categorical columns as strings in
+    the raw model input, but LIME/Kernel SHAP need a numeric explainer matrix.
+    Encode categorical features for the explainer, then decode them back inside
+    a wrapper `predict_fn` before calling the sklearn pipeline.
+20. When using SHAP `KernelExplainer` with a sklearn `Pipeline`, pass a plain
+    wrapper function instead of the bound `predict_proba` method. Recent
+    sklearn/SHAP combinations can otherwise trip over `feature_names_in_` on
+    the pipeline and fail before any explanation is produced.
+21. A plain sklearn text `Pipeline` is detected as `tabular`, not `text`.
+    Upload-ready sklearn text classifiers should use an importable subclass
+    such as `src.models.text.TextClassificationPipeline`, which adds a simple
+    `tokenizer` marker without changing sklearn behavior.
+22. For text models, keep the uploaded CSV ordered as `text` first and target
+    second. `get_global_explanation()` currently uses the first CSV column as
+    the text corpus, while `get_model_performance()` expects the remaining
+    column to be the label.
+23. `get_prediction()` is no longer globally classifier-only. Keep the
+    classifier gate inside the image/text branches, and let tabular regressors
+    return a numeric `predicted_value` plus compatibility keys such as
+    `predicted_label`.

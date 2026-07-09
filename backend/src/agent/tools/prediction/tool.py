@@ -30,26 +30,39 @@ def get_prediction(instance: dict) -> dict:
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
-
-    if record.model_type != "classifier":
-        return {
-            "error": f"Loaded model is a '{record.model_type}', not a classifier."
-        }
-
     if record.modality == "image":
+        if record.model_type != "classifier":
+            return {
+                "error": (
+                    "Image prediction currently supports classifiers only, "
+                    f"got '{record.model_type}'."
+                )
+            }
         return _predict_image(record, instance)
     if record.modality == "text":
+        if record.model_type != "classifier":
+            return {
+                "error": (
+                    "Text prediction currently supports classifiers only, "
+                    f"got '{record.model_type}'."
+                )
+            }
         return _predict_text(record, instance)
 
-    return _predict_tabular(record, instance)
+    if record.modality == "tabular":
+        if record.model_type == "classifier":
+            return _predict_tabular(record, instance)
+        if record.model_type == "regressor":
+            return _predict_tabular_regression(record, instance)
+        return {"error": f"Unsupported tabular model type: '{record.model_type}'."}
+
+    return {"error": f"Unsupported model modality: '{record.modality}'."}
 
 
 def _predict_image(record, instance: dict) -> dict:
-    from src.models.instance_store import get_latest_instance_id, load_tensor
+    from src.models.instance_store import load_tensor
 
     instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
-    if not instance_id:
-        instance_id = get_latest_instance_id()
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
 
@@ -114,7 +127,10 @@ def _predict_tabular(record, instance: dict) -> dict:
 
     try:
         df = pd.DataFrame([instance])
-        if _contains_raw_strings(df) and not _is_pipeline_model(record.model):
+        if (
+            not _is_pipeline_model(record.model)
+            and (_contains_unencoded_categories(instance, record) or _contains_raw_strings(df))
+        ):
             return {
                 "error": (
                     "This tabular model was saved without its preprocessing "
@@ -150,6 +166,53 @@ def _predict_tabular(record, instance: dict) -> dict:
         return {"error": f"Prediction failed: {exc}"}
 
 
+def _predict_tabular_regression(record, instance: dict) -> dict:
+    instance = _normalize_tabular_instance(instance, record)
+    instance = _coerce_tabular_instance(instance, record)
+
+    model_meta = meta_module.get(record.model_id)
+    if model_meta and model_meta.dataset.feature_specs:
+        expected = {f.name for f in model_meta.dataset.feature_specs}
+        provided = set(instance.keys())
+        missing = expected - provided
+        missing.discard("instance_id")
+        if missing:
+            return {"error": f"Missing required features: {sorted(missing)}"}
+
+    try:
+        df = pd.DataFrame([instance])
+        if (
+            not _is_pipeline_model(record.model)
+            and (_contains_unencoded_categories(instance, record) or _contains_raw_strings(df))
+        ):
+            return {
+                "error": (
+                    "This tabular model was saved without its preprocessing "
+                    "pipeline. It cannot consume raw text categories yet. "
+                    "Please upload a pipeline-backed pickle or provide the "
+                    "already-encoded numeric values expected by the model."
+                )
+            }
+
+        raw_prediction = record.model.predict(df)[0]
+        try:
+            predicted_value = float(raw_prediction)
+        except (TypeError, ValueError):
+            predicted_value = raw_prediction
+
+        return {
+            "predicted_value": predicted_value,
+            "predicted_label": str(predicted_value),
+            "confidence": None,
+            "all_probabilities": None,
+            "model_id": record.model_id,
+            "modality": "tabular",
+            "model_type": "regressor",
+        }
+    except Exception as exc:
+        return {"error": f"Regression prediction failed: {exc}"}
+
+
 def _normalize_tabular_instance(instance: dict, record) -> dict:
     return normalize_tabular_instance(instance, record)
 
@@ -162,6 +225,27 @@ def _contains_raw_strings(df: pd.DataFrame) -> bool:
     for dtype in df.dtypes:
         if dtype == "object" or str(dtype).startswith("string"):
             return True
+    return False
+
+
+def _contains_unencoded_categories(instance: dict, record) -> bool:
+    if not isinstance(instance, dict):
+        return False
+
+    model_meta = meta_module.get(record.model_id)
+    if not model_meta or not model_meta.dataset.feature_specs:
+        return False
+
+    numeric_dtypes = {"float", "int", "integer", "number", "bool", "boolean"}
+    spec_map = {spec.name: spec for spec in model_meta.dataset.feature_specs}
+
+    for feature_name, value in instance.items():
+        spec = spec_map.get(feature_name)
+        if spec is None or spec.dtype.lower() in numeric_dtypes or value is None:
+            continue
+        if isinstance(value, str) and value.strip():
+            return True
+
     return False
 
 

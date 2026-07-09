@@ -8,7 +8,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from src.agent.tools.prediction.tool import get_prediction
 from src.models import loader, metadata as meta_module
@@ -126,6 +126,37 @@ def categorical_pipeline_record(tmp_path):
                 FeatureSpec(name="weight", dtype="float"),
             ],
             target_classes=["light", "heavy"],
+        ),
+    )
+    meta_module.store(record.model_id, meta)
+    return record
+
+
+@pytest.fixture
+def tabular_regressor_record(tmp_path):
+    df = pd.DataFrame(
+        {
+            "size": [1.0, 2.0, 3.0, 4.0],
+            "rooms": [1, 2, 3, 4],
+        }
+    )
+    y = np.array([100.0, 200.0, 300.0, 400.0])
+
+    model = DecisionTreeRegressor(max_depth=2, random_state=42).fit(df, y)
+
+    path = tmp_path / "tabular_regressor.pkl"
+    path.write_bytes(pickle.dumps(model))
+    record = loader.load_model(path)
+    loader.register(record)
+
+    meta = ModelMetadata(
+        name="Toy regressor",
+        dataset=DatasetMetadata(
+            name="Housing",
+            feature_specs=[
+                FeatureSpec(name="size", dtype="float"),
+                FeatureSpec(name="rooms", dtype="int"),
+            ],
         ),
     )
     meta_module.store(record.model_id, meta)
@@ -279,6 +310,26 @@ def test_predict_tabular_accepts_text_categories_with_pipeline(
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "tabular"
     assert result["predicted_label"] in {"light", "heavy"}
+
+
+def test_predict_tabular_regressor_returns_predicted_value(
+    tabular_regressor_record,
+):
+    result = get_prediction.invoke(
+        {
+            "instance": {
+                "size": "3.0",
+                "rooms": "3",
+            }
+        }
+    )
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "tabular"
+    assert result["model_type"] == "regressor"
+    assert isinstance(result["predicted_value"], float)
+    assert result["predicted_label"] == str(result["predicted_value"])
+    assert result["confidence"] is None
+    assert result["all_probabilities"] is None
 
 
 def test_predict_tabular_rejects_raw_text_without_pipeline(iris_record, iris_metadata):
