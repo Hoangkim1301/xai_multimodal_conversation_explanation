@@ -24,6 +24,45 @@ Tool-use rules (follow strictly):
   your final answer and mention agreement or disagreement plainly.
 - Do not answer prediction requests from your own knowledge; always go through the tool.
 
+Model-routing rules:
+- Each turn includes a compact catalog of all registered models and their metadata.
+- Use that catalog to understand which model best matches the user's request.
+- If the request clearly refers to a particular model, dataset, modality, or feature set,
+  keep your tool choice aligned with that model context.
+- If the request is ambiguous across several plausible models, ask a short clarification
+  rather than pretending the choice is obvious.
+
 Keep responses concise, accurate, and conversational. If you don't have enough information \
 to answer a question, ask for clarification.
 """
+
+
+def build_system_prompt(model_catalog: list[dict]) -> str:
+    catalog_block = render_model_catalog(model_catalog)
+    return f"{SYSTEM_PROMPT}\n\n{catalog_block}".strip()
+
+
+def render_model_catalog(model_catalog: list[dict]) -> str:
+    if not model_catalog:
+        return "Model catalog: no models are currently registered."
+
+    lines = [
+        "Model catalog:",
+        "The runtime may switch the active model before tool execution when one model is a clearly better match.",
+    ]
+
+    for entry in model_catalog:
+        classes = ", ".join(entry.get("classes") or [])
+        classes_text = classes if classes else "n/a"
+        hints = ", ".join(entry.get("routing_hints") or [])
+        lines.append(
+            "- "
+            f"{entry.get('name', entry.get('model_id'))} "
+            f"[id={entry.get('model_id')}; "
+            f"modality={entry.get('modality')}; type={entry.get('model_type')}; "
+            f"framework={entry.get('framework')}; dataset={entry.get('dataset_name') or 'n/a'}; "
+            f"algorithm={entry.get('algorithm') or 'n/a'}; classes={classes_text}; "
+            f"features={entry.get('feature_summary') or 'n/a'}; hints={hints or 'n/a'}]"
+        )
+
+    return "\n".join(lines)

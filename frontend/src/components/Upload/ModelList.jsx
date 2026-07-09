@@ -68,7 +68,7 @@ function EditableName({ modelId, name, onRenamed }) {
 }
 
 export default function ModelList({ refreshTrigger }) {
-  const [data, setData] = useState({ active_model_id: null, models: [] });
+  const [data, setData] = useState({ models: [] });
   const [activating, setActivating] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
@@ -121,11 +121,7 @@ export default function ModelList({ refreshTrigger }) {
       {data.models.map((model) => (
         <div
           key={model.model_id}
-          className={`rounded-lg border p-3 text-xs transition-colors ${
-            model.is_active
-              ? "border-blue-300 bg-blue-50"
-              : "border-gray-200 bg-white"
-          }`}
+          className="rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -148,19 +144,6 @@ export default function ModelList({ refreshTrigger }) {
               )}
             </div>
             <div className="shrink-0 flex items-center gap-1">
-              {model.is_active ? (
-                <span className="inline-block rounded-full bg-blue-600 px-2 py-0.5 text-white text-xs font-medium">
-                  Active
-                </span>
-              ) : (
-                <button
-                  onClick={() => handleActivate(model.model_id)}
-                  disabled={activating === model.model_id}
-                  className="rounded border border-gray-300 px-2 py-0.5 text-gray-600 hover:border-blue-400 hover:text-blue-600 disabled:opacity-40 transition-colors"
-                >
-                  {activating === model.model_id ? "…" : "Use"}
-                </button>
-              )}
               <button
                 onClick={() => handleDelete(model.model_id, model.name)}
                 disabled={deleting === model.model_id}

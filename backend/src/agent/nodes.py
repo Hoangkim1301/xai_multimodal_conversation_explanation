@@ -12,9 +12,14 @@ from src.agent.message_utils import (
     normalize_ai_message_content,
 )
 from src.agent.llm_factory import create_llm
+from src.agent.model_routing import (
+    build_runtime_model_catalog,
+    maybe_activate_selected_model,
+    route_model_for_state,
+)
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS, bind_tools
-from src.config.prompts import SYSTEM_PROMPT
+from src.config.prompts import build_system_prompt
 from src.config.settings import settings
 
 
@@ -112,7 +117,8 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
     # Emit analyzing step immediately (before LLM call blocks)
     writer({"ns": "step", "data": {"step": "analyzing", "label": "Analyzing your query..."}})
 
-    messages = [SystemMessage(content=SYSTEM_PROMPT), *state["messages"]]
+    model_catalog = build_runtime_model_catalog()
+    messages = [SystemMessage(content=build_system_prompt(model_catalog)), *state["messages"]]
     provider = settings.llm_provider.lower().strip()
 
     if provider in {"openai", "openai-compatible", "openai_compatible"}:
@@ -136,7 +142,33 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
         response = normalize_ai_message_content(response)
     else:
         response = normalize_ai_message_content(response)
-    return {"messages": [response]}
+    return {"messages": [response], "model_catalog": model_catalog}
+
+
+def route_model_selection(state: AgentState, config: RunnableConfig, writer: StreamWriter) -> dict:
+    """Choose the best model for the selected tool call before execution."""
+    result = route_model_for_state(state)
+
+    if result.get("routing_ok"):
+        selected_model_id = result.get("selected_model_id")
+        changed = maybe_activate_selected_model(selected_model_id)
+        if selected_model_id:
+            label = "Using active model"
+            active = next(
+                (
+                    entry for entry in (result.get("model_catalog") or [])
+                    if entry.get("model_id") == selected_model_id
+                    ),
+                None,
+            )
+            if active:
+                prefix = "Switched to model" if changed else "Using model"
+                label = f"{prefix}: {active.get('name')}"
+                if result.get("routing_reason"):
+                    label += f" ({result['routing_reason']})"
+            writer({"ns": "step", "data": {"step": "routing_model", "label": label}})
+
+    return result
 
 
 def validate_tool_args(state: AgentState) -> dict:
@@ -188,6 +220,21 @@ def clarify_missing_args(state: AgentState) -> dict:
     Uses the LLM to produce a natural question asking the user for
     the missing information, rather than a raw error message.
     """
+    if state.get("routing_ok") is False:
+        candidates = state.get("routing_candidates") or []
+        if candidates:
+            lines = ["I found multiple plausible models for that request:"]
+            for index, candidate in enumerate(candidates, start=1):
+                name = candidate.get("name", candidate.get("model_id", f"Model {index}"))
+                modality = candidate.get("modality") or "unknown modality"
+                dataset_name = candidate.get("dataset_name") or "unknown dataset"
+                reason = candidate.get("reason") or "metadata looks relevant"
+                lines.append(
+                    f"{index}. {name} ({modality}, dataset: {dataset_name}) — {reason}"
+                )
+            lines.append("Which one should I use?")
+            return {"messages": [AIMessage(content="\n".join(lines))]}
+
     missing_info = state.get("missing_args_info") or []
     if not missing_info:
         return {"messages": [

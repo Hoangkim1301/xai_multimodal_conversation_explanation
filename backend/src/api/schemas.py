@@ -24,16 +24,22 @@ class UploadResponse(BaseModel):
 class ModelSummary(BaseModel):
     model_id: str
     name: str                   # from ModelMetadata.name, or fallback
+    modality: str
     framework: str
     model_type: str
     n_classes: int | None
     classes: list[str] | None
+    algorithm: str = ""
+    description: str = ""
+    training_notes: str = ""
+    dataset_name: str = ""
+    dataset_description: str = ""
     feature_names: list[str]
-    is_active: bool
+    feature_summary: str = ""
+    routing_hints: list[str] = []
 
 
 class ModelListResponse(BaseModel):
-    active_model_id: str | None
     models: list[ModelSummary]
 
 
