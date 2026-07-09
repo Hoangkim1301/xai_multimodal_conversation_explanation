@@ -97,7 +97,11 @@ def get_global_explanation() -> dict:
 
     try:
         df = pd.read_csv(record.training_data_path)
-        X = df[feature_names].values if feature_names else df.values
+
+        if feature_names:
+            X = df[feature_names]   # keep DataFrame, do NOT use .values
+        else:
+            X = df                  # keep DataFrame
     except Exception as exc:
         return {"error": f"Failed to read training data CSV: {exc}"}
 
