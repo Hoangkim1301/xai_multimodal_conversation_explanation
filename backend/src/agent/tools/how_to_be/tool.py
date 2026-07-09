@@ -28,6 +28,13 @@ def explain_how_to_be_that(instance: dict, target_label: str) -> dict:
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
+    if record.modality != "tabular":
+        return {
+            "error": (
+                "Counterfactual generation is currently only supported for "
+                "tabular models."
+            )
+        }
 
     model_meta = meta_module.get(record.model_id)
     feature_names = (

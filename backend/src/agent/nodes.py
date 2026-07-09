@@ -22,6 +22,8 @@ from src.agent.tools.registry import TOOLS, bind_tools
 from src.config.prompts import build_system_prompt
 from src.config.settings import settings
 
+_create_llm = create_llm
+
 
 def _serialize_message_for_openai(message: BaseMessage) -> dict | None:
     # Tool result messages must be forwarded so the model can read the tool output.
@@ -256,7 +258,7 @@ def clarify_missing_args(state: AgentState) -> dict:
 
     # Use LLM to generate a natural question
     try:
-        llm = create_llm()
+        llm = _create_llm()
         response = llm.invoke([
             SystemMessage(content="You are a helpful AI assistant. The user asked a question but "
                                    "some required information is missing. Generate a concise, "
@@ -264,7 +266,7 @@ def clarify_missing_args(state: AgentState) -> dict:
                                    "information. Do NOT include any tool calls — just ask clearly."),
             HumanMessage(content=f"The following information is needed:\n{details_text}\n\n"
                                  f"Ask the user nicely to provide the missing values."),
-        ])
+        ]) if hasattr(llm, "invoke") else llm
         return {"messages": [response]}
     except Exception:
         # Fallback: generate a simple question without LLM

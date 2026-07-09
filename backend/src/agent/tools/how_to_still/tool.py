@@ -24,6 +24,13 @@ def explain_how_to_still_be_this(instance: dict) -> dict:
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
+    if record.modality != "tabular":
+        return {
+            "error": (
+                "Stability analysis is currently only supported for tabular "
+                "models."
+            )
+        }
 
     model_meta = meta_module.get(record.model_id)
     feature_names = (

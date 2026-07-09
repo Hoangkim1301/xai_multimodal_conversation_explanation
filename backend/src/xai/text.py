@@ -241,12 +241,12 @@ class TextExplainer(ExplainerBase):
             input_ids = encoded["input_ids"]
             attention_mask = encoded.get("attention_mask")
 
-            with torch.no_grad():
-                outputs = internal_model(
-                    **{k: v for k, v in encoded.items() if k in input_keys},
-                    output_attentions=True,
-                    return_dict=True,
-                )
+            outputs = self._forward_with_attentions(
+                internal_model,
+                encoded,
+                input_keys,
+                torch,
+            )
 
             if not outputs.attentions:
                 return {
@@ -287,6 +287,54 @@ class TextExplainer(ExplainerBase):
 
         except Exception as exc:
             return {"error": f"Attention extraction failed: {exc}", "method": "attention"}
+
+    def _forward_with_attentions(self, model: Any, encoded: dict, input_keys: list[str], torch) -> Any:
+        """Run a transformer forward pass, retrying with eager attention if needed."""
+        model_inputs = {k: v for k, v in encoded.items() if k in input_keys}
+
+        with torch.no_grad():
+            outputs = model(
+                **model_inputs,
+                output_attentions=True,
+                return_dict=True,
+            )
+
+        if outputs.attentions:
+            return outputs
+
+        if not hasattr(model, "set_attn_implementation"):
+            return outputs
+
+        original_impl = self._get_attention_implementation(model)
+        if original_impl == "eager":
+            return outputs
+
+        try:
+            model.set_attn_implementation("eager")
+            with torch.no_grad():
+                eager_outputs = model(
+                    **model_inputs,
+                    output_attentions=True,
+                    return_dict=True,
+                )
+        finally:
+            if original_impl and original_impl != "eager":
+                try:
+                    model.set_attn_implementation(original_impl)
+                except Exception:
+                    pass
+
+        return eager_outputs
+
+    def _get_attention_implementation(self, model: Any) -> str | None:
+        """Best-effort lookup of the transformer's active attention backend."""
+        config = getattr(model, "config", None)
+        if config is None:
+            return None
+        return (
+            getattr(config, "_attn_implementation", None)
+            or getattr(config, "attn_implementation", None)
+        )
 
     def _build_predict_fn(self, model: Any):
         """Wrap a model into a list[str] -> 2D probability array for LIME."""

@@ -2,8 +2,10 @@ import json
 import pickle
 
 import pytest
+import numpy as np
+import pandas as pd
 from sklearn.datasets import load_iris
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from src.agent.tools.llm_opinion.tool import get_llm_opinion
 from src.models import loader, metadata as meta_module
@@ -47,6 +49,36 @@ def string_label_record(tmp_path):
     return record
 
 
+@pytest.fixture
+def tabular_regressor_record(tmp_path):
+    df = pd.DataFrame(
+        {
+            "size": [1.0, 2.0, 3.0, 4.0],
+            "rooms": [1, 2, 3, 4],
+        }
+    )
+    y = np.array([100.0, 200.0, 300.0, 400.0])
+
+    model = DecisionTreeRegressor(max_depth=2, random_state=42).fit(df, y)
+    path = tmp_path / "housing_regressor.pkl"
+    path.write_bytes(pickle.dumps(model))
+    record = loader.load_model(path)
+    loader.register(record)
+
+    meta = ModelMetadata(
+        name="Housing regressor",
+        dataset=DatasetMetadata(
+            name="Housing",
+            feature_specs=[
+                FeatureSpec(name="size", dtype="float"),
+                FeatureSpec(name="rooms", dtype="int"),
+            ],
+        ),
+    )
+    meta_module.store(record.model_id, meta)
+    return record
+
+
 class FakeLLM:
     def __init__(self, content):
         self._content = content
@@ -68,11 +100,36 @@ def test_llm_opinion_rejects_image_models(string_label_record):
     assert "tabular and text" in result["error"].lower()
 
 
-def test_llm_opinion_rejects_non_classifier(string_label_record):
-    string_label_record.model_type = "regressor"
-    result = get_llm_opinion.invoke({"instance": {"sepal_length": 5.1}})
-    assert "error" in result
-    assert "classifier" in result["error"].lower()
+def test_llm_opinion_allows_tabular_regressor(tabular_regressor_record, monkeypatch):
+    monkeypatch.setattr(
+        "src.agent.tools.llm_opinion.tool.create_llm",
+        lambda: FakeLLM(
+            json.dumps(
+                {
+                    "opinion_label": "305.5",
+                    "opinion_value": 305.5,
+                    "confidence_level": "medium",
+                    "rationale": "The size and room count suggest a mid-range price.",
+                    "alternatives": [],
+                }
+            )
+        ),
+    )
+
+    result = get_llm_opinion.invoke(
+        {
+            "instance": {
+                "size": "3.0",
+                "rooms": "3",
+            }
+        }
+    )
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "tabular"
+    assert result["model_type"] == "regressor"
+    assert result["opinion_value"] == 305.5
+    assert result["opinion_label"] == "305.5"
+    assert result["confidence_level"] == "medium"
 
 
 def test_llm_opinion_returns_tabular_opinion(string_label_record, monkeypatch):

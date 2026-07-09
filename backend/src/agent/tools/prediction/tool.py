@@ -30,6 +30,7 @@ def get_prediction(instance: dict) -> dict:
     record = loader.get_active()
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
+
     if record.modality == "image":
         if record.model_type != "classifier":
             return {
@@ -90,12 +91,13 @@ def _predict_image(record, instance: dict) -> dict:
 
 
 def _predict_text(record, instance: dict) -> dict:
-    text = instance.get("text") if isinstance(
-        instance, dict) else str(instance)
+    text = instance.get("text") if isinstance(instance, dict) else str(instance)
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
+
     try:
         from src.xai.text import TextExplainer
+
         explainer = TextExplainer()
         predict_fn = explainer._build_predict_fn(record.model)
         if predict_fn is None:

@@ -89,3 +89,12 @@ def test_how_to_be_no_model_loaded_returns_error():
     )
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+def test_how_to_be_rejects_non_tabular_modalities(iris_record, iris_metadata):
+    iris_record.modality = "text"
+    result = explain_how_to_be_that.invoke(
+        {"instance": {"text": "hello world"}, "target_label": "positive"}
+    )
+    assert "error" in result
+    assert "tabular" in result["error"].lower()

@@ -83,3 +83,12 @@ def test_how_to_still_no_model_loaded_returns_error():
     result = explain_how_to_still_be_this.invoke({"instance": {"x": 1}})
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+def test_how_to_still_rejects_non_tabular_modalities(iris_record, iris_metadata):
+    iris_record.modality = "image"
+    result = explain_how_to_still_be_this.invoke(
+        {"instance": {"instance_id": "img-1"}}
+    )
+    assert "error" in result
+    assert "tabular" in result["error"].lower()
