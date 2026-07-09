@@ -39,6 +39,7 @@ def get_prediction(instance: dict) -> dict:
                 )
             }
         return _predict_image(record, instance)
+
     if record.modality == "text":
         if record.model_type != "classifier":
             return {
@@ -57,6 +58,7 @@ def get_prediction(instance: dict) -> dict:
         return {"error": f"Unsupported tabular model type: '{record.model_type}'."}
 
     return {"error": f"Unsupported model modality: '{record.modality}'."}
+
 
 
 def _predict_image(record, instance: dict) -> dict:
@@ -88,7 +90,8 @@ def _predict_image(record, instance: dict) -> dict:
 
 
 def _predict_text(record, instance: dict) -> dict:
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    text = instance.get("text") if isinstance(
+        instance, dict) else str(instance)
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
     try:
@@ -146,6 +149,7 @@ def _predict_tabular(record, instance: dict) -> dict:
 
         all_proba = None
         confidence = None
+
         if hasattr(record.model, "predict_proba"):
             proba = record.model.predict_proba(df)[0]
             idx = _probability_index(record, raw_prediction, proba)
@@ -162,6 +166,7 @@ def _predict_tabular(record, instance: dict) -> dict:
             "model_id": record.model_id,
             "modality": "tabular",
         }
+
     except Exception as exc:
         return {"error": f"Prediction failed: {exc}"}
 
