@@ -49,7 +49,10 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
                 description="Feature name -> value mapping; same shape as get_prediction",
             ),
         ],
-        returns="Dict with opinion_label, confidence_level, rationale, alternatives.",
+        returns=(
+            "Dict with opinion_label, confidence_level, rationale, alternatives, "
+            "and optional opinion_value for tabular regressors."
+        ),
     ),
     "get_model_information": FunctionSpec(
         name="get_model_information",

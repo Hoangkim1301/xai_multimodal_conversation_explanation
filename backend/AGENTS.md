@@ -195,3 +195,7 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     classifier gate inside the image/text branches, and let tabular regressors
     return a numeric `predicted_value` plus compatibility keys such as
     `predicted_label`.
+24. `get_llm_opinion()` should follow the same split as `get_prediction()`:
+    text remains classifier-only, while tabular models may be either
+    classifiers or regressors. For tabular regressors, keep `opinion_label`
+    as a string for UI compatibility and also return numeric `opinion_value`.

@@ -25,14 +25,22 @@ def get_llm_opinion(instance: dict) -> dict:
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
-    if record.model_type != "classifier":
+    if record.modality == "text" and record.model_type != "classifier":
         return {
-            "error": f"Loaded model is a '{record.model_type}', not a classifier."
+            "error": (
+                "LLM opinion for text currently supports classifiers only, "
+                f"got '{record.model_type}'."
+            )
         }
 
     if record.modality not in _SUPPORTED_MODALITIES:
         return {
             "error": "LLM opinion is only supported for tabular and text models."
+        }
+
+    if record.modality == "tabular" and record.model_type not in {"classifier", "regressor"}:
+        return {
+            "error": f"Unsupported tabular model type for LLM opinion: '{record.model_type}'."
         }
 
     model_meta = meta_module.get(record.model_id)
@@ -69,6 +77,7 @@ def get_llm_opinion(instance: dict) -> dict:
 
     return {
         "opinion_label": payload["opinion_label"],
+        "opinion_value": payload.get("opinion_value"),
         "confidence_level": payload["confidence_level"],
         "rationale": payload["rationale"],
         "alternatives": payload.get("alternatives", []),
@@ -77,6 +86,7 @@ def get_llm_opinion(instance: dict) -> dict:
         ),
         "model_id": record.model_id,
         "modality": record.modality,
+        "model_type": record.model_type,
         "basis": "llm_only",
     }
 
@@ -99,10 +109,12 @@ def _build_messages(record, instance: dict, model_meta, text_input: str | None):
     system = (
         "You are giving an independent LLM opinion about a user-provided input. "
         "Do not claim to be the uploaded classifier. "
-        "Return only valid JSON with keys: opinion_label, confidence_level, "
-        "rationale, alternatives. "
+        "Return only valid JSON with keys: opinion_label, opinion_value, "
+        "confidence_level, rationale, alternatives. "
         "confidence_level must be one of low, medium, high, unknown. "
-        "If classes are provided, choose opinion_label from them."
+        "If classes are provided, choose opinion_label from them. "
+        "If classes are not provided, treat the task as regression: return a "
+        "numeric opinion_value and set opinion_label to the string form of that value."
     )
     if classes:
         system += f" Available classes: {classes}."
@@ -172,6 +184,16 @@ def _validate_payload(payload: dict, record) -> str | None:
             return (
                 "LLM response opinion_label must be one of the uploaded model classes."
             )
+    elif record.model_type == "regressor":
+        if "opinion_value" not in payload:
+            return (
+                "LLM response for a regressor must include a numeric opinion_value."
+            )
+        try:
+            payload["opinion_value"] = float(payload["opinion_value"])
+        except (TypeError, ValueError):
+            return "LLM response opinion_value must be numeric for regressors."
+        payload["opinion_label"] = str(payload["opinion_value"])
 
     alternatives = payload.get("alternatives", [])
     if alternatives is not None and not isinstance(alternatives, list):
@@ -179,6 +201,11 @@ def _validate_payload(payload: dict, record) -> str | None:
 
     payload["confidence_level"] = confidence
     payload["alternatives"] = [str(item) for item in alternatives] if alternatives else []
+    if "opinion_value" in payload and payload["opinion_value"] is not None:
+        try:
+            payload["opinion_value"] = float(payload["opinion_value"])
+        except (TypeError, ValueError):
+            payload["opinion_value"] = None
     payload["opinion_label"] = str(payload["opinion_label"])
     payload["rationale"] = str(payload["rationale"]).strip()
     return None
