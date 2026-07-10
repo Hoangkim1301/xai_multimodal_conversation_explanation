@@ -199,3 +199,7 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     text remains classifier-only, while tabular models may be either
     classifiers or regressors. For tabular regressors, keep `opinion_label`
     as a string for UI compatibility and also return numeric `opinion_value`.
+25. `explain_how_to_be_that()` and `explain_how_to_still_be_this()` do not use
+    `CounterfactualExplainer` for text models. They branch early into
+    token-level LIME heuristics, because the numeric counterfactual engine
+    builds numpy feature arrays and will break on sklearn text pipelines.
