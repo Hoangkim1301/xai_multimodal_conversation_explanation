@@ -560,6 +560,10 @@ def _register_model(tmp_path, filename, name, dataset, extra_meta=None):
 
 def _mock_router_decision(monkeypatch, decision):
     class FakeStructuredLLM:
+        def with_config(self, config):
+            assert config == {"tags": ["nostream"]}
+            return self
+
         def invoke(self, messages):
             return decision
 

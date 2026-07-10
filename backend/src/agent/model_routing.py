@@ -136,7 +136,12 @@ def _invoke_router_llm(
     catalog: list[dict[str, Any]],
     active_model_id: str | None,
 ) -> RoutingDecision:
-    llm = create_llm().with_config({"tags": ["nostream"]}).with_structured_output(RoutingDecision)
+    # Apply ``nostream`` to the complete structured-output runnable. LangGraph
+    # emits message chunks even for ``invoke()`` calls, and tagging only the
+    # underlying chat model can be lost when ``with_structured_output`` wraps it.
+    llm = create_llm().with_structured_output(RoutingDecision).with_config(
+        {"tags": ["nostream"]}
+    )
     prompt_messages = [
         SystemMessage(content=_router_system_prompt()),
         HumanMessage(content=_router_user_prompt(messages, tool_calls, catalog, active_model_id)),

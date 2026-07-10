@@ -7,6 +7,15 @@ import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { setAgentStep } from "../lib/agentStep";
 
+function isInternalRouterMessage(chunk) {
+  if (!chunk || typeof chunk.event !== "string") return false;
+  if (!chunk.event.startsWith("messages")) return false;
+
+  const metadata = Array.isArray(chunk.data) ? chunk.data[1] : null;
+  const node = metadata?.langgraph_node;
+  return node === "route_model" || node?.startsWith?.("route_model:");
+}
+
 /**
  * Builds the stream callback using the official assistant-ui helper, wrapped
  * to intercept custom `step` events for the StepIndicator component.
@@ -36,6 +45,10 @@ function createStreamWithStepCapture() {
           if (stepData) {
             setAgentStep(stepData);
           }
+        } else if (isInternalRouterMessage(chunk)) {
+          // The model router returns structured JSON for internal use only.
+          // Never expose that LLM call as an assistant message.
+          continue;
         } else {
           yield chunk;
         }

@@ -39,6 +39,7 @@ If you need to cross a boundary, create an interface/dependency injection point 
   suppress or strip visible text from tool-calling assistant messages.
 - Tool functions must be **stateless** — `ToolNode` can execute them in parallel.
 - **Title generation is NOT in the graph.** It's handled by a separate `POST /title` endpoint in `src/api/routes/title.py`. The frontend's `generateTitle` adapter calls this endpoint after the first run completes. This avoids `messages/*` event leaks from internal LLM calls inside graph nodes.
+- Internal structured-output LLM calls, such as model routing, can still produce `messages` stream events when invoked inside a graph node. Tag the complete wrapped runnable with `nostream`; the frontend also filters `route_model` message metadata as a defense against provider/version-specific tag propagation issues.
 
 ## Tool Discovery Pattern
 
