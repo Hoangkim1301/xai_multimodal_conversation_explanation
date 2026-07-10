@@ -34,8 +34,11 @@ def get_local_explanation(
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        from src.models.instance_store import load_tensor
-        instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+        from src.models.instance_store import get_latest_instance_id, load_tensor
+        instance_id = instance.get("instance_id") if isinstance(
+            instance, dict) else None
+        if not instance_id:
+            instance_id = get_latest_instance_id()
         if not instance_id:
             return {"error": "Upload an image first via the upload button, then provide instance_id."}
         tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
@@ -51,7 +54,8 @@ def get_local_explanation(
                     raw_pred = record.model(tensor)
                     pred_idx = int(torch.argmax(raw_pred, dim=1).item())
                     if record.classes:
-                        result["predicted_label"] = str(record.classes[pred_idx])
+                        result["predicted_label"] = str(
+                            record.classes[pred_idx])
                     else:
                         result["predicted_label"] = str(pred_idx)
             except Exception:
@@ -61,7 +65,8 @@ def get_local_explanation(
 
     if record.modality == "text":
         explainer = TextExplainer()
-        text_input = instance.get("text", str(instance)) if isinstance(instance, dict) else instance
+        text_input = instance.get("text", str(instance)) if isinstance(
+            instance, dict) else instance
         return explainer.explain(record.model, text_input)
 
     # tabular / unknown — existing logic

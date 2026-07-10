@@ -9,7 +9,8 @@ from src.xai.base import ExplainerBase
 class TabularExplainer(ExplainerBase):
     """Dispatches to the correct SHAP explainer or falls back to LIME."""
 
-    _LABEL_COLUMNS = {"target", "label", "labels", "class", "classes", "outcome", "y"}
+    _LABEL_COLUMNS = {"target", "label", "labels",
+                      "class", "classes", "outcome", "y"}
 
     # ------------------------------------------------------------------
     # Local explanation
@@ -45,7 +46,8 @@ class TabularExplainer(ExplainerBase):
             import pandas as pd
 
             instance = self._normalize_instance(instance, feature_names, model)
-            feature_names = self._normalize_feature_names(feature_names, instance, model)
+            feature_names = self._normalize_feature_names(
+                feature_names, instance, model)
 
             instance_df = pd.DataFrame(
                 [instance] if isinstance(instance, dict) else instance,
@@ -59,7 +61,7 @@ class TabularExplainer(ExplainerBase):
             # LIME path — works without training data
             if method == "lime":
                 return self._lime_explain(
-                    model, instance_df, feature_names, predicted_label
+                    model, instance_df, feature_names, predicted_label, training_data,
                 )
 
             # SHAP path
@@ -70,7 +72,7 @@ class TabularExplainer(ExplainerBase):
             # If SHAP fails, try LIME as fallback
             if "error" in result and method == "auto":
                 return self._lime_explain(
-                    model, instance_df, feature_names, predicted_label
+                    model, instance_df, feature_names, predicted_label, training_data,
                 )
 
             return result
@@ -102,28 +104,75 @@ class TabularExplainer(ExplainerBase):
             return err
 
         try:
-            import numpy as np
+            import pandas as pd
 
-            explainer = self._select_shap_explainer(model, training_data, feature_names)
-            shap_values = explainer.shap_values(training_data)
+            # Keep/restore DataFrame because sklearn ColumnTransformer pipelines
+            # often require column names.
+            if isinstance(training_data, pd.DataFrame):
+                training_df = training_data.copy()
+            else:
+                training_df = pd.DataFrame(
+                    training_data, columns=feature_names)
+
+            if feature_names is None:
+                feature_names = list(training_df.columns)
+            else:
+                feature_names = [
+                    name for name in feature_names if name in training_df.columns
+                ]
+                training_df = training_df.loc[:, feature_names]
+          # Reuse the same categorical encoding/decoding logic as local_expl.
+            instance_df = training_df.iloc[[0]]
+
+            prepared = self._prepare_tabular_explanation_inputs(
+                model,
+                instance_df,
+                training_df,
+                feature_names,
+            )
+
+            encoded_training = prepared["training_data"]
+            predict_fn = prepared["predict_fn"]
+            feature_names = prepared["feature_names"]
+
+            if encoded_training is None:
+                return {
+                    "error": "Training data required for global tabular explanation.",
+                    "method": "shap_global",
+                }
+
+            # Limit rows so Kernel SHAP does not become too slow.
+            background = self._get_background_sample(encoded_training, n=10)
+            rows_to_explain = self._get_background_sample(
+                encoded_training, n=5)
+
+            explainer = self._select_shap_explainer(
+                model,
+                background,
+                feature_names,
+                predict_fn=predict_fn,
+            )
+
+            shap_values = explainer.shap_values(rows_to_explain)
 
             mean_abs = self._mean_absolute_shap_values(
-                shap_values, feature_names, model
+                shap_values,
+                feature_names,
+                model,
             )
 
             importance = sorted(
                 [
                     {
-                        "feature": feature_names[i] if feature_names else f"feature_{i}",
+                        "feature": feature_names[i],
                         "importance": float(mean_abs[i]),
                     }
-                    for i in range(len(mean_abs))
+                    for i in range(min(len(mean_abs), len(feature_names)))
                 ],
                 key=lambda x: x["importance"],
                 reverse=True,
             )
 
-            # Build Plotly horizontal bar chart
             plot_json = self._build_global_plot_json(importance)
 
             return {
@@ -136,7 +185,6 @@ class TabularExplainer(ExplainerBase):
             }
 
         except Exception as exc:
-            # Fallback to model.feature_importances_ if SHAP fails
             if hasattr(model, "feature_importances_"):
                 return self._feature_importance_fallback(model, feature_names)
             return {"error": f"Global explanation failed: {exc}"}
@@ -195,7 +243,8 @@ class TabularExplainer(ExplainerBase):
 
         try:
             instance = self._normalize_instance(instance, feature_names, model)
-            feature_names = self._normalize_feature_names(feature_names, instance, model)
+            feature_names = self._normalize_feature_names(
+                feature_names, instance, model)
 
             instance_df = pd.DataFrame(
                 [instance], columns=feature_names
@@ -231,7 +280,8 @@ class TabularExplainer(ExplainerBase):
 
             # Run SHAP to get per-class contributions
             background = training_data if training_data is not None else None
-            explainer = self._select_shap_explainer(model, background, feature_names)
+            explainer = self._select_shap_explainer(
+                model, background, feature_names)
 
             shap_values = explainer.shap_values(instance_df)
 
@@ -243,7 +293,8 @@ class TabularExplainer(ExplainerBase):
             if isinstance(shap_values, list) and len(shap_values) > 1:
                 # Multi-class: list of arrays, each (n_instances, n_features)
                 if expected_idx < len(shap_values):
-                    shap_expected = np.array(shap_values[expected_idx]).flatten()
+                    shap_expected = np.array(
+                        shap_values[expected_idx]).flatten()
                 if actual_idx < len(shap_values):
                     shap_actual = np.array(shap_values[actual_idx]).flatten()
             elif isinstance(shap_values, list) and len(shap_values) == 1:
@@ -280,8 +331,10 @@ class TabularExplainer(ExplainerBase):
                         "actual_class_shap": round(float(shap_actual[i]), 4),
                     })
 
-            opposing.sort(key=lambda x: abs(x["expected_class_shap"]), reverse=True)
-            supporting.sort(key=lambda x: abs(x["expected_class_shap"]), reverse=True)
+            opposing.sort(key=lambda x: abs(
+                x["expected_class_shap"]), reverse=True)
+            supporting.sort(key=lambda x: abs(
+                x["expected_class_shap"]), reverse=True)
 
             return {
                 "actual_prediction": actual_label,
@@ -457,6 +510,9 @@ class TabularExplainer(ExplainerBase):
             categorical_names = prepared["categorical_names"]
             feature_names = prepared["feature_names"]
 
+            is_regression = not hasattr(
+                model, "predict_proba") and not hasattr(model, "classes_")
+
             if background is None:
                 if categorical_features:
                     return {
@@ -473,22 +529,39 @@ class TabularExplainer(ExplainerBase):
             explainer = LimeTabularExplainer(
                 background,
                 feature_names=feature_names,
-                class_names=getattr(model, "classes_", None),
+                class_names=None if is_regression else getattr(
+                    model, "classes_", None),
                 categorical_features=categorical_features,
                 categorical_names=categorical_names,
                 discretize_continuous=True,
+                mode="regression" if is_regression else "classification",
             )
 
-            exp = explainer.explain_instance(
-                instance_for_explainer[0],
-                predict_fn,
-                num_features=len(feature_names),
-            )
+            if is_regression:
+                def lime_predict_fn(rows):
+                    import numpy as np
+                    return np.asarray(predict_fn(rows)).reshape(-1)
+
+                exp = explainer.explain_instance(
+                    instance_for_explainer[0],
+                    lime_predict_fn,
+                    num_features=len(feature_names),
+                )
+            else:
+                exp = explainer.explain_instance(
+                    instance_for_explainer[0],
+                    predict_fn,
+                    num_features=len(feature_names),
+                )
 
             # Build contributions from LIME weights.
-            raw_prediction = model.predict(instance_df)[0]
-            pred_idx = self._prediction_class_index(model, raw_prediction)
-            lime_weights = dict(exp.as_map().get(pred_idx, []))
+            if is_regression:
+                lime_weights = dict(exp.as_map().get(
+                    1, exp.as_map().get(0, [])))
+            else:
+                raw_prediction = model.predict(instance_df)[0]
+                pred_idx = self._prediction_class_index(model, raw_prediction)
+                lime_weights = dict(exp.as_map().get(pred_idx, []))
             contributions = []
             for i, fname in enumerate(feature_names):
                 weight = float(lime_weights.get(i, 0.0))
@@ -500,9 +573,11 @@ class TabularExplainer(ExplainerBase):
                 contributions.append(
                     {"feature": fname, "value": val, "shap_value": weight}
                 )
-            contributions.sort(key=lambda x: abs(x["shap_value"]), reverse=True)
+            contributions.sort(key=lambda x: abs(
+                x["shap_value"]), reverse=True)
 
-            plot_json = self._build_local_plot_json(contributions, predicted_label)
+            plot_json = self._build_local_plot_json(
+                contributions, predicted_label)
 
             return {
                 "method": "lime",
@@ -620,7 +695,8 @@ class TabularExplainer(ExplainerBase):
         if feature_names is None:
             feature_names = list(instance_df.columns)
         else:
-            feature_names = [name for name in feature_names if name in instance_df.columns]
+            feature_names = [
+                name for name in feature_names if name in instance_df.columns]
             instance_df = instance_df.loc[:, feature_names]
 
         training_df = None
@@ -628,7 +704,8 @@ class TabularExplainer(ExplainerBase):
             if isinstance(training_data, pd.DataFrame):
                 training_df = training_data.copy()
             else:
-                training_df = pd.DataFrame(training_data, columns=feature_names)
+                training_df = pd.DataFrame(
+                    training_data, columns=feature_names)
             training_df = training_df.loc[:, feature_names]
 
         column_specs: list[dict[str, Any]] = []
@@ -670,10 +747,12 @@ class TabularExplainer(ExplainerBase):
             for name, spec in zip(feature_names, column_specs):
                 if spec["kind"] == "categorical":
                     series = frame[name].astype(str)
-                    encoded[name] = series.map(spec["mapping"]).fillna(0).astype(float)
+                    encoded[name] = series.map(
+                        spec["mapping"]).fillna(0).astype(float)
                 else:
                     encoded[name] = (
-                        pd.to_numeric(frame[name], errors="coerce").fillna(0.0).astype(float)
+                        pd.to_numeric(frame[name], errors="coerce").fillna(
+                            0.0).astype(float)
                     )
             return encoded
 
@@ -705,7 +784,8 @@ class TabularExplainer(ExplainerBase):
             return pd.DataFrame(decoded_rows, columns=feature_names)
 
         encoded_instance = encode_frame(instance_df)
-        encoded_training = encode_frame(training_df) if training_df is not None else None
+        encoded_training = encode_frame(
+            training_df) if training_df is not None else None
 
         categorical_features = [
             idx for idx, spec in enumerate(column_specs) if spec["kind"] == "categorical"
@@ -728,9 +808,11 @@ class TabularExplainer(ExplainerBase):
                     return predictions[:, np.newaxis]
                 return predictions
 
-            probabilities = np.zeros((len(predictions), len(classes)), dtype=float)
+            probabilities = np.zeros(
+                (len(predictions), len(classes)), dtype=float)
             for i, prediction in enumerate(predictions):
-                probabilities[i, loader.prediction_class_index(model, prediction)] = 1.0
+                probabilities[i, loader.prediction_class_index(
+                    model, prediction)] = 1.0
             return probabilities
 
         return {
@@ -805,7 +887,8 @@ class TabularExplainer(ExplainerBase):
         ]
 
         if isinstance(instance, dict):
-            cleaned_names = [name for name in cleaned_names if name in instance]
+            cleaned_names = [
+                name for name in cleaned_names if name in instance]
 
         if isinstance(model_feature_count, int) and model_feature_count > 0:
             cleaned_names = cleaned_names[:model_feature_count]
