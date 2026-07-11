@@ -1,5 +1,14 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
-import Plot from "react-plotly.js";
+
+function normalizeResult(result) {
+  if (!result || typeof result === "object") return result;
+
+  try {
+    return JSON.parse(result);
+  } catch {
+    return { error: String(result) };
+  }
+}
 
 // ── Grad-CAM heatmap view ──
 function GradCamView({ result }) {
@@ -93,77 +102,91 @@ function TextView({ result }) {
   );
 }
 
-// ── SHAP bar chart view (replaces ShapExplanation.jsx) ──
-function ShapView({ result }) {
+// ── Tabular decision view ──
+function formatValue(value) {
+  if (value === null || value === undefined || value === "") return "Not provided";
+  if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(3);
+  return String(value);
+}
+
+function ContributionRow({ contribution, maxImpact }) {
+  const impact = Number(contribution.shap_value) || 0;
+  const helpsPrediction = impact >= 0;
+  const width = maxImpact ? Math.max((Math.abs(impact) / maxImpact) * 100, 3) : 0;
+
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(88px,1.15fr)] items-center gap-3">
+      <div className="min-w-0">
+        <p className="truncate text-xs font-semibold text-slate-700">{contribution.feature}</p>
+        <p className="truncate text-xs text-slate-500" title={formatValue(contribution.value)}>
+          Value: {formatValue(contribution.value)}
+        </p>
+      </div>
+      <div className="flex items-center gap-1.5" title={`Contribution: ${impact.toFixed(4)}`}>
+        {!helpsPrediction && <div className="h-2 flex-1 rounded-l-full bg-slate-100 overflow-hidden flex justify-end">
+          <div className="h-full rounded-l-full bg-rose-400" style={{ width: `${width}%` }} />
+        </div>}
+        <div className="h-4 w-px shrink-0 bg-slate-300" />
+        {helpsPrediction && <div className="h-2 flex-1 rounded-r-full bg-slate-100 overflow-hidden">
+          <div className="h-full rounded-r-full bg-emerald-500" style={{ width: `${width}%` }} />
+        </div>}
+      </div>
+    </div>
+  );
+}
+
+function DecisionView({ result }) {
+  const positive = result.top_positive || [];
+  const negative = result.top_negative || [];
+  const contributions = [...positive, ...negative];
+  const maxImpact = Math.max(...contributions.map((item) => Math.abs(Number(item.shap_value) || 0)), 0);
+
+  return (
+    <div className="rounded-xl border border-sky-100 bg-white p-4 shadow-sm space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Local Explanation</p>
-        <span className="text-xs font-mono text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-700">Decision drivers</p>
+          <p className="mt-0.5 text-sm text-slate-600">What moved this prediction in each direction</p>
+        </div>
+        <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
           {result.method || "shap"}
         </span>
       </div>
 
-      <p className="text-sm text-gray-700">
-        Predicted: <span className="font-bold">{result.predicted_label}</span>
-      </p>
+      <div className="rounded-lg bg-sky-50 px-3 py-2.5">
+        <p className="text-xs font-medium text-sky-800">Model prediction</p>
+        <p className="text-lg font-bold text-slate-900">{result.predicted_label}</p>
+      </div>
 
-      {result.plot_json && (
-        <Plot
-          data={result.plot_json.data}
-          layout={result.plot_json.layout}
-          config={{ displayModeBar: false, responsive: true }}
-          style={{ width: "100%" }}
-          useResizeHandler
-        />
-      )}
-
-      {!result.plot_json && result.feature_importances && (
-        <div className="space-y-1.5">
-          {Object.entries(result.feature_importances).map(([feature, value]) => (
-            <div key={feature} className="flex items-center gap-2 text-xs">
-              <span className="w-28 truncate font-medium text-gray-600">{feature}</span>
-              <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-2 rounded-full ${value >= 0 ? "bg-green-400" : "bg-red-400"}`}
-                  style={{ width: `${Math.min(Math.abs(value) * 50, 100)}%` }}
-                />
-              </div>
-              <span className="w-16 text-right text-gray-500">{value.toFixed(4)}</span>
+      {contributions.length > 0 ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="rounded-md border border-emerald-100 bg-emerald-50 p-2">
+              <p className="font-semibold text-emerald-800">Supports this prediction</p>
+              <p className="mt-0.5 text-emerald-700">Green bars push toward {result.predicted_label}.</p>
             </div>
-          ))}
+            <div className="rounded-md border border-rose-100 bg-rose-50 p-2">
+              <p className="font-semibold text-rose-800">Pushes against it</p>
+              <p className="mt-0.5 text-rose-700">Red bars pull away from it.</p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {positive.map((contribution) => (
+              <ContributionRow key={`positive-${contribution.feature}`} contribution={contribution} maxImpact={maxImpact} />
+            ))}
+            {negative.map((contribution) => (
+              <ContributionRow key={`negative-${contribution.feature}`} contribution={contribution} maxImpact={maxImpact} />
+            ))}
+          </div>
         </div>
+      ) : (
+        <p className="text-sm text-slate-600">No feature-level contributions were returned for this prediction.</p>
       )}
 
-      {result.top_positive?.length > 0 && (
-        <details>
-          <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
-            Top features pushing toward this prediction
-          </summary>
-          <div className="mt-1 text-xs text-green-700 space-y-0.5">
-            {result.top_positive.map((f) => (
-              <div key={f.feature}>
-                {f.feature} ({f.shap_value.toFixed(4)})
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
-
-      {result.top_negative?.length > 0 && (
-        <details>
-          <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
-            Top features pushing against this prediction
-          </summary>
-          <div className="mt-1 text-xs text-red-700 space-y-0.5">
-            {result.top_negative.map((f) => (
-              <div key={f.feature}>
-                {f.feature} ({f.shap_value.toFixed(4)})
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
+      <p className="border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500">
+        Bar length shows relative influence for this one prediction, not feature importance across the whole dataset.
+      </p>
     </div>
   );
 }
@@ -191,13 +214,18 @@ function ErrorCard({ message }) {
 const LocalExplanationToolUI = makeAssistantToolUI({
   toolName: "get_local_explanation",
   render: ({ args, result }) => {
-    if (!result) return <LoadingSkeleton />;
-    if (result.error) return <ErrorCard message={result.error} />;
+    const normalizedResult = normalizeResult(result);
+    if (!normalizedResult) return <LoadingSkeleton />;
+    if (normalizedResult.error) return <ErrorCard message={normalizedResult.error} />;
 
     // Dispatch by modality based on result shape
-    if (result.heatmap_b64 || result.overlay_b64) return <GradCamView result={result} />;
-    if (result.tokens || result.highlighted_text) return <TextView result={result} />;
-    return <ShapView result={result} />;
+    if (normalizedResult.heatmap_b64 || normalizedResult.overlay_b64) {
+      return <GradCamView result={normalizedResult} />;
+    }
+    if (normalizedResult.tokens || normalizedResult.highlighted_text) {
+      return <TextView result={normalizedResult} />;
+    }
+    return <DecisionView result={normalizedResult} />;
   },
 });
 

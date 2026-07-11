@@ -101,13 +101,13 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
 
     explainer = ImageExplainer()
     result = explainer.explain(
-        record.model, tensor, target_class=expected_idx, method="gradcam"
+        record.model, tensor, target_class=expected_idx, method="auto"
     )
     if "error" in result:
         return result
 
     result["modality"] = "image"
-    result["method"] = "gradcam_contrastive"
+    result["method"] = f"{result.get('method', 'image')}_contrastive"
     result["actual_prediction"] = actual_label
     result["expected_label"] = expected_label
     result["predicted_label"] = actual_label

@@ -168,39 +168,44 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     basic image smoke tests, but TorchScript image models like the MNIST sample
     rely on metadata-driven preprocessing such as grayscale conversion and
     normalization.
-17. `src.agent.tools.global_expl`, `local_expl`, and `why_not` import
+17. TorchScript `ScriptModule` models do not support the module hooks Grad-CAM
+    requires. Keep `ImageExplainer`'s occlusion-sensitivity fallback available
+    for `.pt` uploads, and use `method="auto"` from image tools so eager CNNs
+    still receive Grad-CAM while TorchScript models receive a valid visual
+    explanation.
+18. `src.agent.tools.global_expl`, `local_expl`, and `why_not` import
     `src.xai.image.ImageExplainer` directly. If image XAI is refactored, keep
     the `ImageExplainer.explain(...)` and `global_explain(...)` contract stable
     or add a compatibility wrapper first; replacing the module with a different
     entry point creates broad merge conflicts and immediate import/test failures.
-18. `get_llm_opinion()` is an auxiliary tool for text/tabular models only. The
+19. `get_llm_opinion()` is an auxiliary tool for text/tabular models only. The
     uploaded model prediction remains authoritative, and hybrid requests should
     sequence `get_prediction()` before `get_llm_opinion()` in the agent loop.
-19. Tabular local explanation must preserve categorical columns as strings in
+20. Tabular local explanation must preserve categorical columns as strings in
     the raw model input, but LIME/Kernel SHAP need a numeric explainer matrix.
     Encode categorical features for the explainer, then decode them back inside
     a wrapper `predict_fn` before calling the sklearn pipeline.
-20. When using SHAP `KernelExplainer` with a sklearn `Pipeline`, pass a plain
+21. When using SHAP `KernelExplainer` with a sklearn `Pipeline`, pass a plain
     wrapper function instead of the bound `predict_proba` method. Recent
     sklearn/SHAP combinations can otherwise trip over `feature_names_in_` on
     the pipeline and fail before any explanation is produced.
-21. A plain sklearn text `Pipeline` is detected as `tabular`, not `text`.
+22. A plain sklearn text `Pipeline` is detected as `tabular`, not `text`.
     Upload-ready sklearn text classifiers should use an importable subclass
     such as `src.models.text.TextClassificationPipeline`, which adds a simple
     `tokenizer` marker without changing sklearn behavior.
-22. For text models, keep the uploaded CSV ordered as `text` first and target
+23. For text models, keep the uploaded CSV ordered as `text` first and target
     second. `get_global_explanation()` currently uses the first CSV column as
     the text corpus, while `get_model_performance()` expects the remaining
     column to be the label.
-23. `get_prediction()` is no longer globally classifier-only. Keep the
+24. `get_prediction()` is no longer globally classifier-only. Keep the
     classifier gate inside the image/text branches, and let tabular regressors
     return a numeric `predicted_value` plus compatibility keys such as
     `predicted_label`.
-24. `get_llm_opinion()` should follow the same split as `get_prediction()`:
+25. `get_llm_opinion()` should follow the same split as `get_prediction()`:
     text remains classifier-only, while tabular models may be either
     classifiers or regressors. For tabular regressors, keep `opinion_label`
     as a string for UI compatibility and also return numeric `opinion_value`.
-25. `explain_how_to_be_that()` and `explain_how_to_still_be_this()` do not use
+26. `explain_how_to_be_that()` and `explain_how_to_still_be_this()` do not use
     `CounterfactualExplainer` for text models. They branch early into
     token-level LIME heuristics, because the numeric counterfactual engine
     builds numpy feature arrays and will break on sklearn text pipelines.
