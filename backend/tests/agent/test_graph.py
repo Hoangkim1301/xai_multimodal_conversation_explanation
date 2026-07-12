@@ -9,6 +9,7 @@ These tests verify that:
 A deterministic mock is used for the LLM node so the tests run without a live
 Ollama/OpenAI endpoint.
 """
+import json
 import pickle
 
 import pytest
@@ -396,6 +397,12 @@ def test_run_tools_executes_tools(iris_record):
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) >= 1
     assert tool_messages[0].name == "get_prediction"
+    tool_result = json.loads(tool_messages[0].content)
+    assert tool_result["model_used"] == {
+        "name": "Iris classifier",
+        "modality": "tabular",
+        "model_type": "classifier",
+    }
 
 
 def test_model_catalog_is_injected_into_state(iris_record):

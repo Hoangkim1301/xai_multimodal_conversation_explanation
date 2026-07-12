@@ -15,6 +15,17 @@ import {
   ReasoningText,
 } from "../assistant-ui/reasoning";
 
+function parseToolResult(result) {
+  if (typeof result === "object" && result !== null) return result;
+  if (typeof result !== "string") return null;
+
+  try {
+    return JSON.parse(result);
+  } catch {
+    return null;
+  }
+}
+
 function AssistantReasoningContent({ components: componentsProp, ...rest }) {
   const { tools, assistantMessage: { components = {} } = {} } = useThreadConfig();
 
@@ -70,6 +81,8 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
             case "reasoning":
               return <Reasoning />;
             case "tool-call": {
+              const resultData = parseToolResult(part.result);
+              const modelUsed = resultData?.model_used;
               const toolResult = part.result !== undefined
                 ? (() => {
                     try {
@@ -81,6 +94,27 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
                 : null;
               return (
                 <div className="space-y-2 py-1">
+                  {modelUsed && (
+                    <div className="flex items-center gap-3 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2">
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white"
+                        aria-hidden="true"
+                      >
+                        ML
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-500">
+                          Model used for this result
+                        </p>
+                        <p className="truncate text-sm font-semibold text-slate-800">
+                          {modelUsed.name}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {[modelUsed.modality, modelUsed.model_type].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                   {(part.args || toolResult) ? (
                     <details className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
                       <summary className="cursor-pointer font-medium hover:text-slate-700">
