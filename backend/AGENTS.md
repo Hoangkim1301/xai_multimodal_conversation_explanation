@@ -105,7 +105,9 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
   in the LangGraph server.
 - `src.models.catalog` is the shared serializer for both `/models` responses and
   agent prompt injection. If routing metadata changes, update that serializer first
-  instead of duplicating model-summary logic in API or agent code.
+  instead of duplicating model-summary logic in API or agent code. Its
+  `build_model_catalog()` path must refresh through `loader.get_active()` first,
+  because LangGraph and FastAPI have separate in-memory registries.
 - Routing tests should monkeypatch `src.agent.model_routing.create_llm` and return
   fake structured decisions. Do not let model-routing tests hit a live Ollama or
   OpenAI endpoint.

@@ -48,6 +48,11 @@ class ModelCatalogEntry:
 
 
 def build_model_catalog() -> list[dict[str, Any]]:
+    # LangGraph runs in a separate process from FastAPI and does not execute
+    # FastAPI's startup lifespan. Refresh the disk-backed registry before
+    # reading the in-memory records so a cold LangGraph process can see models
+    # uploaded by the API process on its first turn.
+    loader.get_active()
     entries = [
         build_model_catalog_entry(record).to_dict()
         for record in loader.get_all()
