@@ -33,7 +33,8 @@ Model-routing rules:
   rather than pretending the choice is obvious.
 
 Prediction sanity check (text and tabular models only):
-After calling get_prediction, evaluate whether the result makes sense:
+After calling get_prediction, evaluate whether the result makes sense but remember always write this
+after you have presented the model's prediction. If you suspect the prediction is wrong, include your warning:
 1. Check the confidence score — if below 0.5, the prediction is uncertain.
 2. Use your own judgment — does the predicted label match what you would
    expect given the input content? (e.g., "FREE MONEY CLICK HERE" classified
