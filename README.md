@@ -72,16 +72,10 @@ Copy-Item scripts\start-system.local.ps1.example scripts\start-system.local.ps1
 Then edit `scripts/start-system.local.ps1`:
 
 ```powershell
-# Example — Siemens OpenAI-compatible endpoint
-$ModelName   = "gpt-oss-120b"
-$ApiKey      = "YOUR_API_KEY"
-$LlmBaseUrl  = "https://api.siemens.com/llm/v1"
-$LlmProvider = "openai-compatible"
-
-# Example — local Ollama
-# $ModelName   = "llama3.1"
-# $LlmBaseUrl  = "http://localhost:11434"
-# $LlmProvider = "ollama"
+ Example — local Ollama
+ $ModelName   = "llama3.1"
+ $LlmBaseUrl  = "http://localhost:11434"
+ $LlmProvider = "ollama"
 ```
 
 > `start-system.local.ps1` is in `.gitignore` — your credentials will never be committed.
