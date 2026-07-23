@@ -18,6 +18,19 @@ def reset_state():
     meta_module.clear()
 
 
+def test_build_model_catalog_refreshes_registry_before_reading(tmp_path, monkeypatch):
+    refreshed = False
+
+    def refresh_registry():
+        nonlocal refreshed
+        refreshed = True
+        return None
+
+    monkeypatch.setattr(loader, "get_active", refresh_registry)
+    assert build_model_catalog() == []
+    assert refreshed
+
+
 def test_build_model_catalog_contains_compact_routing_fields(tmp_path):
     X, y = load_iris(return_X_y=True)
     clf = DecisionTreeClassifier(max_depth=2).fit(X, y)

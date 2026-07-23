@@ -74,6 +74,7 @@ Then edit `scripts/start-system.local.ps1`:
 ```powershell
  Example — local Ollama
  $ModelName   = "llama3.1"
+ $ApiKey      = "YOUR_API_KEY"
  $LlmBaseUrl  = "http://localhost:11434"
  $LlmProvider = "ollama"
 ```
