@@ -1,59 +1,74 @@
 # Multimodal Conversational XAI Agent
 
-A research demo implementing the **SIMXAI framework** — an LLM-based conversational Explainable AI (XAI) agent. Upload a black-box classifier (`.pkl`) and interact with it through natural language to get explanations using SHAP, LIME, Grad-CAM, and counterfactuals.
+A research demo implementing the SIMXAI framework: an LLM-based conversational Explainable AI (XAI) agent. Upload one or more black-box models and interact with them through natural language to receive predictions, explanations, model information, and counterfactual suggestions across tabular, image, and text modalities.
 
----
+## Architecture
 
-## Architecture Overview
-
+```text
+React + AssistantUI frontend                 :5173
+        | LangGraph SDK / SSE
+        v
+LangGraph agent server                       :8123
+        | orchestration and tool calling
+        v
+FastAPI backend                              :8001
+        | uploads, model registry, metadata
+        v
+Framework-independent XAI methods
+        SHAP - LIME - Grad-CAM - DiCE
 ```
-Frontend (React + AssistantUI)     port 5173
-    │   LangGraph SDK / SSE
-    ▼
-LangGraph Server                   port 8123   ← agent SSE channel (/threads, /runs/stream)
-    │
-    ▼
-FastAPI Backend                    port 8000   ← upload, health, eval (/upload, /health, /chat)
-```
 
----
+The application uses a six-step conversational loop:
+
+1. Decide whether an XAI tool is needed.
+2. Select the function matching the user's intent.
+3. Extract arguments from the current request and conversation history.
+4. Ask for missing information when clarification is required.
+5. Execute the selected tool.
+6. Generate a natural-language response grounded in the tool result.
+
+## Features
+
+- Natural-language access to 11 XAI and model-analysis functions.
+- Tabular, image, and text model support.
+- SHAP and LIME feature explanations with interactive Plotly visualizations.
+- Grad-CAM or occlusion-sensitivity image explanations.
+- DiCE and text-specific counterfactual explanations.
+- Multi-model catalog and model routing.
+- Upload and activation of models, training data, and individual instances.
+- Streaming responses and progress indicators through LangGraph and AssistantUI.
+- Separate title-generation endpoint for persistent conversation titles.
 
 ## Prerequisites
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Python | ≥ 3.10 | Required for `.pkl` compatibility |
-| Node.js | ≥ 18 | For the React frontend |
-| npm | ≥ 9 | Bundled with Node.js |
-| LLM endpoint | — | Ollama (local) **or** any OpenAI-compatible API |
+| Python | 3.10+ | Required by the backend |
+| Node.js | 18+ | Required by the frontend |
+| npm | 9+ | Bundled with Node.js |
+| LLM endpoint | - | Ollama or an OpenAI-compatible API |
 
-> **Ollama users**: install from [ollama.com](https://ollama.com) and pull a tool-calling model, e.g. `ollama pull llama3.1`.
+For local inference, install [Ollama](https://ollama.com) and pull a tool-calling model, for example:
 
----
+```bash
+ollama pull llama3.1
+```
 
 ## Setup
 
-### 1. Clone the repository
+### 1. Create the Python environment
 
-```bash
-git clone <repo-url>
-cd xai_multimodel_conversation_explaination
-```
-
-### 2. Python virtual environment
+From the repository root:
 
 ```powershell
-# Create the venv at repo root (the start script expects .venv here)
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-
-# Install backend dependencies
 pip install -e "backend/[dev,xai]"
 ```
 
-> On Linux/macOS replace `Activate.ps1` with `source .venv/bin/activate`.
+On Linux or macOS, activate the environment with `source .venv/bin/activate`.
 
-### 3. Frontend dependencies
+### 2. Install frontend dependencies
 
 ```powershell
 cd frontend
@@ -61,130 +76,130 @@ npm install
 cd ..
 ```
 
-### 4. Configure your LLM
+### 3. Configure the LLM
 
-Copy the example config and fill in your values:
+Copy the local configuration template:
 
 ```powershell
 Copy-Item scripts\start-system.local.ps1.example scripts\start-system.local.ps1
 ```
 
-Then edit `scripts/start-system.local.ps1`:
+Then edit `scripts/start-system.local.ps1` as needed:
 
 ```powershell
- Example — local Ollama
- $ModelName   = "llama3.1"
- $ApiKey      = "YOUR_API_KEY"
- $LlmBaseUrl  = "http://localhost:11434"
- $LlmProvider = "ollama"
+$ModelName   = "llama3.1"
+$ApiKey      = ""
+$LlmBaseUrl  = "http://localhost:11434"
+$LlmProvider = "ollama"
 ```
 
-> `start-system.local.ps1` is in `.gitignore` — your credentials will never be committed.
+The local configuration file is ignored by Git, so credentials are not committed.
 
----
+## Run the application
 
-## Running the System
+From the repository root:
 
 ```powershell
-# From repo root — starts all 3 services in separate terminal windows
 .\scripts\start-system.ps1
 ```
 
+The script starts each service in a separate terminal window:
+
 | Service | URL | Purpose |
 |---------|-----|---------|
-| Frontend | http://localhost:5173 | Chat UI |
-| LangGraph Server | http://localhost:8123 | Agent SSE stream |
-| FastAPI | http://localhost:8000 | Upload, health, eval |
+| Frontend | http://localhost:5173 | Chat interface |
+| LangGraph server | http://localhost:8123 | Threads and agent SSE runs |
+| FastAPI backend | http://localhost:8001 | Uploads, health, models, and titles |
 
-Open **http://localhost:5173** in your browser to start chatting.
+Open http://localhost:5173 in a browser.
 
----
+## Core functions
 
-## Project Structure
+| Function | Example request |
+|----------|-----------------|
+| `get_prediction` | "What does the model predict for this instance?" |
+| `get_llm_opinion` | "What is your independent assessment of this instance?" |
+| `get_model_information` | "What kind of model is this?" |
+| `get_data_information` | "What data was this trained on?" |
+| `get_output_information` | "What do the output labels mean?" |
+| `get_model_performance` | "How accurate is this model?" |
+| `get_local_explanation` | "Why did it make this prediction?" |
+| `get_global_explanation` | "Which features matter overall?" |
+| `explain_why_not` | "Why was class B not predicted?" |
+| `explain_how_to_be_that` | "What would need to change to get class B?" |
+| `explain_how_to_still_be_this` | "What can change without changing the prediction?" |
 
-```
+Image-facing functions require an explicit uploaded `instance_id`; the application does not use a session-wide "latest image" fallback.
+
+## Project structure
+
+```text
 backend/
-├── src/
-│   ├── xai/          # Pure-Python XAI methods (SHAP, LIME, Grad-CAM, DiCE)
-│   ├── conv/         # SIMXAI Algorithm 1 — 6-step conversational loop
-│   ├── agent/        # LangGraph graph, nodes, 11 tool wrappers
-│   ├── api/          # FastAPI app, routes, Pydantic schemas
-│   └── config/       # Settings (env vars), system prompts
-│
++-- src/
+|   +-- xai/       # Framework-independent SHAP, LIME, Grad-CAM, DiCE methods
+|   +-- conv/      # SIMXAI conversational algorithm and function specifications
+|   +-- agent/     # LangGraph graph and manifest-driven tool wrappers
+|   +-- api/       # FastAPI application and routes
+|   +-- config/    # Environment settings and prompts
++-- tests/         # Backend tests
+
 frontend/
-├── src/
-│   ├── components/   # Chat UI + per-tool XAI visualisation components
-│   ├── hooks/        # useLangGraphRuntime (bridges AssistantUI → LangGraph SDK)
-│   ├── lib/          # LangGraph SDK client config
-│   └── services/     # Direct API calls (upload, health)
-│
++-- src/
+|   +-- components/  # Chat, upload, progress, and XAI result components
+|   +-- hooks/       # AssistantUI/LangGraph runtime integration
+|   +-- lib/         # LangGraph client configuration
+|   +-- services/    # Direct FastAPI requests
+
 scripts/
-│   ├── start-system.ps1              # Starts all 3 services
-│   └── start-system.local.ps1.example  # Copy → .local.ps1, add your credentials
-│
-langgraph.json   # LangGraph Server config (graph entry point)
++-- start-system.ps1
++-- start-system.local.ps1.example
+
+langgraph.json       # LangGraph server entry-point configuration
 ```
 
----
-
-## 11 Core XAI Functions
-
-The agent exposes these capabilities through natural language:
-
-| # | Function | Example question |
-|---|----------|-----------------|
-| 1 | `get_prediction` | "What does the model predict for this patient?" |
-| 2 | `get_global_explanation` | "How does the model work overall?" |
-| 3 | `get_local_explanation` | "Why did it predict class A for this case?" |
-| 4 | `explain_why_not` | "Why didn't it predict class B?" |
-| 5 | `explain_how_to_be_that` | "What would need to change to get prediction B?" |
-| 6 | `explain_how_to_still_be_this` | "What can change without flipping the prediction?" |
-| 7 | `get_model_performance` | "How accurate is this model?" |
-| 8 | `get_data_information` | "What data was this trained on?" |
-| 9 | `get_model_information` | "What kind of model is this?" |
-| 10 | `get_output_information` | "What do the output labels mean?" |
-
----
-
-## Environment Variables
-
-These are set automatically by `start-system.ps1` / `start-system.local.ps1`. You can also export them manually:
+## Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AGENT_MODEL` | `llama3.1` | Model name (provider-prefix format for LiteLLM) |
+| `AGENT_MODEL` | `llama3.1` | Model name |
 | `LLM_PROVIDER` | `ollama` | `ollama` or `openai-compatible` |
 | `LLM_BASE_URL` | `http://localhost:11434` | LLM API base URL |
-| `LLM_API_KEY` | _(none)_ | API key — required for hosted endpoints |
+| `LLM_API_KEY` | _(empty)_ | API key for hosted endpoints |
+| `UPLOAD_DIR` | repository `uploads/` | Shared model and instance storage |
 
----
+## Tests
 
-## Running Tests
+Backend tests expect `backend/` to be the working directory:
 
 ```powershell
-# Activate venv first
 .venv\Scripts\Activate.ps1
-
 cd backend
 pytest
 ```
 
----
+Build the frontend with:
+
+```powershell
+cd frontend
+npm run build
+```
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
-| `langgraph: command not found` | Install backend deps: `pip install -e "backend/[dev,xai]"` |
-| LangGraph Server exits immediately | Check `langgraph.json` is at repo root; verify `.venv` is activated |
-| Frontend shows "connection refused" | Ensure LangGraph Server is running on port 8123 |
-| Model doesn't call tools | Use a tool-calling model (e.g., `llama3.1`, `gpt-4o-mini`) |
-| `.pkl` upload fails | Python version of the `.pkl` must match the running Python (3.10+) |
+| `langgraph` is not found | Activate `.venv` and install `backend/[dev,xai]` |
+| LangGraph exits immediately | Run from the repository root and verify `langgraph.json` exists |
+| Frontend cannot connect | Confirm LangGraph is running on port 8123 and FastAPI on port 8001 |
+| The model does not call tools | Use a tool-calling model such as `llama3.1` or a compatible hosted model |
+| A `.pkl` upload fails | Ensure the artifact can be loaded by the active Python environment; legacy joblib-backed `.pkl` files are supported |
 
----
+## Security
 
-## Security Notes
+- Never commit `.env` files, API keys, or model artifacts.
+- Uploaded pickle files are untrusted and can execute arbitrary Python code when loaded. Do not expose the upload service publicly without isolation or sandboxing.
+- Upload filenames are sanitized by the backend; keep model and instance storage outside public static directories.
 
-- **Never commit** `.env`, API keys, or `.pkl` model files — all are in `.gitignore`
-- User-uploaded `.pkl` files are inherently untrusted (Python pickle can execute arbitrary code) — do not run in production without a sandboxed environment
-- Sanitize upload filenames to prevent path traversal attacks
+## Status
+
+Phases 1-3 are implemented: XAI method integration, callable functions, and the web application. The evaluation suite described in the project documents remains the next planned phase.
