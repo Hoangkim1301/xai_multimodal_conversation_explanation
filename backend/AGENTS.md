@@ -212,3 +212,5 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     `CounterfactualExplainer` for text models. They branch early into
     token-level LIME heuristics, because the numeric counterfactual engine
     builds numpy feature arrays and will break on sklearn text pipelines.
+
+- Automatic model routing is per-turn: `selected_model_id` is injected into tool calls before `ToolNode` execution. Tool implementations must resolve that ID and must not use `loader.get_active()` for automatic execution.
