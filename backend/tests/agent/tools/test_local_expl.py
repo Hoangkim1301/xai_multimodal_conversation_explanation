@@ -168,15 +168,12 @@ def test_local_explanation_text_modality_routes_to_text_explainer(
     assert result["weights"] == [0.5, 0.3]
 
 
-def test_local_expl_image_missing_id(iris_record, monkeypatch):
+def test_local_expl_image_missing_id(iris_record):
     """Image modality without instance_id returns error."""
     iris_record.modality = "image"
-    monkeypatch.setattr(
-        "src.models.instance_store.get_latest_instance_id", lambda: None
-    )
     result = get_local_explanation.invoke({"instance": {}})
     assert "error" in result
-    assert "instance_id" in result["error"]
+    assert "Attach an image" in result["error"]
 
 
 def test_local_expl_image_with_instance_id(iris_record, monkeypatch):

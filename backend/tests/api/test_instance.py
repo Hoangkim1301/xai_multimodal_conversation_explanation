@@ -1,6 +1,7 @@
 import json
 import pickle
 import struct
+import uuid
 import zlib
 from pathlib import Path
 
@@ -376,21 +377,119 @@ async def test_upload_and_predict_mnist_torchscript(
     assert result["predicted_label"] == "5"
 
 
-async def test_store_evicts_oldest():
-    """Verify LRU-like eviction when exceeding max instances."""
-    small_max = 3
-    instance_store._MAX_INSTANCES = small_max
-    try:
-        for i in range(5):
-            record = instance_store.InstanceRecord(
-                instance_id=str(i),
-                instance_type="text",
-                path=__file__,
-                original_name=f"file{i}.txt",
-                mime_type="text/plain",
-            )
-            instance_store.store(record)
-        assert len(instance_store._INSTANCES) <= small_max
-    finally:
-        instance_store._MAX_INSTANCES = 50
-        instance_store.clear()
+async def test_thread_attachment_replace_preview_and_remove(client):
+    """A thread keeps only its latest image, exposes it, and removes it safely."""
+    thread_id = str(uuid.uuid4())
+    first = await client.post(
+        "/upload/instance",
+        files={"file": ("first.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+    assert first.status_code == 200
+    first_id = first.json()["instance_id"]
+
+    second = await client.post(
+        "/upload/instance",
+        files={"file": ("second.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+    assert second.status_code == 200
+    second_id = second.json()["instance_id"]
+    assert second.json()["thread_id"] == thread_id
+    assert instance_store.get(first_id) is None
+    assert instance_store.get(second_id) is not None
+
+    metadata = await client.get(f"/threads/{thread_id}/instance")
+    assert metadata.status_code == 200
+    assert metadata.json()["instance_id"] == second_id
+    assert metadata.json()["original_name"] == "second.png"
+
+    content = await client.get(f"/threads/{thread_id}/instance/content")
+    assert content.status_code == 200
+    assert content.headers["content-type"] == "image/png"
+    assert content.content == _make_test_png()
+
+    deleted = await client.delete(f"/threads/{thread_id}/instance")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+    again = await client.delete(f"/threads/{thread_id}/instance")
+    assert again.status_code == 200
+    assert again.json() == {"deleted": False}
+    assert (await client.get(f"/threads/{thread_id}/instance")).json() is None
+
+
+async def test_thread_attachments_are_isolated_and_failed_replace_keeps_previous(client):
+    first_thread = str(uuid.uuid4())
+    second_thread = str(uuid.uuid4())
+    first = await client.post(
+        "/upload/instance",
+        files={"file": ("one.png", _make_test_png(), "image/png")},
+        data={"thread_id": first_thread},
+    )
+    second = await client.post(
+        "/upload/instance",
+        files={"file": ("two.png", _make_test_png(), "image/png")},
+        data={"thread_id": second_thread},
+    )
+    assert first.status_code == 200
+    assert second.status_code == 200
+
+    failed = await client.post(
+        "/upload/instance",
+        files={"file": ("invalid.exe", b"not an image", "application/octet-stream")},
+        data={"thread_id": first_thread},
+    )
+    assert failed.status_code == 422
+    assert (await client.get(f"/threads/{first_thread}/instance")).json()["instance_id"] == first.json()["instance_id"]
+    assert (await client.get(f"/threads/{second_thread}/instance")).json()["instance_id"] == second.json()["instance_id"]
+
+
+async def test_thread_attachment_accepts_langgraph_uuid_v7(client):
+    thread_id = "019f9e11-df89-7483-bda9-47d0a42cb8cf"
+    response = await client.post(
+        "/upload/instance",
+        files={"file": ("image.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+    assert response.status_code == 200
+    assert response.json()["thread_id"] == thread_id
+
+
+@pytest.mark.parametrize("thread_id", ["not-a-uuid", "019f9e11-df89-7483-bda9-47d0a42cb8"])
+async def test_thread_attachment_rejects_invalid_thread_id(client, thread_id):
+    response = await client.post(
+        "/upload/instance",
+        files={"file": ("image.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+    assert response.status_code == 422
+    assert (await client.get(f"/threads/{thread_id}/instance")).status_code == 422
+
+
+async def test_legacy_registry_is_purged_on_load(tmp_path):
+    instances_dir = instance_store.get_instances_dir()
+    legacy_file = instances_dir / "legacy.png"
+    legacy_file.write_bytes(_make_test_png())
+    (instances_dir / "instances.json").write_text(
+        json.dumps(
+            {
+                "latest_instance_id": "legacy-id",
+                "instances": {
+                    "legacy-id": {
+                        "instance_id": "legacy-id",
+                        "instance_type": "image",
+                        "path": str(legacy_file),
+                        "original_name": "legacy.png",
+                        "mime_type": "image/png",
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    instance_store.clear()
+
+    assert instance_store.get_for_thread(str(uuid.uuid4())) is None
+    assert not legacy_file.exists()
+    registry = json.loads((instances_dir / "instances.json").read_text(encoding="utf-8"))
+    assert registry == {"version": 2, "instances": {}, "thread_instances": {}}

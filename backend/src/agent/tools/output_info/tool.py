@@ -2,11 +2,12 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 
 
 @tool
-def get_output_information() -> dict:
+def get_output_information(model_id: str | None = None) -> dict:
     """Explain the meaning of the model outputs.
 
     Use when the user asks what the output means: what are the classes,
@@ -16,7 +17,7 @@ def get_output_information() -> dict:
         Dict with keys: model_type, classes, output_description,
         has_probabilities.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 

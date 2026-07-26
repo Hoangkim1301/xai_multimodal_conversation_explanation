@@ -11,6 +11,7 @@ from src.agent.tools.prediction.inputs import (
     coerce_tabular_instance,
     normalize_tabular_instance,
 )
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 
 
@@ -19,9 +20,9 @@ _CONFIDENCE_LEVELS = {"low", "medium", "high", "unknown"}
 
 
 @tool
-def get_llm_opinion(instance: dict) -> dict:
+def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
     """Return a separate LLM opinion for the current uploaded model's inputs."""
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 

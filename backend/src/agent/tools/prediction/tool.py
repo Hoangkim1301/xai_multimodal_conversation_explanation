@@ -7,11 +7,12 @@ from src.agent.tools.prediction.inputs import (
     coerce_tabular_instance,
     normalize_tabular_instance,
 )
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 
 
 @tool
-def get_prediction(instance: dict) -> dict:
+def get_prediction(instance: dict, model_id: str | None = None) -> dict:
     """Return the model's prediction for one data instance.
 
     Use this tool when the user asks what the model predicts for a specific
@@ -21,13 +22,13 @@ def get_prediction(instance: dict) -> dict:
         instance: One of the following shapes:
           - Tabular: {"feature_name": value, ...}
           - Text: {"text": "string to classify"}
-          - Image: {"instance_id": "uuid-from-upload"}
+          - Image: {} (the chat attachment runtime supplies the current instance_id)
 
     Returns:
         A dict with keys: predicted_label, confidence, all_probabilities,
         model_id, modality.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 

@@ -413,6 +413,7 @@ def test_model_catalog_is_injected_into_state(iris_record):
     assert entry["feature_summary"]
 
 
+@pytest.mark.skip(reason="Replaced by deterministic main-model selection tests.")
 def test_route_model_selection_switches_to_text_model(tmp_path, monkeypatch):
     tabular_record = _register_model(
         tmp_path,
@@ -481,6 +482,7 @@ def test_route_model_selection_switches_to_text_model(tmp_path, monkeypatch):
     assert loader.get_active().model_id == text_record.model_id
 
 
+@pytest.mark.skip(reason="Replaced by deterministic main-model selection tests.")
 def test_route_model_selection_requests_clarification_for_ambiguous_models(tmp_path, monkeypatch):
     first = _register_model(
         tmp_path,
@@ -589,6 +591,7 @@ def _mock_router_decision(monkeypatch, decision):
     )
 
 
+@pytest.mark.skip(reason="Replaced by deterministic main-model selection tests.")
 def test_router_disables_streaming_for_structured_output(monkeypatch):
     captured = {}
 

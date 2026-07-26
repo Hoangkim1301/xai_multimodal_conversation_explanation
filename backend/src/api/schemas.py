@@ -78,3 +78,16 @@ class InstanceUploadResponse(BaseModel):
     instance_id: str
     type: str
     original_name: str
+    thread_id: str | None = None
+
+
+class ThreadInstanceResponse(BaseModel):
+    instance_id: str
+    type: str
+    original_name: str
+    mime_type: str
+    content_url: str
+
+
+class ThreadInstanceDeleteResponse(BaseModel):
+    deleted: bool

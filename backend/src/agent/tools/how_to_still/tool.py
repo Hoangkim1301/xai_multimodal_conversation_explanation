@@ -2,13 +2,14 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 from src.xai.counterfactual import CounterfactualExplainer
 from src.xai.text import TextExplainer
 
 
 @tool
-def explain_how_to_still_be_this(instance: dict) -> dict:
+def explain_how_to_still_be_this(instance: dict, model_id: str | None = None) -> dict:
     """Identify changes that would preserve the current prediction.
 
     Perturbs each feature independently to find which ones can vary
@@ -22,7 +23,7 @@ def explain_how_to_still_be_this(instance: dict) -> dict:
         Dict with keys: current_prediction, stable_features,
         sensitive_features.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
     if record.modality == "text":

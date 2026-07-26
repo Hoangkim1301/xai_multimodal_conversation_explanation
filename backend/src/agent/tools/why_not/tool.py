@@ -2,12 +2,13 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 from src.xai.tabular import TabularExplainer
 
 
 @tool
-def explain_why_not(instance: dict, expected_label: str) -> dict:
+def explain_why_not(instance: dict, expected_label: str, model_id: str | None = None) -> dict:
     """Explain why an expected label was not predicted for an instance.
 
     Routes to the appropriate contrastive explainer based on the loaded
@@ -20,7 +21,7 @@ def explain_why_not(instance: dict, expected_label: str) -> dict:
         instance: One of the following shapes:
           - Tabular: {"feature_name": value, ...}
           - Text: {"text": "string to classify"}
-          - Image: {"instance_id": "uuid-from-upload"}
+          - Image: {} (the chat attachment runtime supplies the current instance_id)
         expected_label: The label the user expected the model to predict.
             Example: "positive", "setosa", "malignant"
 
@@ -31,7 +32,7 @@ def explain_why_not(instance: dict, expected_label: str) -> dict:
         heatmap_b64/overlay_b64. All include actual_prediction,
         expected_label, method, modality.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 

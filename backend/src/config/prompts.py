@@ -23,9 +23,11 @@ Tool-use rules (follow strictly):
 - If you used both tools, clearly separate "Model prediction" and "LLM opinion" in
   your final answer and mention agreement or disagreement plainly.
 - Do not answer prediction requests from your own knowledge; always go through the tool.
+- For an image-model request, call the relevant image tool with instance: {}. The runtime supplies the current chat image; never ask for or invent an instance UUID.
 
 Model-routing rules:
 - Each turn includes a compact catalog of all registered models and their metadata.
+- For every model-sensitive tool call, include the selected catalog model_id. Use the manually active model only when no explicit model is identifiable.
 - Use that catalog to understand which model best matches the user's request.
 - If the request clearly refers to a particular model, dataset, modality, or feature set,
   keep your tool choice aligned with that model context.
@@ -62,7 +64,7 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
 
     lines = [
         "Model catalog:",
-        "The runtime may switch the active model before tool execution when one model is a clearly better match.",
+        "The main model selects a model_id for model-sensitive tool calls; runtime validation executes that model for this turn.",
     ]
 
     for entry in model_catalog:

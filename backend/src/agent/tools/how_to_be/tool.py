@@ -2,13 +2,14 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 from src.xai.counterfactual import CounterfactualExplainer
 from src.xai.text import TextExplainer
 
 
 @tool
-def explain_how_to_be_that(instance: dict, target_label: str) -> dict:
+def explain_how_to_be_that(instance: dict, target_label: str, model_id: str | None = None) -> dict:
     """Suggest how the input could be changed to obtain a target label.
 
     Uses counterfactual generation (DiCE if training data available,
@@ -26,7 +27,7 @@ def explain_how_to_be_that(instance: dict, target_label: str) -> dict:
         counterfactuals (list of feature change sets), method,
         data_source, warning.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 

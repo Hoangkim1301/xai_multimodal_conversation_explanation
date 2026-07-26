@@ -2,11 +2,12 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 
 
 @tool
-def get_data_information() -> dict:
+def get_data_information(model_id: str | None = None) -> dict:
     """Provide information about the training and evaluation data.
 
     Use when the user asks about the dataset: features, sample count,
@@ -17,7 +18,7 @@ def get_data_information() -> dict:
         features (list of feature specs), target_classes,
         target_description, training_data_available.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
