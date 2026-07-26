@@ -75,10 +75,6 @@ export async function renameModel(modelId, name) {
 }
 
 // ---------------------------------------------------------------------------
-// Instance upload
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
 // Training-data upload
 // ---------------------------------------------------------------------------
 
@@ -100,9 +96,14 @@ export async function uploadTrainingData(modelId, file) {
   return response.json();
 }
 
-export async function uploadInstance(file) {
+// ---------------------------------------------------------------------------
+// Per-chat instance upload
+// ---------------------------------------------------------------------------
+
+export async function uploadInstance(file, threadId) {
   const formData = new FormData();
   formData.append("file", file);
+  if (threadId) formData.append("thread_id", threadId);
 
   const response = await fetch(`${API_BASE}/upload/instance`, {
     method: "POST",
@@ -115,4 +116,28 @@ export async function uploadInstance(file) {
   }
 
   return response.json();
+}
+
+export async function getThreadInstance(threadId) {
+  const response = await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}/instance`);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? "Could not load the chat image");
+  }
+  return response.json();
+}
+
+export async function deleteThreadInstance(threadId) {
+  const response = await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}/instance`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? "Could not remove the chat image");
+  }
+  return response.json();
+}
+
+export function threadInstanceContentUrl(threadId) {
+  return `${API_BASE}/threads/${encodeURIComponent(threadId)}/instance/content`;
 }

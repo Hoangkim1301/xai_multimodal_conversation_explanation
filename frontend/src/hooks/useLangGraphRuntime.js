@@ -6,6 +6,7 @@ import {
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { setAgentStep } from "../lib/agentStep";
+import { deleteThreadInstance } from "../services/api";
 
 function isInternalRouterMessage(chunk) {
   if (!chunk || typeof chunk.event !== "string") return false;
@@ -29,9 +30,18 @@ function createStreamWithStepCapture() {
 
   return async (messages, config) => {
     const { externalId } = await config.initialize();
+    const existingRunConfig = config.runConfig ?? {};
+    const existingConfigurable = existingRunConfig.configurable ?? {};
 
     const response = await baseStream(messages, {
       ...config,
+      runConfig: {
+        ...existingRunConfig,
+        configurable: {
+          ...existingConfigurable,
+          xai_thread_id: externalId,
+        },
+      },
       initialize: async () => ({ externalId, threadId: externalId }),
     });
 
@@ -107,6 +117,7 @@ export function useXAIRuntime() {
     unarchive: () => Promise.resolve(),
 
     delete: async (remoteId) => {
+      await deleteThreadInstance(remoteId);
       await client.threads.delete(remoteId);
     },
 

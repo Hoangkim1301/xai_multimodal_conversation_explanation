@@ -14,13 +14,19 @@ function ThreadItem({ item }) {
   const { switchTo } = useThreadListItemTrigger();
   const { delete: deleteThread } = useThreadListItemDelete();
   const [hovered, setHovered] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   const title = item?.title || "New conversation";
   const isMain = item?.isMain ?? false;
 
-  function handleDelete(e) {
+  async function handleDelete(e) {
     e.stopPropagation();
-    deleteThread();
+    setDeleteError(null);
+    try {
+      await deleteThread();
+    } catch (err) {
+      setDeleteError(err.message || "Could not delete this chat.");
+    }
   }
 
   return (
@@ -42,6 +48,10 @@ function ThreadItem({ item }) {
       </button>
 
       {/* Delete button — visible on hover */}
+      {deleteError && (
+        <p className="absolute -bottom-5 left-2 right-2 text-[10px] text-red-600">{deleteError}</p>
+      )}
+
       {hovered && (
         <button
           onClick={handleDelete}
