@@ -80,7 +80,7 @@ def _build_simple_test_graph(mock_call_model):
 
 def _build_full_test_graph(mock_call_model):
     """Build an isolated test graph that mirrors the full production topology:
-      START → agent → (route_after_agent) → validate → (tools | clarify) → ...
+      START → agent → (route_from_agent) → validate → (tools | clarify) → ...
     """
     builder = StateGraph(AgentState)
     builder.add_node("agent", mock_call_model)
@@ -89,28 +89,28 @@ def _build_full_test_graph(mock_call_model):
     builder.add_node("clarify", clarify_missing_args)
     builder.add_node("tools", ToolNode(TOOLS))
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", _route_after_agent)
-    builder.add_conditional_edges("route_model", _route_after_model_routing)
-    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_conditional_edges("agent", _route_from_agent)
+    builder.add_conditional_edges("route_model", _route_from_route_model)
+    builder.add_conditional_edges("validate", _route_from_validate)
     builder.add_edge("clarify", END)
     builder.add_edge("tools", "agent")
     return builder.compile()
 
 
-def _route_after_agent(state: AgentState) -> str:
+def _route_from_agent(state: AgentState) -> str:
     target = tools_condition(state)
     if target == END:
         return END
     return "route_model"
 
 
-def _route_after_model_routing(state: AgentState) -> str:
+def _route_from_route_model(state: AgentState) -> str:
     if state.get("routing_ok", True):
         return "validate"
     return "clarify"
 
 
-def _route_after_validate(state: AgentState) -> str:
+def _route_from_validate(state: AgentState) -> str:
     if state.get("validation_ok", True):
         return "tools"
     return "clarify"
@@ -281,9 +281,9 @@ def test_graph_routes_to_clarify_when_instance_missing():
     builder.add_node("clarify", mock_clarify)
     builder.add_node("tools", ToolNode(TOOLS))
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", _route_after_agent)
-    builder.add_conditional_edges("route_model", _route_after_model_routing)
-    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_conditional_edges("agent", _route_from_agent)
+    builder.add_conditional_edges("route_model", _route_from_route_model)
+    builder.add_conditional_edges("validate", _route_from_validate)
     builder.add_edge("clarify", END)
     builder.add_edge("tools", "agent")
     graph = builder.compile()
@@ -384,9 +384,9 @@ def test_run_tools_executes_tools(iris_record):
     builder.add_node("validate", validate_tool_args)
     builder.add_node("tools", run_tools)
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", _route_after_agent)
-    builder.add_conditional_edges("route_model", _route_after_model_routing)
-    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_conditional_edges("agent", _route_from_agent)
+    builder.add_conditional_edges("route_model", _route_from_route_model)
+    builder.add_conditional_edges("validate", _route_from_validate)
     builder.add_edge("tools", "agent")
     graph = builder.compile()
 
@@ -579,13 +579,43 @@ def _mock_router_decision(monkeypatch, decision):
             assert config == {"tags": ["nostream"]}
             return self
 
-        def with_structured_output(self, schema):
+        def with_structured_output(self, schema, **kwargs):
+            assert kwargs == {"method": "function_calling"}
             return FakeStructuredLLM()
 
     monkeypatch.setattr(
         "src.agent.model_routing.create_llm",
-        lambda: FakeBaseLLM(),
+        lambda **kwargs: FakeBaseLLM(),
     )
+
+
+def test_router_disables_streaming_for_structured_output(monkeypatch):
+    captured = {}
+
+    class FakeStructuredLLM:
+        def with_config(self, config):
+            return self
+
+        def invoke(self, messages):
+            return RoutingDecision(decision="stay", confidence="high")
+
+    class FakeBaseLLM:
+        def with_structured_output(self, schema, **kwargs):
+            captured["structured_output_kwargs"] = kwargs
+            return FakeStructuredLLM()
+
+    def fake_create_llm(**kwargs):
+        captured["create_llm_kwargs"] = kwargs
+        return FakeBaseLLM()
+
+    monkeypatch.setattr("src.agent.model_routing.create_llm", fake_create_llm)
+
+    from src.agent.model_routing import _invoke_router_llm
+
+    _invoke_router_llm([], [], [], None)
+
+    assert captured["create_llm_kwargs"] == {"disable_streaming": True}
+    assert captured["structured_output_kwargs"] == {"method": "function_calling"}
 
 
 def test_graph_can_loop_through_prediction_then_llm_opinion(iris_record, monkeypatch):

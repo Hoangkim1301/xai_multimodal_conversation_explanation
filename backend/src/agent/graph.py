@@ -13,7 +13,7 @@ from src.agent.tools.runner import run_tools
 # --- Graph definition ---
 
 
-def route_after_agent(state: AgentState) -> str:
+def route_from_agent(state: AgentState) -> str:
     """Route to validate (when tool_calls) or END (when done)."""
     target = tools_condition(state)
     if target == END:
@@ -21,14 +21,14 @@ def route_after_agent(state: AgentState) -> str:
     return "route_model"
 
 
-def route_after_model_routing(state: AgentState) -> str:
+def route_from_route_model(state: AgentState) -> str:
     """Route to validate when a model is selected, clarify otherwise."""
     if state.get("routing_ok", True):
         return "validate"
     return "clarify"
 
 
-def route_after_validate(state: AgentState) -> str:
+def route_from_validate(state: AgentState) -> str:
     """Route to tools if args are valid, clarify otherwise."""
     if state.get("validation_ok", True):
         return "tools"
@@ -44,9 +44,9 @@ builder.add_node("clarify", clarify_missing_args)
 builder.add_node("tools", run_tools)
 
 builder.add_edge(START, "agent")
-builder.add_conditional_edges("agent", route_after_agent)
-builder.add_conditional_edges("route_model", route_after_model_routing)
-builder.add_conditional_edges("validate", route_after_validate)
+builder.add_conditional_edges("agent", route_from_agent)
+builder.add_conditional_edges("route_model", route_from_route_model)
+builder.add_conditional_edges("validate", route_from_validate)
 builder.add_edge("clarify", END)
 builder.add_edge("tools", "agent")
 

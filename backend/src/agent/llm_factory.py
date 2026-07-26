@@ -9,7 +9,7 @@ from src.config.settings import settings
 _OPENAI_COMPATIBLE_PROVIDERS = {"openai", "openai-compatible", "openai_compatible"}
 
 
-def create_llm():
+def create_llm(**kwargs):
     """Create the configured LLM client."""
     provider = settings.llm_provider.lower().strip()
 
@@ -23,9 +23,12 @@ def create_llm():
             model=settings.agent_model,
             base_url=settings.llm_base_url,
             api_key=settings.llm_api_key,
+            **kwargs,
         )
 
     return ChatOllama(
+        # No need for an API key with Ollama; it uses the local server.
         model=settings.agent_model,
         base_url=settings.llm_base_url,
+        **kwargs,
     )
