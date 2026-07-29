@@ -272,15 +272,20 @@ class TestGlobalExplain:
         assert result["method"] == "lime_global"
 
     def test_global_explain_top_tokens_structure(self, explainer, pipeline_clf, synthetic_texts):
-        """Each top_token entry has token and mean_abs_weight."""
+        """Each top_token entry identifies its token, target class, and weight."""
         texts, _ = synthetic_texts
         result = explainer.global_explain(
             pipeline_clf, texts, method="lime", n_samples=5
         )
 
         assert "error" not in result
+        assert len({entry["token"] for entry in result["top_tokens"]}) == len(
+            result["top_tokens"]
+        )
         for entry in result["top_tokens"]:
             assert "token" in entry
+            assert "target_class" in entry
+            assert entry["target_class"] in {str(label) for label in pipeline_clf.classes_}
             assert "mean_abs_weight" in entry
             assert isinstance(entry["mean_abs_weight"], float)
             assert entry["mean_abs_weight"] >= 0
