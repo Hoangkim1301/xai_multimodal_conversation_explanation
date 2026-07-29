@@ -76,7 +76,7 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
 - **Matplotlib → Plotly**: SHAP/LIME produce Matplotlib figures. Convert to Plotly JSON (`plotly.io.to_json()`) or base64 PNG before sending to frontend. Never send raw Matplotlib objects.
 - **Sync in async**: SHAP/LIME are synchronous. FastAPI routes are async. Wrap XAI calls in `run_in_executor` or use `asyncio.to_thread()`.
 - **`test_models.py` lives in `src/`** (not `tests/`) because `pickle.load()` needs the class importable from the app package. If TinyCNN were in `tests/`, unpickling fails with `AttributeError: Can't get attribute 'TinyCNN'`.
-- **Text modality detection**: `loader._detect_modality()` treats a model as text only if it has a `tokenizer` attribute or is a `transformers.Pipeline`. A plain sklearn text pipeline will be detected as tabular, so text smoke-test models need a pickle-safe importable class that satisfies the text heuristic.
+- **Text modality detection**: `loader._detect_modality()` treats a model as text if it has a `tokenizer` attribute, is a `transformers.Pipeline`, or is an sklearn `Pipeline` containing a standard text vectorizer.
 
 ## API Route Inventory
 
@@ -192,10 +192,10 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     wrapper function instead of the bound `predict_proba` method. Recent
     sklearn/SHAP combinations can otherwise trip over `feature_names_in_` on
     the pipeline and fail before any explanation is produced.
-22. A plain sklearn text `Pipeline` is detected as `tabular`, not `text`.
-    Upload-ready sklearn text classifiers should use an importable subclass
-    such as `src.models.text.TextClassificationPipeline`, which adds a simple
-    `tokenizer` marker without changing sklearn behavior.
+22. Plain sklearn text pipelines containing `CountVectorizer`,
+    `HashingVectorizer`, or `TfidfVectorizer` are detected as text. Custom text
+    pipelines should expose a `tokenizer` marker or use the importable
+    `src.models.text.TextClassificationPipeline` subclass.
 23. For text models, keep the uploaded CSV ordered as `text` first and target
     second. `get_global_explanation()` currently uses the first CSV column as
     the text corpus, while `get_model_performance()` expects the remaining
