@@ -5,6 +5,8 @@ from pathlib import Path
 import joblib
 import pytest
 from sklearn.datasets import load_iris
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
@@ -193,6 +195,17 @@ def test_modality_sklearn_pipeline_is_tabular():
     pipe = Pipeline([("scaler", StandardScaler()), ("clf", DecisionTreeClassifier(max_depth=2))])
     # sklearn's Pipeline is recognizable by is_classifier/is_regressor regardless of fit state
     assert _detect_modality(pipe) == "tabular"
+
+
+def test_modality_sklearn_text_pipeline_is_text():
+    pipe = Pipeline(
+        [
+            ("vectorizer", TfidfVectorizer()),
+            ("classifier", LogisticRegression()),
+        ]
+    )
+
+    assert _detect_modality(pipe) == "text"
 
 
 def test_modality_unknown_for_random_object():
