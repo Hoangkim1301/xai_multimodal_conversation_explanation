@@ -95,7 +95,7 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
               return (
                 <div className="space-y-2 py-1">
                   {modelUsed && (
-                    <div className="flex items-center gap-3 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2">
+                    <div className="flex items-center gap-3 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2 dark:border-indigo-800 dark:bg-indigo-950/40">
                       <span
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white"
                         aria-hidden="true"
@@ -103,21 +103,21 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
                         ML
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-500">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-500 dark:text-indigo-400">
                           Model used for this result
                         </p>
-                        <p className="truncate text-sm font-semibold text-slate-800">
+                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                           {modelUsed.name}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {[modelUsed.modality, modelUsed.model_type].filter(Boolean).join(" · ")}
                         </p>
                       </div>
                     </div>
                   )}
                   {(part.args || toolResult) ? (
-                    <details className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                      <summary className="cursor-pointer font-medium hover:text-slate-700">
+                    <details className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                      <summary className="cursor-pointer font-medium hover:text-slate-700 dark:hover:text-slate-200">
                         Tool call result
                       </summary>
                       <div className="mt-2">

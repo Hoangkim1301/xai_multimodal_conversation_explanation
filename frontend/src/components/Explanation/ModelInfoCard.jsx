@@ -34,16 +34,16 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
 
     if (!data) {
       return (
-        <div className="rounded-lg border border-gray-200 p-4 animate-pulse space-y-2">
-          <div className="h-3 bg-gray-200 rounded w-1/4" />
-          <div className="h-16 bg-gray-200 rounded" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+          <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-16 rounded bg-gray-200 dark:bg-gray-700" />
         </div>
       );
     }
 
     if (data.error) {
       return (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
         </div>
       );
@@ -60,55 +60,55 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
     const trainingNotes = data.training_notes ?? data.trainingNotes ?? "";
 
     return (
-      <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
           Model Information
         </p>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div>
-            <span className="text-gray-400">Name</span>
-            <p className="font-medium text-gray-700">{modelName}</p>
+                <span className="text-gray-400 dark:text-gray-500">Name</span>
+                <p className="font-medium text-gray-700 dark:text-gray-200">{modelName}</p>
           </div>
           <div>
-            <span className="text-gray-400">Algorithm</span>
-            <p className="font-medium text-gray-700">{algorithm}</p>
+                <span className="text-gray-400 dark:text-gray-500">Algorithm</span>
+                <p className="font-medium text-gray-700 dark:text-gray-200">{algorithm}</p>
           </div>
           <div>
-            <span className="text-gray-400">Framework</span>
-            <p className="font-medium text-gray-700">{framework}</p>
+                <span className="text-gray-400 dark:text-gray-500">Framework</span>
+                <p className="font-medium text-gray-700 dark:text-gray-200">{framework}</p>
           </div>
               <div>
-                <span className="text-gray-400">Classes</span>
-                <p className="xai-line-clamp-3 font-medium text-gray-700">
+                <span className="text-gray-400 dark:text-gray-500">Classes</span>
+                <p className="xai-line-clamp-3 font-medium text-gray-700 dark:text-gray-200">
                   {nClasses != null ? `${nClasses} (${formatList(classes)})` : "Unknown"}
                 </p>
           </div>
           <div>
-            <span className="text-gray-400">Features</span>
-            <p className="font-medium text-gray-700">{formatCount(featureCount)}</p>
+                <span className="text-gray-400 dark:text-gray-500">Features</span>
+                <p className="font-medium text-gray-700 dark:text-gray-200">{formatCount(featureCount)}</p>
           </div>
           <div>
-            <span className="text-gray-400">Model ID</span>
-            <p className="font-medium text-gray-700 font-mono text-[10px]">{modelId}</p>
+                <span className="text-gray-400 dark:text-gray-500">Model ID</span>
+                <p className="font-mono text-[10px] font-medium text-gray-700 dark:text-gray-200">{modelId}</p>
           </div>
         </div>
 
         {description && (
-          <div className="text-xs text-gray-500 border-t border-gray-100 pt-2">
+          <div className="border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
             {description}
           </div>
         )}
 
         {trainingNotes && (
-          <div className="text-xs text-gray-500 border-t border-gray-100 pt-2">
-            <span className="text-gray-400">Training: </span>
+          <div className="border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+            <span className="text-gray-400 dark:text-gray-500">Training: </span>
             {trainingNotes}
           </div>
         )}
 
         {!description && !trainingNotes && (
-          <div className="text-xs text-gray-400 border-t border-gray-100 pt-2">
+          <div className="border-t border-gray-100 pt-2 text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500">
             No extra model notes were provided with this upload.
           </div>
         )}

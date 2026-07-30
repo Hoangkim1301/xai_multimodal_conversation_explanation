@@ -32,7 +32,7 @@ function ThreadItem({ item }) {
   return (
     <div
       className={`group relative flex items-center rounded-lg transition-colors ${
-        isMain ? "bg-blue-50" : "hover:bg-gray-100"
+        isMain ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-gray-100 dark:hover:bg-gray-800"
       }`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -40,7 +40,7 @@ function ThreadItem({ item }) {
       <button
         onClick={switchTo}
         className={`flex-1 text-left px-3 py-2 text-xs truncate ${
-          isMain ? "text-blue-700 font-medium" : "text-gray-600"
+          isMain ? "text-blue-700 dark:text-blue-300 font-medium" : "text-gray-600 dark:text-gray-300"
         }`}
         title={title}
       >
@@ -49,14 +49,14 @@ function ThreadItem({ item }) {
 
       {/* Delete button — visible on hover */}
       {deleteError && (
-        <p className="absolute -bottom-5 left-2 right-2 text-[10px] text-red-600">{deleteError}</p>
+        <p className="absolute -bottom-5 left-2 right-2 text-[10px] text-red-600 dark:text-red-400">{deleteError}</p>
       )}
 
       {hovered && (
         <button
           onClick={handleDelete}
           title="Delete conversation"
-          className="mr-1 shrink-0 rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+          className="mr-1 shrink-0 rounded p-1 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:text-gray-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
           aria-label="Delete conversation"
         >
           {/* Trash icon (inline SVG, no extra deps) */}
@@ -83,7 +83,7 @@ export default function ConversationList() {
     <div className="px-3 py-2 space-y-0.5">
       <button
         onClick={switchToNewThread}
-        className="w-full rounded-lg border border-dashed border-gray-300 py-2 text-xs font-medium text-gray-500 hover:border-blue-400 hover:text-blue-600 transition-colors mb-2"
+        className="mb-2 w-full rounded-lg border border-dashed border-gray-300 py-2 text-xs font-medium text-gray-500 transition-colors hover:border-blue-400 hover:text-blue-600 dark:border-gray-600 dark:text-gray-400 dark:hover:border-blue-500 dark:hover:text-blue-400"
       >
         + New Chat
       </button>

@@ -55,30 +55,30 @@ export default function InstanceUpload({ onUploadSuccess }) {
             <img
               src={preview}
               alt="Uploaded"
-              className="w-10 h-10 rounded object-cover border border-gray-200 shrink-0"
+              className="h-10 w-10 shrink-0 rounded border border-gray-200 object-cover dark:border-gray-700"
             />
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1">
-              <span className="text-[10px] font-mono text-gray-500 truncate">
+              <span className="truncate font-mono text-[10px] text-gray-500 dark:text-gray-400">
                 {instanceId}
               </span>
               <button
                 onClick={copyInstanceId}
-                className="text-[10px] text-blue-500 hover:text-blue-700 shrink-0 font-medium"
+                className="shrink-0 text-[10px] font-medium text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                 title="Copy instance ID"
               >
                 {copied ? "Copied!" : "Copy"}
               </button>
             </div>
-            <p className="text-[10px] text-gray-400 leading-tight">
+            <p className="text-[10px] leading-tight text-gray-400 dark:text-gray-500">
               Ask the agent about this image
             </p>
           </div>
           <button
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="rounded-full bg-gray-100 p-1.5 text-gray-500 hover:bg-gray-200 transition-colors shrink-0"
+            className="shrink-0 rounded-full bg-gray-100 p-1.5 text-gray-500 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
             title="Upload another"
           >
             +
@@ -88,7 +88,7 @@ export default function InstanceUpload({ onUploadSuccess }) {
         <button
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex items-center gap-2 w-full rounded-lg border-2 border-dashed border-gray-300 px-3 py-2 text-xs text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors"
+          className="flex w-full items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-3 py-2 text-xs text-gray-400 transition-colors hover:border-blue-300 hover:text-blue-500 dark:border-gray-600 dark:text-gray-500 dark:hover:border-blue-500 dark:hover:text-blue-400"
         >
           {uploading ? (
             <span>Uploading...</span>

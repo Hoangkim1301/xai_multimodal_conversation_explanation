@@ -69,17 +69,17 @@ const PredictionCardToolUI = makeAssistantToolUI({
     // Tool has been called but result not yet available - show skeleton.
     if (!data) {
       return (
-        <div className="rounded-lg border border-gray-200 p-4 animate-pulse space-y-2">
-          <div className="h-3 bg-gray-200 rounded w-1/4" />
-          <div className="h-6 bg-gray-200 rounded w-1/2" />
-          <div className="h-3 bg-gray-200 rounded w-1/3" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+          <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-6 w-1/2 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
         </div>
       );
     }
 
     if (data.error) {
       return (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
         </div>
       );
@@ -89,24 +89,24 @@ const PredictionCardToolUI = makeAssistantToolUI({
     const confidencePct = formatConfidence(getConfidenceValue(data));
 
     return (
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-2">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+      <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40">
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
           Prediction
         </p>
         <div className="space-y-0.5">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             Predicted label
           </p>
-          <p className="text-2xl font-bold text-blue-700">{predictedLabel}</p>
+          <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{predictedLabel}</p>
         </div>
-        <p className="text-sm text-gray-600">Confidence: {confidencePct}</p>
+        <p className="text-sm text-gray-600 dark:text-gray-300">Confidence: {confidencePct}</p>
 
         {data.all_probabilities && (
           <div className="mt-3 space-y-1.5">
             {Object.entries(data.all_probabilities).map(([cls, p]) => (
-              <div key={cls} className="flex items-center gap-2 text-xs text-gray-600">
+              <div key={cls} className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
                 <span className="w-12 font-medium truncate">{cls}</span>
-                <div className="flex-1 bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
                   <div
                     className="bg-blue-500 h-1.5 rounded-full transition-all"
                     style={{ width: `${(p * 100).toFixed(1)}%` }}
@@ -120,10 +120,10 @@ const PredictionCardToolUI = makeAssistantToolUI({
 
         {args?.instance && (
           <details className="mt-2">
-            <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
+            <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-200">
               Input features
             </summary>
-            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-500">
+            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
               {Object.entries(args.instance).map(([k, v]) => (
                 <span key={k}>
                   <span className="font-medium">{k}:</span> {String(v)}
