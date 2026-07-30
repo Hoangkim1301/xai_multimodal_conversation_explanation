@@ -1,10 +1,12 @@
 """Resolve the active per-chat image attachment for one graph run."""
 
+import base64
 from collections.abc import Mapping
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
+from src.agent.message_utils import message_content_to_text
 from src.agent.state import AgentState
 from src.models import instance_store, loader
 
@@ -70,3 +72,49 @@ def inject_active_image_instance(state: AgentState, config: RunnableConfig) -> A
         return state
     updated_message = last_message.model_copy(update={"tool_calls": tool_calls})
     return {**state, "messages": [*messages[:-1], updated_message]}
+
+
+def with_thread_image_for_vision(
+    messages: list[BaseMessage], config: RunnableConfig, enabled: bool
+) -> list[BaseMessage]:
+    """Append the current chat image to the latest user message for vision LLMs."""
+    if not enabled:
+        return messages
+
+    instance_id = get_active_image_instance_id(config)
+    if instance_id is None:
+        return messages
+
+    record = instance_store.get(instance_id)
+    if record is None or record.instance_type != "image":
+        return messages
+
+    last_human_index = next(
+        (
+            index
+            for index in range(len(messages) - 1, -1, -1)
+            if isinstance(messages[index], HumanMessage)
+        ),
+        None,
+    )
+    if last_human_index is None:
+        return messages
+
+    try:
+        encoded = base64.b64encode(record.path.read_bytes()).decode("ascii")
+    except OSError:
+        return messages
+
+    message = messages[last_human_index]
+    enriched_message = message.model_copy(
+        update={
+            "content": [
+                {"type": "text", "text": message_content_to_text(message.content)},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{record.mime_type};base64,{encoded}"},
+                },
+            ]
+        }
+    )
+    return [*messages[:last_human_index], enriched_message, *messages[last_human_index + 1:]]

@@ -9,6 +9,10 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:11434"
     llm_api_key: str | None = None
     agent_model: str = "qwen-3.5-9b"
+    llm_supports_vision: bool = Field(
+        default=False,
+        validation_alias="LLM_SUPPORTS_VISION",
+    )
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_dir: str = Field(default="../uploads", validation_alias="UPLOAD_DIR")
     max_upload_size_mb: int = Field(default=200, validation_alias="MAX_UPLOAD_SIZE_MB")

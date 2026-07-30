@@ -15,7 +15,6 @@ MODEL_SENSITIVE_TOOLS = {
     "get_local_explanation", "get_global_explanation", "explain_why_not",
     "explain_how_to_be_that", "explain_how_to_still_be_this",
 }
-IMAGE_TOOLS = {"get_prediction", "get_local_explanation", "explain_why_not"}
 
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -93,15 +92,6 @@ def resolve_model_for_state(state) -> dict[str, Any]:
                 "routing_reason": "Choose an uploaded model before using this tool."}
 
     selected = catalog_by_id[selected_id]
-    incompatible = [
-        call["name"] for call in calls
-        if call["name"] in IMAGE_TOOLS and selected.get("modality") not in {"image", "unknown"}
-    ]
-    if incompatible:
-        return {**base, "routing_ok": False, "selected_model_id": None,
-                "routing_reason": (f"{selected.get('name', selected_id)} is not an image model for "
-                                    f"{', '.join(incompatible)}.")}
-
     explicit = bool(requested_ids)
     return {
         **base,

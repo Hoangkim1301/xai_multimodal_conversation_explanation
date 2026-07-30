@@ -21,6 +21,7 @@ from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
     get_active_image_instance_id,
+    with_thread_image_for_vision,
 )
 from src.agent.tools.registry import TOOLS, bind_tools
 from src.config.prompts import build_system_prompt
@@ -47,9 +48,14 @@ def _serialize_message_for_openai(message: BaseMessage) -> dict | None:
     if role is None:
         return None
 
+    content = (
+        message.content
+        if role == "user" and isinstance(message.content, list)
+        else message_content_to_text(message.content)
+    )
     serialized: dict = {
         "role": role,
-        "content": message_content_to_text(message.content),
+        "content": content,
     }
     # Include tool_calls so the API can match this turn to the following ToolMessage.
     if hasattr(message, "tool_calls") and message.tool_calls:
@@ -125,6 +131,9 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
 
     model_catalog = build_runtime_model_catalog()
     messages = [SystemMessage(content=build_system_prompt(model_catalog)), *state["messages"]]
+    messages = with_thread_image_for_vision(
+        messages, config, enabled=settings.llm_supports_vision
+    )
     provider = settings.llm_provider.lower().strip()
 
     if provider in {"openai", "openai-compatible", "openai_compatible"}:

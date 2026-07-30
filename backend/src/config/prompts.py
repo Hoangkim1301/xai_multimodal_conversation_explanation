@@ -24,6 +24,11 @@ Tool-use rules (follow strictly):
   your final answer and mention agreement or disagreement plainly.
 - Do not answer prediction requests from your own knowledge; always go through the tool.
 - For an image-model request, call the relevant image tool with instance: {}. The runtime supplies the current chat image; never ask for or invent an instance UUID.
+- A chat image attachment is not automatically an image-XAI request. Select an image XAI model only when the user explicitly asks to predict, classify, or explain the attached image.
+- For an explicit image-XAI request, select the compatible image model and call the relevant tool with instance: {}. This works even when you cannot visually inspect the attachment.
+- When an attachment is supporting context, such as a screenshot or chart, use it only as conversational context.
+- Do not select an image XAI model solely because an attachment exists. If you cannot inspect a supporting attachment, say so and ask the user for the relevant text or details.
+- If it is unclear whether the user wants image XAI or help interpreting an attachment, ask one short clarification.
 
 Model-routing rules:
 - Each turn includes a compact catalog of all registered models and their metadata.

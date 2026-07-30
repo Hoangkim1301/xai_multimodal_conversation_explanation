@@ -1,8 +1,9 @@
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from src.agent import thread_context
 from src.agent.nodes import clarify_missing_args, validate_tool_args
 from src.agent.state import AgentState
+from src.models.instance_store import InstanceRecord
 
 
 def _image_tool_state(instance: dict) -> AgentState:
@@ -66,3 +67,44 @@ def test_non_image_models_leave_tool_calls_unchanged(monkeypatch):
     monkeypatch.setattr(thread_context, "active_model_is_image", lambda: False)
 
     assert thread_context.inject_active_image_instance(state, {}) is state
+
+
+def test_vision_helper_appends_thread_image_to_latest_human_message(monkeypatch, tmp_path):
+    image_path = tmp_path / "chart.png"
+    image_path.write_bytes(b"image-bytes")
+    record = InstanceRecord(
+        instance_id="image-1",
+        instance_type="image",
+        path=image_path,
+        original_name="chart.png",
+        mime_type="image/png",
+        thread_id="thread-id",
+    )
+    monkeypatch.setattr(
+        thread_context,
+        "get_active_image_instance_id",
+        lambda config: "image-1",
+    )
+    monkeypatch.setattr(thread_context.instance_store, "get", lambda instance_id: record)
+    messages = [
+        SystemMessage(content="rules"),
+        HumanMessage(content="What does this chart show?"),
+    ]
+
+    result = thread_context.with_thread_image_for_vision(messages, {}, enabled=True)
+
+    assert result[0] is messages[0]
+    assert result[-1].content[0] == {
+        "type": "text",
+        "text": "What does this chart show?",
+    }
+    assert result[-1].content[1]["type"] == "image_url"
+    assert result[-1].content[1]["image_url"]["url"].startswith(
+        "data:image/png;base64,"
+    )
+
+
+def test_vision_helper_leaves_messages_unchanged_when_disabled():
+    messages = [HumanMessage(content="Read the screenshot")]
+
+    assert thread_context.with_thread_image_for_vision(messages, {}, enabled=False) is messages
