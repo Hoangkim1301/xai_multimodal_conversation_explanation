@@ -3,6 +3,8 @@
 from typing import Any
 
 from src.xai.base import ExplainerBase
+from src.xai.tabular import TabularExplainer
+from src.models import loader
 
 
 class CounterfactualExplainer(ExplainerBase):
@@ -42,23 +44,22 @@ class CounterfactualExplainer(ExplainerBase):
             import numpy as np
             import pandas as pd
 
-            instance_arr = np.array([[
-                inst.get(fn, 0) for fn in feature_names
-            ] for inst in ([instance] if isinstance(instance, dict) else instance)])
-
-            current_pred = model.predict(instance_arr)[0]
-            current_label = (
-                str(model.classes_[int(current_pred)])
-                if hasattr(model, "classes_") and model.classes_ is not None
-                else str(current_pred)
+            instance_df = pd.DataFrame(
+                [instance] if isinstance(instance, dict) else instance,
+                columns=feature_names,
             )
+
+            current_pred = model.predict(instance_df)[0]
+            current_label = loader.prediction_label(model, current_pred)
 
             # Resolve target class
             if target_class is None:
                 # Pick any class != current
                 if hasattr(model, "classes_") and model.classes_ is not None:
-                    other_classes = [c for c in model.classes_ if str(c) != current_label]
-                    target_class = str(other_classes[0]) if other_classes else current_label
+                    other_classes = [
+                        c for c in model.classes_ if str(c) != current_label]
+                    target_class = str(
+                        other_classes[0]) if other_classes else current_label
                 else:
                     target_class = current_label
 
@@ -73,8 +74,13 @@ class CounterfactualExplainer(ExplainerBase):
 
             # Synthetic fallback — always available
             return self._synthetic_counterfactual(
-                model, instance, target_class, feature_names,
-                current_label, n_cf,
+                model,
+                instance,
+                target_class,
+                feature_names,
+                current_label,
+                n_cf,
+                training_data=training_data,
             )
 
         except Exception as exc:
@@ -105,7 +111,8 @@ class CounterfactualExplainer(ExplainerBase):
             if isinstance(training_data, pd.DataFrame):
                 df = training_data.copy()
             else:
-                cols = feature_names or [f"feature_{i}" for i in range(training_data.shape[1] - 1)]
+                cols = feature_names or [
+                    f"feature_{i}" for i in range(training_data.shape[1] - 1)]
                 df = pd.DataFrame(training_data, columns=cols + ["target"])
 
             # Ensure target column exists
@@ -136,7 +143,8 @@ class CounterfactualExplainer(ExplainerBase):
                 num_local_d_step=total_steps,
             )
 
-            cf_df = cf.counterfactuals[0] if cf.counterfactuals else pd.DataFrame()
+            cf_df = cf.counterfactuals[0] if cf.counterfactuals else pd.DataFrame(
+            )
 
             counterfactuals = []
             feature_cols = [c for c in cf_df.columns if c not in ("target",)]
@@ -179,88 +187,149 @@ class CounterfactualExplainer(ExplainerBase):
     # ------------------------------------------------------------------
 
     def _synthetic_counterfactual(
-        self,
+            self,
         model: Any,
         instance: dict | list[dict],
         target_class: str,
         feature_names: list[str] | None,
         current_label: str,
         n_cf: int = 3,
+        training_data: Any = None,
     ) -> dict:
-        """Generate counterfactuals by random perturbation when DiCE unavailable.
+        """Generate counterfactuals by changing one or a few real feature values.
 
-        Walks randomly in feature space toward the target class.
-        Returns at most n_cf valid counterfactuals.
-        Budget: 20x attempts per requested counterfactual.
+        Works for mixed tabular data because it samples candidate values from
+        the uploaded training data and always calls model.predict() with a
+        DataFrame containing the correct column names.
         """
-        import numpy as np
+        import random
+        import pandas as pd
 
-        if isinstance(instance, dict):
-            instance = [instance]
+        if isinstance(instance, list):
+            instance = instanc[0]
 
-        instance_arr = np.array([[
-            inst.get(fn, 0) for fn in feature_names
-        ] for inst in instance])
+        instance_df = pd.DataFrame([instance], columns=feature_names)
 
-        # Find target class index
-        if hasattr(model, "classes_") and model.classes_ is not None:
-            classes_list = list(model.classes_)
-            try:
-                target_idx = classes_list.index(
-                    type(classes_list[0])(target_class)
-                )
-            except (ValueError, IndexError):
-                return {
-                    "original_prediction": current_label,
-                    "target_label": target_class,
-                    "counterfactuals": [],
-                    "n_found": 0,
-                    "method": "synthetic",
-                    "data_source": "synthetic",
-                    "warning": (
-                        f"Target class '{target_class}' not found. "
-                        f"Available: {classes_list}"
-                    ),
-                }
-        else:
-            target_idx = int(target_class)
+        candidate_values = {}
+
+        if training_data is not None:
+            if isinstance(training_data, pd.DataFrame):
+                train_df = training_data.copy()
+            else:
+                train_df = pd.DataFrame(training_data, columns=feature_names)
+
+            train_df = train_df.loc[:, [
+                f for f in feature_names if f in train_df.columns]]
+
+            for fname in feature_names:
+                if fname in train_df.columns:
+                    values = [
+                        value
+                        for value in train_df[fname].dropna().unique().tolist()
+                        if str(value) != str(instance.get(fname))
+                    ]
+                    if values:
+                        candidate_values[fname] = values[:20]
+
+        # If no training data is available, only try small numeric perturbations.
+        if not candidate_values:
+            for fname in feature_names:
+                value = instance.get(fname)
+                if isinstance(value, (int, float)):
+                    candidate_values[fname] = [
+                        value * 0.5,
+                        value * 1.5,
+                        value + 1,
+                        max(0, value - 1),
+                    ]
 
         results = []
-        budget = n_cf * 20
+        tested = set()
 
-        for _ in range(budget):
-            if len(results) >= n_cf:
-                break
+        # Try single-feature changes first, because they are easiest to explain.
+        for fname in feature_names:
+            for new_value in candidate_values.get(fname, []):
+                candidate = dict(instance)
+                candidate[fname] = new_value
 
-            perturbed = instance_arr[0].copy()
-            # Random perturbation — scale proportional to feature magnitude
-            for i in range(len(feature_names)):
-                scale = max(abs(perturbed[i]), 1.0)
-                perturbed[i] += np.random.normal(0, 0.5 * scale)
+                key = tuple((f, str(candidate.get(f))) for f in feature_names)
+                if key in tested:
+                    continue
+                tested.add(key)
 
-            pred = model.predict(perturbed.reshape(1, -1))[0]
+                candidate_df = pd.DataFrame([candidate], columns=feature_names)
+                pred = model.predict(candidate_df)[0]
+                pred_label = loader.prediction_label(model, pred)
 
-            if int(pred) == target_idx:
-                changes = {}
-                for i, fname in enumerate(feature_names):
-                    orig = float(instance_arr[0][i])
-                    new_val = float(perturbed[i])
-                    diff = round(new_val - orig, 4)
-                    if abs(diff) > 0.01:
-                        changes[fname] = {
-                            "original": orig,
-                            "counterfactual": new_val,
-                            "difference": diff,
+                if pred_label == target_class:
+                    results.append({
+                        "feature_changes": {
+                            fname: {
+                                "original": instance.get(fname),
+                                "counterfactual": new_value,
+                                "difference": None,
+                            }
+                        },
+                        "predicted_label": pred_label,
+                    })
+
+                    if len(results) >= n_cf:
+                        return {
+                            "original_prediction": current_label,
+                            "target_label": target_class,
+                            "counterfactuals": results,
+                            "n_found": len(results),
+                            "method": "synthetic",
+                            "data_source": "training_data_values" if training_data is not None else "synthetic",
+                            "warning": None,
                         }
 
-                pred_label = (
-                    str(model.classes_[int(pred)])
-                    if hasattr(model, "classes_") and model.classes_ is not None
-                    else str(pred)
-                )
-                results.append(
-                    {"feature_changes": changes, "predicted_label": pred_label}
-                )
+        # Try combinations of 2–3 feature changes.
+        important_first = feature_names[:]
+        random.shuffle(important_first)
+
+        budget = 1000
+        for _ in range(budget):
+            candidate = dict(instance)
+            changed_features = random.sample(
+                important_first,
+                k=min(random.choice([2, 3]), len(important_first)),
+            )
+
+            changes = {}
+            for fname in changed_features:
+                values = candidate_values.get(fname, [])
+                if not values:
+                    continue
+
+                new_value = random.choice(values)
+                if str(new_value) == str(instance.get(fname)):
+                    continue
+
+                candidate[fname] = new_value
+                changes[fname] = {
+                    "original": instance.get(fname),
+                    "counterfactual": new_value,
+                    "difference": None,
+                }
+
+            if not changes:
+                continue
+
+            key = tuple((f, str(candidate.get(f))) for f in feature_names)
+            if key in tested:
+                continue
+            tested.add(key)
+
+            candidate_df = pd.DataFrame([candidate], columns=feature_names)
+            pred = model.predict(candidate_df)[0]
+            pred_label = loader.prediction_label(model, pred)
+
+            if pred_label == target_class:
+                results.append({
+                    "feature_changes": changes,
+                    "predicted_label": pred_label,
+                })
 
         if not results:
             return {
@@ -269,10 +338,10 @@ class CounterfactualExplainer(ExplainerBase):
                 "counterfactuals": [],
                 "n_found": 0,
                 "method": "synthetic",
-                "data_source": "synthetic",
+                "data_source": "training_data_values" if training_data is not None else "synthetic",
                 "warning": (
                     "Could not find counterfactual within search budget. "
-                    "Try a different target class."
+                    "Try a different target class or allow more feature changes."
                 ),
             }
 
@@ -282,12 +351,8 @@ class CounterfactualExplainer(ExplainerBase):
             "counterfactuals": results[:n_cf],
             "n_found": len(results),
             "method": "synthetic",
-            "data_source": "synthetic",
-            "warning": (
-                "Counterfactuals generated via synthetic perturbation. "
-                "Upload training data via POST /upload/training-data "
-                "for higher-quality results."
-            ),
+            "data_source": "training_data_values" if training_data is not None else "synthetic",
+            "warning": None,
         }
 
     # ------------------------------------------------------------------
@@ -343,7 +408,8 @@ class CounterfactualExplainer(ExplainerBase):
             flipped = 0
             for _ in range(n_samples):
                 perturbed = instance_arr[0].copy()
-                delta = abs(perturbed[i]) * tolerance if abs(perturbed[i]) > 0 else tolerance
+                delta = abs(
+                    perturbed[i]) * tolerance if abs(perturbed[i]) > 0 else tolerance
                 perturbed[i] += np.random.uniform(-delta, delta)
                 pred = model.predict(perturbed.reshape(1, -1))[0]
                 if int(pred) != int(current_pred):

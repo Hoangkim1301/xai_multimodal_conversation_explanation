@@ -41,7 +41,7 @@ def explain_how_to_be_that(instance: dict, target_label: str) -> dict:
         import pandas as pd
         try:
             df = pd.read_csv(record.training_data_path)
-            training_data = df[feature_names].values if feature_names else df.values
+            training_data = df[feature_names] if feature_names else df.values
         except Exception:
             training_data = None
 

@@ -21,7 +21,7 @@ def get_model_performance(metric: str = "all") -> dict:
     """
     record = loader.get_active()
     if record is None:
-        return {"error": "No model loaded. Please upload a .pkl classifier first."}
+        return {"error": "No model loaded. Please upload a supported model first."}
 
     if record.training_data_path is None:
         return {
@@ -46,6 +46,8 @@ def get_model_performance(metric: str = "all") -> dict:
         else None
     )
 
+    model_type = getattr(record, "model_type", None)
+
     # Determine X and y
     if feature_names:
         target_cols = [c for c in df.columns if c not in feature_names]
@@ -56,10 +58,17 @@ def get_model_performance(metric: str = "all") -> dict:
         text_col = feature_names[0] if feature_names else df.columns[0]
         X = df[text_col].astype(str).tolist()
     else:
-        X = df[feature_names].values if feature_names else df.iloc[:, :-1].values
+        X = df[feature_names] if feature_names else df.iloc[:, :-1]
     y = df[target_cols[0]].values if target_cols else df.iloc[:, -1].values
 
-    return compute_performance(record.model, X, y, metric=metric, classes=record.classes)
+    return compute_performance(
+        record.model,
+        X,
+        y,
+        metric=metric,
+        classes=record.classes,
+        model_type=model_type,
+    )
 
 
 __all__ = ["get_model_performance"]
