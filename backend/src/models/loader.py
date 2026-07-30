@@ -365,6 +365,22 @@ def _detect_modality(model: Any) -> str:
     except ImportError:
         logger.debug("transformers is not available; skipping HuggingFace modality detection")
 
+    try:
+        from sklearn.feature_extraction.text import (
+            CountVectorizer,
+            HashingVectorizer,
+            TfidfVectorizer,
+        )
+        from sklearn.pipeline import Pipeline as SklearnPipeline
+
+        text_vectorizers = (CountVectorizer, HashingVectorizer, TfidfVectorizer)
+        if isinstance(model, SklearnPipeline) and any(
+            isinstance(step, text_vectorizers) for _, step in model.steps
+        ):
+            return "text"
+    except ImportError:
+        pass
+
     if hasattr(model, "feature_importances_") or hasattr(model, "coef_"):
         return "tabular"
     try:
