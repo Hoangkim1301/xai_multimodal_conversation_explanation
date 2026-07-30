@@ -19,3 +19,12 @@
   outline: none;
   box-shadow: none;
 }
+
+/* Keep long model class lists readable without letting the card grow indefinitely. */
+.xai-line-clamp-3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}

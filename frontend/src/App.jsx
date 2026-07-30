@@ -12,7 +12,7 @@ import StepIndicator from "./components/Chat/StepIndicator";
 import PredictionCardToolUI from "./components/Explanation/PredictionCard";
 import LlmOpinionCardToolUI from "./components/Explanation/LlmOpinionCard";
 import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
-import InstanceUpload from "./components/Instance/InstanceUpload";
+import ChatImageComposer from "./components/Instance/ChatImageComposer";
 import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
 import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
 import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
@@ -68,11 +68,6 @@ export default function App() {
             <ConversationList />
           </div>
 
-          {/* Instance upload button */}
-          <div className="p-3 border-t border-gray-100">
-            <InstanceUpload onUploadSuccess={(result) => console.log("Uploaded:", result.instance_id)} />
-          </div>
-
           {/* Models button at the bottom */}
           <div className="p-3 border-t border-gray-100">
             <button
@@ -87,7 +82,7 @@ export default function App() {
         {/* ── Main Chat Area ── */}
         <main className="flex-1 min-w-0">
           <Thread
-            components={{ AssistantMessage: AssistantReasoningMessage }}
+            components={{ AssistantMessage: AssistantReasoningMessage, Composer: ChatImageComposer }}
             assistantMessage={{ components: { Text: MarkdownText } }}
           />
           <StepIndicator />

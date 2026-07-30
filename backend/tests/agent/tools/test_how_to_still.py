@@ -2,11 +2,14 @@ import pickle
 
 import pytest
 from sklearn.datasets import load_iris
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 
 from src.agent.tools.how_to_still.tool import explain_how_to_still_be_this
 from src.models import loader, metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
+from src.models.text import TextClassificationPipeline
 
 
 @pytest.fixture(autouse=True)
@@ -48,6 +51,44 @@ def iris_metadata(iris_record):
     return meta
 
 
+@pytest.fixture
+def text_record(tmp_path):
+    model = TextClassificationPipeline(
+        [
+            ("vec", TfidfVectorizer()),
+            ("clf", LogisticRegression(max_iter=1000)),
+        ]
+    )
+    model.fit(
+        [
+            "great movie wonderful acting",
+            "excellent helpful support",
+            "awful terrible service",
+            "bad refund complaint",
+        ],
+        ["pos", "pos", "neg", "neg"],
+    )
+    path = tmp_path / "text.pkl"
+    path.write_bytes(pickle.dumps(model))
+    record = loader.load_model(path)
+    loader.register(record)
+    return record
+
+
+@pytest.fixture
+def text_metadata(text_record):
+    meta = ModelMetadata(
+        name="Sentiment classifier",
+        dataset=DatasetMetadata(
+            name="Reviews",
+            feature_specs=[],
+            target_classes=["neg", "pos"],
+        ),
+    )
+    meta_module.store(text_record.model_id, meta)
+    return meta
+
+
 def test_how_to_still_returns_stable_and_sensitive(iris_record, iris_metadata):
     result = explain_how_to_still_be_this.invoke(
         {
@@ -83,3 +124,21 @@ def test_how_to_still_no_model_loaded_returns_error():
     result = explain_how_to_still_be_this.invoke({"instance": {"x": 1}})
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+def test_how_to_still_text_returns_stability_guidance(text_record, text_metadata):
+    result = explain_how_to_still_be_this.invoke(
+        {"instance": {"text": "great movie wonderful acting"}}
+    )
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "text"
+    assert result["current_prediction"] == "pos"
+    assert result["method"] == "text_lime_stability"
+    assert isinstance(result["stable_features"], list)
+    assert isinstance(result["sensitive_features"], list)
+
+
+def test_how_to_still_text_empty_returns_error(text_record, text_metadata):
+    result = explain_how_to_still_be_this.invoke({"instance": {"text": ""}})
+    assert "error" in result
+    assert "provide text" in result["error"].lower()

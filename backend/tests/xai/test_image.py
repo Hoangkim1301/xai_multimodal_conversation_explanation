@@ -89,6 +89,7 @@ class TestGradCAMExplain:
 
         assert result["method"] == "gradcam"
 
+
     def test_explain_gradcam_predicted_class_is_valid(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
@@ -203,6 +204,27 @@ class TestGradCAMExplain:
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert isinstance(result["predicted_label"], str)
         assert result["predicted_label"].startswith("class_")
+
+
+# ---------------------------------------------------------------------------
+# Occlusion sensitivity (TorchScript-compatible Grad-CAM fallback)
+# ---------------------------------------------------------------------------
+
+class TestOcclusionExplain:
+
+    def test_auto_uses_occlusion_for_torchscript_cnn(
+        self, tiny_cnn, sample_image_tensor, explainer
+    ):
+        scripted_model = torch.jit.trace(tiny_cnn, sample_image_tensor)
+
+        result = explainer.explain(scripted_model, sample_image_tensor, method="auto")
+
+        assert "error" not in result, f"Unexpected error: {result.get('error')}"
+        assert result["method"] == "occlusion"
+        assert result["target_class_index"] == result["predicted_class_index"]
+        assert result["patch_size"] == 4
+        assert result["stride"] == 2
+        assert base64.b64decode(result["heatmap_b64"])[:1] == b"\x89"
 
 
 # ---------------------------------------------------------------------------

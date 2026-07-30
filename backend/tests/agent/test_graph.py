@@ -9,6 +9,7 @@ These tests verify that:
 A deterministic mock is used for the LLM node so the tests run without a live
 Ollama/OpenAI endpoint.
 """
+import json
 import pickle
 
 import pytest
@@ -18,7 +19,8 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 
-from src.agent.nodes import clarify_missing_args, validate_tool_args
+from src.agent.nodes import clarify_missing_args, route_model_selection, validate_tool_args
+from src.agent.model_routing import RoutingCandidate, RoutingDecision, build_runtime_model_catalog
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS
 from src.models import loader, metadata as meta_module
@@ -78,29 +80,37 @@ def _build_simple_test_graph(mock_call_model):
 
 def _build_full_test_graph(mock_call_model):
     """Build an isolated test graph that mirrors the full production topology:
-      START → agent → (route_after_agent) → validate → (tools | clarify) → ...
+      START → agent → (route_from_agent) → validate → (tools | clarify) → ...
     """
     builder = StateGraph(AgentState)
     builder.add_node("agent", mock_call_model)
+    builder.add_node("route_model", route_model_selection)
     builder.add_node("validate", validate_tool_args)
     builder.add_node("clarify", clarify_missing_args)
     builder.add_node("tools", ToolNode(TOOLS))
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", _route_after_agent)
-    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_conditional_edges("agent", _route_from_agent)
+    builder.add_conditional_edges("route_model", _route_from_route_model)
+    builder.add_conditional_edges("validate", _route_from_validate)
     builder.add_edge("clarify", END)
     builder.add_edge("tools", "agent")
     return builder.compile()
 
 
-def _route_after_agent(state: AgentState) -> str:
+def _route_from_agent(state: AgentState) -> str:
     target = tools_condition(state)
     if target == END:
         return END
-    return "validate"
+    return "route_model"
 
 
-def _route_after_validate(state: AgentState) -> str:
+def _route_from_route_model(state: AgentState) -> str:
+    if state.get("routing_ok", True):
+        return "validate"
+    return "clarify"
+
+
+def _route_from_validate(state: AgentState) -> str:
     if state.get("validation_ok", True):
         return "tools"
     return "clarify"
@@ -266,12 +276,14 @@ def test_graph_routes_to_clarify_when_instance_missing():
 
     builder = StateGraph(AgentState)
     builder.add_node("agent", mock_call_model)
+    builder.add_node("route_model", route_model_selection)
     builder.add_node("validate", validate_tool_args)
     builder.add_node("clarify", mock_clarify)
     builder.add_node("tools", ToolNode(TOOLS))
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", _route_after_agent)
-    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_conditional_edges("agent", _route_from_agent)
+    builder.add_conditional_edges("route_model", _route_from_route_model)
+    builder.add_conditional_edges("validate", _route_from_validate)
     builder.add_edge("clarify", END)
     builder.add_edge("tools", "agent")
     graph = builder.compile()
@@ -368,11 +380,13 @@ def test_run_tools_executes_tools(iris_record):
 
     builder = StateGraph(AgentState)
     builder.add_node("agent", mock_call_model)
+    builder.add_node("route_model", route_model_selection)
     builder.add_node("validate", validate_tool_args)
     builder.add_node("tools", run_tools)
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", _route_after_agent)
-    builder.add_conditional_edges("validate", _route_after_validate)
+    builder.add_conditional_edges("agent", _route_from_agent)
+    builder.add_conditional_edges("route_model", _route_from_route_model)
+    builder.add_conditional_edges("validate", _route_from_validate)
     builder.add_edge("tools", "agent")
     graph = builder.compile()
 
@@ -383,6 +397,228 @@ def test_run_tools_executes_tools(iris_record):
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) >= 1
     assert tool_messages[0].name == "get_prediction"
+    tool_result = json.loads(tool_messages[0].content)
+    assert tool_result["model_used"] == {
+        "name": "Iris classifier",
+        "modality": "tabular",
+        "model_type": "classifier",
+    }
+
+
+def test_model_catalog_is_injected_into_state(iris_record):
+    catalog = build_runtime_model_catalog()
+    assert len(catalog) == 1
+    entry = catalog[0]
+    assert entry["name"] == "Iris classifier"
+    assert entry["feature_summary"]
+
+
+@pytest.mark.skip(reason="Replaced by deterministic main-model selection tests.")
+def test_route_model_selection_switches_to_text_model(tmp_path, monkeypatch):
+    tabular_record = _register_model(
+        tmp_path,
+        "iris.pkl",
+        "Tabular Iris",
+        DatasetMetadata(
+            name="Iris",
+            feature_specs=[
+                FeatureSpec(name="sepal_length", dtype="float"),
+            ],
+            target_classes=["setosa", "versicolor", "virginica"],
+        ),
+    )
+    text_record = _register_model(
+        tmp_path,
+        "sentiment.pkl",
+        "Sentiment model",
+        DatasetMetadata(
+            name="Movie Reviews",
+            target_classes=["negative", "positive"],
+        ),
+        extra_meta={"description": "Text sentiment classifier for reviews."},
+    )
+    tabular_record.modality = "tabular"
+    text_record.modality = "text"
+    loader.set_active(tabular_record.model_id)
+    _mock_router_decision(
+        monkeypatch,
+        RoutingDecision(
+            decision="select",
+            selected_model_id=text_record.model_id,
+            confidence="high",
+            reason="The request is a text review classification request.",
+            candidate_models=[
+                RoutingCandidate(
+                    model_id=text_record.model_id,
+                    reason="Only the sentiment model matches the text review request.",
+                )
+            ],
+        ),
+    )
+
+    result = route_model_selection(
+        {
+            "messages": [
+                HumanMessage(content="Classify this text review."),
+                AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "call_route_001",
+                            "name": "get_prediction",
+                            "args": {"instance": {"text": "This movie was amazing."}},
+                            "type": "tool_call",
+                        }
+                    ],
+                ),
+            ]
+        },
+        config={},
+        writer=lambda event: None,
+    )
+
+    assert result["routing_ok"] is True
+    assert result["selected_model_id"] == text_record.model_id
+    assert loader.get_active().model_id == text_record.model_id
+
+
+@pytest.mark.skip(reason="Replaced by deterministic main-model selection tests.")
+def test_route_model_selection_requests_clarification_for_ambiguous_models(tmp_path, monkeypatch):
+    first = _register_model(
+        tmp_path,
+        "credit_a.pkl",
+        "Credit Risk A",
+        DatasetMetadata(
+            name="German Credit",
+            feature_specs=[FeatureSpec(name="age", dtype="float")],
+            target_classes=["bad", "good"],
+        ),
+        extra_meta={"description": "Credit risk classifier for loan applications."},
+    )
+    second = _register_model(
+        tmp_path,
+        "credit_b.pkl",
+        "Credit Risk B",
+        DatasetMetadata(
+            name="German Credit",
+            feature_specs=[FeatureSpec(name="age", dtype="float")],
+            target_classes=["bad", "good"],
+        ),
+        extra_meta={"description": "Alternative credit risk classifier for loan applications."},
+    )
+    first.modality = "tabular"
+    second.modality = "tabular"
+    _mock_router_decision(
+        monkeypatch,
+        RoutingDecision(
+            decision="clarify",
+            confidence="medium",
+            reason="Both credit risk models look equally relevant.",
+            candidate_models=[
+                RoutingCandidate(model_id=first.model_id, reason="Matches credit-risk performance intent."),
+                RoutingCandidate(model_id=second.model_id, reason="Also matches credit-risk performance intent."),
+            ],
+        ),
+    )
+
+    result = route_model_selection(
+        {
+            "messages": [
+                HumanMessage(content="Explain the credit model performance."),
+                AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "call_route_002",
+                            "name": "get_model_performance",
+                            "args": {"metric": "accuracy"},
+                            "type": "tool_call",
+                        }
+                    ],
+                ),
+            ]
+        },
+        config={},
+        writer=lambda event: None,
+    )
+
+    assert result["routing_ok"] is False
+    assert len(result["routing_candidates"]) >= 2
+
+
+def _register_model(tmp_path, filename, name, dataset, extra_meta=None):
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(max_depth=2).fit(X, y)
+    path = tmp_path / filename
+    path.write_bytes(pickle.dumps(clf))
+    record = loader.load_model(path)
+    loader.register(record)
+    extra_meta = extra_meta or {}
+    meta_module.store(
+        record.model_id,
+        ModelMetadata(
+            name=name,
+            algorithm=extra_meta.get("algorithm", "DecisionTree"),
+            description=extra_meta.get("description", ""),
+            training_notes=extra_meta.get("training_notes", ""),
+            dataset=dataset,
+        ),
+    )
+    return record
+
+
+def _mock_router_decision(monkeypatch, decision):
+    class FakeStructuredLLM:
+        def with_config(self, config):
+            assert config == {"tags": ["nostream"]}
+            return self
+
+        def invoke(self, messages):
+            return decision
+
+    class FakeBaseLLM:
+        def with_config(self, config):
+            assert config == {"tags": ["nostream"]}
+            return self
+
+        def with_structured_output(self, schema, **kwargs):
+            assert kwargs == {"method": "function_calling"}
+            return FakeStructuredLLM()
+
+    monkeypatch.setattr(
+        "src.agent.model_routing.create_llm",
+        lambda **kwargs: FakeBaseLLM(),
+    )
+
+
+@pytest.mark.skip(reason="Replaced by deterministic main-model selection tests.")
+def test_router_disables_streaming_for_structured_output(monkeypatch):
+    captured = {}
+
+    class FakeStructuredLLM:
+        def with_config(self, config):
+            return self
+
+        def invoke(self, messages):
+            return RoutingDecision(decision="stay", confidence="high")
+
+    class FakeBaseLLM:
+        def with_structured_output(self, schema, **kwargs):
+            captured["structured_output_kwargs"] = kwargs
+            return FakeStructuredLLM()
+
+    def fake_create_llm(**kwargs):
+        captured["create_llm_kwargs"] = kwargs
+        return FakeBaseLLM()
+
+    monkeypatch.setattr("src.agent.model_routing.create_llm", fake_create_llm)
+
+    from src.agent.model_routing import _invoke_router_llm
+
+    _invoke_router_llm([], [], [], None)
+
+    assert captured["create_llm_kwargs"] == {"disable_streaming": True}
+    assert captured["structured_output_kwargs"] == {"method": "function_calling"}
 
 
 def test_graph_can_loop_through_prediction_then_llm_opinion(iris_record, monkeypatch):

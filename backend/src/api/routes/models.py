@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 
 from src.api.schemas import ActivateResponse, DeleteResponse, ModelListResponse, ModelSummary, RenameRequest, RenameResponse
 from src.models import loader, metadata as meta_module
+from src.models.catalog import build_model_catalog
 
 router = APIRouter(prefix="/models", tags=["models"])
 
@@ -9,30 +10,12 @@ router = APIRouter(prefix="/models", tags=["models"])
 @router.get("", response_model=ModelListResponse)
 async def list_models() -> ModelListResponse:
     """List all uploaded models with their metadata and active status."""
-    active = loader.get_active()
-    active_id = active.model_id if active else None
+    summaries = [
+        ModelSummary(**entry)
+        for entry in build_model_catalog()
+    ]
 
-    summaries: list[ModelSummary] = []
-    for record in loader.get_all():
-        meta = meta_module.get(record.model_id)
-        name = meta.name if meta else record.model_id
-        feature_names = (
-            [f.name for f in meta.dataset.feature_specs] if meta else []
-        )
-        summaries.append(
-            ModelSummary(
-                model_id=record.model_id,
-                name=name,
-                framework=record.framework,
-                model_type=record.model_type,
-                n_classes=record.n_classes,
-                classes=record.classes,
-                feature_names=feature_names,
-                is_active=(record.model_id == active_id),
-            )
-        )
-
-    return ModelListResponse(active_model_id=active_id, models=summaries)
+    return ModelListResponse(models=summaries)
 
 
 @router.post("/{model_id}/activate", response_model=ActivateResponse)

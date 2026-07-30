@@ -2,12 +2,13 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 from src.xai.tabular import TabularExplainer
 
 
 @tool
-def explain_why_not(instance: dict, expected_label: str) -> dict:
+def explain_why_not(instance: dict, expected_label: str, model_id: str | None = None) -> dict:
     """Explain why an expected label was not predicted for an instance.
 
     Routes to the appropriate contrastive explainer based on the loaded
@@ -20,7 +21,7 @@ def explain_why_not(instance: dict, expected_label: str) -> dict:
         instance: One of the following shapes:
           - Tabular: {"feature_name": value, ...}
           - Text: {"text": "string to classify"}
-          - Image: {"instance_id": "uuid-from-upload"}
+          - Image: {} (the chat attachment runtime supplies the current instance_id)
         expected_label: The label the user expected the model to predict.
             Example: "positive", "setosa", "malignant"
 
@@ -31,7 +32,7 @@ def explain_why_not(instance: dict, expected_label: str) -> dict:
         heatmap_b64/overlay_b64. All include actual_prediction,
         expected_label, method, modality.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
@@ -64,12 +65,10 @@ def _label_for_index(idx: int, record) -> str:
 
 
 def _why_not_image(record, instance: dict, expected_label: str) -> dict:
-    from src.models.instance_store import get_latest_instance_id, load_tensor
+    from src.models.instance_store import load_tensor
     from src.xai.image import ImageExplainer
 
     instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
-    if not instance_id:
-        instance_id = get_latest_instance_id()
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
 
@@ -103,13 +102,13 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
 
     explainer = ImageExplainer()
     result = explainer.explain(
-        record.model, tensor, target_class=expected_idx, method="gradcam"
+        record.model, tensor, target_class=expected_idx, method="auto"
     )
     if "error" in result:
         return result
 
     result["modality"] = "image"
-    result["method"] = "gradcam_contrastive"
+    result["method"] = f"{result.get('method', 'image')}_contrastive"
     result["actual_prediction"] = actual_label
     result["expected_label"] = expected_label
     result["predicted_label"] = actual_label

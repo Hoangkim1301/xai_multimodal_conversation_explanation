@@ -2,11 +2,14 @@ import pickle
 
 import pytest
 from sklearn.datasets import load_iris
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 
 from src.agent.tools.how_to_be.tool import explain_how_to_be_that
 from src.models import loader, metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
+from src.models.text import TextClassificationPipeline
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +48,44 @@ def iris_metadata(iris_record):
         ),
     )
     meta_module.store(iris_record.model_id, meta)
+    return meta
+
+
+@pytest.fixture
+def text_record(tmp_path):
+    model = TextClassificationPipeline(
+        [
+            ("vec", TfidfVectorizer()),
+            ("clf", LogisticRegression(max_iter=1000)),
+        ]
+    )
+    model.fit(
+        [
+            "great movie wonderful acting",
+            "excellent helpful support",
+            "awful terrible service",
+            "bad refund complaint",
+        ],
+        ["pos", "pos", "neg", "neg"],
+    )
+    path = tmp_path / "text.pkl"
+    path.write_bytes(pickle.dumps(model))
+    record = loader.load_model(path)
+    loader.register(record)
+    return record
+
+
+@pytest.fixture
+def text_metadata(text_record):
+    meta = ModelMetadata(
+        name="Sentiment classifier",
+        dataset=DatasetMetadata(
+            name="Reviews",
+            feature_specs=[],
+            target_classes=["neg", "pos"],
+        ),
+    )
+    meta_module.store(text_record.model_id, meta)
     return meta
 
 
@@ -89,3 +130,29 @@ def test_how_to_be_no_model_loaded_returns_error():
     )
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+def test_how_to_be_text_returns_counterfactual_guidance(text_record, text_metadata):
+    result = explain_how_to_be_that.invoke(
+        {
+            "instance": {"text": "awful terrible service"},
+            "target_label": "pos",
+        }
+    )
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert result["modality"] == "text"
+    assert result["original_prediction"] == "neg"
+    assert result["target_label"] == "pos"
+    assert result["counterfactuals"]
+    assert result["method"] == "text_lime_counterfactual"
+
+
+def test_how_to_be_text_unknown_target_returns_error(text_record, text_metadata):
+    result = explain_how_to_be_that.invoke(
+        {
+            "instance": {"text": "awful terrible service"},
+            "target_label": "missing",
+        }
+    )
+    assert "error" in result
+    assert "not found" in result["error"].lower()

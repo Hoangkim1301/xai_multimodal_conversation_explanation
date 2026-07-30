@@ -1,4 +1,4 @@
-"""Image explainer: Grad-CAM and LIME for image classifiers."""
+"""Image explainer: Grad-CAM, occlusion sensitivity, and LIME for classifiers."""
 
 import base64
 import io
@@ -12,8 +12,8 @@ from src.xai.base import ExplainerBase
 class ImageExplainer(ExplainerBase):
     """Generates visual explanations for image classifiers.
 
-    Supports Grad-CAM for PyTorch CNNs and LIME for arbitrary
-    black-box image classifiers.
+    Supports Grad-CAM for eager PyTorch CNNs, occlusion sensitivity for
+    black-box, TorchScript image classifiers and LIME when requested.
     """
 
     def explain(
@@ -36,7 +36,7 @@ class ImageExplainer(ExplainerBase):
                           uses the predicted class.
             layer_name: Name of the conv layer for Grad-CAM.
                         Defaults to the last conv layer.
-            method: "auto", "gradcam", or "lime".
+            method: "auto", "gradcam", "occlusion", or "lime".
             n_segments: Number of superpixels for LIME segmentation.
 
         Returns:
@@ -54,10 +54,18 @@ class ImageExplainer(ExplainerBase):
                 if method == "gradcam":
                     return result
 
+            if method in ("occlusion", "auto"):
+                result = self._occlusion_explain(model, instance, target_class)
+                if "error" not in result:
+                    return result
+                if method == "occlusion":
+                    return result
+
             return {
                 "error": (
                     f"Could not generate explanation with method '{method}'. "
-                    "Ensure the model is a PyTorch nn.Module for Grad-CAM."
+                    "Grad-CAM needs an eager PyTorch CNN; occlusion sensitivity "
+                    "needs a callable image model."
                 ),
                 "method": method,
             }
@@ -168,6 +176,86 @@ class ImageExplainer(ExplainerBase):
             return {"error": "PyTorch is required for Grad-CAM."}
         except Exception as exc:
             return {"error": f"Grad-CAM failed: {exc}"}
+
+    def _occlusion_explain(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None,
+        patch_size: int = 4,
+        stride: int = 2,
+    ) -> dict:
+        """Explain an image by measuring score changes after patch masking.
+
+        This requires only a callable model, so it remains available for
+        TorchScript models where PyTorch module hooks (and therefore Grad-CAM)
+        are not supported.
+        """
+        try:
+            import torch
+
+            tensor = self._ensure_tensor(instance)
+            if tensor is None:
+                return {"error": "Invalid image input — expected a tensor or array."}
+            if tensor.shape[0] != 1:
+                return {"error": "Occlusion sensitivity expects one image at a time."}
+
+            model.eval()
+            with torch.no_grad():
+                output = model(tensor)
+            if output.dim() != 2 or output.shape[0] != 1:
+                return {"error": "Image model must return class scores shaped (batch, classes)."}
+
+            predicted_class = int(torch.argmax(output, dim=1).item())
+            used_target = target_class if target_class is not None else predicted_class
+            if used_target < 0 or used_target >= output.shape[1]:
+                used_target = predicted_class
+            baseline_score = float(output[0, used_target].item())
+
+            _, _, height, width = tensor.shape
+            heatmap = np.zeros((height, width), dtype=np.float32)
+            coverage = np.zeros((height, width), dtype=np.float32)
+            masked_batches: list[Any] = []
+            windows: list[tuple[int, int, int, int]] = []
+
+            for top in range(0, height, stride):
+                for left in range(0, width, stride):
+                    bottom = min(top + patch_size, height)
+                    right = min(left + patch_size, width)
+                    masked = tensor.clone()
+                    # Zero is a neutral baseline for normalized image tensors.
+                    masked[:, :, top:bottom, left:right] = 0
+                    masked_batches.append(masked)
+                    windows.append((top, bottom, left, right))
+
+            for start in range(0, len(masked_batches), 32):
+                batch = torch.cat(masked_batches[start:start + 32], dim=0)
+                with torch.no_grad():
+                    masked_output = model(batch)
+                score_drops = baseline_score - masked_output[:, used_target].detach().cpu().numpy()
+                for score_drop, (top, bottom, left, right) in zip(
+                    score_drops, windows[start:start + 32]
+                ):
+                    heatmap[top:bottom, left:right] += max(float(score_drop), 0.0)
+                    coverage[top:bottom, left:right] += 1
+
+            heatmap = np.divide(
+                heatmap, coverage, out=np.zeros_like(heatmap), where=coverage > 0
+            )
+            result = self._build_visual_result(
+                method="occlusion",
+                model=model,
+                heatmap=self._normalize_heatmap(heatmap),
+                predicted_class_index=predicted_class,
+                target_class_index=used_target,
+            )
+            result["patch_size"] = patch_size
+            result["stride"] = stride
+            return result
+        except ImportError:
+            return {"error": "PyTorch is required for occlusion sensitivity."}
+        except Exception as exc:
+            return {"error": f"Occlusion sensitivity failed: {exc}"}
 
     def _compute_gradcam_heatmap(
         self,

@@ -288,7 +288,7 @@ def _deserialize_model(path: Path) -> Any:
 
     try:
         with open(path, "rb") as f:
-            return pickle.load(f)  # noqa: S301
+            return pickle.load(f)
     except pickle.UnpicklingError as pickle_exc:
         try:
             import joblib
@@ -310,8 +310,10 @@ def _detect_model_type(model: Any) -> str:
             return "classifier"
         if is_regressor(model):
             return "regressor"
-    except Exception:
-        pass
+    except ImportError:
+        logger.debug("sklearn is not available; skipping sklearn model-type detection")
+    except ValueError as exc:
+        logger.warning("sklearn type detection failed for model %s: %s", type(model).__name__, exc)
 
     torch_model_type = _detect_torch_model_type(model)
     if torch_model_type is not None:
@@ -351,7 +353,7 @@ def _detect_modality(model: Any) -> str:
         if isinstance(model, torch.nn.Module) and hasattr(model, "forward"):
             return "image"
     except ImportError:
-        pass
+        logger.debug("torch is not available; skipping PyTorch modality detection")
 
     if hasattr(model, "tokenizer"):
         return "text"
@@ -359,6 +361,22 @@ def _detect_modality(model: Any) -> str:
         from transformers import Pipeline
 
         if isinstance(model, Pipeline):
+            return "text"
+    except ImportError:
+        logger.debug("transformers is not available; skipping HuggingFace modality detection")
+
+    try:
+        from sklearn.feature_extraction.text import (
+            CountVectorizer,
+            HashingVectorizer,
+            TfidfVectorizer,
+        )
+        from sklearn.pipeline import Pipeline as SklearnPipeline
+
+        text_vectorizers = (CountVectorizer, HashingVectorizer, TfidfVectorizer)
+        if isinstance(model, SklearnPipeline) and any(
+            isinstance(step, text_vectorizers) for _, step in model.steps
+        ):
             return "text"
     except ImportError:
         pass
@@ -370,8 +388,10 @@ def _detect_modality(model: Any) -> str:
 
         if is_classifier(model) or is_regressor(model):
             return "tabular"
-    except Exception:
-        pass
+    except ImportError:
+        logger.debug("sklearn is not available; skipping sklearn modality detection")
+    except Exception as exc:
+        logger.warning("sklearn modality detection failed for model %s: %s", type(model).__name__, exc)
 
     return "unknown"
 

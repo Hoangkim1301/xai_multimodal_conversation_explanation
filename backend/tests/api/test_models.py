@@ -56,7 +56,6 @@ async def test_list_models_empty(client):
     assert response.status_code == 200
     body = response.json()
     assert body["models"] == []
-    assert body["active_model_id"] is None
 
 
 async def test_list_models_after_upload(client, two_models):
@@ -64,17 +63,15 @@ async def test_list_models_after_upload(client, two_models):
     assert response.status_code == 200
     body = response.json()
     assert len(body["models"]) == 2
-    active_count = sum(1 for m in body["models"] if m["is_active"])
-    assert active_count == 1
+    assert all("modality" in model for model in body["models"])
+    assert all("feature_summary" in model for model in body["models"])
 
 
 async def test_list_models_active_is_last_uploaded(client, two_models):
     response = await client.get("/models")
     body = response.json()
-    # Last registered model should be active
-    assert body["active_model_id"] == two_models[-1].model_id
-    active = next(m for m in body["models"] if m["is_active"])
-    assert active["model_id"] == two_models[-1].model_id
+    assert len(body["models"]) == 2
+    assert body["models"][-1]["dataset_name"] == "Iris"
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +87,7 @@ async def test_activate_switches_active_model(client, two_models):
 
     list_response = await client.get("/models")
     body = list_response.json()
-    assert body["active_model_id"] == first_id
+    assert len(body["models"]) == 2
 
 
 async def test_activate_nonexistent_returns_404(client):

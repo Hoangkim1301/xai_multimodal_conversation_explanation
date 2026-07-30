@@ -3,5 +3,5 @@
 
 $ModelName = "gpt-oss-120b"
 $ApiKey = ""
-$LlmBaseUrl = "https://api.siemens.com/llm/v1"
+$LlmBaseUrl = "https://ollama.com/v1"
 $LlmProvider = "openai-compatible"

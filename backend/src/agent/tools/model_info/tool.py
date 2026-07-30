@@ -2,11 +2,12 @@
 
 from langchain_core.tools import tool
 
-from src.models import loader, metadata as meta_module
+from src.agent.model_context import resolve_model
+from src.models import metadata as meta_module
 
 
 @tool
-def get_model_information() -> dict:
+def get_model_information(model_id: str | None = None) -> dict:
     """Describe the model, training setup, strengths, and limitations.
 
     Use this when the user asks about the model itself: what algorithm,
@@ -16,14 +17,13 @@ def get_model_information() -> dict:
         Dict with keys: name, algorithm, description, training_notes,
         n_classes, classes, framework, feature_count, model_id.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
+    if record is None:
+        return {"error": "No model loaded. Please upload a supported model first."}
 
     model_type = getattr(record, "model_type", None)
     modality = getattr(record, "modality", None)
     is_classifier = model_type == "classifier"
-
-    if record is None:
-        return {"error": "No model loaded. Please upload a supported model first."}
 
     model_meta = meta_module.get(record.model_id)
     return {

@@ -2,6 +2,7 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
@@ -10,7 +11,7 @@ from src.xai.text import TextExplainer
 
 @tool
 def get_local_explanation(
-    instance: dict, prediction_label: str | None = None
+    instance: dict, prediction_label: str | None = None, model_id: str | None = None
 ) -> dict:
     """Explain why the model produced a specific prediction for an instance.
 
@@ -18,7 +19,7 @@ def get_local_explanation(
 
     Args:
         instance: Feature name -> value dict for tabular models.
-            For image models: tensor path, base64, or numpy array description.
+            For image models: {}. The chat attachment runtime supplies the current image.
             For text models: text string under "text" key.
         prediction_label: Optional expected label. Inferred if not provided.
 
@@ -29,18 +30,15 @@ def get_local_explanation(
         - image: method, predicted_label, heatmap_b64, overlay_b64, top_regions
         - text: method, predicted_label, tokens, weights, highlighted_text
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        from src.models.instance_store import get_latest_instance_id, load_tensor
-        instance_id = instance.get("instance_id") if isinstance(
-            instance, dict) else None
+        from src.models.instance_store import load_tensor
+        instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
         if not instance_id:
-            instance_id = get_latest_instance_id()
-        if not instance_id:
-            return {"error": "Upload an image first via the upload button, then provide instance_id."}
+            return {"error": "Attach an image in this chat before requesting an explanation."}
         tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
         if tensor is None:
             return {"error": f"Instance '{instance_id}' not found."}

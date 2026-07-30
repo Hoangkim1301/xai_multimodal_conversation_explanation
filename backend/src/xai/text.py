@@ -98,7 +98,7 @@ class TextExplainer(ExplainerBase):
                 return {"error": "Training data contained no valid text samples."}
 
             samples = samples[:n_samples]
-            token_weights: dict[str, list[float]] = {}
+            token_weights: dict[str, dict[str, list[float]]] = {}
             count = 0
 
             for text in samples:
@@ -116,17 +116,36 @@ class TextExplainer(ExplainerBase):
                 if "error" in result:
                     continue
 
+                target_class = str(result.get("predicted_label", "unknown"))
                 for token, weight in zip(result.get("tokens", []), result.get("weights", [])):
-                    token_weights.setdefault(token, []).append(abs(float(weight)))
+                    token_weights.setdefault(token, {}).setdefault(
+                        target_class, []
+                    ).append(float(weight))
                 count += 1
 
             if count == 0:
                 return {"error": "No valid explanations generated for global summary."}
 
-            aggregated = [
-                {"token": token, "mean_abs_weight": round(float(np.mean(weights)), 4)}
-                for token, weights in token_weights.items()
-            ]
+            aggregated = []
+            for token, weights_by_class in token_weights.items():
+                target_class = max(
+                    weights_by_class,
+                    key=lambda label: float(np.mean(weights_by_class[label])),
+                )
+                all_weights = [
+                    weight
+                    for weights in weights_by_class.values()
+                    for weight in weights
+                ]
+                aggregated.append(
+                    {
+                        "token": token,
+                        "target_class": target_class,
+                        "mean_abs_weight": round(
+                            float(np.mean(np.abs(all_weights))), 4
+                        ),
+                    }
+                )
             aggregated.sort(key=lambda x: x["mean_abs_weight"], reverse=True)
 
             return {
@@ -165,11 +184,17 @@ class TextExplainer(ExplainerBase):
                     "method": "lime",
                 }
 
+            class_selection = (
+                {"top_labels": 1}
+                if target_class is None
+                else {"labels": (target_class,)}
+            )
             explanation = explainer.explain_instance(
                 text,
                 predict_fn,
                 num_features=min(20, max(1, len(text.split()))),
                 num_samples=n_samples,
+                **class_selection,
             )
 
             if target_class is not None and target_class not in explanation.local_exp:
@@ -241,12 +266,12 @@ class TextExplainer(ExplainerBase):
             input_ids = encoded["input_ids"]
             attention_mask = encoded.get("attention_mask")
 
-            with torch.no_grad():
-                outputs = internal_model(
-                    **{k: v for k, v in encoded.items() if k in input_keys},
-                    output_attentions=True,
-                    return_dict=True,
-                )
+            outputs = self._forward_with_attentions(
+                internal_model,
+                encoded,
+                input_keys,
+                torch,
+            )
 
             if not outputs.attentions:
                 return {
@@ -287,6 +312,54 @@ class TextExplainer(ExplainerBase):
 
         except Exception as exc:
             return {"error": f"Attention extraction failed: {exc}", "method": "attention"}
+
+    def _forward_with_attentions(self, model: Any, encoded: dict, input_keys: list[str], torch) -> Any:
+        """Run a transformer forward pass, retrying with eager attention if needed."""
+        model_inputs = {k: v for k, v in encoded.items() if k in input_keys}
+
+        with torch.no_grad():
+            outputs = model(
+                **model_inputs,
+                output_attentions=True,
+                return_dict=True,
+            )
+
+        if outputs.attentions:
+            return outputs
+
+        if not hasattr(model, "set_attn_implementation"):
+            return outputs
+
+        original_impl = self._get_attention_implementation(model)
+        if original_impl == "eager":
+            return outputs
+
+        try:
+            model.set_attn_implementation("eager")
+            with torch.no_grad():
+                eager_outputs = model(
+                    **model_inputs,
+                    output_attentions=True,
+                    return_dict=True,
+                )
+        finally:
+            if original_impl and original_impl != "eager":
+                try:
+                    model.set_attn_implementation(original_impl)
+                except Exception:
+                    pass
+
+        return eager_outputs
+
+    def _get_attention_implementation(self, model: Any) -> str | None:
+        """Best-effort lookup of the transformer's active attention backend."""
+        config = getattr(model, "config", None)
+        if config is None:
+            return None
+        return (
+            getattr(config, "_attn_implementation", None)
+            or getattr(config, "attn_implementation", None)
+        )
 
     def _build_predict_fn(self, model: Any):
         """Wrap a model into a list[str] -> 2D probability array for LIME."""

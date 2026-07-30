@@ -12,7 +12,7 @@ export default function StepIndicator() {
   const stepKey = step?.step ?? null;
 
   const dotColor =
-    stepKey === "tool_selected" || stepKey === "running_tool"
+    stepKey === "tool_selected" || stepKey === "running_tool" || stepKey === "routing_model"
       ? "bg-blue-400"
       : "bg-gray-400";
 

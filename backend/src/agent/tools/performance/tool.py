@@ -2,11 +2,12 @@
 
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.models import loader, metadata as meta_module
 
 
 @tool
-def get_model_performance(metric: str = "all") -> dict:
+def get_model_performance(metric: str = "all", model_id: str | None = None) -> dict:
     """Report a model performance metric.
 
     Computes accuracy, F1-macro, precision-macro, recall-macro, and optionally
@@ -19,7 +20,7 @@ def get_model_performance(metric: str = "all") -> dict:
     Returns:
         Dict with metric name -> float value keys, or error if no training data.
     """
-    record = loader.get_active()
+    record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a supported model first."}
 

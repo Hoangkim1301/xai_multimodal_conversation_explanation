@@ -15,6 +15,17 @@ import {
   ReasoningText,
 } from "../assistant-ui/reasoning";
 
+function parseToolResult(result) {
+  if (typeof result === "object" && result !== null) return result;
+  if (typeof result !== "string") return null;
+
+  try {
+    return JSON.parse(result);
+  } catch {
+    return null;
+  }
+}
+
 function AssistantReasoningContent({ components: componentsProp, ...rest }) {
   const { tools, assistantMessage: { components = {} } = {} } = useThreadConfig();
 
@@ -34,12 +45,14 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
 
   return (
     <div className="aui-assistant-message-content" {...rest}>
-      <MessagePrimitive.GroupedParts
-        groupBy={groupPartByType({
-          reasoning: ["group-chainOfThought", "group-reasoning"],
-          "tool-call": ["group-chainOfThought", "group-tool"],
-        })}
-      >
+        <MessagePrimitive.GroupedParts
+          groupBy={groupPartByType({
+            reasoning: ["group-chainOfThought", "group-reasoning"],
+            // Tool UIs are user-facing results, so keep them in the message
+            // flow instead of hiding them behind the reasoning accordion.
+            "tool-call": [],
+          })}
+        >
         {({ part, children }) => {
           switch (part.type) {
             case "group-chainOfThought": {
@@ -61,8 +74,6 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
             }
             case "group-reasoning":
               return children;
-            case "group-tool":
-              return children;
             case "text": {
               const TextComponent = componentsProp?.Text ?? components.Text ?? MessagePart.Text;
               return <TextComponent />;
@@ -70,6 +81,8 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
             case "reasoning":
               return <Reasoning />;
             case "tool-call": {
+              const resultData = parseToolResult(part.result);
+              const modelUsed = resultData?.model_used;
               const toolResult = part.result !== undefined
                 ? (() => {
                     try {
@@ -81,24 +94,50 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
                 : null;
               return (
                 <div className="space-y-2 py-1">
-                  <div className="rounded border border-slate-200 bg-slate-100/50 px-3 py-2">
-                    <div className="text-xs font-semibold text-slate-500 mb-1">
-                      Tool: {part.toolName}
+                  {modelUsed && (
+                    <div className="flex items-center gap-3 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2">
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white"
+                        aria-hidden="true"
+                      >
+                        ML
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-500">
+                          Model used for this result
+                        </p>
+                        <p className="truncate text-sm font-semibold text-slate-800">
+                          {modelUsed.name}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {[modelUsed.modality, modelUsed.model_type].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
                     </div>
-                    {part.args ? (
-                      <pre className="text-xs text-slate-500 overflow-x-auto whitespace-pre-wrap">
-                        {JSON.stringify(part.args, null, 2)}
-                      </pre>
-                    ) : null}
-                    {toolResult ? (
-                      <>
-                        <div className="text-xs font-semibold text-slate-500 mt-2 mb-1">Result:</div>
-                        <pre className="text-xs text-slate-600 overflow-x-auto whitespace-pre-wrap break-all max-h-64">
-                          {toolResult}
-                        </pre>
-                      </>
-                    ) : null}
-                  </div>
+                  )}
+                  {(part.args || toolResult) ? (
+                    <details className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                      <summary className="cursor-pointer font-medium hover:text-slate-700">
+                        Tool call result
+                      </summary>
+                      <div className="mt-2">
+                        <div className="font-semibold mb-1">Tool: {part.toolName}</div>
+                        {part.args ? (
+                          <pre className="overflow-x-auto whitespace-pre-wrap">
+                            {JSON.stringify(part.args, null, 2)}
+                          </pre>
+                        ) : null}
+                        {toolResult ? (
+                          <>
+                            <div className="font-semibold mt-2 mb-1">Result:</div>
+                            <pre className="overflow-x-auto whitespace-pre-wrap break-all max-h-64">
+                              {toolResult}
+                            </pre>
+                          </>
+                        ) : null}
+                      </div>
+                    </details>
+                  ) : null}
                   {part.toolUI}
                 </div>
               );

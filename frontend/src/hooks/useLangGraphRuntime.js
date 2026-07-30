@@ -6,6 +6,16 @@ import {
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { setAgentStep } from "../lib/agentStep";
+import { deleteThreadInstance } from "../services/api";
+
+function isInternalRouterMessage(chunk) {
+  if (!chunk || typeof chunk.event !== "string") return false;
+  if (!chunk.event.startsWith("messages")) return false;
+
+  const metadata = Array.isArray(chunk.data) ? chunk.data[1] : null;
+  const node = metadata?.langgraph_node;
+  return node === "route_model" || node?.startsWith?.("route_model:");
+}
 
 /**
  * Builds the stream callback using the official assistant-ui helper, wrapped
@@ -20,9 +30,18 @@ function createStreamWithStepCapture() {
 
   return async (messages, config) => {
     const { externalId } = await config.initialize();
+    const existingRunConfig = config.runConfig ?? {};
+    const existingConfigurable = existingRunConfig.configurable ?? {};
 
     const response = await baseStream(messages, {
       ...config,
+      runConfig: {
+        ...existingRunConfig,
+        configurable: {
+          ...existingConfigurable,
+          xai_thread_id: externalId,
+        },
+      },
       initialize: async () => ({ externalId, threadId: externalId }),
     });
 
@@ -36,6 +55,10 @@ function createStreamWithStepCapture() {
           if (stepData) {
             setAgentStep(stepData);
           }
+        } else if (isInternalRouterMessage(chunk)) {
+          // The model router returns structured JSON for internal use only.
+          // Never expose that LLM call as an assistant message.
+          continue;
         } else {
           yield chunk;
         }
@@ -94,6 +117,7 @@ export function useXAIRuntime() {
     unarchive: () => Promise.resolve(),
 
     delete: async (remoteId) => {
+      await deleteThreadInstance(remoteId);
       await client.threads.delete(remoteId);
     },
 

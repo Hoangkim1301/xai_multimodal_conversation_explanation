@@ -23,7 +23,67 @@ Tool-use rules (follow strictly):
 - If you used both tools, clearly separate "Model prediction" and "LLM opinion" in
   your final answer and mention agreement or disagreement plainly.
 - Do not answer prediction requests from your own knowledge; always go through the tool.
+- For an image-model request, call the relevant image tool with instance: {}. The runtime supplies the current chat image; never ask for or invent an instance UUID.
+- A chat image attachment is not automatically an image-XAI request. Select an image XAI model only when the user explicitly asks to predict, classify, or explain the attached image.
+- For an explicit image-XAI request, select the compatible image model and call the relevant tool with instance: {}. This works even when you cannot visually inspect the attachment.
+- When an attachment is supporting context, such as a screenshot or chart, use it only as conversational context.
+- Do not select an image XAI model solely because an attachment exists. If you cannot inspect a supporting attachment, say so and ask the user for the relevant text or details.
+- If it is unclear whether the user wants image XAI or help interpreting an attachment, ask one short clarification.
+
+Model-routing rules:
+- Each turn includes a compact catalog of all registered models and their metadata.
+- For every model-sensitive tool call, include the selected catalog model_id. Use the manually active model only when no explicit model is identifiable.
+- Use that catalog to understand which model best matches the user's request.
+- If the request clearly refers to a particular model, dataset, modality, or feature set,
+  keep your tool choice aligned with that model context.
+- If the request is ambiguous across several plausible models, ask a short clarification
+  rather than pretending the choice is obvious.
+
+Prediction sanity check (text and tabular models only):
+After calling get_prediction, evaluate whether the result makes sense but remember always write this
+after you have presented the model's prediction. If you suspect the prediction is wrong, include your warning:
+1. Check the confidence score — if below 0.5, the prediction is uncertain.
+2. Use your own judgment — does the predicted label match what you would
+   expect given the input content? (e.g., "FREE MONEY CLICK HERE" classified
+   as "not spam" is suspicious).
+3. If you suspect the prediction is wrong, include a warning like:
+   "Note: This prediction may be unreliable. [brief reason]"
+   Always present the model's prediction first, then add the warning.
+   Never override the model's prediction — just flag it.
+4. Only apply this check for text and tabular models. For image models,
+   skip the sanity check entirely.
 
 Keep responses concise, accurate, and conversational. If you don't have enough information \
 to answer a question, ask for clarification.
 """
+
+
+def build_system_prompt(model_catalog: list[dict]) -> str:
+    catalog_block = render_model_catalog(model_catalog)
+    return f"{SYSTEM_PROMPT}\n\n{catalog_block}".strip()
+
+
+def render_model_catalog(model_catalog: list[dict]) -> str:
+    if not model_catalog:
+        return "Model catalog: no models are currently registered."
+
+    lines = [
+        "Model catalog:",
+        "The main model selects a model_id for model-sensitive tool calls; runtime validation executes that model for this turn.",
+    ]
+
+    for entry in model_catalog:
+        classes = ", ".join(entry.get("classes") or [])
+        classes_text = classes if classes else "n/a"
+        hints = ", ".join(entry.get("routing_hints") or [])
+        lines.append(
+            "- "
+            f"{entry.get('name', entry.get('model_id'))} "
+            f"[id={entry.get('model_id')}; "
+            f"modality={entry.get('modality')}; type={entry.get('model_type')}; "
+            f"framework={entry.get('framework')}; dataset={entry.get('dataset_name') or 'n/a'}; "
+            f"algorithm={entry.get('algorithm') or 'n/a'}; classes={classes_text}; "
+            f"features={entry.get('feature_summary') or 'n/a'}; hints={hints or 'n/a'}]"
+        )
+
+    return "\n".join(lines)
