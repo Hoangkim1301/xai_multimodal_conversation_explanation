@@ -126,16 +126,90 @@ def test_how_to_still_no_model_loaded_returns_error():
     assert "upload" in result["error"].lower()
 
 
-def test_how_to_still_text_returns_stability_guidance(text_record, text_metadata):
+@pytest.mark.parametrize(
+    ("borderline_probabilities", "is_true_borderline"),
+    [([0.49, 0.51], True), ([0.35, 0.65], False)],
+)
+def test_how_to_still_text_returns_stability_guidance(
+    text_record,
+    text_metadata,
+    monkeypatch,
+    borderline_probabilities,
+    is_true_borderline,
+):
+    def predict_fn(texts):
+        probabilities = {
+            "great movie wonderful acting": [0.1, 0.9],
+            "great movie wonderful performance": [0.1, 0.9],
+            "okay movie wonderful acting": borderline_probabilities,
+        }
+        return [probabilities[text] for text in texts]
+
+    monkeypatch.setattr(
+        "src.agent.tools.how_to_still.tool.TextExplainer._build_predict_fn",
+        lambda self, model: predict_fn,
+    )
+    monkeypatch.setattr(
+        "src.agent.tools.how_to_still.tool.TextExplainer.explain",
+        lambda self, *args, **kwargs: {
+            "tokens": ["great", "movie", "wonderful", "acting"],
+            "weights": [0.8, 0.2, 0.4, 0.05],
+        },
+    )
+    monkeypatch.setattr(
+        "src.agent.tools.how_to_still.tool._extract_target_vocabulary",
+        lambda *args, **kwargs: [{"word": "okay", "weight": 0.01}],
+    )
+
+    responses = iter(
+        [
+            {
+                "candidates": [
+                    {
+                        "text": "great movie wonderful performance",
+                        "case": "stable",
+                    },
+                    {"text": "okay movie wonderful acting", "case": "borderline"},
+                ]
+            },
+            {"accepted_candidate_ids": [0, 1]},
+        ]
+    )
+
+    class FakeLLM:
+        def invoke(self, messages, config=None):
+            return type(
+                "Response",
+                (),
+                {"content": __import__("json").dumps(next(responses))},
+            )()
+
+    monkeypatch.setattr(
+        "src.agent.tools.how_to_be.tool.create_llm",
+        lambda **kwargs: FakeLLM(),
+    )
+
     result = explain_how_to_still_be_this.invoke(
         {"instance": {"text": "great movie wonderful acting"}}
     )
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "text"
     assert result["current_prediction"] == "pos"
-    assert result["method"] == "text_lime_stability"
+    assert result["method"] == "verified_text_stability"
     assert isinstance(result["stable_features"], list)
     assert isinstance(result["sensitive_features"], list)
+    assert result["stable_cases"][0]["text"] == "great movie wonderful performance"
+    assert result["stable_cases"][0]["prediction_margin"] == 0.8
+    if is_true_borderline:
+        assert result["borderline_cases"][0]["text"] == "okay movie wonderful acting"
+        assert result["borderline_cases"][0]["prediction_margin"] == 0.02
+        assert result["closest_to_boundary_cases"] == []
+    else:
+        assert result["borderline_cases"] == []
+        assert result["closest_to_boundary_cases"][0]["text"] == (
+            "okay movie wonderful acting"
+        )
+        assert result["closest_to_boundary_cases"][0]["prediction_margin"] == 0.3
 
 
 def test_how_to_still_text_empty_returns_error(text_record, text_metadata):

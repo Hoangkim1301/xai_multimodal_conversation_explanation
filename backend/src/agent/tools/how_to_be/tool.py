@@ -95,7 +95,12 @@ def _label_for_index(index: int, record) -> str:
     return str(index)
 
 
-def _extract_target_vocabulary(model, target_index: int, limit: int = 30) -> list[dict]:
+def _extract_target_vocabulary(
+    model,
+    target_index: int,
+    limit: int = 30,
+    strongest: bool = True,
+) -> list[dict]:
     """Return high-weight unigram features for a target class."""
     steps = getattr(model, "steps", [])
     vectorizer = next(
@@ -140,11 +145,16 @@ def _extract_target_vocabulary(model, target_index: int, limit: int = 30) -> lis
     else:
         return []
 
+    positive_indices = np.flatnonzero(weights > 0)
+    ordered_indices = positive_indices[np.argsort(weights[positive_indices])]
+    if strongest:
+        ordered_indices = ordered_indices[::-1]
+
     vocabulary = []
-    for index in np.argsort(weights)[::-1]:
+    for index in ordered_indices:
         word = str(features[index])
         weight = float(weights[index])
-        if weight <= 0 or " " in word or not word.isalpha() or len(word) < 2:
+        if " " in word or not word.isalpha() or len(word) < 2:
             continue
         vocabulary.append({"word": word, "weight": round(weight, 4)})
         if len(vocabulary) >= limit:
