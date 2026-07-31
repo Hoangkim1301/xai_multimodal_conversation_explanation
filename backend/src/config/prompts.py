@@ -61,6 +61,15 @@ Global text explanation formatting:
 - Explain that a larger mean absolute weight indicates stronger average influence on
   the model's class decisions. It is a magnitude, not a probability or direction.
 
+Text counterfactual formatting:
+- When explain_how_to_be_that returns modality "text", begin with "New sentence:" and
+  show the exact verified text from each counterfactual before explaining its edits.
+- Only present sentences contained in counterfactuals/new_sentences as successful
+  counterfactuals. Never invent examples from target_vocabulary, supporting_tokens,
+  opposing_tokens, or editable_positions.
+- If counterfactuals is empty, say that no verified new sentence was found. Do not
+  suggest unverified replacement sentences or claim confidence values.
+
 Keep responses concise, accurate, and conversational. If you don't have enough information \
 to answer a question, ask for clarification.
 """

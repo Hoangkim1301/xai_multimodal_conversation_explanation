@@ -134,25 +134,33 @@ def test_how_to_be_no_model_loaded_returns_error():
     assert "upload" in result["error"].lower()
 
 
+@pytest.mark.parametrize("use_llm_vocabulary", [False, True])
 def test_how_to_be_text_returns_counterfactual_guidance(
-    text_record, text_metadata, monkeypatch
+    text_record, text_metadata, monkeypatch, use_llm_vocabulary
 ):
     # Display labels can differ from the classifier's internal class values.
     text_record.classes = ["World", "Sports"]
-    responses = iter(
-        [
-            {
-                "candidates": [
-                    {"text": "great wonderful service"},
-                    {"text": "awful terrible nonsense"},
-                ]
-            },
-            {"accepted_candidate_ids": [0]},
-        ]
-    )
+    responses = [
+        {
+            "candidates": [
+                {"text": "great wonderful service today for customers in local area now"},
+                {"text": "awful terrible nonsense today for customers in the local area now"},
+            ]
+        },
+        {"accepted_candidate_ids": [0]},
+    ]
+    if use_llm_vocabulary:
+        responses.insert(0, {"words": ["great", "wonderful"]})
+        monkeypatch.setattr(
+            "src.agent.tools.how_to_be.tool._extract_target_vocabulary",
+            lambda *args, **kwargs: [],
+        )
+    responses = iter(responses)
+    invoke_configs = []
 
     class FakeLLM:
-        def invoke(self, messages):
+        def invoke(self, messages, config=None):
+            invoke_configs.append(config)
             return type(
                 "Response",
                 (),
@@ -166,7 +174,9 @@ def test_how_to_be_text_returns_counterfactual_guidance(
 
     result = explain_how_to_be_that.invoke(
         {
-            "instance": {"text": "awful terrible service"},
+            "instance": {
+                "text": "awful terrible service today for customers in the local area now"
+            },
             "target_label": "Sports",
         }
     )
@@ -176,14 +186,33 @@ def test_how_to_be_text_returns_counterfactual_guidance(
     assert result["target_label"] == "Sports"
     assert result["counterfactuals"]
     assert result["method"] == "verified_text_counterfactual"
+    assert result["target_vocabulary_source"] == (
+        "llm_suggestion" if use_llm_vocabulary else "classifier_coefficients"
+    )
+    assert all(config.get("callbacks") == [] for config in invoke_configs)
     candidate = result["counterfactuals"][0]
-    assert candidate["text"] == "great wonderful service"
+    assert candidate["text"] == (
+        "great wonderful service today for customers in local area now"
+    )
+    assert result["new_sentences"] == [candidate["text"]]
+    assert result["allowed_word_count_range"] == {"minimum": 8, "maximum": 14}
     assert candidate["predicted_label"] == "Sports"
-    assert candidate["word_count_preserved"] is True
-    assert candidate["changed_token_count"] == 2
+    assert candidate["word_count_preserved"] is False
+    assert candidate["word_count_change"] == -1
+    assert candidate["changed_token_count"] == 3
     assert candidate["replacements"] == [
-        {"position": 0, "original": "awful", "replacement": "great"},
-        {"position": 1, "original": "terrible", "replacement": "wonderful"},
+        {
+            "operation": "replace",
+            "position": 0,
+            "original": "awful terrible",
+            "replacement": "great wonderful",
+        },
+        {
+            "operation": "delete",
+            "position": 7,
+            "original": "the",
+            "replacement": "",
+        },
     ]
 
 

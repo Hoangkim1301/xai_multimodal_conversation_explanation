@@ -1,7 +1,9 @@
 """explain_how_to_be_that tool — counterfactual suggestions."""
 
 import json
+import math
 import string
+from difflib import SequenceMatcher
 
 import numpy as np
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -198,13 +200,14 @@ def _ask_llm(system_prompt: str, payload: dict) -> dict:
         [
             SystemMessage(content=system_prompt),
             HumanMessage(content=json.dumps(payload)),
-        ]
+        ],
+        config={"callbacks": [], "tags": ["internal_counterfactual_llm"]},
     )
     return _parse_llm_json(response.content)
 
 
 def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
-    """Generate and verify fixed-word-count replacements for a target label."""
+    """Generate and verify limited token edits for a target label."""
     text = instance.get("text") if isinstance(instance, dict) else str(instance)
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
@@ -263,28 +266,59 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
         reverse=True,
     )
 
-    target_vocabulary = _extract_target_vocabulary(record.model, target_index)
-    if not target_vocabulary:
-        return {
-            "error": (
-                "This text model does not expose weighted vocabulary features "
-                "for the requested target label."
-            )
-        }
-
     editable_positions = _editable_positions(text, opposing_tokens)
     if not editable_positions:
         return {
             "error": "LIME did not identify replaceable words opposing the target label."
         }
 
+    target_vocabulary = _extract_target_vocabulary(record.model, target_index)
+    vocabulary_source = "classifier_coefficients"
+    if not target_vocabulary:
+        try:
+            suggested = _ask_llm(
+                (
+                    "Suggest up to twelve single-word replacement tokens that "
+                    "are strongly associated with the requested target label. "
+                    "Return lowercase words only as JSON: "
+                    '{"words": ["word1", "word2"]}.'
+                ),
+                {
+                    "original_text": text,
+                    "target_label": target_label,
+                    "editable_positions": editable_positions,
+                },
+            )
+        except Exception as exc:
+            return {"error": f"Target-word suggestion failed: {exc}"}
+
+        seen_words = set()
+        target_vocabulary = []
+        for value in suggested.get("words", [])[:12]:
+            word = _normalize_word(str(value))
+            if not word.isalpha() or len(word) < 2 or word in seen_words:
+                continue
+            seen_words.add(word)
+            target_vocabulary.append({"word": word})
+        vocabulary_source = "llm_suggestion"
+
+    if not target_vocabulary:
+        return {"error": "No usable replacement words were found for the target label."}
+
+    original_words = text.split()
+    min_word_count = max(1, math.ceil(len(original_words) * 0.70))
+    max_word_count = max(min_word_count, math.floor(len(original_words) * 1.30))
+
     try:
         generated = _ask_llm(
             (
-                "Generate exactly five readable candidate texts. Keep the same "
-                "number of whitespace-separated words as the original. Change "
-                "one to three words, only at editable positions, and use "
-                "replacement words only from target_vocabulary. Return JSON as "
+                "Generate exactly five coherent candidate texts. You may add, "
+                "remove, or replace words, but each complete sentence must have "
+                "between min_word_count and max_word_count words. Rewrite as "
+                "much as needed for a natural, logically coherent meaning. Each "
+                "candidate must modify at least one editable word and naturally "
+                "use at least one word from target_vocabulary. "
+                "Return JSON as "
                 "{\"candidates\": [{\"text\": \"...\"}]}. Do not claim "
                 "predictions."
             ),
@@ -293,12 +327,13 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
                 "target_label": target_label,
                 "editable_positions": editable_positions,
                 "target_vocabulary": target_vocabulary,
+                "min_word_count": min_word_count,
+                "max_word_count": max_word_count,
             },
         )
     except Exception as exc:
         return {"error": f"Text candidate generation failed: {exc}"}
 
-    original_words = text.split()
     allowed_positions = {item["position"] for item in editable_positions}
     allowed_vocabulary = {item["word"].lower() for item in target_vocabulary}
     original_target_probability = float(probabilities[0, target_index])
@@ -310,23 +345,37 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
         if not isinstance(candidate_text, str) or candidate_text in seen:
             continue
         candidate_words = candidate_text.split()
-        if len(candidate_words) != len(original_words):
+        if not min_word_count <= len(candidate_words) <= max_word_count:
             continue
 
-        changed_positions = [
-            index
-            for index, (original, replacement) in enumerate(
-                zip(original_words, candidate_words)
+        changes = []
+        changed_original_positions = set()
+        changed_candidate_words = []
+        token_edit_count = 0
+        for operation, i1, i2, j1, j2 in SequenceMatcher(
+            None, original_words, candidate_words
+        ).get_opcodes():
+            if operation == "equal":
+                continue
+            token_edit_count += max(i2 - i1, j2 - j1)
+            changed_original_positions.update(range(i1, i2))
+            changed_candidate_words.extend(candidate_words[j1:j2])
+            changes.append(
+                {
+                    "operation": operation,
+                    "position": i1,
+                    "original": " ".join(original_words[i1:i2]),
+                    "replacement": " ".join(candidate_words[j1:j2]),
+                }
             )
-            if original != replacement
-        ]
-        if not changed_positions or len(changed_positions) > 3:
+
+        if not changes:
             continue
-        if not set(changed_positions).issubset(allowed_positions):
+        if not changed_original_positions.intersection(allowed_positions):
             continue
-        if any(
-            _normalize_word(candidate_words[index]) not in allowed_vocabulary
-            for index in changed_positions
+        if not any(
+            _normalize_word(word) in allowed_vocabulary
+            for word in changed_candidate_words
         ):
             continue
 
@@ -350,16 +399,10 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
                 "confidence_gain": round(
                     target_probability - original_target_probability, 4
                 ),
-                "changed_token_count": len(changed_positions),
-                "word_count_preserved": True,
-                "replacements": [
-                    {
-                        "position": index,
-                        "original": original_words[index],
-                        "replacement": candidate_words[index],
-                    }
-                    for index in changed_positions
-                ],
+                "changed_token_count": token_edit_count,
+                "word_count_preserved": len(candidate_words) == len(original_words),
+                "word_count_change": len(candidate_words) - len(original_words),
+                "replacements": changes,
             }
         )
         seen.add(candidate_text)
@@ -368,34 +411,52 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
         try:
             review = _ask_llm(
                 (
-                    "Check whether each candidate is readable, understandable, "
-                    "and not gibberish. Do not rewrite it and do not judge its "
-                    "classification. Return JSON as "
+                    "Strictly accept only candidates that are grammatical and "
+                    "logically coherent as standalone statements. Reject keyword "
+                    "stuffing and combinations where an entity, action, and topic "
+                    "do not sensibly belong together. A sentence need not be "
+                    "factually true, but it must have a clear plausible meaning. "
+                    "When uncertain, reject it. Do not rewrite candidates or judge "
+                    "their classification. Order accepted IDs from most natural "
+                    "and coherent to least. Return JSON as "
                     "{\"accepted_candidate_ids\": [0, 1]}."
                 ),
                 {
+                    "target_label": target_label,
                     "candidates": [
                         {"candidate_id": item["candidate_id"], "text": item["text"]}
                         for item in verified
                     ]
                 },
             )
-            accepted_ids = {
+            accepted_ids = [
                 int(candidate_id)
                 for candidate_id in review.get("accepted_candidate_ids", [])
+            ]
+            coherence_rank = {
+                candidate_id: rank for rank, candidate_id in enumerate(accepted_ids)
             }
             verified = [
-                item for item in verified if item["candidate_id"] in accepted_ids
+                {
+                    **item,
+                    "coherence_rank": coherence_rank[item["candidate_id"]],
+                }
+                for item in verified
+                if item["candidate_id"] in coherence_rank
             ]
         except Exception as exc:
             return {"error": f"Text candidate readability check failed: {exc}"}
 
     verified.sort(
-        key=lambda item: (item["changed_token_count"], -item["target_probability"])
+        key=lambda item: (
+            item.get("coherence_rank", 0),
+            -item["target_probability"],
+        )
     )
     counterfactuals = verified[:3]
     for item in counterfactuals:
         item.pop("candidate_id", None)
+        item.pop("coherence_rank", None)
 
     return {
         "modality": "text",
@@ -404,14 +465,22 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
         "original_prediction": current_label,
         "target_label": target_label,
         "counterfactuals": counterfactuals,
+        "new_sentences": [item["text"] for item in counterfactuals],
         "editable_positions": editable_positions,
+        "allowed_word_count_range": {
+            "minimum": min_word_count,
+            "maximum": max_word_count,
+        },
         "target_vocabulary": target_vocabulary[:10],
+        "target_vocabulary_source": vocabulary_source,
         "supporting_tokens": supporting_tokens[:5],
         "opposing_tokens": opposing_tokens[:5],
         "highlighted_text": explanation.get("highlighted_text"),
         "warning": (
-            "Returned candidates preserve word count, pass an LLM readability "
-            "check, and are verified by the uploaded classifier."
+            "Returned candidates stay within a 30% sentence-length range, pass a "
+            "strict LLM coherence check, and are verified by the uploaded "
+            "classifier. LLM-suggested "
+            "replacement words are only used when classifier weights are unavailable."
         ),
     }
 
