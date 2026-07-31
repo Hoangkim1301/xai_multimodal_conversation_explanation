@@ -1,9 +1,11 @@
 import pickle
 
 import pytest
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.datasets import load_iris
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.svm import LinearSVC
 from sklearn.tree import DecisionTreeClassifier
 
 from src.agent.tools.how_to_be.tool import explain_how_to_be_that
@@ -132,19 +134,78 @@ def test_how_to_be_no_model_loaded_returns_error():
     assert "upload" in result["error"].lower()
 
 
-def test_how_to_be_text_returns_counterfactual_guidance(text_record, text_metadata):
+def test_how_to_be_text_returns_counterfactual_guidance(
+    text_record, text_metadata, monkeypatch
+):
+    # Display labels can differ from the classifier's internal class values.
+    text_record.classes = ["World", "Sports"]
+    responses = iter(
+        [
+            {
+                "candidates": [
+                    {"text": "great wonderful service"},
+                    {"text": "awful terrible nonsense"},
+                ]
+            },
+            {"accepted_candidate_ids": [0]},
+        ]
+    )
+
+    class FakeLLM:
+        def invoke(self, messages):
+            return type(
+                "Response",
+                (),
+                {"content": __import__("json").dumps(next(responses))},
+            )()
+
+    monkeypatch.setattr(
+        "src.agent.tools.how_to_be.tool.create_llm",
+        lambda **kwargs: FakeLLM(),
+    )
+
     result = explain_how_to_be_that.invoke(
         {
             "instance": {"text": "awful terrible service"},
-            "target_label": "pos",
+            "target_label": "Sports",
         }
     )
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "text"
-    assert result["original_prediction"] == "neg"
-    assert result["target_label"] == "pos"
+    assert result["original_prediction"] == "World"
+    assert result["target_label"] == "Sports"
     assert result["counterfactuals"]
-    assert result["method"] == "text_lime_counterfactual"
+    assert result["method"] == "verified_text_counterfactual"
+    candidate = result["counterfactuals"][0]
+    assert candidate["text"] == "great wonderful service"
+    assert candidate["predicted_label"] == "Sports"
+    assert candidate["word_count_preserved"] is True
+    assert candidate["changed_token_count"] == 2
+    assert candidate["replacements"] == [
+        {"position": 0, "original": "awful", "replacement": "great"},
+        {"position": 1, "original": "terrible", "replacement": "wonderful"},
+    ]
+
+
+def test_text_target_vocabulary_supports_calibrated_svm(tmp_path):
+    model = TextClassificationPipeline(
+        [
+            ("vec", TfidfVectorizer()),
+            ("clf", CalibratedClassifierCV(LinearSVC(), cv=2)),
+        ]
+    )
+    model.fit(
+        [
+            "market government election",
+            "minister country summit",
+            "team wins match",
+            "player scores goal",
+        ],
+        ["World", "World", "Sports", "Sports"],
+    )
+    from src.agent.tools.how_to_be.tool import _extract_target_vocabulary
+
+    assert _extract_target_vocabulary(model, target_index=0)
 
 
 def test_how_to_be_text_unknown_target_returns_error(text_record, text_metadata):
