@@ -31,6 +31,7 @@ while remaining runnable by deterministic CI and understandable to human reviewe
 - Using an LLM or coding agent as the sole authority for exact correctness.
 - Testing only difficult or adversarial questions.
 - Allowing an evaluator to modify application code during an evaluation run.
+- Modifying production graph, node, routing, or tool code solely to expose evaluation traces.
 - Measuring the intrinsic scientific quality of SHAP, LIME, Grad-CAM, or counterfactual
   algorithms with conversational metrics alone.
 - Treating initial project thresholds as universal production standards.
@@ -65,6 +66,18 @@ timing observation. A score without evidence is invalid.
 Scenarios and scores do not contain Codex-, OpenCode-, or provider-specific logic. Evaluator
 adapters translate a shared artifact bundle into the invocation required by each coding agent
 and normalize the result.
+
+### 3.6 Observation-only integration
+
+The initial harness treats the running LangGraph application as a black box. It subscribes to
+the existing `messages`, `updates`, and `custom` stream modes and reads final thread state through
+the existing LangGraph client surface. It does not add evaluation hooks to `graph.py`, `nodes.py`,
+tool implementations, model routing, or the FastAPI application.
+
+If an internal runtime transformation is intentionally not present in the public stream, the
+agent-level suite verifies its observable inputs and outputs while focused backend tests verify
+the internal invariant. Any proposal for new production instrumentation requires a demonstrated
+coverage gap and separate user approval.
 
 ## 4. Evaluation architecture
 
@@ -164,6 +177,9 @@ mode is always recorded.
 Used by nightly and release evaluation. It exercises the running FastAPI upload paths and the
 LangGraph streaming endpoint, including thread IDs, attachments, persistence boundaries, SSE
 events, and cross-process model/instance visibility.
+
+The runner captures the same existing stream modes already consumed by the frontend. It
+normalizes those events in the evaluation process rather than changing backend event payloads.
 
 Frontend rendering is outside this suite and remains a separate browser/UI test concern.
 
@@ -529,6 +545,8 @@ Implementation must prove the harness itself works:
 - a fabricated numerical claim fails grounding checks;
 - gold data is absent from XAI-agent inputs;
 - evaluator mutation attempts are detected;
+- the harness captures tool calls, validation/routing updates, tool results, and final answers
+  without modifying production backend source;
 - invalid evaluator JSON is rejected;
 - disagreement produces `needs_human_review`;
 - parallel-thread leakage fixtures fail when isolation is intentionally broken;
@@ -573,6 +591,7 @@ The evaluation system is complete when:
 
 - scenario, artifact, evaluator, and summary schemas are versioned and validated;
 - all 20 smoke scenarios run through the production graph;
+- the initial harness requires no changes to production graph, node, routing, tool, or API files;
 - deterministic scoring and at least one coding-agent adapter produce normalized results;
 - gold expectations are proven absent from XAI-agent inputs;
 - results include evidence and full run provenance;
