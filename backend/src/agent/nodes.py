@@ -21,7 +21,9 @@ from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
     get_active_image_instance_id,
-    with_thread_image_for_vision,
+    is_unsupported_multimodal_error,
+    with_attachment_unavailable_notice,
+    with_thread_image,
 )
 from src.agent.tools.registry import TOOLS, bind_tools
 from src.config.prompts import build_system_prompt
@@ -130,17 +132,28 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
     writer({"ns": "step", "data": {"step": "analyzing", "label": "Analyzing your query..."}})
 
     model_catalog = build_runtime_model_catalog()
-    messages = [SystemMessage(content=build_system_prompt(model_catalog)), *state["messages"]]
-    messages = with_thread_image_for_vision(
-        messages, config, enabled=settings.llm_supports_vision
-    )
+    base_messages = [
+        SystemMessage(content=build_system_prompt(model_catalog)),
+        *state["messages"],
+    ]
+    messages = with_thread_image(base_messages, config)
     provider = settings.llm_provider.lower().strip()
+    llm = None
 
-    if provider in {"openai", "openai-compatible", "openai_compatible"}:
-        response = _invoke_openai_compatible(messages)
-    else:
-        llm = bind_tools(create_llm())
-        response = llm.invoke(messages)
+    try:
+        if provider in {"openai", "openai-compatible", "openai_compatible"}:
+            response = _invoke_openai_compatible(messages)
+        else:
+            llm = bind_tools(create_llm())
+            response = llm.invoke(messages)
+    except Exception as exc:
+        if not is_unsupported_multimodal_error(exc):
+            raise
+        fallback_messages = with_attachment_unavailable_notice(base_messages, config)
+        if provider in {"openai", "openai-compatible", "openai_compatible"}:
+            response = _invoke_openai_compatible(fallback_messages)
+        else:
+            response = llm.invoke(fallback_messages)
 
     # After LLM returns Ã¢â‚¬â€ emit tool_selected if the model chose a tool
     if response.tool_calls:

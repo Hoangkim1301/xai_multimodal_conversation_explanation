@@ -11,6 +11,7 @@ _THREAD_INSTANCES: dict[str, str] = {}
 _INSTANCES_REGISTRY = "instances.json"
 _REGISTRY_VERSION = 2
 _LOADED_FROM_DISK = False
+_REGISTRY_SIGNATURE: tuple[int, int] | None = None
 
 
 @dataclass
@@ -54,7 +55,17 @@ def _delete_record_file(record: InstanceRecord) -> None:
         record.path.unlink(missing_ok=True)
 
 
+def _registry_signature() -> tuple[int, int] | None:
+    try:
+        stat = _registry_path().stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
 def _persist() -> None:
+    global _REGISTRY_SIGNATURE
+
     data = {
         "version": _REGISTRY_VERSION,
         "instances": {
@@ -71,6 +82,7 @@ def _persist() -> None:
         "thread_instances": _THREAD_INSTANCES,
     }
     _registry_path().write_text(json.dumps(data, indent=2), encoding="utf-8")
+    _REGISTRY_SIGNATURE = _registry_signature()
 
 
 def _purge_legacy_records(data: dict[str, Any]) -> None:
@@ -86,19 +98,24 @@ def _purge_legacy_records(data: dict[str, Any]) -> None:
 
 
 def _load_from_disk() -> None:
-    global _LOADED_FROM_DISK
+    global _LOADED_FROM_DISK, _REGISTRY_SIGNATURE
 
-    if _LOADED_FROM_DISK:
+    signature = _registry_signature()
+    if _LOADED_FROM_DISK and signature == _REGISTRY_SIGNATURE:
         return
 
+    _INSTANCES.clear()
+    _THREAD_INSTANCES.clear()
     registry = _registry_path()
     if not registry.exists():
+        _REGISTRY_SIGNATURE = None
         _LOADED_FROM_DISK = True
         return
 
     try:
         data = json.loads(registry.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
+        _REGISTRY_SIGNATURE = signature
         _LOADED_FROM_DISK = True
         return
 
@@ -130,6 +147,7 @@ def _load_from_disk() -> None:
         if record is not None and record.thread_id == thread_id:
             _THREAD_INSTANCES[thread_id] = instance_id
 
+    _REGISTRY_SIGNATURE = signature
     _LOADED_FROM_DISK = True
 
 
@@ -260,8 +278,9 @@ def load_tensor(instance_id: str, preprocessing: dict | None = None):
 
 def clear() -> None:
     """Clear only process-local caches; used by tests between isolated stores."""
-    global _LOADED_FROM_DISK
+    global _LOADED_FROM_DISK, _REGISTRY_SIGNATURE
 
     _INSTANCES.clear()
     _THREAD_INSTANCES.clear()
     _LOADED_FROM_DISK = False
+    _REGISTRY_SIGNATURE = None
