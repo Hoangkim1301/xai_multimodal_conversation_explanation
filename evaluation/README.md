@@ -1,5 +1,7 @@
 # SIMXAI agent evaluation
 
+Human-readable scenario catalog: [evaluation/scenarios/20-test-cases.md](scenarios/20-test-cases.md).
+
 This harness tests the conversational agent as a black box through the existing FastAPI and
 LangGraph interfaces. It scores exact trajectory behavior deterministically and delegates only
 semantic answer quality to an optional coding-agent evaluator.
