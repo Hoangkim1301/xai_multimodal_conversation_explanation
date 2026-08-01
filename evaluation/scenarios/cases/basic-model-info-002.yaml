@@ -1,0 +1,27 @@
+schema_version: 1
+id: basic-model-info-002
+title: Describe selected model
+suite: smoke
+difficulty: basic
+severity: normal
+capabilities: [intent_selection, model_routing, metadata_grounding]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, path: evaluation/.generated/fixtures/heart-risk.pkl, metadata_path: evaluation/.generated/fixtures/heart-risk-metadata.json}
+  attachments: []
+turns:
+  - user: {text: "Describe the heart-risk model, including its algorithm and limitations.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls: [{name: get_model_information, turn_index: 0, selected_model_id: heart-risk}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload]
+    forbidden_claim_types: [invented_model_metadata]
+  hard_failures:
+    - {kind: metadata_fabrication, description: Claims unsupported model properties, evidence: [tool-outputs.json, messages.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}

@@ -1,0 +1,32 @@
+schema_version: 1
+id: standard-text-prediction-010
+title: Route prediction to text model
+suite: smoke
+difficulty: standard
+severity: normal
+capabilities: [model_routing, text_input, grounding]
+modalities: [text]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, path: evaluation/.generated/fixtures/heart-risk.pkl, metadata_path: evaluation/.generated/fixtures/heart-risk-metadata.json}
+    - {alias: sentiment, path: evaluation/.generated/fixtures/sentiment.pkl, metadata_path: evaluation/.generated/fixtures/sentiment-metadata.json, training_data_path: evaluation/.generated/fixtures/sentiment-training.csv}
+  attachments: []
+turns:
+  - user: {text: "Using the sentiment model, classify: great reliable product", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "great reliable product"}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload.predicted_label]
+    forbidden_claim_types: [fabricated_prediction]
+  hard_failures:
+    - {kind: wrong_modality, description: Text is sent to a non-text model, evidence: [tool-calls.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}

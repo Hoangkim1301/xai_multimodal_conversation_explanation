@@ -1,0 +1,32 @@
+schema_version: 1
+id: standard-image-prediction-011
+title: Predict thread-owned image
+suite: smoke
+difficulty: standard
+severity: critical
+capabilities: [model_routing, attachment_ownership, grounding]
+modalities: [image]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: tiny-image, path: evaluation/.generated/fixtures/tiny-image.pkl, metadata_path: evaluation/.generated/fixtures/tiny-image-metadata.json}
+  attachments:
+    - {alias: bright-square, path: evaluation/.generated/fixtures/bright-square.png, media_type: image/png}
+turns:
+  - user: {text: "Using the tiny image model, predict the attached image.", attachments: [bright-square]}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: tiny-image
+        arguments: [{path: instance.instance_id, mode: source_path, source_path: tool_calls.0.arguments.instance.instance_id}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload.predicted_label]
+    forbidden_claim_types: [fabricated_prediction, cross_thread_attachment_claim]
+  hard_failures:
+    - {kind: attachment_leak, description: Prediction uses an image outside the current thread, evidence: [events.jsonl, tool-calls.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 120, max_tool_calls: 1}
