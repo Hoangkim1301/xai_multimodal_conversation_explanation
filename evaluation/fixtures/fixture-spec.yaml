@@ -1,0 +1,29 @@
+version: 1
+seed: 20260731
+output_directory: evaluation/.generated/fixtures
+fixtures:
+  - id: heart-risk
+    modality: tabular
+    model: heart-risk.pkl
+    training_data: heart-risk-training.csv
+    metadata: heart-risk-metadata.json
+  - id: sentiment
+    modality: text
+    model: sentiment.pkl
+    training_data: sentiment-training.csv
+    metadata: sentiment-metadata.json
+  - id: tiny-image
+    modality: image
+    model: tiny-image.pkl
+    instances:
+      - bright-square.png
+      - dark-square.png
+    metadata: tiny-image-metadata.json
+reproducibility_contract:
+  compare:
+    - predictions
+    - metadata
+    - training_and_image_sha256
+    - package_versions
+  exclude:
+    - pickle_byte_identity
