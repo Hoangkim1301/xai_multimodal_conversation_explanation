@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+import yaml
+
+from simxai_eval.contracts import (
+    RunManifest,
+    RunSummary,
+    Scenario,
+    SemanticEvaluation,
+    SuiteManifest,
+)
+
+
+SCHEMA_MODELS: dict[str, type[BaseModel]] = {
+    "scenario.schema.json": Scenario,
+    "run-artifact.schema.json": RunManifest,
+    "semantic-evaluation.schema.json": SemanticEvaluation,
+    "summary.schema.json": RunSummary,
+}
+
+
+def _load_yaml_mapping(path: Path, kind: str) -> dict[str, Any]:
+    try:
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise ValueError(f"Invalid {kind} {path}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ValueError(f"Invalid {kind} {path}: expected a YAML mapping")
+    return payload
+
+
+def load_scenario(path: Path) -> Scenario:
+    try:
+        return Scenario.model_validate(_load_yaml_mapping(path, "scenario"))
+    except (ValidationError, ValueError) as exc:
+        raise ValueError(f"Invalid scenario {path}: {exc}") from exc
+
+
+def load_suite(path: Path) -> SuiteManifest:
+    try:
+        suite = SuiteManifest.model_validate(_load_yaml_mapping(path, "suite"))
+    except (ValidationError, ValueError) as exc:
+        raise ValueError(f"Invalid suite {path}: {exc}") from exc
+    if len(suite.scenario_ids) != len(set(suite.scenario_ids)):
+        raise ValueError(f"Invalid suite {path}: duplicate scenario IDs")
+    return suite
+
+
+def export_schemas(output_dir: Path) -> list[Path]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for filename in sorted(SCHEMA_MODELS):
+        path = output_dir / filename
+        schema = SCHEMA_MODELS[filename].model_json_schema()
+        path.write_text(
+            json.dumps(schema, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        written.append(path)
+    return written
