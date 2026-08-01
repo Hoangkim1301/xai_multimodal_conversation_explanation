@@ -13,7 +13,8 @@ from simxai_eval.langgraph_observer import (
     InfrastructureFailure,
     TurnObservation,
 )
-from simxai_eval.runner import run_scenario
+from simxai_eval.events import ObservedToolCall, ObservedToolResult, ObservedTrace
+from simxai_eval.runner import _alias_trace_models, build_run_id, run_scenario
 
 
 class RecordingObserver:
@@ -73,6 +74,37 @@ class FakeApiClient:
         finally:
             self.cleanup_calls += 1
 
+
+def test_case_run_id_is_bounded_for_windows_paths() -> None:
+    run_id = build_run_id("scenario-" + ("x" * 200), 1)
+
+    assert run_id.startswith("case-")
+    assert len(run_id) <= 40
+
+
+def test_trace_model_ids_are_normalized_to_fixture_aliases() -> None:
+    trace = ObservedTrace(
+        tool_calls=[
+            ObservedToolCall(
+                name="get_prediction",
+                arguments={"model_id": "uuid-heart", "instance": {"age": 52}},
+                selected_model_id="uuid-heart",
+            )
+        ],
+        tool_results=[
+            ObservedToolResult(
+                name="get_prediction",
+                payload={"model_id": "uuid-heart", "predicted_label": "low"},
+            )
+        ],
+    )
+
+    normalized = _alias_trace_models(trace, {"heart-risk": "uuid-heart"})
+
+    assert normalized.tool_calls[0].selected_model_id == "heart-risk"
+    assert normalized.tool_calls[0].arguments["model_id"] == "heart-risk"
+    assert normalized.tool_results[0].payload["model_id"] == "heart-risk"
+    assert trace.tool_calls[0].selected_model_id == "uuid-heart"
 
 def make_scenario(
     *,

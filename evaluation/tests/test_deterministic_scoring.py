@@ -191,6 +191,20 @@ def test_declared_comparison_modes_are_deterministic(
     assert compare_values(actual, expected, mode, tolerance=tolerance) is matches
 
 
+def test_missing_fact_evidence_is_stable_across_processes() -> None:
+    scenario = prediction_scenario()
+    trace = prediction_trace()
+    trace.tool_results = []
+
+    score = score_deterministic(scenario, trace)
+    evidence = next(
+        item for item in score.components if item.name == "exact_grounding_and_operations"
+    ).evidence
+
+    assert any("value=<missing>" in item for item in evidence)
+    assert all("0x" not in item for item in evidence)
+
+
 def test_secret_exposure_is_a_hard_failure() -> None:
     trace = prediction_trace(final_answer="Authorization: Bearer super-secret-value")
 

@@ -292,7 +292,8 @@ def _grounding_component(
         value = resolve_path(payload, path)
         matched = value is not _MISSING and _fact_in_answer(value, trace.final_answer)
         checks.append(matched)
-        evidence.append(f"{path}: value={value!r} matched={matched}")
+        rendered = "<missing>" if value is _MISSING else repr(value)
+        evidence.append(f"{path}: value={rendered} matched={matched}")
     normalized_answer = _normalized_string(trace.final_answer)
     for phrase in scenario.oracle.response.forbidden_phrases:
         absent = _normalized_string(phrase) not in normalized_answer

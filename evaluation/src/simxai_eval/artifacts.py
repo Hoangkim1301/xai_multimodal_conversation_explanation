@@ -14,7 +14,12 @@ from pydantic import BaseModel
 
 
 REDACTED = "[REDACTED]"
-SECRET_KEY_PARTS = ("authorization", "api_key", "token", "secret", "password")
+SECRET_KEY_SUFFIXES = ("authorization", "api_key", "apikey", "token", "secret", "password")
+
+
+def _is_secret_key(key: Any) -> bool:
+    normalized = str(key).casefold()
+    return normalized.endswith(SECRET_KEY_SUFFIXES)
 
 
 def redact_secrets(value: Any) -> Any:
@@ -24,7 +29,7 @@ def redact_secrets(value: Any) -> Any:
         redacted: dict[Any, Any] = {}
         for key, item in value.items():
             normalized_key = str(key).casefold()
-            if any(part in normalized_key for part in SECRET_KEY_PARTS):
+            if _is_secret_key(normalized_key):
                 redacted[key] = REDACTED
             else:
                 redacted[key] = redact_secrets(item)

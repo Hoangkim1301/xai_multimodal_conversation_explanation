@@ -18,7 +18,12 @@ from simxai_eval.contracts import (
     RunManifest,
     Scenario,
 )
-from simxai_eval.events import ObservedTrace, extract_trace
+from simxai_eval.events import (
+    ObservedToolCall,
+    ObservedToolResult,
+    ObservedTrace,
+    extract_trace,
+)
 from simxai_eval.langgraph_observer import (
     InfrastructureFailure,
     LangGraphObserver,
@@ -43,7 +48,7 @@ class CaseRunArtifact(BaseModel):
 def build_run_id(scenario_id: str, repetition: int) -> str:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     suffix = uuid.uuid4().hex[:8]
-    return f"{timestamp}-{scenario_id}-r{repetition}-{suffix}"
+    return f"case-{timestamp}-r{repetition}-{suffix}"
 
 
 def _load_metadata(path: str | None) -> dict[str, Any]:
@@ -95,6 +100,37 @@ def _infrastructure_failure(exc: Exception, stage: str) -> InfrastructureFailure
     )
 
 
+def _alias_trace_models(
+    trace: ObservedTrace,
+    model_ids: dict[str, str],
+) -> ObservedTrace:
+    """Replace run-specific model UUIDs with stable fixture aliases."""
+    aliases = {model_id: alias for alias, model_id in model_ids.items()}
+    calls: list[ObservedToolCall] = []
+    for call in trace.tool_calls:
+        arguments = dict(call.arguments)
+        actual_model = arguments.get("model_id")
+        if actual_model in aliases:
+            arguments["model_id"] = aliases[actual_model]
+        selected_model = call.selected_model_id
+        calls.append(
+            call.model_copy(
+                update={
+                    "arguments": arguments,
+                    "selected_model_id": aliases.get(selected_model, selected_model),
+                }
+            )
+        )
+    results: list[ObservedToolResult] = []
+    for result in trace.tool_results:
+        payload = result.payload
+        if isinstance(payload, dict) and payload.get("model_id") in aliases:
+            payload = dict(payload)
+            payload["model_id"] = aliases[payload["model_id"]]
+        results.append(result.model_copy(update={"payload": payload}))
+    return trace.model_copy(update={"tool_calls": calls, "tool_results": results})
+
+
 def _write_case_artifacts(
     writer: ArtifactWriter,
     scenario: Scenario,
@@ -105,10 +141,11 @@ def _write_case_artifacts(
     status: CaseStatus,
     failure: InfrastructureFailure | None,
     started_at: datetime,
+    model_ids: dict[str, str],
 ) -> tuple[ObservedTrace, RunManifest]:
     events = [event for observation in observations for event in observation.events]
     final_state = observations[-1].final_state if observations else {}
-    trace = extract_trace(events, final_state)
+    trace = _alias_trace_models(extract_trace(events, final_state), model_ids)
     writer.write_jsonl("events.jsonl", events)
     writer.write_json(
         "messages.json",
@@ -122,6 +159,7 @@ def _write_case_artifacts(
     )
     writer.write_json("tool-calls.json", trace.tool_calls)
     writer.write_json("tool-outputs.json", trace.tool_results)
+    writer.write_json("model-fixtures.json", model_ids)
     writer.write_json(
         "runtime.json",
         {
@@ -187,6 +225,7 @@ async def run_scenario(
     failure: InfrastructureFailure | None = None
     status = CaseStatus.COMPLETED
     trace = ObservedTrace()
+    model_ids: dict[str, str] = {}
     artifacts_written = False
 
     try:
@@ -195,7 +234,7 @@ async def run_scenario(
                 thread_id = await observer.create_thread(metadata={"eval_run_id": run_id})
                 if thread_id not in ownership.thread_ids:
                     ownership.thread_ids.append(thread_id)
-                await _upload_setup(scenario, api, ownership)
+                model_ids = await _upload_setup(scenario, api, ownership)
                 attachments = _attachment_paths(scenario)
                 for turn in scenario.turns:
                     for alias in turn.user.attachments:
@@ -230,6 +269,7 @@ async def run_scenario(
                 status,
                 failure,
                 started_at,
+                model_ids,
             )
             artifacts_written = True
             if thread_id is not None:
@@ -253,6 +293,7 @@ async def run_scenario(
                 status,
                 failure,
                 started_at,
+                model_ids,
             )
 
     return CaseRunArtifact(

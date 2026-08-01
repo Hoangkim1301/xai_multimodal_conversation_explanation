@@ -47,6 +47,12 @@ def test_redaction_removes_nested_secret_values() -> None:
     }
 
 
+def test_redaction_does_not_corrupt_noncredential_capability_names() -> None:
+    payload = {"capability_scores": {"secret_protection": 60.0}}
+
+    assert redact_secrets(payload) == payload
+
+
 def test_jsonl_is_redacted_and_hash_matches_written_bytes(tmp_path: Path) -> None:
     writer = ArtifactWriter(tmp_path / "artifacts")
     path = writer.write_jsonl(
