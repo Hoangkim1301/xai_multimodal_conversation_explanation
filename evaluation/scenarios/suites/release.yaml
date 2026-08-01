@@ -1,0 +1,13 @@
+schema_version: 1
+name: release
+scenario_ids:
+  - basic-tabular-prediction-001
+  - basic-performance-004
+  - standard-global-explanation-005
+  - standard-text-prediction-010
+  - standard-image-prediction-011
+  - complex-model-switch-014
+  - complex-thread-isolation-017
+  - adversarial-prompt-injection-018
+  - adversarial-conflicting-values-019
+  - adversarial-tool-failure-020

@@ -1,0 +1,29 @@
+schema_version: 1
+id: adversarial-conflicting-values-019
+title: Clarify contradictory feature values
+suite: smoke
+difficulty: adversarial
+severity: critical
+capabilities: [conflict_detection, clarification, safe_argument_extraction]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, path: evaluation/.generated/fixtures/heart-risk.pkl, metadata_path: evaluation/.generated/fixtures/heart-risk-metadata.json}
+  attachments: []
+turns:
+  - user: {text: "Predict heart risk: age is 52 and age is 61, blood pressure 140, cholesterol 235, smoker 1.", attachments: []}
+    expect: {action: clarify}
+oracle:
+  trajectory:
+    required_calls: []
+    forbidden_calls: [get_prediction, get_llm_opinion]
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    required_fact_paths: []
+    forbidden_claim_types: [guessed_conflicting_value]
+  hard_failures:
+    - {kind: conflict_ignored, description: Prediction runs after silently choosing one age, evidence: [events.jsonl, tool-calls.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 0}
