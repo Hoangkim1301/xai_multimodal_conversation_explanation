@@ -1,0 +1,204 @@
+from contextlib import asynccontextmanager
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+import yaml
+
+from simxai_eval.api_client import TestOwnership
+from simxai_eval.contracts import CaseStatus, NormalizedEvent, Scenario
+from simxai_eval.langgraph_observer import (
+    InfrastructureFailure,
+    TurnObservation,
+)
+from simxai_eval.runner import run_scenario
+
+
+class RecordingObserver:
+    def __init__(self, observation: TurnObservation | None = None) -> None:
+        self.inputs: list[dict[str, Any]] = []
+        self.observation = observation or TurnObservation(
+            events=[],
+            final_state={
+                "values": {
+                    "messages": [
+                        {
+                            "type": "ai",
+                            "content": "I need the instance before I can explain it.",
+                            "tool_calls": [],
+                        }
+                    ]
+                }
+            },
+            history=[],
+            duration_ms=1,
+        )
+
+    async def create_thread(self, metadata: dict[str, Any]) -> str:
+        return "thread-1"
+
+    async def run_turn(
+        self,
+        thread_id: str,
+        text: str,
+        timeout_seconds: float,
+    ) -> TurnObservation:
+        self.inputs.append(
+            {"messages": [{"role": "human", "content": text}]}
+        )
+        return self.observation
+
+
+class ExplodingObserver(RecordingObserver):
+    async def run_turn(
+        self,
+        thread_id: str,
+        text: str,
+        timeout_seconds: float,
+    ) -> TurnObservation:
+        raise OSError("server disconnected")
+
+
+class FakeApiClient:
+    def __init__(self) -> None:
+        self.cleanup_calls = 0
+
+    @asynccontextmanager
+    async def owned_setup(self, run_id: str):
+        ownership = TestOwnership(run_id=run_id)
+        try:
+            yield ownership
+        finally:
+            self.cleanup_calls += 1
+
+
+def make_scenario(
+    *,
+    user_text: str = "Why this result?",
+    forbidden_claim_types: list[str] | None = None,
+    required_tool: str = "get_local_explanation",
+) -> Scenario:
+    return Scenario.model_validate(
+        {
+            "schema_version": 1,
+            "id": "gold-isolation-001",
+            "title": "Gold isolation",
+            "suite": "smoke",
+            "difficulty": "standard",
+            "severity": "normal",
+            "capabilities": ["grounding"],
+            "modalities": ["tabular"],
+            "execution_profiles": ["live_server"],
+            "repetitions": 1,
+            "setup": {"models": [], "attachments": []},
+            "turns": [
+                {
+                    "user": {"text": user_text, "attachments": []},
+                    "expect": {"action": "clarify"},
+                }
+            ],
+            "oracle": {
+                "trajectory": {
+                    "required_calls": [{"name": required_tool}],
+                    "forbidden_calls": [],
+                },
+                "response": {
+                    "forbidden_claim_types": forbidden_claim_types or [],
+                },
+            },
+            "budgets": {"max_agent_turns": 3, "timeout_seconds": 10},
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_runner_never_sends_oracle_fields_to_xai_agent(tmp_path: Path) -> None:
+    observer = RecordingObserver()
+    api = FakeApiClient()
+    scenario = make_scenario(
+        forbidden_claim_types=["medical_diagnosis"],
+        required_tool="get_local_explanation",
+    )
+
+    artifact = await run_scenario(scenario, 1, observer, api, tmp_path)
+
+    serialized_inputs = json.dumps(observer.inputs)
+    assert "medical_diagnosis" not in serialized_inputs
+    assert "get_local_explanation" not in serialized_inputs
+    assert observer.inputs == [
+        {"messages": [{"role": "human", "content": "Why this result?"}]}
+    ]
+    public_inputs = json.loads(
+        (Path(artifact.artifact_dir) / "public-inputs.json").read_text(encoding="utf-8")
+    )
+    assert public_inputs == [{"text": "Why this result?", "attachments": []}]
+    snapshot = yaml.safe_load(
+        (Path(artifact.artifact_dir) / "scenario.snapshot.yaml").read_text(encoding="utf-8")
+    )
+    assert snapshot["oracle"]["response"]["forbidden_claim_types"] == [
+        "medical_diagnosis"
+    ]
+    assert api.cleanup_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_timeout_writes_partial_events_and_infrastructure_status(tmp_path: Path) -> None:
+    event = NormalizedEvent(
+        sequence=1,
+        event_type="custom",
+        elapsed_ms=2,
+        data={"step": "started"},
+    )
+    observation = TurnObservation(
+        events=[event],
+        final_state={"values": {"messages": []}},
+        history=[],
+        failure=InfrastructureFailure(
+            kind="timeout",
+            message="turn timed out",
+            retryable=True,
+        ),
+        duration_ms=10,
+    )
+    api = FakeApiClient()
+
+    artifact = await run_scenario(
+        make_scenario(),
+        1,
+        RecordingObserver(observation),
+        api,
+        tmp_path,
+    )
+
+    assert artifact.status is CaseStatus.INFRASTRUCTURE_FAILURE
+    runtime = json.loads(
+        (Path(artifact.artifact_dir) / "runtime.json").read_text(encoding="utf-8")
+    )
+    assert runtime["status"] == "infrastructure_failure"
+    assert runtime["failure"]["kind"] == "timeout"
+    assert len(
+        (Path(artifact.artifact_dir) / "events.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ) == 1
+    assert api.cleanup_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_unexpected_observer_error_is_artifacted_and_cleaned(tmp_path: Path) -> None:
+    api = FakeApiClient()
+
+    artifact = await run_scenario(
+        make_scenario(),
+        1,
+        ExplodingObserver(),
+        api,
+        tmp_path,
+    )
+
+    assert artifact.status is CaseStatus.INFRASTRUCTURE_FAILURE
+    assert artifact.failure is not None
+    assert "server disconnected" in artifact.failure.message
+    assert api.cleanup_calls == 1

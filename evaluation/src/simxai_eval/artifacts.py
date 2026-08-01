@@ -80,6 +80,10 @@ class ArtifactWriter:
         ) + "\n"
         return self._publish(target, serialized.encode("utf-8"))
 
+    def write_text(self, name: str, content: str) -> Path:
+        target = self._resolve_new_target(name)
+        return self._publish(target, content.encode("utf-8"))
+
     def write_jsonl(self, name: str, payloads: Iterable[Any]) -> Path:
         target = self._resolve_new_target(name)
         lines = [
