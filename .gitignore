@@ -91,3 +91,9 @@ logs/
 # =============================================================================
 .DS_Store
 Thumbs.db
+
+# Agent evaluation runtime artifacts
+/evaluation/.generated/
+/evaluation/results/*
+!/evaluation/results/.gitkeep
+/evaluation/.evaluator-workspaces/
