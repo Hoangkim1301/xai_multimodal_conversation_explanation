@@ -20,6 +20,10 @@ Each case checks the agent trajectory, arguments, model routing, clarification b
 or safety. The oracle stores facts and constraints—not an exact golden paragraph—so semantic judges
 can accept different faithful phrasings.
 
+Before running, upload or select the exact model catalog names declared in the scenario YAML files.
+The runner uses those names only to identify expected candidates; the agent still performs the
+model-routing decision.
+
 ## Basic cases
 
 | ID | Modality | What it tests | Required tool(s) |
@@ -62,22 +66,20 @@ can accept different faithful phrasings.
 
 ## How to run the catalog
 
-Validate the complete smoke suite first:
+Start the normal application, upload or select the required models and datasets, then run:
 
 ```powershell
-.\.venv\Scripts\simxai-eval.exe validate --suite smoke
+.\scripts\run-evaluation.ps1
 ```
 
-Run and score it through isolated services using the workflow in
-[evaluation/README.md](../README.md). A deterministic-only run is diagnostic; it does not
-constitute a production verdict without the requested semantic evaluator and valid artifact report.
+The script only sends scenario prompts, attaches declared images, observes the existing agent stream,
+and scores the result. It does not generate or upload model/dataset fixtures.
 
 ## Known product boundaries intentionally covered
 
 - Case 009 covers `explain_what_if`, which is part of the intended 11-function contract but is not
   currently discoverable in the backend tool manifests. Keep this as a release-gate signal.
-- Cases 011, 016, and 017 exercise image uploads. The current TinyCNN fixture reproduces the known
-  model-upload HTTP 422 failure, so an infrastructure failure there is evidence to investigate,
-  not a passing image evaluation.
+- Cases 011, 016, and 017 exercise image uploads against the already-uploaded `mnist_model_scripted`
+  model. Their deterministic fixtures are MNIST-style digit images for target digits 1 and 9.
 - A reachable LLM endpoint is required for live graph turns. Service health alone does not prove
   that the configured model provider is available.

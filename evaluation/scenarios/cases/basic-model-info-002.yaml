@@ -10,7 +10,7 @@ execution_profiles: [live_server]
 repetitions: 1
 setup:
   models:
-    - {alias: heart-risk, path: evaluation/.generated/fixtures/heart-risk.pkl, metadata_path: evaluation/.generated/fixtures/heart-risk-metadata.json}
+    - {alias: heart-risk, catalog_name: "heart-risk"}
   attachments: []
 turns:
   - user: {text: "Describe the heart-risk model, including its algorithm and limitations.", attachments: []}

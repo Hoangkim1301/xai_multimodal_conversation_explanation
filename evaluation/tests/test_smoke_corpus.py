@@ -75,3 +75,52 @@ def test_nightly_and_release_manifests_reference_only_smoke_cases() -> None:
         manifest = load_suite(ROOT / "suites" / f"{name}.yaml")
         assert set(manifest.scenario_ids) <= known
         assert manifest.scenario_ids
+
+
+def test_image_cases_use_the_uploaded_mnist_model_and_digit_inputs() -> None:
+    _, scenarios = _load_named_suite("smoke")
+    image_cases = [scenario for scenario in scenarios if "image" in scenario.modalities]
+
+    model_names = {
+        fixture.catalog_name
+        for scenario in image_cases
+        for fixture in scenario.setup.models
+    }
+    assert model_names == {"mnist_model_scripted"}
+    image_paths = {
+        attachment.path
+        for scenario in image_cases
+        for attachment in scenario.setup.attachments
+    }
+    assert image_paths <= {
+        "evaluation/fixtures/images/mnist-digit-1.png",
+        "evaluation/fixtures/images/mnist-digit-9.png",
+    }
+    assert image_paths
+
+
+def test_smoke_cases_reference_models_from_the_live_upload_catalog() -> None:
+    _, scenarios = _load_named_suite("smoke")
+
+    catalog_names = {
+        fixture.catalog_name
+        for scenario in scenarios
+        for fixture in scenario.setup.models
+    }
+
+    assert catalog_names <= {
+        "heart-risk",
+        "diabetes_model",
+        "sentiment",
+        "mnist_model_scripted",
+    }
+
+
+def test_image_prediction_does_not_require_internal_instance_argument_shape() -> None:
+    scenario = load_scenario(
+        ROOT / "cases" / "standard-image-prediction-011.yaml"
+    )
+
+    prediction = scenario.oracle.trajectory.required_calls[0]
+    assert prediction.name == "get_prediction"
+    assert prediction.arguments == []

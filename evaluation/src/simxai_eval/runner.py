@@ -2,15 +2,13 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
-import json
 from pathlib import Path
-from typing import Any
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 import yaml
 
-from simxai_eval.api_client import EvalApiClient, TestOwnership
+from simxai_eval.api_client import EvalApiClient
 from simxai_eval.artifacts import ArtifactWriter, redact_secrets, sha256_path
 from simxai_eval.contracts import (
     ArtifactReference,
@@ -51,40 +49,31 @@ def build_run_id(scenario_id: str, repetition: int) -> str:
     return f"case-{timestamp}-r{repetition}-{suffix}"
 
 
-def _load_metadata(path: str | None) -> dict[str, Any]:
-    if path is None:
-        raise ValueError("Model fixture requires metadata_path")
-    metadata_path = Path(path)
-    text = metadata_path.read_text(encoding="utf-8")
-    if metadata_path.suffix.casefold() == ".json":
-        payload = json.loads(text)
-    else:
-        payload = yaml.safe_load(text)
-    if not isinstance(payload, dict):
-        raise ValueError(f"Model metadata must be a mapping: {metadata_path}")
-    return payload
-
-
-async def _upload_setup(
+async def _resolve_model_setup(
     scenario: Scenario,
     api: EvalApiClient,
-    ownership: TestOwnership,
 ) -> dict[str, str]:
+    catalog = await api.list_models()
     model_ids: dict[str, str] = {}
     for fixture in scenario.setup.models:
-        response = await api.upload_model(
-            Path(fixture.path),
-            _load_metadata(fixture.metadata_path),
-            ownership,
-        )
-        model_id = str(response["model_id"])
-        model_ids[fixture.alias] = model_id
-        if fixture.training_data_path:
-            await api.upload_training_data(
-                model_id,
-                Path(fixture.training_data_path),
-                ownership,
+        matches = [
+            model for model in catalog
+            if model.get("name") == fixture.catalog_name
+        ]
+        if not matches:
+            raise ValueError(
+                f"Required uploaded model is missing: {fixture.catalog_name!r}"
             )
+        if len(matches) > 1:
+            raise ValueError(
+                f"Uploaded model name is ambiguous: {fixture.catalog_name!r}"
+            )
+        model_id = matches[0].get("model_id")
+        if not isinstance(model_id, str) or not model_id:
+            raise ValueError(
+                f"Uploaded model has no model_id: {fixture.catalog_name!r}"
+            )
+        model_ids[fixture.alias] = model_id
     return model_ids
 
 
@@ -234,7 +223,7 @@ async def run_scenario(
                 thread_id = await observer.create_thread(metadata={"eval_run_id": run_id})
                 if thread_id not in ownership.thread_ids:
                     ownership.thread_ids.append(thread_id)
-                model_ids = await _upload_setup(scenario, api, ownership)
+                model_ids = await _resolve_model_setup(scenario, api)
                 attachments = _attachment_paths(scenario)
                 for turn in scenario.turns:
                     for alias in turn.user.attachments:

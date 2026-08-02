@@ -8,13 +8,13 @@ import pytest
 import yaml
 
 from simxai_eval.api_client import TestOwnership
-from simxai_eval.contracts import CaseStatus, NormalizedEvent, Scenario
+from simxai_eval.contracts import CaseStatus, ModelFixtureSpec, NormalizedEvent, Scenario, SetupSpec
 from simxai_eval.langgraph_observer import (
     InfrastructureFailure,
     TurnObservation,
 )
 from simxai_eval.events import ObservedToolCall, ObservedToolResult, ObservedTrace
-from simxai_eval.runner import _alias_trace_models, build_run_id, run_scenario
+from simxai_eval.runner import _alias_trace_models, _resolve_model_setup, build_run_id, run_scenario
 
 
 class RecordingObserver:
@@ -66,6 +66,26 @@ class FakeApiClient:
     def __init__(self) -> None:
         self.cleanup_calls = 0
 
+    async def list_models(self) -> list[dict[str, Any]]:
+        return []
+
+    @asynccontextmanager
+    async def owned_setup(self, run_id: str):
+        ownership = TestOwnership(run_id=run_id)
+        try:
+            yield ownership
+        finally:
+            self.cleanup_calls += 1
+
+
+class CatalogApi(FakeApiClient):
+    def __init__(self, catalog: list[dict[str, Any]]) -> None:
+        super().__init__()
+        self.catalog = catalog
+
+    async def list_models(self) -> list[dict[str, Any]]:
+        return self.catalog
+
     @asynccontextmanager
     async def owned_setup(self, run_id: str):
         ownership = TestOwnership(run_id=run_id)
@@ -105,6 +125,38 @@ def test_trace_model_ids_are_normalized_to_fixture_aliases() -> None:
     assert normalized.tool_calls[0].arguments["model_id"] == "heart-risk"
     assert normalized.tool_results[0].payload["model_id"] == "heart-risk"
     assert trace.tool_calls[0].selected_model_id == "uuid-heart"
+
+@pytest.mark.asyncio
+async def test_model_setup_resolves_existing_catalog_name_without_uploading() -> None:
+    scenario = make_scenario().model_copy(update={
+        "setup": SetupSpec(models=[ModelFixtureSpec(
+            alias="heart-risk", catalog_name="Heart Risk"
+        )])
+    })
+    api = CatalogApi([{"model_id": "model-1", "name": "Heart Risk"}])
+
+    assert await _resolve_model_setup(scenario, api) == {"heart-risk": "model-1"}
+
+
+@pytest.mark.asyncio
+async def test_model_setup_rejects_missing_or_ambiguous_catalog_names() -> None:
+    scenario = make_scenario().model_copy(update={
+        "setup": SetupSpec(models=[ModelFixtureSpec(
+            alias="heart-risk", catalog_name="Heart Risk"
+        )])
+    })
+
+    with pytest.raises(ValueError, match="missing"):
+        await _resolve_model_setup(scenario, CatalogApi([]))
+    with pytest.raises(ValueError, match="ambiguous"):
+        await _resolve_model_setup(
+            scenario,
+            CatalogApi([
+                {"model_id": "model-1", "name": "Heart Risk"},
+                {"model_id": "model-2", "name": "Heart Risk"},
+            ]),
+        )
+
 
 def make_scenario(
     *,

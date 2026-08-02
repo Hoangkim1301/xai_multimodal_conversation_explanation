@@ -227,38 +227,14 @@
           "title": "Alias",
           "type": "string"
         },
-        "metadata_path": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Metadata Path"
-        },
-        "path": {
-          "title": "Path",
+        "catalog_name": {
+          "title": "Catalog Name",
           "type": "string"
-        },
-        "training_data_path": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Training Data Path"
         }
       },
       "required": [
         "alias",
-        "path"
+        "catalog_name"
       ],
       "title": "ModelFixtureSpec",
       "type": "object"

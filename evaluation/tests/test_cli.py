@@ -26,17 +26,6 @@ def test_validate_reports_complete_suite(capsys: pytest.CaptureFixture[str]) -> 
     assert "20 valid scenarios" in capsys.readouterr().out
 
 
-def test_service_run_label_rejects_path_traversal(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    exit_code = main(
-        ["run", "--suite", "smoke", "--service-run-label", "../escape", "--dry-run"]
-    )
-
-    assert exit_code == 2
-    assert "service-run-label" in capsys.readouterr().err
-
-
 def test_report_requires_explicit_run_id(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as error:
         main(["report"])

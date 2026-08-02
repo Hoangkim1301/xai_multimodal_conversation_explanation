@@ -56,9 +56,7 @@ class ComparisonMode(str, Enum):
 
 class ModelFixtureSpec(StrictModel):
     alias: str
-    path: str
-    metadata_path: str | None = None
-    training_data_path: str | None = None
+    catalog_name: str
 
 
 class AttachmentFixtureSpec(StrictModel):

@@ -6,7 +6,6 @@ from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import re
 import sys
 from typing import Sequence
 import uuid
@@ -34,7 +33,6 @@ RESULTS_ROOT = EVALUATION_ROOT / "results"
 RUBRIC_PATH = EVALUATION_ROOT / "semantic-rubric.md"
 EVALUATOR_CONFIG = EVALUATION_ROOT / "config" / "evaluators.example.yaml"
 SEMANTIC_SCHEMA = EVALUATION_ROOT / "schemas" / "semantic-evaluation.schema.json"
-_SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
 def load_named_suite(name: str) -> tuple[object, list[Scenario]]:
@@ -72,13 +70,6 @@ def _new_run_id(suite: str) -> str:
     return f"run-{stamp}-{suite}-{uuid.uuid4().hex[:8]}"
 
 
-def _validate_label(label: str | None) -> None:
-    if label is not None and not _SAFE_LABEL.fullmatch(label):
-        raise ValueError(
-            "service-run-label must contain only letters, digits, dot, underscore, or hyphen"
-        )
-
-
 async def _execute_run(args: argparse.Namespace, scenarios: list[Scenario]) -> str:
     from langgraph_sdk import get_client
 
@@ -107,16 +98,10 @@ async def _execute_run(args: argparse.Namespace, scenarios: list[Scenario]) -> s
             "cases": [artifact.model_dump(mode="json") for artifact in artifacts],
         },
     )
-    if args.service_run_label:
-        pointer_dir = RESULTS_ROOT / "service-runs" / args.service_run_label
-        pointer_dir.mkdir(parents=True, exist_ok=True)
-        pointer = pointer_dir / "run-id.txt"
-        pointer.write_text(run_id + "\n", encoding="utf-8")
     return run_id
 
 
 def _run_command(args: argparse.Namespace) -> int:
-    _validate_label(args.service_run_label)
     _, scenarios = _validate_suite(args.suite)
     if args.dry_run:
         print(
@@ -230,10 +215,9 @@ def build_parser() -> argparse.ArgumentParser:
     run = subparsers.add_parser("run")
     run.add_argument("--suite", required=True)
     run.add_argument("--profile", choices=["live_server"], default="live_server")
-    run.add_argument("--langgraph-url", default="http://127.0.0.1:18123")
-    run.add_argument("--api-url", default="http://127.0.0.1:18001")
+    run.add_argument("--langgraph-url", default="http://127.0.0.1:8123")
+    run.add_argument("--api-url", default="http://127.0.0.1:8001")
     run.add_argument("--evaluator", default="none")
-    run.add_argument("--service-run-label")
     run.add_argument("--max-concurrency", type=int, default=4)
     run.add_argument("--dry-run", action="store_true")
 

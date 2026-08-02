@@ -45,35 +45,18 @@ async def test_upload_instance_binds_the_langgraph_thread(tmp_path: Path) -> Non
 
 
 @pytest.mark.asyncio
-async def test_upload_model_records_only_the_returned_model_id(tmp_path: Path) -> None:
-    seen_body = b""
-
+async def test_list_models_reads_the_existing_catalog() -> None:
     async def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal seen_body
-        seen_body = await request.aread()
+        assert request.method == "GET"
+        assert request.url.path == "/models"
         return httpx.Response(
             200,
-            json={
-                "model_id": "model-1",
-                "name": "fixture",
-                "model_type": "classifier",
-                "framework": "sklearn",
-                "n_classes": 2,
-                "classes": ["no", "yes"],
-                "feature_names": ["age"],
-            },
+            json={"models": [{"model_id": "model-1", "name": "Heart Risk"}]},
         )
 
-    ownership = TestOwnership(run_id="run-2")
     client = EvalApiClient("http://test", transport=httpx.MockTransport(handler))
-    path = tmp_path / "model.pkl"
-    path.write_bytes(b"model")
 
-    await client.upload_model(path, {"name": "fixture"}, ownership)
-
-    assert b"simxai-eval-run-2-model.pkl" in seen_body
-    assert json.dumps({"name": "fixture"}).encode() in seen_body
-    assert ownership.model_ids == ["model-1"]
+    assert await client.list_models() == [{"model_id": "model-1", "name": "Heart Risk"}]
     await client.aclose()
 
 
@@ -83,13 +66,10 @@ async def test_cleanup_deletes_only_recorded_owned_resources() -> None:
 
     async def handler(request: httpx.Request) -> httpx.Response:
         requests.append((request.method, request.url.path))
-        if request.url.path.startswith("/threads/"):
-            return httpx.Response(200, json={"deleted": True})
-        return httpx.Response(200, json={"model_id": "model-owned", "deleted": True})
+        return httpx.Response(200, json={"deleted": True})
 
     ownership = TestOwnership(
         run_id="run-3",
-        model_ids=["model-owned"],
         instance_ids=["instance-owned"],
         thread_ids=[THREAD_ID],
     )
@@ -97,10 +77,7 @@ async def test_cleanup_deletes_only_recorded_owned_resources() -> None:
 
     await client.cleanup(ownership)
 
-    assert requests == [
-        ("DELETE", f"/threads/{THREAD_ID}/instance"),
-        ("DELETE", "/models/model-owned"),
-    ]
+    assert requests == [("DELETE", f"/threads/{THREAD_ID}/instance")]
     await client.aclose()
 
 

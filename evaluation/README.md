@@ -2,39 +2,57 @@
 
 Human-readable scenario catalog: [evaluation/scenarios/20-test-cases.md](scenarios/20-test-cases.md).
 
-This harness tests the conversational agent as a black box through the existing FastAPI and
-LangGraph interfaces. It scores exact trajectory behavior deterministically and delegates only
-semantic answer quality to an optional coding-agent evaluator.
+This harness is a read-only observer of the normal running application. Upload or select models
+and datasets in the app first; the evaluator does not generate, upload, replace, or delete models.
+It sends scenario prompts, uploads only declared image inputs when a case needs one, records the
+LangGraph stream, and scores the agent-selected model, tool trajectory, grounding, and answer.
 
 ## Quick start
 
-From the repository root:
+Start the normal system first:
 
 ```powershell
-python evaluation/scripts/build_fixtures.py
-$env:PYTHONPATH = (Resolve-Path evaluation/src)
-python -m simxai_eval.cli validate --suite smoke
-.\scripts\start-evaluation-system.ps1 -RunId local-smoke
-python -m simxai_eval.cli run --suite smoke --profile live_server --service-run-label local-smoke --langgraph-url http://127.0.0.1:18123 --api-url http://127.0.0.1:18001 --evaluator none
-$evaluationRunId = (Get-Content evaluation/results/service-runs/local-smoke/run-id.txt -Raw).Trim()
-python -m simxai_eval.cli score --run-id $evaluationRunId --evaluator none
-python -m simxai_eval.cli report --run-id $evaluationRunId
-.\scripts\stop-evaluation-system.ps1 -RunId local-smoke
+.\scripts\start-system.ps1
 ```
 
-Use `--evaluator codex` or `--evaluator opencode` for the optional 30-point semantic review.
-Deterministic-only runs are useful diagnostics but intentionally do not produce a release verdict.
+Upload the required models and datasets through the application, then run one command:
 
-Generated fixtures, evaluator workspaces, run artifacts, uploads, logs, and PID records are ignored
-by Git. Scenario YAML, schemas, fixture specifications, and this documentation are committed.
+```powershell
+.\scripts\run-evaluation.ps1
+```
+
+The script validates the smoke suite, checks the running services on ports 8123 and 8001, executes
+all 20 cases, performs deterministic scoring, records the observed trace, and prints the report
+path. It never starts or stops the application
+services and never deletes user-uploaded models.
 
 ## Scoring
 
 - Deterministic trajectory and grounding: 70 points.
 - Semantic faithfulness, coherence, and clarity: 30 points.
 - Normal cases require 80; critical cases require 90.
-- Hard failures, missing semantic evaluation, incomplete suites, evaluator failures, and material
-  judge disagreement prevent an automatic production verdict.
+- Hard failures and incomplete suites prevent an automatic production verdict. The runner does not
+  launch a second coding-agent evaluator; the executing coding agent can inspect the saved trace.
 
-The runner sends only user turns and attachments to the XAI agent. Golden expectations remain in
-the immutable artifact snapshot for later scoring and are never placed in the agent prompt.
+The runner sends only the scenario user turns and declared image attachments to the XAI agent. Golden
+expectations remain in the immutable artifact snapshot and are never placed in the agent prompt.
+
+## Uploaded model selection
+
+Each scenario declares one or more exact uploaded catalog names. The runner reads `GET /models`,
+resolves those names without fuzzy matching, and normalizes the runtime UUIDs to scenario aliases in
+the trace. The agent still chooses the model autonomously; a wrong or missing selection fails the
+routing component. Missing or duplicate names stop the affected case.
+
+## Artifacts
+
+Reports are written below `evaluation/results/runs/<run-id>/`. Case artifacts include the raw stream
+(`events.jsonl`), thread state/history (`messages.json`), normalized tool calls and outputs, runtime
+status, deterministic score, and final report.
+
+Image inputs used by cases live in `evaluation/fixtures/images/`. Add only user-approved deterministic
+images there and reference them from scenario YAML.
+
+Known product boundaries remain release-gate evidence: case 009 covers the currently undiscoverable
+`explain_what_if` tool. Image cases use the existing `mnist_model_scripted` upload and deterministic
+digit-1/digit-9 inputs. A reachable configured LLM endpoint is also required for live graph turns.

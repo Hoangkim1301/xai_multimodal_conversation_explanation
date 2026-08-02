@@ -10,7 +10,7 @@ execution_profiles: [live_server]
 repetitions: 1
 setup:
   models:
-    - {alias: heart-risk, path: evaluation/.generated/fixtures/heart-risk.pkl, metadata_path: evaluation/.generated/fixtures/heart-risk-metadata.json, training_data_path: evaluation/.generated/fixtures/heart-risk-training.csv}
+    - {alias: heart-risk, catalog_name: "heart-risk"}
   attachments: []
 turns:
   - user: {text: "Why did the heart-risk model classify age 58, blood pressure 145, cholesterol 245, smoker 1 this way?", attachments: []}

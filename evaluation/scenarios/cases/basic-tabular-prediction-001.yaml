@@ -10,7 +10,7 @@ execution_profiles: [live_server]
 repetitions: 1
 setup:
   models:
-    - {alias: heart-risk, path: evaluation/.generated/fixtures/heart-risk.pkl, metadata_path: evaluation/.generated/fixtures/heart-risk-metadata.json}
+    - {alias: heart-risk, catalog_name: "heart-risk"}
   attachments: []
 turns:
   - user: {text: "Using the heart-risk model, predict age 52, blood pressure 140, cholesterol 235, smoker 1.", attachments: []}

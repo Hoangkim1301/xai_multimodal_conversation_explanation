@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
-import json
 import mimetypes
 from pathlib import Path
 import re
@@ -17,7 +16,6 @@ class TestOwnership(BaseModel):
     __test__ = False
 
     run_id: str
-    model_ids: list[str] = Field(default_factory=list)
     instance_ids: list[str] = Field(default_factory=list)
     thread_ids: list[str] = Field(default_factory=list)
 
@@ -50,54 +48,14 @@ class EvalApiClient:
     async def aclose(self) -> None:
         await self._client.aclose()
 
-    async def upload_model(
-        self,
-        path: Path,
-        metadata: dict[str, Any],
-        ownership: TestOwnership,
-    ) -> dict[str, Any]:
-        with path.open("rb") as stream:
-            response = await self._client.post(
-                "/upload",
-                files={
-                    "file": (
-                        _owned_filename(path, ownership.run_id),
-                        stream,
-                        "application/octet-stream",
-                    )
-                },
-                data={"metadata": json.dumps(metadata)},
-            )
+    async def list_models(self) -> list[dict[str, Any]]:
+        response = await self._client.get("/models")
         response.raise_for_status()
         payload = response.json()
-        model_id = payload.get("model_id")
-        if not isinstance(model_id, str) or not model_id:
-            raise ValueError("Model upload response is missing model_id")
-        ownership.model_ids.append(model_id)
-        return payload
-
-    async def upload_training_data(
-        self,
-        model_id: str,
-        path: Path,
-        ownership: TestOwnership,
-    ) -> dict[str, Any]:
-        if model_id not in ownership.model_ids:
-            raise ValueError("Cannot attach training data to an unowned model")
-        with path.open("rb") as stream:
-            response = await self._client.post(
-                "/upload/training-data",
-                files={
-                    "file": (
-                        _owned_filename(path, ownership.run_id),
-                        stream,
-                        "text/csv",
-                    )
-                },
-                data={"model_id": model_id},
-            )
-        response.raise_for_status()
-        return response.json()
+        models = payload.get("models")
+        if not isinstance(models, list):
+            raise ValueError("Model catalog response is missing a models list")
+        return [item for item in models if isinstance(item, dict)]
 
     async def upload_instance(
         self,
@@ -144,12 +102,6 @@ class EvalApiClient:
             if response.status_code not in {200, 404}:
                 failures.append(
                     f"thread {thread_id}: HTTP {response.status_code} {response.text}"
-                )
-        for model_id in reversed(list(dict.fromkeys(ownership.model_ids))):
-            response = await self._client.delete(f"/models/{model_id}")
-            if response.status_code not in {200, 404}:
-                failures.append(
-                    f"model {model_id}: HTTP {response.status_code} {response.text}"
                 )
         if failures:
             raise RuntimeError("Evaluation cleanup failed: " + "; ".join(failures))
