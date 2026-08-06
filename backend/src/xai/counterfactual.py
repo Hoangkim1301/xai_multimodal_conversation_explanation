@@ -364,8 +364,10 @@ class CounterfactualExplainer(ExplainerBase):
         model: Any,
         instance: dict,
         tolerance: float = 0.3,
-        n_samples: int = 200,
+        prediction_tolerance: float = 0.05,
+        n_samples: int = 30,
         feature_names: list[str] | None = None,
+        training_data: Any = None,
     ) -> dict:
         """Find features that can vary without changing the prediction.
 
@@ -385,50 +387,337 @@ class CounterfactualExplainer(ExplainerBase):
             sensitive_features (features that flip the prediction).
         """
         import numpy as np
+        import pandas as pd
 
-        if isinstance(instance, dict):
-            instance = [instance]
+        is_classifier = hasattr(model, "classes_")
 
-        fnames = feature_names or list(instance[0].keys())
-        instance_arr = np.array([[
-            inst.get(fn, 0) for fn in fnames
-        ] for inst in instance])
+        if tolerance < 0:
+            return {"error": "Tolerance must be zero or greater."}
 
-        current_pred = model.predict(instance_arr)[0]
-        current_label = (
-            str(model.classes_[int(current_pred)])
-            if hasattr(model, "classes_") and model.classes_ is not None
-            else str(current_pred)
+        if prediction_tolerance < 0:
+            return {
+                "error": "Prediction tolerance must be zero or greater."
+            }
+
+        if n_samples < 1:
+            return {"error": "n_samples must be at least 1."}
+
+        if not isinstance(instance, dict):
+            return {
+                "error": (
+                    "Tabular stability analysis requires the instance to be "
+                    "a feature-name-to-value dictionary."
+                )
+            }
+
+        fnames = feature_names or list(instance.keys())
+
+        # Only retain features that are actually present in the instance.
+        fnames = [name for name in fnames if name in instance]
+
+        if not fnames:
+            return {"error": "No valid input features were provided."}
+
+        instance_df = pd.DataFrame(
+            [{name: instance[name] for name in fnames}],
+            columns=fnames,
         )
+
+        current_pred = model.predict(instance_df)[0]
+
+        if is_classifier:
+            current_prediction = loader.prediction_label(model, current_pred)
+        else:
+            current_prediction = float(current_pred)
+
+        # Keep training data as a DataFrame so we can obtain valid
+        # categorical alternatives and observed numeric ranges.
+        train_df = None
+
+        if training_data is not None:
+            if isinstance(training_data, pd.DataFrame):
+                train_df = training_data.copy()
+            else:
+                train_df = pd.DataFrame(
+                    training_data,
+                    columns=fnames,
+                )
+
+            # Keep only actual input features and preserve their order.
+            available_features = [
+                name for name in fnames
+                if name in train_df.columns
+            ]
+
+            train_df = train_df.loc[:, available_features]
 
         stable = []
         sensitive = []
+        untested = []
 
-        for i, fname in enumerate(fnames):
-            flipped = 0
-            for _ in range(n_samples):
-                perturbed = instance_arr[0].copy()
-                delta = abs(
-                    perturbed[i]) * tolerance if abs(perturbed[i]) > 0 else tolerance
-                perturbed[i] += np.random.uniform(-delta, delta)
-                pred = model.predict(perturbed.reshape(1, -1))[0]
-                if int(pred) != int(current_pred):
-                    flipped += 1
+        for fname in fnames:
+            original_value = instance[fname]
 
-            flip_rate = flipped / n_samples
-            entry = {
-                "feature": fname,
-                "original_value": float(instance_arr[0][i]),
-                "flip_rate": round(flip_rate, 4),
-                "tolerance": tolerance,
-            }
-            if flip_rate == 0:
+            training_series = (
+                train_df[fname]
+                if train_df is not None and fname in train_df.columns
+                else None
+            )
+
+            # Determine whether this feature is numeric or categorical.
+            if training_series is not None:
+                is_numeric = pd.api.types.is_numeric_dtype(training_series)
+            else:
+                is_numeric = (
+                    isinstance(
+                        original_value,
+                        (int, float, np.integer, np.floating),
+                    )
+                    and not isinstance(original_value, bool)
+                )
+
+            flipping_values = []
+
+            # --------------------------------------------------------------
+            # Numeric feature
+            # --------------------------------------------------------------
+            if is_numeric:
+                original_numeric = float(original_value)
+
+                delta = (
+                    abs(original_numeric) * tolerance
+                    if original_numeric != 0
+                    else tolerance
+                )
+
+                tested_min = original_numeric - delta
+                tested_max = original_numeric + delta
+
+                # Keep the tested range inside the observed training-data range.
+                if training_series is not None:
+                    observed_values = pd.to_numeric(
+                        training_series,
+                        errors="coerce",
+                    ).dropna()
+
+                    if not observed_values.empty:
+                        tested_min = max(
+                            tested_min,
+                            float(observed_values.min()),
+                        )
+                        tested_max = min(
+                            tested_max,
+                            float(observed_values.max()),
+                        )
+
+                if tested_min > tested_max:
+                    tested_min = original_numeric
+                    tested_max = original_numeric
+
+                sampled_values = np.random.uniform(
+                    tested_min,
+                    tested_max,
+                    size=n_samples,
+                )
+
+                # Preserve integer features such as age and duration.
+                is_integer_feature = (
+                    isinstance(original_value, (int, np.integer))
+                    and not isinstance(original_value, bool)
+                )
+
+                if is_integer_feature:
+                    sampled_values = np.rint(sampled_values).astype(int)
+
+                tested_values = []
+                seen_values = set()
+
+                for sampled_value in sampled_values:
+                    value = (
+                        sampled_value.item()
+                        if hasattr(sampled_value, "item")
+                        else sampled_value
+                    )
+
+                    value_key = str(value)
+
+                    # Do not test the unchanged original value or duplicates.
+                    if (
+                        value_key == str(original_value)
+                        or value_key in seen_values
+                    ):
+                        continue
+
+                    seen_values.add(value_key)
+                    tested_values.append(value)
+
+                for value in tested_values:
+                    candidate = dict(instance)
+                    candidate[fname] = value
+
+                    candidate_df = pd.DataFrame(
+                        [candidate],
+                        columns=fnames,
+                    )
+
+                    raw_prediction = model.predict(candidate_df)[0]
+
+                    if is_classifier:
+                        new_prediction = loader.prediction_label(
+                            model,
+                            raw_prediction,
+                        )
+                        prediction_changed = new_prediction != current_prediction
+                    else:
+                        new_prediction = float(raw_prediction)
+
+                        relative_change = abs(
+                            new_prediction - current_prediction
+                        ) / max(abs(current_prediction), 1e-9)
+
+                        prediction_changed = (
+                            relative_change > prediction_tolerance
+                        )
+
+                    if prediction_changed:
+                        flipping_values.append(value)
+
+                n_tested = len(tested_values)
+                n_flipped = len(flipping_values)
+
+                entry = {
+                    "feature": fname,
+                    "feature_type": "numeric",
+                    "original_value": original_value,
+                    "tested_min": round(float(tested_min), 4),
+                    "tested_max": round(float(tested_max), 4),
+                    "n_tested": n_tested,
+                    "n_flipped": n_flipped,
+                    "flip_rate": (
+                        round(n_flipped / n_tested, 4)
+                        if n_tested > 0
+                        else 0.0
+                    ),
+                    "tolerance": tolerance,
+                    "flipping_values": flipping_values[:10],
+                }
+
+    # --------------------------------------------------------------
+    # Categorical feature
+    # --------------------------------------------------------------
+            else:
+                if training_series is None:
+                    entry = {
+                        "feature": fname,
+                        "feature_type": "categorical",
+                        "original_value": original_value,
+                        "tested_values": [],
+                        "flipping_values": [],
+                        "n_tested": 0,
+                        "n_flipped": 0,
+                        "tolerance": tolerance,
+                        "flip_rate": 0.0,
+                        "note": (
+                            "No training data was available to determine "
+                            "valid categorical alternatives."
+                        ),
+                    }
+                else:
+                    alternative_values = []
+
+                    for observed_value in training_series.dropna().unique().tolist():
+                        value = (
+                            observed_value.item()
+                            if hasattr(observed_value, "item")
+                            else observed_value
+                        )
+
+                        if str(value) == str(original_value):
+                            continue
+
+                        alternative_values.append(value)
+
+                    # Prevent an extremely large categorical search.
+                    alternative_values = alternative_values[:20]
+
+                    for value in alternative_values:
+                        candidate = dict(instance)
+                        candidate[fname] = value
+
+                        candidate_df = pd.DataFrame(
+                            [candidate],
+                            columns=fnames,
+                        )
+
+                        raw_prediction = model.predict(candidate_df)[0]
+
+                        if is_classifier:
+                            new_prediction = loader.prediction_label(
+                                model,
+                                raw_prediction,
+                            )
+                            prediction_changed = new_prediction != current_prediction
+                        else:
+                            new_prediction = float(raw_prediction)
+
+                            relative_change = abs(
+                                new_prediction - current_prediction
+                            ) / max(abs(current_prediction), 1e-9)
+
+                            prediction_changed = (
+                                relative_change > prediction_tolerance
+                            )
+
+                        if prediction_changed:
+                            flipping_values.append(value)
+
+                    n_tested = len(alternative_values)
+                    n_flipped = len(flipping_values)
+
+                    entry = {
+                        "feature": fname,
+                        "feature_type": "categorical",
+                        "original_value": original_value,
+                        "tested_values": alternative_values,
+                        "flipping_values": flipping_values,
+                        "n_tested": n_tested,
+                        "tolerance": tolerance,
+                        "n_flipped": n_flipped,
+                        "flip_rate": (
+                            round(n_flipped / n_tested, 4)
+                            if n_tested > 0
+                            else 0.0
+                        ),
+                    }
+
+            # Do not call a feature stable when no alternatives were tested.
+            if entry["n_tested"] == 0:
+                entry["status"] = "not_tested"
+                untested.append(entry)
+            elif entry["n_flipped"] == 0:
+                entry["status"] = "stable_in_tested_range"
                 stable.append(entry)
             else:
+                entry["status"] = "sensitive_in_tested_range"
                 sensitive.append(entry)
 
         return {
-            "current_prediction": current_label,
+            "current_prediction": current_prediction,
+            "model_type": "classifier" if is_classifier else "regressor",
+            "prediction_tolerance": None if is_classifier else prediction_tolerance,
+            "method": "perturbation_stability_search",
+            "tolerance": tolerance,
+            "n_samples_per_numeric_feature": n_samples,
             "stable_features": stable,
-            "sensitive_features": sorted(sensitive, key=lambda x: x["flip_rate"], reverse=True),
+            "sensitive_features": sorted(
+                sensitive,
+                key=lambda item: item["flip_rate"],
+                reverse=True,
+            ),
+            "untested_features": untested,
+            "warning": (
+                "Stability is based only on the tested one-feature-at-a-time "
+                "perturbations. No observed prediction flip does not guarantee "
+                "that every possible feature value would preserve the prediction."
+            ),
         }

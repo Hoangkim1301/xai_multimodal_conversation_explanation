@@ -43,11 +43,41 @@ def explain_how_to_still_be_this(instance: dict, model_id: str | None = None) ->
         else list(instance.keys())
     )
 
+    training_data = None
+
+    if record.training_data_path is not None:
+        import pandas as pd
+
+        try:
+            df = pd.read_csv(record.training_data_path)
+        except Exception as exc:
+            return {
+                "error": f"Failed to read training data CSV: {exc}"
+            }
+
+        missing_features = [
+            name for name in feature_names
+            if name not in df.columns
+        ]
+
+        if missing_features:
+            return {
+                "error": (
+                    "Training data is missing model feature columns: "
+                    + ", ".join(missing_features)
+                )
+            }
+
+        # Keep only model input features and preserve DataFrame columns.
+        training_data = df[feature_names]
+
     explainer = CounterfactualExplainer()
+
     return explainer.stability_search(
         record.model,
         instance,
         feature_names=feature_names,
+        training_data=training_data,
     )
 
 
@@ -60,7 +90,8 @@ def _label_for_index(index: int, record) -> str:
 
 def _how_to_still_text(record, instance: dict) -> dict:
     """Estimate which tokens can change safely while preserving prediction."""
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    text = instance.get("text") if isinstance(
+        instance, dict) else str(instance)
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
 
@@ -86,7 +117,8 @@ def _how_to_still_text(record, instance: dict) -> dict:
         return explanation
 
     token_weights = [
-        {"token": str(token), "weight": abs(float(weight)), "signed_weight": float(weight)}
+        {"token": str(token), "weight": abs(float(weight)),
+         "signed_weight": float(weight)}
         for token, weight in zip(
             explanation.get("tokens", []),
             explanation.get("weights", []),
