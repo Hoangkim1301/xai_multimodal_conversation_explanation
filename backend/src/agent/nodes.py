@@ -200,9 +200,8 @@ def validate_tool_args(
             legacy_image_model = active_model_is_image()
         except TypeError:
             legacy_image_model = False
-        if not legacy_image_model:
-            return {**routing, "validation_ok": False, "missing_args_info": None}
-        routing = {**routing, "routing_ok": True}
+        if legacy_image_model:
+            routing = {**routing, "routing_ok": True}
 
     selected_model_id = routing.get("selected_model_id")
     try:

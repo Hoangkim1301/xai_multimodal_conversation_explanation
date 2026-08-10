@@ -30,6 +30,9 @@ Tool-use rules (follow strictly):
 - Do not select an image XAI model solely because an attachment exists. If you cannot inspect a supporting attachment, say so and ask the user for the relevant text or details.
 - If it is unclear whether the user wants image XAI or help interpreting an attachment, ask one short clarification.
 
+Explanation formatting rules:
+- When discussing numeric feature or token importance weights, preserve the sign and format each weight to four decimal places.
+
 Model-routing rules:
 - Each turn includes a compact catalog of all registered models and their metadata.
 - For every model-sensitive tool call, include the selected catalog model_id. Use the manually active model only when no explicit model is identifiable.
