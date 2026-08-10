@@ -96,7 +96,10 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
         name="get_global_explanation",
         description="Provide a global explanation of overall model behavior.",
         args=[],
-        returns="Dict with feature_importances, top_features, plot_json.",
+        returns=(
+            "Modality-specific dict. Text results contain top_tokens with token, "
+            "target_class, and numeric mean_abs_weight values."
+        ),
     ),
     "explain_why_not": FunctionSpec(
         name="explain_why_not",

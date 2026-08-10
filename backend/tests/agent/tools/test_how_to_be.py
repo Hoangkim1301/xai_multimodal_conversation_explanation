@@ -1,9 +1,11 @@
 import pickle
 
 import pytest
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.datasets import load_iris
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.svm import LinearSVC
 from sklearn.tree import DecisionTreeClassifier
 
 from src.agent.tools.how_to_be.tool import explain_how_to_be_that
@@ -132,19 +134,107 @@ def test_how_to_be_no_model_loaded_returns_error():
     assert "upload" in result["error"].lower()
 
 
-def test_how_to_be_text_returns_counterfactual_guidance(text_record, text_metadata):
+@pytest.mark.parametrize("use_llm_vocabulary", [False, True])
+def test_how_to_be_text_returns_counterfactual_guidance(
+    text_record, text_metadata, monkeypatch, use_llm_vocabulary
+):
+    # Display labels can differ from the classifier's internal class values.
+    text_record.classes = ["World", "Sports"]
+    responses = [
+        {
+            "candidates": [
+                {"text": "great wonderful service today for customers in local area now"},
+                {"text": "awful terrible nonsense today for customers in the local area now"},
+            ]
+        },
+        {"accepted_candidate_ids": [0]},
+    ]
+    if use_llm_vocabulary:
+        responses.insert(0, {"words": ["great", "wonderful"]})
+        monkeypatch.setattr(
+            "src.agent.tools.how_to_be.tool._extract_target_vocabulary",
+            lambda *args, **kwargs: [],
+        )
+    responses = iter(responses)
+    invoke_configs = []
+
+    class FakeLLM:
+        def invoke(self, messages, config=None):
+            invoke_configs.append(config)
+            return type(
+                "Response",
+                (),
+                {"content": __import__("json").dumps(next(responses))},
+            )()
+
+    monkeypatch.setattr(
+        "src.agent.tools.how_to_be.tool.create_llm",
+        lambda **kwargs: FakeLLM(),
+    )
+
     result = explain_how_to_be_that.invoke(
         {
-            "instance": {"text": "awful terrible service"},
-            "target_label": "pos",
+            "instance": {
+                "text": "awful terrible service today for customers in the local area now"
+            },
+            "target_label": "Sports",
         }
     )
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "text"
-    assert result["original_prediction"] == "neg"
-    assert result["target_label"] == "pos"
+    assert result["original_prediction"] == "World"
+    assert result["target_label"] == "Sports"
     assert result["counterfactuals"]
-    assert result["method"] == "text_lime_counterfactual"
+    assert result["method"] == "verified_text_counterfactual"
+    assert result["target_vocabulary_source"] == (
+        "llm_suggestion" if use_llm_vocabulary else "classifier_coefficients"
+    )
+    assert all(config.get("callbacks") == [] for config in invoke_configs)
+    candidate = result["counterfactuals"][0]
+    assert candidate["text"] == (
+        "great wonderful service today for customers in local area now"
+    )
+    assert result["new_sentences"] == [candidate["text"]]
+    assert result["allowed_word_count_range"] == {"minimum": 8, "maximum": 14}
+    assert candidate["predicted_label"] == "Sports"
+    assert candidate["word_count_preserved"] is False
+    assert candidate["word_count_change"] == -1
+    assert candidate["changed_token_count"] == 3
+    assert candidate["replacements"] == [
+        {
+            "operation": "replace",
+            "position": 0,
+            "original": "awful terrible",
+            "replacement": "great wonderful",
+        },
+        {
+            "operation": "delete",
+            "position": 7,
+            "original": "the",
+            "replacement": "",
+        },
+    ]
+
+
+def test_text_target_vocabulary_supports_calibrated_svm(tmp_path):
+    model = TextClassificationPipeline(
+        [
+            ("vec", TfidfVectorizer()),
+            ("clf", CalibratedClassifierCV(LinearSVC(), cv=2)),
+        ]
+    )
+    model.fit(
+        [
+            "market government election",
+            "minister country summit",
+            "team wins match",
+            "player scores goal",
+        ],
+        ["World", "World", "Sports", "Sports"],
+    )
+    from src.agent.tools.how_to_be.tool import _extract_target_vocabulary
+
+    assert _extract_target_vocabulary(model, target_index=0)
 
 
 def test_how_to_be_text_unknown_target_returns_error(text_record, text_metadata):

@@ -19,7 +19,9 @@ def get_global_explanation(model_id: str | None = None) -> dict:
     - tabular: SHAP global mean |value| (fallback to feature_importances_)
 
     Returns:
-        Dict with explanation-specific keys per modality.
+        Dict with explanation-specific keys per modality. Text results include
+        ``top_tokens`` entries with ``token``, ``target_class``, and the numeric
+        ``mean_abs_weight`` contribution magnitude.
     """
     record = resolve_model(model_id)
     if record is None:

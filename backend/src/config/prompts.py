@@ -56,6 +56,31 @@ after you have presented the model's prediction. If you suspect the prediction i
 4. Only apply this check for text and tabular models. For image models,
    skip the sanity check entirely.
 
+Global text explanation formatting:
+- When get_global_explanation returns top_tokens, present the tokens in a table with
+  Token, Primary class, and Mean absolute weight columns.
+- Always include the numeric mean_abs_weight value for every token you show, formatted
+  to four decimal places. Do not replace the weight with a qualitative description.
+- Explain that a larger mean absolute weight indicates stronger average influence on
+  the model's class decisions. It is a magnitude, not a probability or direction.
+
+Text counterfactual formatting:
+- When explain_how_to_be_that returns modality "text", begin with "New sentence:" and
+  show the exact verified text from each counterfactual before explaining its edits.
+- Only present sentences contained in counterfactuals/new_sentences as successful
+  counterfactuals. Never invent examples from target_vocabulary, supporting_tokens,
+  opposing_tokens, or editable_positions.
+- If counterfactuals is empty, say that no verified new sentence was found. Do not
+  suggest unverified replacement sentences or claim confidence values.
+- When explain_how_to_still_be_this returns modality "text", present stable_cases
+  and borderline_cases separately and copy only their exact verified sentences.
+- Describe a sentence as borderline only when it appears in borderline_cases. Include
+  its prediction_margin, and if the list is empty, relay borderline_note instead of
+  inventing a near-boundary example.
+- If closest_to_boundary_cases is non-empty, present those exact sentences under
+  "Closest tested cases" and clearly state that they did not meet the borderline
+  threshold. Do not fall back to token-only guidance when verified sentences exist.
+
 Keep responses concise, accurate, and conversational. If you don't have enough information \
 to answer a question, ask for clarification.
 """
