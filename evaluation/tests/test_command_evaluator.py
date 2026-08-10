@@ -12,12 +12,8 @@ SCHEMA = Path("evaluation/schemas/semantic-evaluation.schema.json")
 def make_artifact_bundle(path: Path) -> Path:
     path.mkdir(parents=True)
     files = {
-        "scenario.snapshot.yaml": "schema_version: 1\nid: case-1\n",
-        "messages.json": "[]\n",
-        "events.jsonl": "",
-        "tool-calls.json": "[]\n",
-        "tool-outputs.json": "[]\n",
-        "runtime.json": '{"status":"completed"}\n',
+        "case.json": '{"schema_version":2,"case_run_id":"case-1"}\n',
+        "trace.jsonl": '{"schema_version":2,"sequence":1,"kind":"user_message","payload":{}}\n',
         "semantic-rubric.md": "Score only semantic synthesis, coherence, and clarity.\n",
     }
     for name, content in files.items():
@@ -85,8 +81,8 @@ def test_valid_semantic_result_is_schema_validated_and_persisted(tmp_path: Path)
 
     assert result.status == "completed"
     assert result.total_points == 27
-    persisted = artifact / "semantic-evaluation.fake-valid.json"
-    assert json.loads(persisted.read_text(encoding="utf-8"))["evaluator_id"] == "fake-valid"
+    assert not list(artifact.glob("semantic-evaluation.*.json"))
+    assert not (artifact / "semantic-evaluations.json").exists()
 
 
 def test_json_event_output_extracts_final_assistant_text(tmp_path: Path) -> None:
@@ -100,3 +96,21 @@ def test_json_event_output_extracts_final_assistant_text(tmp_path: Path) -> None
 
     assert result.status == "completed"
     assert result.total_points == 27
+
+
+def test_evaluator_receives_only_canonical_bundle(tmp_path: Path) -> None:
+    evaluator = CommandEvaluator(
+        fake_evaluator_spec("inspect-inputs"),
+        workspace_root=tmp_path / "workspaces",
+        schema_path=SCHEMA,
+    )
+
+    result = evaluator.evaluate(make_artifact_bundle(tmp_path / "artifact"))
+
+    assert result.status == "completed"
+    assert result.provenance["workspace_files"] == [
+        "case.json",
+        "semantic-evaluation.schema.json",
+        "semantic-rubric.md",
+        "trace.jsonl",
+    ]

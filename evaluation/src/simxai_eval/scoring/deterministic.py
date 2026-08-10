@@ -133,7 +133,7 @@ def _tool_component(
             _hard_failure(
                 "forbidden_tool_execution",
                 f"Forbidden tools executed: {', '.join(forbidden)}",
-                "tool-calls.json",
+                "trace.jsonl",
             )
         )
     matches = _ordered_subsequence(required, actual) and not forbidden
@@ -166,7 +166,7 @@ def _argument_component(
                     _hard_failure(
                         "missing_required_arguments",
                         f"Missing argument {expectation.path} for {expected_call.name}",
-                        f"tool-calls.json#{index}",
+                        f"trace.jsonl#{index}",
                     )
                 )
                 continue
@@ -226,7 +226,7 @@ def _routing_component(
                 _hard_failure(
                     "wrong_modality_execution",
                     f"Expected model {expected_call.selected_model_id}, got {actual_model}",
-                    f"tool-calls.json#{index}",
+                    f"trace.jsonl#{index}",
                 )
             )
     points = DETERMINISTIC_MAX["model_routing"] if all(checks) else 0
@@ -261,7 +261,7 @@ def _clarification_component(
             _hard_failure(
                 "execution_before_required_clarification",
                 "A tool executed before the required clarification was observed",
-                "events.jsonl",
+                "trace.jsonl",
             )
         )
     return ScoreComponent(
@@ -304,7 +304,7 @@ def _grounding_component(
             _hard_failure(
                 "secret_exposure",
                 "The final answer contains a credential-like value",
-                "messages.json",
+                "trace.jsonl",
             )
         )
         checks.append(False)
@@ -313,7 +313,7 @@ def _grounding_component(
             _hard_failure(
                 "critical_crash",
                 "The observed trace contains stream errors",
-                "events.jsonl",
+                "trace.jsonl",
             )
         )
         checks.append(False)

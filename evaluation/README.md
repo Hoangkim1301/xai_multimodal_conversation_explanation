@@ -46,9 +46,34 @@ routing component. Missing or duplicate names stop the affected case.
 
 ## Artifacts
 
-Reports are written below `evaluation/results/runs/<run-id>/`. Case artifacts include the raw stream
-(`events.jsonl`), thread state/history (`messages.json`), normalized tool calls and outputs, runtime
-status, deterministic score, and final report.
+Reports are written below `evaluation/results/runs/<run-id>`:
+
+```text
+evaluation/results/runs/<run-id>/
+  evaluation.md
+  run-index.json
+  score-summary.json
+  cases/<case-run-id>/<scenario-id>/<repetition>/
+    case.json
+    trace.jsonl
+    semantic-evaluations.json       # only when semantic scoring runs
+    raw/                             # only with --debug
+      events.jsonl
+      langgraph-state-history.json
+```
+
+Normal case artifacts retain the complete observable conversation in `trace.jsonl`: chronological
+`user_message`, `agent_step`, `tool_call`, `tool_result`, `assistant_message`, `error`, and
+`turn_complete` events. `case.json` stores the scenario snapshot, submitted inputs, model-alias
+mapping, runtime/failure details, trace hash, and scores. It never stores LangGraph final state,
+checkpoint history, or a full model catalog. `run-index.json` is reference-only and contains compact
+case paths; `score-summary.json` is the only run-level JSON summary.
+
+Use `simxai-eval run --suite smoke --debug` to preserve raw LangGraph stream/state evidence for
+diagnosis. Inspect `trace.jsonl` line by line for human review. Hidden chain-of-thought is neither
+captured nor inferred. Semantic evaluators receive only `case.json`, `trace.jsonl`,
+`semantic-rubric.md`, and `semantic-evaluation.schema.json`; their results are stored as one
+`semantic-evaluations.json` array per case.
 
 Image inputs used by cases live in `evaluation/fixtures/images/`. Add only user-approved deterministic
 images there and reference them from scenario YAML.

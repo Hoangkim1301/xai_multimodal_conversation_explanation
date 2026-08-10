@@ -211,3 +211,20 @@ def test_secret_exposure_is_a_hard_failure() -> None:
     score = score_deterministic(prediction_scenario(), trace)
 
     assert any(item.kind == "secret_exposure" for item in score.hard_failures)
+
+
+def test_score_evidence_points_to_canonical_trace() -> None:
+    score = score_deterministic(
+        prediction_scenario(expected_model="heart"),
+        prediction_trace(selected_model="sentiment"),
+    )
+
+    assert score.hard_failures
+    assert all(
+        "tool-calls.json" not in evidence
+        and "events.jsonl" not in evidence
+        and "messages.json" not in evidence
+        and "trace.jsonl" in evidence
+        for failure in score.hard_failures
+        for evidence in failure.evidence
+    )

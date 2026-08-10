@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from simxai_eval.contracts import NormalizedEvent
+from simxai_eval.contracts import NormalizedEvent, TraceEvent
 
 
 class ObservedToolCall(BaseModel):
@@ -39,6 +39,81 @@ class ObservedTrace(BaseModel):
     custom_steps: list[dict[str, Any]] = Field(default_factory=list)
     final_answer: str = ""
     errors: list[str] = Field(default_factory=list)
+
+
+CanonicalTraceEvent = TraceEvent
+
+
+def build_canonical_trace(
+    public_inputs: list[dict[str, Any]],
+    observed: ObservedTrace | Sequence[ObservedTrace],
+    durations_ms: list[float],
+) -> list[CanonicalTraceEvent]:
+    """Build a chronological human-review trace without raw state snapshots."""
+    events: list[CanonicalTraceEvent] = []
+
+    def add(
+        kind: str,
+        payload: Any,
+        elapsed: float | None = None,
+    ) -> None:
+        events.append(
+            CanonicalTraceEvent(
+                sequence=len(events) + 1,
+                kind=kind,
+                payload=payload,
+                elapsed_ms=elapsed,
+            )
+        )
+
+    observations = (
+        [observed] if isinstance(observed, ObservedTrace) else list(observed)
+    )
+    for index in range(max(len(public_inputs), len(observations))):
+        if index < len(public_inputs):
+            add("user_message", public_inputs[index])
+        if index >= len(observations):
+            continue
+        turn = observations[index]
+        for step in turn.custom_steps:
+            add("agent_step", {"type": "custom", "data": step})
+        for update in turn.validate_updates:
+            add("agent_step", {"type": "validate", "data": update})
+        for call in turn.tool_calls:
+            add("tool_call", call.model_dump(mode="json"))
+        for result in turn.tool_results:
+            add("tool_result", result.model_dump(mode="json"))
+        if turn.final_answer:
+            add("assistant_message", {"content": turn.final_answer})
+        for error in turn.errors:
+            add("error", {"message": error})
+        duration = durations_ms[index] if index < len(durations_ms) else None
+        add(
+            "turn_complete",
+            {"status": "error" if turn.errors else "completed"},
+            duration,
+        )
+    return events
+
+
+def load_observed_trace(events: list[CanonicalTraceEvent]) -> ObservedTrace:
+    trace = ObservedTrace()
+    for event in events:
+        if event.kind == "tool_call":
+            trace.tool_calls.append(ObservedToolCall.model_validate(event.payload))
+        elif event.kind == "tool_result":
+            trace.tool_results.append(ObservedToolResult.model_validate(event.payload))
+        elif event.kind == "agent_step" and isinstance(event.payload, Mapping):
+            data = event.payload.get("data", {})
+            if event.payload.get("type") == "validate" and isinstance(data, Mapping):
+                trace.validate_updates.append(dict(data))
+            elif isinstance(data, Mapping):
+                trace.custom_steps.append(dict(data))
+        elif event.kind == "assistant_message" and isinstance(event.payload, Mapping):
+            trace.final_answer = str(event.payload.get("content", ""))
+        elif event.kind == "error" and isinstance(event.payload, Mapping):
+            trace.errors.append(str(event.payload.get("message", "")))
+    return trace
 
 
 def _field(value: Any, name: str, default: Any = None) -> Any:
@@ -156,6 +231,8 @@ def _state_messages(final_state: Any) -> list[Any]:
 def extract_trace(
     events: Sequence[NormalizedEvent],
     final_state: Any,
+    *,
+    previous_state: Any | None = None,
 ) -> ObservedTrace:
     tool_calls: list[ObservedToolCall] = []
     tool_results: list[ObservedToolResult] = []
@@ -177,8 +254,23 @@ def extract_trace(
         if event.event_type == "error":
             errors.append(json.dumps(data, sort_keys=True, default=str))
 
+    all_messages = _state_messages(final_state)
+    previous_messages = _state_messages(previous_state) if previous_state else []
+    if previous_messages and all_messages[: len(previous_messages)] == previous_messages:
+        messages = all_messages[len(previous_messages):]
+    else:
+        messages = all_messages
+
     calls_by_id: dict[str, str] = {}
-    for message in _state_messages(final_state):
+    for message in all_messages:
+        if _message_type(message) not in {"ai", "assistant"}:
+            continue
+        for call in _tool_calls(message):
+            call_id = _field(call, "id", _field(call, "tool_call_id"))
+            if call_id is not None:
+                calls_by_id[str(call_id)] = str(_field(call, "name", ""))
+
+    for message in messages:
         message_type = _message_type(message)
         calls = _tool_calls(message)
         if message_type in {"ai", "assistant"}:
@@ -196,8 +288,6 @@ def extract_trace(
                     ),
                 )
                 tool_calls.append(observed)
-                if observed.tool_call_id:
-                    calls_by_id[observed.tool_call_id] = observed.name
             if not calls:
                 text = _text_content(_field(message, "content", ""))
                 if text:

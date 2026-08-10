@@ -12,7 +12,7 @@ def deterministic_score(
     hard_failures: list[str] | None = None,
 ) -> DeterministicScore:
     failures = [
-        HardFailure(kind=kind, description=kind, evidence=["tool-calls.json#0"])
+        HardFailure(kind=kind, description=kind, evidence=["trace.jsonl#0"])
         for kind in hard_failures or []
     ]
     return DeterministicScore(
@@ -21,7 +21,7 @@ def deterministic_score(
                 name="deterministic",
                 points=points,
                 max_points=70,
-                evidence=["tool-calls.json#0"],
+                evidence=["trace.jsonl#0"],
             )
         ],
         total_points=points,

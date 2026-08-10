@@ -18,6 +18,25 @@ def test_writer_refuses_to_overwrite_existing_artifact(tmp_path: Path) -> None:
     }
 
 
+def test_writer_can_replace_case_json_with_redaction(tmp_path: Path) -> None:
+    writer = ArtifactWriter(tmp_path / "artifacts")
+    writer.write_json("case.json", {"status": "completed"})
+
+    writer.replace_json("case.json", {"status": "passed", "api_key": "secret"})
+
+    assert json.loads((writer.root / "case.json").read_text(encoding="utf-8")) == {
+        "api_key": "[REDACTED]",
+        "status": "passed",
+    }
+
+
+def test_writer_create_does_not_emit_legacy_run_manifest(tmp_path: Path) -> None:
+    writer = ArtifactWriter.create(tmp_path, manifest={"schema_version": 1})
+
+    assert writer.root == tmp_path.resolve()
+    assert not (tmp_path / "run-manifest.json").exists()
+
+
 @pytest.mark.parametrize("name", ["../outside.json", "nested/../../outside.json"])
 def test_writer_rejects_parent_path_traversal(tmp_path: Path, name: str) -> None:
     writer = ArtifactWriter(tmp_path / "artifacts")

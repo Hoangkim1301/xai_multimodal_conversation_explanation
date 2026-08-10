@@ -8,19 +8,23 @@ from pydantic import BaseModel, ValidationError
 import yaml
 
 from simxai_eval.contracts import (
-    RunManifest,
+    CaseArtifact,
+    RunIndex,
     RunSummary,
     Scenario,
     SemanticEvaluation,
     SuiteManifest,
+    TraceEvent,
 )
 
 
 SCHEMA_MODELS: dict[str, type[BaseModel]] = {
+    "case-artifact.schema.json": CaseArtifact,
     "scenario.schema.json": Scenario,
-    "run-artifact.schema.json": RunManifest,
+    "run-index.schema.json": RunIndex,
     "semantic-evaluation.schema.json": SemanticEvaluation,
     "summary.schema.json": RunSummary,
+    "trace-event.schema.json": TraceEvent,
 }
 
 

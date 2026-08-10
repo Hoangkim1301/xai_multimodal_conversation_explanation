@@ -6,20 +6,23 @@ from pathlib import Path
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
-import yaml
 
 from simxai_eval.api_client import EvalApiClient
 from simxai_eval.artifacts import ArtifactWriter, redact_secrets, sha256_path
 from simxai_eval.contracts import (
     ArtifactReference,
+    CaseArtifact,
     CaseStatus,
-    RunManifest,
+    FailureRecord,
+    RuntimeSummary,
     Scenario,
+    UserTurn,
 )
 from simxai_eval.events import (
     ObservedToolCall,
     ObservedToolResult,
     ObservedTrace,
+    build_canonical_trace,
     extract_trace,
 )
 from simxai_eval.langgraph_observer import (
@@ -32,15 +35,13 @@ from simxai_eval.langgraph_observer import (
 class CaseRunArtifact(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    run_id: str
+    case_run_id: str
     scenario_id: str
     repetition: int = Field(ge=1)
     thread_id: str | None = None
     status: CaseStatus
     artifact_dir: str
-    observations: list[TurnObservation] = Field(default_factory=list)
-    trace: ObservedTrace = Field(default_factory=ObservedTrace)
-    failure: InfrastructureFailure | None = None
+    case_path: str
 
 
 def build_run_id(scenario_id: str, repetition: int) -> str:
@@ -120,68 +121,101 @@ def _alias_trace_models(
     return trace.model_copy(update={"tool_calls": calls, "tool_results": results})
 
 
+def _turn_traces(
+    observations: list[TurnObservation],
+    model_ids: dict[str, str],
+    failure: InfrastructureFailure | None,
+) -> list[ObservedTrace]:
+    traces: list[ObservedTrace] = []
+    previous_state: object | None = None
+    for observation in observations:
+        trace = extract_trace(
+            observation.events,
+            observation.final_state,
+            previous_state=previous_state,
+        )
+        previous_state = observation.final_state
+        if observation.failure is not None:
+            trace = trace.model_copy(
+                update={"errors": [*trace.errors, observation.failure.message]}
+            )
+        traces.append(_alias_trace_models(trace, model_ids))
+    if failure is not None:
+        if traces and failure.message not in traces[-1].errors:
+            traces[-1] = traces[-1].model_copy(
+                update={"errors": [*traces[-1].errors, failure.message]}
+            )
+        elif not traces:
+            traces.append(ObservedTrace(errors=[failure.message]))
+    return traces
+
+
 def _write_case_artifacts(
     writer: ArtifactWriter,
     scenario: Scenario,
-    run_id: str,
+    case_run_id: str,
     repetition: int,
     thread_id: str | None,
+    public_inputs: list[dict[str, object]],
     observations: list[TurnObservation],
     status: CaseStatus,
     failure: InfrastructureFailure | None,
     started_at: datetime,
     model_ids: dict[str, str],
-) -> tuple[ObservedTrace, RunManifest]:
-    events = [event for observation in observations for event in observation.events]
-    final_state = observations[-1].final_state if observations else {}
-    trace = _alias_trace_models(extract_trace(events, final_state), model_ids)
-    writer.write_jsonl("events.jsonl", events)
-    writer.write_json(
-        "messages.json",
-        [
-            {
-                "final_state": observation.final_state,
-                "history": observation.history,
-            }
-            for observation in observations
-        ],
+    debug: bool,
+) -> CaseArtifact:
+    traces = _turn_traces(observations, model_ids, failure)
+    canonical_trace = build_canonical_trace(
+        public_inputs,
+        traces,
+        [observation.duration_ms for observation in observations],
     )
-    writer.write_json("tool-calls.json", trace.tool_calls)
-    writer.write_json("tool-outputs.json", trace.tool_results)
-    writer.write_json("model-fixtures.json", model_ids)
-    writer.write_json(
-        "runtime.json",
-        {
-            "status": status.value,
-            "failure": failure,
-            "turns_completed": len(observations),
-            "duration_ms": sum(item.duration_ms for item in observations),
-        },
-    )
-    artifact_references = [
-        ArtifactReference(
-            path=path.relative_to(writer.root).as_posix(),
-            sha256=sha256_path(path),
-            size_bytes=path.stat().st_size,
-            media_type=("application/jsonl" if path.suffix == ".jsonl" else "application/json"),
+    trace_path = writer.write_jsonl("trace.jsonl", canonical_trace)
+    if debug:
+        writer.write_jsonl(
+            "raw/events.jsonl",
+            [event for observation in observations for event in observation.events],
         )
-        for path in sorted(writer.root.iterdir())
-        if path.is_file()
-    ]
-    manifest = RunManifest(
-        schema_version=1,
-        run_id=run_id,
+        writer.write_json(
+            "raw/langgraph-state-history.json",
+            [
+                {
+                    "final_state": observation.final_state,
+                    "history": observation.history,
+                }
+                for observation in observations
+            ],
+        )
+    trace_reference = ArtifactReference(
+        path="trace.jsonl",
+        sha256=sha256_path(trace_path),
+        size_bytes=trace_path.stat().st_size,
+        media_type="application/jsonl",
+    )
+    case = CaseArtifact(
+        case_run_id=case_run_id,
         scenario_id=scenario.id,
         repetition=repetition,
         status=status,
         started_at=started_at,
         completed_at=datetime.now(timezone.utc),
         thread_id=thread_id,
-        artifacts=artifact_references,
-        provenance={"execution_profile": "live_server"},
+        scenario_snapshot=redact_secrets(scenario.model_dump(mode="json")),
+        public_inputs=[UserTurn.model_validate(item) for item in public_inputs],
+        model_aliases=model_ids,
+        runtime=RuntimeSummary(
+            duration_ms=sum(item.duration_ms for item in observations),
+            turns_completed=len(observations),
+        ),
+        failure=(
+            FailureRecord.model_validate(failure.model_dump(mode="json"))
+            if failure is not None
+            else None
+        ),
+        trace=trace_reference,
     )
-    writer.write_json("run-manifest.json", manifest)
-    return trace, manifest
+    writer.write_json("case.json", case)
+    return case
 
 
 async def run_scenario(
@@ -190,37 +224,29 @@ async def run_scenario(
     observer: LangGraphObserver,
     api: EvalApiClient,
     results_root: Path,
+    debug: bool = False,
 ) -> CaseRunArtifact:
     if repetition < 1 or repetition > scenario.repetitions:
         raise ValueError("repetition is outside the scenario repetition range")
-    run_id = build_run_id(scenario.id, repetition)
-    writer = ArtifactWriter(results_root / run_id / scenario.id / str(repetition))
-    scenario_payload = scenario.model_dump(mode="json")
-    snapshot = yaml.safe_dump(
-        redact_secrets(scenario_payload),
-        sort_keys=True,
-        allow_unicode=True,
+    case_run_id = build_run_id(scenario.id, repetition)
+    writer = ArtifactWriter(
+        results_root / case_run_id / scenario.id / str(repetition)
     )
-    writer.write_text("scenario.snapshot.yaml", snapshot)
-    public_inputs = [
-        {"text": turn.user.text, "attachments": turn.user.attachments}
-        for turn in scenario.turns
-    ]
-    writer.write_json("public-inputs.json", public_inputs)
 
     started_at = datetime.now(timezone.utc)
+    public_inputs: list[dict[str, object]] = []
     observations: list[TurnObservation] = []
     thread_id: str | None = None
     failure: InfrastructureFailure | None = None
     status = CaseStatus.COMPLETED
-    trace = ObservedTrace()
     model_ids: dict[str, str] = {}
-    artifacts_written = False
 
     try:
-        async with api.owned_setup(run_id) as ownership:
+        async with api.owned_setup(case_run_id) as ownership:
             try:
-                thread_id = await observer.create_thread(metadata={"eval_run_id": run_id})
+                thread_id = await observer.create_thread(
+                    metadata={"eval_run_id": case_run_id}
+                )
                 if thread_id not in ownership.thread_ids:
                     ownership.thread_ids.append(thread_id)
                 model_ids = await _resolve_model_setup(scenario, api)
@@ -234,6 +260,9 @@ async def run_scenario(
                             thread_id,
                             ownership,
                         )
+                    public_inputs.append(
+                        {"text": turn.user.text, "attachments": turn.user.attachments}
+                    )
                     observation = await observer.run_turn(
                         thread_id,
                         turn.user.text,
@@ -248,53 +277,40 @@ async def run_scenario(
                 failure = _infrastructure_failure(exc, "scenario execution")
                 status = CaseStatus.INFRASTRUCTURE_FAILURE
 
-            trace, _ = _write_case_artifacts(
-                writer,
-                scenario,
-                run_id,
-                repetition,
-                thread_id,
-                observations,
-                status,
-                failure,
-                started_at,
-                model_ids,
-            )
-            artifacts_written = True
             if thread_id is not None:
                 delete_thread = getattr(observer, "delete_thread", None)
                 if callable(delete_thread):
-                    await delete_thread(thread_id)
+                    try:
+                        await delete_thread(thread_id)
+                    except Exception as exc:
+                        failure = _infrastructure_failure(exc, "resource cleanup")
+                        status = CaseStatus.INFRASTRUCTURE_FAILURE
     except Exception as exc:
-        cleanup_failure = _infrastructure_failure(exc, "resource cleanup")
-        failure = cleanup_failure
+        failure = _infrastructure_failure(exc, "resource cleanup")
         status = CaseStatus.INFRASTRUCTURE_FAILURE
-        if artifacts_written:
-            writer.write_json("cleanup-error.json", cleanup_failure)
-        else:
-            trace, _ = _write_case_artifacts(
-                writer,
-                scenario,
-                run_id,
-                repetition,
-                thread_id,
-                observations,
-                status,
-                failure,
-                started_at,
-                model_ids,
-            )
+    _write_case_artifacts(
+        writer,
+        scenario,
+        case_run_id,
+        repetition,
+        thread_id,
+        public_inputs,
+        observations,
+        status,
+        failure,
+        started_at,
+        model_ids,
+        debug,
+    )
 
     return CaseRunArtifact(
-        run_id=run_id,
+        case_run_id=case_run_id,
         scenario_id=scenario.id,
         repetition=repetition,
         thread_id=thread_id,
         status=status,
         artifact_dir=str(writer.root),
-        observations=observations,
-        trace=trace,
-        failure=failure,
+        case_path=str(writer.root / "case.json"),
     )
 
 
@@ -304,6 +320,7 @@ async def run_suite(
     api: EvalApiClient,
     results_root: Path,
     max_concurrency: int = 4,
+    debug: bool = False,
 ) -> list[CaseRunArtifact]:
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be positive")
@@ -317,6 +334,7 @@ async def run_suite(
                 observer,
                 api,
                 results_root,
+                debug=debug,
             )
 
     tasks = [

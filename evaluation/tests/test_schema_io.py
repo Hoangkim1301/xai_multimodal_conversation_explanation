@@ -47,10 +47,12 @@ def test_committed_schemas_match_generated_contracts(tmp_path: Path) -> None:
     generated = export_schemas(tmp_path)
 
     assert [path.name for path in generated] == [
-        "run-artifact.schema.json",
+        "case-artifact.schema.json",
+        "run-index.schema.json",
         "scenario.schema.json",
         "semantic-evaluation.schema.json",
         "summary.schema.json",
+        "trace-event.schema.json",
     ]
     for path in generated:
         committed = Path("evaluation/schemas") / path.name

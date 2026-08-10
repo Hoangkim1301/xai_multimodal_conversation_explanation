@@ -177,17 +177,20 @@ class NormalizedEvent(StrictModel):
     data: Any
 
 
-class RunManifest(StrictModel):
-    schema_version: Literal[1]
-    run_id: str
-    scenario_id: str
-    repetition: int = Field(ge=1)
-    status: CaseStatus
-    started_at: datetime
-    completed_at: datetime | None = None
-    thread_id: str | None = None
-    artifacts: list[ArtifactReference] = Field(default_factory=list)
-    provenance: dict[str, Any] = Field(default_factory=dict)
+class TraceEvent(StrictModel):
+    schema_version: Literal[2] = 2
+    sequence: int = Field(ge=1)
+    kind: Literal[
+        "user_message",
+        "agent_step",
+        "tool_call",
+        "tool_result",
+        "assistant_message",
+        "error",
+        "turn_complete",
+    ]
+    elapsed_ms: float | None = Field(default=None, ge=0)
+    payload: Any
 
 
 class ScoreComponent(StrictModel):
@@ -207,6 +210,57 @@ class DeterministicScore(StrictModel):
     components: list[ScoreComponent]
     total_points: float = Field(ge=0, le=70)
     hard_failures: list[HardFailure] = Field(default_factory=list)
+
+
+class FailureRecord(StrictModel):
+    kind: str
+    message: str
+    retryable: bool
+
+
+class RuntimeSummary(StrictModel):
+    duration_ms: float = Field(ge=0)
+    turns_completed: int = Field(ge=0)
+
+
+class CaseArtifact(StrictModel):
+    schema_version: Literal[2] = 2
+    case_run_id: str = Field(min_length=1)
+    scenario_id: str = Field(min_length=1)
+    repetition: int = Field(ge=1)
+    status: CaseStatus
+    started_at: datetime
+    completed_at: datetime | None = None
+    thread_id: str | None = None
+    scenario_snapshot: dict[str, Any]
+    public_inputs: list[UserTurn]
+    model_aliases: dict[str, str] = Field(default_factory=dict)
+    runtime: RuntimeSummary
+    failure: FailureRecord | None = None
+    trace: ArtifactReference
+    deterministic: DeterministicScore | None = None
+    semantic_references: list[ArtifactReference] = Field(default_factory=list)
+    verdict: CaseStatus | None = None
+
+
+class RunIndexEntry(StrictModel):
+    case_run_id: str = Field(min_length=1)
+    scenario_id: str = Field(min_length=1)
+    repetition: int = Field(ge=1)
+    status: CaseStatus
+    artifact_dir: str = Field(min_length=1)
+    case_path: str = Field(min_length=1)
+
+
+class RunIndex(StrictModel):
+    schema_version: Literal[2] = 2
+    run_id: str = Field(min_length=1)
+    suite: str = Field(min_length=1)
+    evaluator: str = Field(min_length=1)
+    profile: ExecutionProfile = ExecutionProfile.LIVE_SERVER
+    debug: bool = False
+    created_at: datetime | None = None
+    cases: list[RunIndexEntry]
 
 
 class EvidenceDeduction(StrictModel):

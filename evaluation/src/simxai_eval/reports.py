@@ -128,11 +128,9 @@ def write_run_report(
     artifact_dir: Path,
     *,
     reproduce_command: str,
-) -> tuple[Path, Path]:
+) -> Path:
     writer = ArtifactWriter(artifact_dir)
-    summary_path = writer.write_json("summary.json", summary)
-    markdown_path = writer.write_text(
+    return writer.write_text(
         "evaluation.md",
         render_run_markdown(summary, reproduce_command=reproduce_command),
     )
-    return summary_path, markdown_path

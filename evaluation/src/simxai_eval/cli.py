@@ -11,13 +11,20 @@ from typing import Sequence
 import uuid
 
 from simxai_eval.api_client import EvalApiClient
-from simxai_eval.artifacts import ArtifactWriter
-from simxai_eval.contracts import RunSummary, Scenario
+from simxai_eval.artifacts import ArtifactWriter, sha256_path
+from simxai_eval.contracts import (
+    ArtifactReference,
+    CaseArtifact,
+    RunIndex,
+    RunIndexEntry,
+    RunSummary,
+    Scenario,
+)
 from simxai_eval.evaluators.command import (
     CommandEvaluator,
     load_evaluator_specs,
 )
-from simxai_eval.events import ObservedTrace
+from simxai_eval.events import TraceEvent, load_observed_trace
 from simxai_eval.langgraph_observer import LangGraphObserver
 from simxai_eval.reports import write_run_report
 from simxai_eval.runner import run_suite
@@ -84,20 +91,38 @@ async def _execute_run(args: argparse.Namespace, scenarios: list[Scenario]) -> s
             api,
             run_root / "cases",
             max_concurrency=args.max_concurrency,
+            debug=args.debug,
         )
     finally:
         await api.aclose()
 
-    ArtifactWriter(run_root).write_json(
-        "run-index.json",
-        {
-            "schema_version": 1,
-            "run_id": run_id,
-            "suite": args.suite,
-            "evaluator": args.evaluator,
-            "cases": [artifact.model_dump(mode="json") for artifact in artifacts],
-        },
+    root = run_root.resolve()
+    entries = []
+    for artifact in artifacts:
+        artifact_dir = Path(artifact.artifact_dir).resolve()
+        case_path = Path(artifact.case_path).resolve()
+        if root not in artifact_dir.parents or root not in case_path.parents:
+            raise ValueError("Case artifact path escapes the run root")
+        entries.append(
+            RunIndexEntry(
+                case_run_id=artifact.case_run_id,
+                scenario_id=artifact.scenario_id,
+                repetition=artifact.repetition,
+                status=artifact.status,
+                artifact_dir=artifact_dir.relative_to(root).as_posix(),
+                case_path=case_path.relative_to(root).as_posix(),
+            )
+        )
+    index = RunIndex(
+        run_id=run_id,
+        suite=args.suite,
+        evaluator=args.evaluator,
+        profile=args.profile,
+        debug=args.debug,
+        created_at=datetime.now(timezone.utc),
+        cases=entries,
     )
+    ArtifactWriter(run_root).write_json("run-index.json", index)
     return run_id
 
 
@@ -114,25 +139,67 @@ def _run_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def _read_run_index(run_id: str) -> tuple[Path, dict]:
+def _read_run_index(run_id: str) -> tuple[Path, RunIndex]:
     run_root = RESULTS_ROOT / "runs" / run_id
     index_path = run_root / "run-index.json"
     payload = json.loads(index_path.read_text(encoding="utf-8"))
-    if payload.get("run_id") != run_id:
+    version = payload.get("schema_version")
+    if version != 2:
+        raise ValueError(
+            f"Unsupported run index schema version {version}; expected version 2"
+        )
+    index = RunIndex.model_validate(payload)
+    if index.run_id != run_id:
         raise ValueError("Run index ID does not match the requested run ID")
-    return run_root, payload
+    return run_root, index
+
+
+def _resolve_relative_path(root: Path, relative: str) -> Path:
+    path = Path(relative)
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"Unsafe artifact reference: {relative}")
+    resolved_root = root.resolve()
+    resolved = (resolved_root / path).resolve()
+    if resolved == resolved_root or resolved_root not in resolved.parents:
+        raise ValueError(f"Unsafe artifact reference: {relative}")
+    return resolved
+
+
+def _load_case_trace(case_path: Path) -> tuple[CaseArtifact, list[TraceEvent]]:
+    case = CaseArtifact.model_validate_json(case_path.read_text(encoding="utf-8"))
+    trace_path = _resolve_relative_path(case_path.parent, case.trace.path)
+    if not trace_path.is_file():
+        raise ValueError(f"Canonical trace is missing: {trace_path}")
+    actual_hash = sha256_path(trace_path)
+    if actual_hash != case.trace.sha256:
+        raise ValueError(
+            f"Canonical trace hash mismatch for {case.case_run_id}: "
+            f"expected {case.trace.sha256}, got {actual_hash}"
+        )
+    actual_size = trace_path.stat().st_size
+    if actual_size != case.trace.size_bytes:
+        raise ValueError(
+            f"Canonical trace size mismatch for {case.case_run_id}: "
+            f"expected {case.trace.size_bytes}, got {actual_size}"
+        )
+    events = [
+        TraceEvent.model_validate_json(line)
+        for line in trace_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return case, events
 
 
 def _score_command(args: argparse.Namespace) -> int:
     run_root, index = _read_run_index(args.run_id)
-    manifest, scenarios = _validate_suite(str(index["suite"]))
+    manifest, scenarios = _validate_suite(index.suite)
     scenarios_by_id = {scenario.id: scenario for scenario in scenarios}
     expected = Counter(
         scenario.id
         for scenario in scenarios
         for _ in range(scenario.repetitions)
     )
-    observed = Counter(case["scenario_id"] for case in index["cases"])
+    observed = Counter(case.scenario_id for case in index.cases)
     complete = expected == observed and set(manifest.scenario_ids) == set(expected)
 
     evaluator = None
@@ -145,34 +212,57 @@ def _score_command(args: argparse.Namespace) -> int:
             workspace_root=EVALUATION_ROOT / ".evaluator-workspaces",
             schema_path=SEMANTIC_SCHEMA,
         )
-    rubric = RUBRIC_PATH.read_text(encoding="utf-8")
-
     results = []
-    for case in index["cases"]:
-        scenario = scenarios_by_id[case["scenario_id"]]
-        trace = ObservedTrace.model_validate(case["trace"])
+    for entry in index.cases:
+        scenario = scenarios_by_id[entry.scenario_id]
+        case_path = _resolve_relative_path(run_root, entry.case_path)
+        entry_artifact_dir = _resolve_relative_path(run_root, entry.artifact_dir)
+        if entry_artifact_dir != case_path.parent.resolve():
+            raise ValueError(f"Case artifact directory mismatch for {case_path}")
+        case, events = _load_case_trace(case_path)
+        if case.case_run_id != entry.case_run_id:
+            raise ValueError(f"Case ID mismatch for {case_path}")
+        trace = load_observed_trace(events)
         deterministic = score_deterministic(scenario, trace)
-        artifact_dir = Path(case["artifact_dir"])
-        ArtifactWriter(artifact_dir).write_json(
-            "deterministic-score.json",
-            deterministic,
-        )
+        artifact_dir = case_path.parent
         semantic = []
+        semantic_references: list[ArtifactReference] = []
         if evaluator is not None:
-            ArtifactWriter(artifact_dir).write_text("semantic-rubric.md", rubric)
-            semantic.append(evaluator.evaluate(artifact_dir))
+            semantic.append(evaluator.evaluate(artifact_dir, RUBRIC_PATH))
+            semantic_path = ArtifactWriter(artifact_dir).write_json(
+                "semantic-evaluations.json",
+                semantic,
+            )
+            semantic_references.append(
+                ArtifactReference(
+                    path="semantic-evaluations.json",
+                    sha256=sha256_path(semantic_path),
+                    size_bytes=semantic_path.stat().st_size,
+                    media_type="application/json",
+                )
+            )
         result = aggregate_case(
             deterministic=deterministic,
             semantic=semantic,
             critical=scenario.severity.value == "critical",
             scenario_id=scenario.id,
-            repetition=int(case["repetition"]),
+            repetition=entry.repetition,
+        )
+        ArtifactWriter(artifact_dir).replace_json(
+            "case.json",
+            case.model_copy(
+                update={
+                    "deterministic": deterministic,
+                    "semantic_references": semantic_references,
+                    "verdict": result.status,
+                }
+            ),
         )
         results.append(result)
 
     summary = aggregate_run(
         args.run_id,
-        str(index["suite"]),
+        index.suite,
         results,
         scenarios_by_id,
     )
@@ -195,12 +285,11 @@ def _report_command(args: argparse.Namespace) -> int:
     run_root, _ = _read_run_index(args.run_id)
     score_path = run_root / "score-summary.json"
     summary = RunSummary.model_validate_json(score_path.read_text(encoding="utf-8"))
-    summary_path, report_path = write_run_report(
+    report_path = write_run_report(
         summary,
         run_root,
         reproduce_command=f"simxai-eval report --run-id {args.run_id}",
     )
-    print(f"Summary: {summary_path}")
     print(f"Report: {report_path}")
     return 0
 
@@ -220,6 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--evaluator", default="none")
     run.add_argument("--max-concurrency", type=int, default=4)
     run.add_argument("--dry-run", action="store_true")
+    run.add_argument("--debug", action="store_true")
 
     score = subparsers.add_parser("score")
     score.add_argument("--run-id", required=True)

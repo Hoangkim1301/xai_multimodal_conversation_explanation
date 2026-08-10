@@ -42,6 +42,13 @@ def main() -> int:
             )
         )
         return 0
+    if args.mode == "inspect-inputs":
+        result = valid_result(evaluator_id)
+        result["provenance"] = {
+            "workspace_files": sorted(path.name for path in Path.cwd().iterdir())
+        }
+        output.write_text(json.dumps(result), encoding="utf-8")
+        return 0
     output.write_text(json.dumps(valid_result(evaluator_id)), encoding="utf-8")
     return 0
 

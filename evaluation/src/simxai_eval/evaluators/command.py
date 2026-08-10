@@ -12,18 +12,14 @@ import uuid
 from pydantic import BaseModel, ConfigDict, Field
 import yaml
 
-from simxai_eval.artifacts import ArtifactWriter
 from simxai_eval.contracts import SemanticEvaluation
 
 
 ALLOWED_ARTIFACTS = {
-    "scenario.snapshot.yaml",
-    "messages.json",
-    "events.jsonl",
-    "tool-calls.json",
-    "tool-outputs.json",
-    "runtime.json",
+    "case.json",
+    "trace.jsonl",
     "semantic-rubric.md",
+    "semantic-evaluation.schema.json",
 }
 SECRET_ENV_PARTS = ("api_key", "token", "secret", "password", "authorization")
 ESSENTIAL_ENV = {
@@ -166,7 +162,7 @@ class CommandEvaluator:
         try:
             copy_error = self._copy_inputs(artifact_dir, rubric, workspace, schema)
             if copy_error is not None:
-                return self._persist(artifact_dir, _invalid(self.evaluator_id, copy_error))
+                return _invalid(self.evaluator_id, copy_error)
             before = _tree_hashes(workspace, excluded_outputs)
             prompt = self._build_prompt(workspace)
             command = self._render_command(workspace, schema, output, prompt)
@@ -187,26 +183,26 @@ class CommandEvaluator:
                     self.evaluator_id,
                     f"Evaluator timed out after {self.spec.timeout_seconds} seconds",
                 )
-                return self._persist(artifact_dir, result)
+                return result
             except OSError as exc:
                 result = _invalid(
                     self.evaluator_id,
                     f"Evaluator could not start: {type(exc).__name__}: {exc}",
                 )
-                return self._persist(artifact_dir, result)
+                return result
             after = _tree_hashes(workspace, excluded_outputs)
             if after != before:
                 result = _invalid(
                     self.evaluator_id,
                     "Evaluator workspace mutation detected outside the declared output",
                 )
-                return self._persist(artifact_dir, result)
+                return result
             if completed.returncode != 0:
                 result = _invalid(
                     self.evaluator_id,
                     f"Evaluator exited {completed.returncode}: {completed.stderr.strip()}",
                 )
-                return self._persist(artifact_dir, result)
+                return result
             try:
                 raw_result = self._read_result(output, completed.stdout)
                 result = SemanticEvaluation.model_validate_json(raw_result)
@@ -219,7 +215,7 @@ class CommandEvaluator:
                     self.evaluator_id,
                     f"Invalid semantic evaluator JSON: {type(exc).__name__}: {exc}",
                 )
-            return self._persist(artifact_dir, result)
+            return result
         finally:
             if workspace.parent == self.workspace_root:
                 shutil.rmtree(workspace, ignore_errors=False)
@@ -233,7 +229,10 @@ class CommandEvaluator:
     ) -> str | None:
         if not self.schema_path.is_file():
             return f"Semantic schema not found: {self.schema_path}"
-        for name in sorted(ALLOWED_ARTIFACTS - {"semantic-rubric.md"}):
+        for name in sorted(
+            ALLOWED_ARTIFACTS
+            - {"semantic-rubric.md", "semantic-evaluation.schema.json"}
+        ):
             source = artifact_dir / name
             if not source.is_file():
                 return f"Required evaluator artifact not found: {source}"
@@ -275,15 +274,3 @@ class CommandEvaluator:
         if self.spec.output_mode == "json_events":
             return _extract_json_event_text(stdout)
         return stdout
-
-    def _persist(
-        self,
-        artifact_dir: Path,
-        result: SemanticEvaluation,
-    ) -> SemanticEvaluation:
-        writer = ArtifactWriter(artifact_dir)
-        writer.write_json(
-            f"semantic-evaluation.{self.evaluator_id}.json",
-            result,
-        )
-        return result

@@ -5,8 +5,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-import yaml
-
 from simxai_eval.api_client import TestOwnership
 from simxai_eval.contracts import CaseStatus, ModelFixtureSpec, NormalizedEvent, Scenario, SetupSpec
 from simxai_eval.langgraph_observer import (
@@ -214,16 +212,16 @@ async def test_runner_never_sends_oracle_fields_to_xai_agent(tmp_path: Path) -> 
     assert observer.inputs == [
         {"messages": [{"role": "human", "content": "Why this result?"}]}
     ]
-    public_inputs = json.loads(
-        (Path(artifact.artifact_dir) / "public-inputs.json").read_text(encoding="utf-8")
-    )
-    assert public_inputs == [{"text": "Why this result?", "attachments": []}]
-    snapshot = yaml.safe_load(
-        (Path(artifact.artifact_dir) / "scenario.snapshot.yaml").read_text(encoding="utf-8")
-    )
-    assert snapshot["oracle"]["response"]["forbidden_claim_types"] == [
+    artifact_dir = Path(artifact.artifact_dir)
+    assert {path.name for path in artifact_dir.iterdir()} == {"case.json", "trace.jsonl"}
+    case = json.loads((artifact_dir / "case.json").read_text(encoding="utf-8"))
+    assert case["public_inputs"] == [{"text": "Why this result?", "attachments": []}]
+    assert case["scenario_snapshot"]["oracle"]["response"]["forbidden_claim_types"] == [
         "medical_diagnosis"
     ]
+    assert "final_state" not in case
+    assert "history" not in case
+    assert "model_catalog" not in case
     assert api.cleanup_calls == 1
 
 
@@ -257,17 +255,55 @@ async def test_timeout_writes_partial_events_and_infrastructure_status(tmp_path:
     )
 
     assert artifact.status is CaseStatus.INFRASTRUCTURE_FAILURE
-    runtime = json.loads(
-        (Path(artifact.artifact_dir) / "runtime.json").read_text(encoding="utf-8")
-    )
-    assert runtime["status"] == "infrastructure_failure"
-    assert runtime["failure"]["kind"] == "timeout"
-    assert len(
-        (Path(artifact.artifact_dir) / "events.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-    ) == 1
+    artifact_dir = Path(artifact.artifact_dir)
+    assert {path.name for path in artifact_dir.iterdir()} == {"case.json", "trace.jsonl"}
+    case = json.loads((artifact_dir / "case.json").read_text(encoding="utf-8"))
+    assert case["status"] == "infrastructure_failure"
+    assert case["failure"]["kind"] == "timeout"
+    trace = [
+        json.loads(line)
+        for line in (artifact_dir / "trace.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert [event["kind"] for event in trace] == [
+        "user_message",
+        "agent_step",
+        "error",
+        "turn_complete",
+    ]
     assert api.cleanup_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_debug_runner_preserves_raw_stream_and_state_history(tmp_path: Path) -> None:
+    observation = TurnObservation(
+        events=[
+            NormalizedEvent(
+                sequence=1,
+                event_type="updates",
+                elapsed_ms=2,
+                data={"validate": {"validation_ok": True}},
+            )
+        ],
+        final_state={"values": {"messages": []}},
+        history=[{"checkpoint": "debug-only"}],
+        duration_ms=10,
+    )
+
+    artifact = await run_scenario(
+        make_scenario(),
+        1,
+        RecordingObserver(observation),
+        FakeApiClient(),
+        tmp_path,
+        debug=True,
+    )
+
+    artifact_dir = Path(artifact.artifact_dir)
+    assert (artifact_dir / "raw" / "events.jsonl").is_file()
+    assert (artifact_dir / "raw" / "langgraph-state-history.json").is_file()
+    case = json.loads((artifact_dir / "case.json").read_text(encoding="utf-8"))
+    assert "final_state" not in case
+    assert "history" not in case
 
 
 @pytest.mark.asyncio
@@ -283,6 +319,8 @@ async def test_unexpected_observer_error_is_artifacted_and_cleaned(tmp_path: Pat
     )
 
     assert artifact.status is CaseStatus.INFRASTRUCTURE_FAILURE
-    assert artifact.failure is not None
-    assert "server disconnected" in artifact.failure.message
+    case = json.loads(
+        (Path(artifact.artifact_dir) / "case.json").read_text(encoding="utf-8")
+    )
+    assert "server disconnected" in case["failure"]["message"]
     assert api.cleanup_calls == 1

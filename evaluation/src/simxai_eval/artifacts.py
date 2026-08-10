@@ -70,10 +70,8 @@ class ArtifactWriter:
 
     @classmethod
     def create(cls, root: Path, manifest: Any | None = None) -> ArtifactWriter:
-        writer = cls(root)
-        if manifest is not None:
-            writer.write_json("run-manifest.json", manifest)
-        return writer
+        """Create a writer without emitting the retired run-manifest artifact."""
+        return cls(root)
 
     def write_json(self, name: str, payload: Any) -> Path:
         target = self._resolve_new_target(name)
@@ -84,6 +82,17 @@ class ArtifactWriter:
             default=to_jsonable,
         ) + "\n"
         return self._publish(target, serialized.encode("utf-8"))
+
+    def replace_json(self, name: str, payload: Any) -> Path:
+        """Atomically replace an existing JSON artifact while retaining redaction."""
+        target = self._resolve_existing_target(name)
+        serialized = json.dumps(
+            redact_secrets(payload),
+            indent=2,
+            sort_keys=True,
+            default=to_jsonable,
+        ) + "\n"
+        return self._publish_replace(target, serialized.encode("utf-8"))
 
     def write_text(self, name: str, content: str) -> Path:
         target = self._resolve_new_target(name)
@@ -114,6 +123,17 @@ class ArtifactWriter:
             raise FileExistsError(target)
         return target
 
+    def _resolve_existing_target(self, name: str) -> Path:
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Artifact name must be a safe relative path")
+        target = (self.root / relative).resolve()
+        if target == self.root or self.root not in target.parents:
+            raise ValueError("Artifact name must be a safe relative path")
+        if not target.exists():
+            raise FileNotFoundError(target)
+        return target
+
     @staticmethod
     def _publish(target: Path, content: bytes) -> Path:
         temporary_path: Path | None = None
@@ -136,3 +156,18 @@ class ArtifactWriter:
         finally:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
+
+    @staticmethod
+    def _publish_replace(target: Path, content: bytes) -> Path:
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent, prefix=f"{target.name}.", suffix=".tmp", delete=False
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            temporary.write(content)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        try:
+            os.replace(temporary_path, target)
+            return target
+        finally:
+            temporary_path.unlink(missing_ok=True)
