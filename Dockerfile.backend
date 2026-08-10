@@ -11,6 +11,7 @@ COPY backend/src /app/backend/src
 COPY langgraph.json /app/langgraph.json
 
 RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
     && pip install --no-cache-dir "/app/backend[xai]" "langgraph-cli[inmem]==0.4.26" \
     && useradd --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p /app/uploads /app/.langgraph_api \
