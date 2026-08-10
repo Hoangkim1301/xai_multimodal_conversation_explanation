@@ -26,9 +26,19 @@ def create_llm(**kwargs):
             **kwargs,
         )
 
+    client_kwargs = kwargs.pop("client_kwargs", {})
+    if settings.llm_api_key:
+        client_kwargs = {
+            **client_kwargs,
+            "headers": {
+                **client_kwargs.get("headers", {}),
+                "Authorization": f"Bearer {settings.llm_api_key}",
+            },
+        }
+
     return ChatOllama(
-        # No need for an API key with Ollama; it uses the local server.
         model=settings.agent_model,
         base_url=settings.llm_base_url,
+        client_kwargs=client_kwargs,
         **kwargs,
     )

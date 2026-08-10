@@ -113,6 +113,19 @@ The script starts each service in a separate terminal window:
 
 Open http://localhost:5173 in a browser.
 
+## Docker deployment
+
+The repository includes a CPU-only Docker Compose deployment for a limited-user,
+single-node university server. It preserves uploaded models/data and the
+current LangGraph file-backed chat state in named Docker volumes. The external
+Ollama Cloud or university vLLM service is configured through `.env` and is not
+containerized.
+
+See [docs/deployment.md](docs/deployment.md) for installation, GHCR
+authentication, LLM configuration, start/stop commands, updates, rollback, and
+backup procedures. Larger deployments require the PostgreSQL/Redis scalability
+work tracked in [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
+
 ## Core functions
 
 | Function | Example request |
