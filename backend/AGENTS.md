@@ -221,3 +221,8 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     builds numpy feature arrays and will break on sklearn text pipelines.
 
 - Automatic model routing is per-turn: `selected_model_id` is injected into tool calls before `ToolNode` execution. Tool implementations must resolve that ID and must not use `loader.get_active()` for automatic execution.
+
+## Limited-User Docker Deployment
+
+- The initial Docker deployment uses the LangGraph in-memory runtime with file-backed persistence, not Redis/PostgreSQL. Run the API module directly with `python -m langgraph_api.cli --no-reload --runtime-edition inmem`; do not use `langgraph dev` in Compose.
+- The agent container must use `/app` as its working directory and mount a persistent volume at `/app/.langgraph_api`, because the runtime writes relative pickle files there. Run exactly one agent container; horizontal replicas must wait for the PostgreSQL/Redis migration tracked in GitHub issue #81.
