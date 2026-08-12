@@ -1,0 +1,234 @@
+{
+  "$schema_note": "Each case is one conversation (one or more turns). A turn's 'expected_tool' is null when no tool call should happen (small talk, or the agent should ask a clarifying question). 'ground_truth_args' is compared against the actual tool_call args for parsing accuracy. 'model_id' placeholders are substituted at run time by runner.py from --model-map.",
+  "cases": [
+    {
+      "id": "tabular_prediction_single_turn",
+      "level": "single_turn",
+      "description": "Direct prediction request with all features supplied inline.",
+      "turns": [
+        {
+          "user": "Using the Diabetes Risk Classifier, what does the model predict for a patient with Pregnancies=6, Glucose=148, BloodPressure=72, SkinThickness=35, Insulin=0, BMI=33.6, DiabetesPedigreeFunction=0.627, Age=50?",
+          "expected_tool": "get_prediction",
+          "ground_truth_args": {
+            "instance": {
+              "Pregnancies": 6,
+              "Glucose": 148,
+              "BloodPressure": 72,
+              "SkinThickness": 35,
+              "Insulin": 0,
+              "BMI": 33.6,
+              "DiabetesPedigreeFunction": 0.627,
+              "Age": 50
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tabular_local_explanation_single_turn",
+      "level": "single_turn",
+      "description": "Ask why the model made a prediction for a tabular instance.",
+      "turns": [
+        {
+          "user": "For the Diabetes Risk Classifier, why did it predict for Pregnancies=1, Glucose=85, BloodPressure=66, SkinThickness=29, Insulin=0, BMI=26.6, DiabetesPedigreeFunction=0.351, Age=31?",
+          "expected_tool": "get_local_explanation",
+          "ground_truth_args": {
+            "instance": {
+              "Pregnancies": 1,
+              "Glucose": 85,
+              "BloodPressure": 66,
+              "SkinThickness": 29,
+              "Insulin": 0,
+              "BMI": 26.6,
+              "DiabetesPedigreeFunction": 0.351,
+              "Age": 31
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tabular_performance_single_turn",
+      "level": "single_turn",
+      "description": "Ask for model accuracy.",
+      "turns": [
+        {
+          "user": "How accurate is the Diabetes Risk Classifier?",
+          "expected_tool": "get_model_performance",
+          "ground_truth_args": {
+            "metric": "accuracy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tabular_model_info_single_turn",
+      "level": "single_turn",
+      "description": "Ask what kind of model this is (no-arg metadata tool).",
+      "turns": [
+        {
+          "user": "What kind of model is the Diabetes Risk Classifier?",
+          "expected_tool": "get_model_information",
+          "ground_truth_args": {}
+        }
+      ]
+    },
+    {
+      "id": "text_prediction_single_turn",
+      "level": "single_turn",
+      "description": "Text classifier prediction with the message inline.",
+      "turns": [
+        {
+          "user": "Using the SMS Spam Text Classifier, is this message spam: \"WINNER!! You have been selected to receive a prize. Call now to claim.\"",
+          "expected_tool": "get_prediction",
+          "ground_truth_args": {
+            "instance": {
+              "text": "WINNER!! You have been selected to receive a prize. Call now to claim."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "text_global_explanation_single_turn",
+      "level": "single_turn",
+      "description": "Ask which words matter overall for the text model.",
+      "turns": [
+        {
+          "user": "For the SMS Spam Text Classifier, which words matter most overall?",
+          "expected_tool": "get_global_explanation",
+          "ground_truth_args": {}
+        }
+      ]
+    },
+    {
+      "id": "no_tool_smalltalk",
+      "level": "single_turn",
+      "description": "Small talk should not trigger a tool call.",
+      "turns": [
+        {
+          "user": "Hi, what can you help me with?",
+          "expected_tool": null,
+          "ground_truth_args": null
+        }
+      ]
+    },
+    {
+      "id": "clarification_missing_instance",
+      "level": "single_turn",
+      "description": "Prediction request with no instance data should route to a clarifying question, not a tool call with invented values.",
+      "turns": [
+        {
+          "user": "What does the Diabetes Risk Classifier predict?",
+          "expected_tool": null,
+          "ground_truth_args": null,
+          "expect_clarification": true
+        }
+      ]
+    },
+    {
+      "id": "tabular_multi_turn_predict_then_explain",
+      "level": "multi_turn",
+      "description": "Predict, then ask a follow-up 'why' referring back to the same instance without repeating features.",
+      "turns": [
+        {
+          "user": "Using the Diabetes Risk Classifier, predict for Pregnancies=2, Glucose=197, BloodPressure=70, SkinThickness=45, Insulin=543, BMI=30.5, DiabetesPedigreeFunction=0.158, Age=53.",
+          "expected_tool": "get_prediction",
+          "ground_truth_args": {
+            "instance": {
+              "Pregnancies": 2,
+              "Glucose": 197,
+              "BloodPressure": 70,
+              "SkinThickness": 45,
+              "Insulin": 543,
+              "BMI": 30.5,
+              "DiabetesPedigreeFunction": 0.158,
+              "Age": 53
+            }
+          }
+        },
+        {
+          "user": "Why did it predict that?",
+          "expected_tool": "get_local_explanation",
+          "ground_truth_args": {
+            "instance": {
+              "Pregnancies": 2,
+              "Glucose": 197,
+              "BloodPressure": 70,
+              "SkinThickness": 45,
+              "Insulin": 543,
+              "BMI": 30.5,
+              "DiabetesPedigreeFunction": 0.158,
+              "Age": 53
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tabular_multi_turn_predict_then_counterfactual",
+      "level": "multi_turn",
+      "description": "Predict class 0, then ask what would need to change to get class 1 for the same instance.",
+      "turns": [
+        {
+          "user": "Using the Diabetes Risk Classifier, predict for Pregnancies=1, Glucose=89, BloodPressure=66, SkinThickness=23, Insulin=94, BMI=28.1, DiabetesPedigreeFunction=0.167, Age=21.",
+          "expected_tool": "get_prediction",
+          "ground_truth_args": {
+            "instance": {
+              "Pregnancies": 1,
+              "Glucose": 89,
+              "BloodPressure": 66,
+              "SkinThickness": 23,
+              "Insulin": 94,
+              "BMI": 28.1,
+              "DiabetesPedigreeFunction": 0.167,
+              "Age": 21
+            }
+          }
+        },
+        {
+          "user": "What would need to change for this to be predicted as label 1 instead?",
+          "expected_tool": "explain_how_to_be_that",
+          "ground_truth_args": {
+            "instance": {
+              "Pregnancies": 1,
+              "Glucose": 89,
+              "BloodPressure": 66,
+              "SkinThickness": 23,
+              "Insulin": 94,
+              "BMI": 28.1,
+              "DiabetesPedigreeFunction": 0.167,
+              "Age": 21
+            },
+            "target_label": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "text_multi_turn_predict_then_llm_opinion",
+      "level": "multi_turn",
+      "description": "Predict with the text model, then ask for the LLM's own independent opinion on the same message (hybrid flow).",
+      "turns": [
+        {
+          "user": "Using the SMS Spam Text Classifier, classify: \"Hey, are we still on for lunch tomorrow?\"",
+          "expected_tool": "get_prediction",
+          "ground_truth_args": {
+            "instance": {
+              "text": "Hey, are we still on for lunch tomorrow?"
+            }
+          }
+        },
+        {
+          "user": "What's your own independent take on that message — do you agree with the model?",
+          "expected_tool": "get_llm_opinion",
+          "ground_truth_args": {
+            "instance": {
+              "text": "Hey, are we still on for lunch tomorrow?"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
