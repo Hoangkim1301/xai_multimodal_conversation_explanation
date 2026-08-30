@@ -1,6 +1,7 @@
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
+import src.agent.nodes as nodes
 from src.agent.nodes import (
     _serialize_message_for_openai,
     call_model,
@@ -110,3 +111,71 @@ def test_system_prompt_separates_image_xai_from_attachment_context():
     assert "only when the user explicitly asks to predict, classify, or explain the attached image" in prompt
     assert "Do not select an image XAI model solely because an attachment exists" in prompt
     assert "cannot inspect a supporting attachment" in prompt
+
+
+def test_system_prompt_requires_weights_in_global_text_explanations():
+    prompt = build_system_prompt([])
+
+    assert "Token, Primary class, and Mean absolute weight columns" in prompt
+    assert "Always include the numeric mean_abs_weight value" in prompt
+    assert "formatted to four decimal places" in prompt
+
+
+class _FailingThenSuccessfulModel:
+    def __init__(self):
+        self.inputs = []
+
+    def invoke(self, messages):
+        self.inputs.append(messages)
+        if len(self.inputs) == 1:
+            raise RuntimeError("This model does not support image input")
+        return AIMessage(content="I know an image is attached.")
+
+
+def test_call_model_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
+    model = _FailingThenSuccessfulModel()
+    enriched = [HumanMessage(content=[{"type": "image_url"}])]
+    fallback = [HumanMessage(content="An image is attached but unavailable.")]
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
+    monkeypatch.setattr(nodes, "create_llm", lambda: object())
+    monkeypatch.setattr(nodes, "bind_tools", lambda llm: model)
+    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: enriched)
+    monkeypatch.setattr(
+        nodes,
+        "with_attachment_unavailable_notice",
+        lambda messages, config: fallback,
+    )
+    monkeypatch.setattr(nodes.settings, "llm_provider", "ollama")
+
+    result = call_model(
+        {"messages": [HumanMessage(content="Can you see this?")]},
+        {},
+        lambda event: None,
+    )
+
+    assert model.inputs == [enriched, fallback]
+    assert result["messages"][0].content == "I know an image is attached."
+
+
+def test_call_model_does_not_retry_unrelated_provider_errors(monkeypatch):
+    attempts = []
+
+    class FailingModel:
+        def invoke(self, messages):
+            attempts.append(messages)
+            raise RuntimeError("401 unauthorized")
+
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
+    monkeypatch.setattr(nodes, "create_llm", lambda: object())
+    monkeypatch.setattr(nodes, "bind_tools", lambda llm: FailingModel())
+    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: messages)
+    monkeypatch.setattr(nodes.settings, "llm_provider", "ollama")
+
+    with pytest.raises(RuntimeError, match="401 unauthorized"):
+        call_model(
+            {"messages": [HumanMessage(content="Hello")]},
+            {},
+            lambda event: None,
+        )
+
+    assert len(attempts) == 1

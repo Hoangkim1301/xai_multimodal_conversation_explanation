@@ -32,7 +32,7 @@ function ReasoningRoot({ streaming, defaultOpen = false, children }) {
         <div
           ref={ref}
           data-streaming={isPreview || undefined}
-          className="mb-3 rounded-lg border border-slate-200 bg-slate-50"
+          className="mb-3 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
         >
           {typeof children === "function" ? children({ isOpen, isPreview }) : children}
         </div>
@@ -50,7 +50,7 @@ function ReasoningTrigger({ active, children, ...props }) {
       type="button"
       onClick={toggle}
       data-state={open ? "open" : "closed"}
-      className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-100/50 transition-colors rounded-t-lg"
+      className="flex w-full items-center justify-between rounded-t-lg px-4 py-3 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/50 dark:text-slate-200 dark:hover:bg-slate-800/50"
       {...props}
     >
       <span className="flex items-center gap-2">
@@ -84,7 +84,7 @@ function ReasoningContent({ children, ...props }) {
   return (
     <div
       data-state={open ? "open" : "closed"}
-      className="border-t border-slate-200"
+      className="border-t border-slate-200 dark:border-slate-700"
       {...props}
     >
       {children}
@@ -95,7 +95,7 @@ function ReasoningContent({ children, ...props }) {
 function ReasoningText({ children, className = "", ...props }) {
   return (
     <div
-      className={`px-4 py-3 space-y-3 text-sm leading-6 text-slate-600 whitespace-pre-wrap ${className}`}
+      className={`space-y-3 whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-slate-600 dark:text-slate-300 ${className}`}
       {...props}
     >
       {children}

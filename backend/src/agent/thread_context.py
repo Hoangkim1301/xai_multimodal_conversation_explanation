@@ -74,13 +74,10 @@ def inject_active_image_instance(state: AgentState, config: RunnableConfig) -> A
     return {**state, "messages": [*messages[:-1], updated_message]}
 
 
-def with_thread_image_for_vision(
-    messages: list[BaseMessage], config: RunnableConfig, enabled: bool
+def with_thread_image(
+    messages: list[BaseMessage], config: RunnableConfig
 ) -> list[BaseMessage]:
-    """Append the current chat image to the latest user message for vision LLMs."""
-    if not enabled:
-        return messages
-
+    """Append the current chat image to the latest user message."""
     instance_id = get_active_image_instance_id(config)
     if instance_id is None:
         return messages
@@ -118,3 +115,50 @@ def with_thread_image_for_vision(
         }
     )
     return [*messages[:last_human_index], enriched_message, *messages[last_human_index + 1:]]
+
+
+def with_attachment_unavailable_notice(
+    messages: list[BaseMessage], config: RunnableConfig
+) -> list[BaseMessage]:
+    """Tell a text-only retry that the chat still owns an image attachment."""
+    if get_active_image_instance_id(config) is None:
+        return messages
+
+    last_human_index = next(
+        (
+            index
+            for index in range(len(messages) - 1, -1, -1)
+            if isinstance(messages[index], HumanMessage)
+        ),
+        None,
+    )
+    if last_human_index is None:
+        return messages
+
+    message = messages[last_human_index]
+    text = message_content_to_text(message.content)
+    notice = (
+        "\n\n[An image is attached to this chat, but the conversational LLM "
+        "could not inspect it. Do not claim that no image was uploaded. For an "
+        "explicit image prediction or explanation request, use the appropriate "
+        "image XAI tool.]"
+    )
+    updated_message = message.model_copy(update={"content": f"{text}{notice}"})
+    return [*messages[:last_human_index], updated_message, *messages[last_human_index + 1:]]
+
+
+def is_unsupported_multimodal_error(exc: Exception) -> bool:
+    """Return whether a provider explicitly rejected image-capable input."""
+    message = str(exc).lower()
+    unsupported_phrases = (
+        "does not support image input",
+        "does not support images",
+        "doesn't support image input",
+        "image input is not supported",
+        "images are not supported",
+        "multimodal input is not supported",
+        "does not support multimodal",
+        "doesn't support multimodal",
+        "model is not multimodal",
+    )
+    return any(phrase in message for phrase in unsupported_phrases)

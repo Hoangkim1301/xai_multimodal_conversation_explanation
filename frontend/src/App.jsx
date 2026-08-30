@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
@@ -23,17 +23,34 @@ import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
 import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 
+const THEME_STORAGE_KEY = "xai-theme";
+
+function getInitialTheme() {
+  const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+  return savedTheme === "dark" ? "dark" : "light";
+}
+
 export default function App() {
   // Runtime lives at the top level so AssistantRuntimeProvider wraps
   // both the sidebar (ConversationList) and the chat area. This lets
   // ConversationList use useThreadListNew / useThreadListItemTrigger.
   const runtime = useXAIRuntime();
 
+  const [theme, setTheme] = useState(getInitialTheme);
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [csvFile, setCsvFile] = useState(null);
   const [modelRefresh, setModelRefresh] = useState(0);
   const isImageModel = selectedFile?.name?.toLowerCase().endsWith(".pt");
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
+  }
 
   function handleUploadSuccess() {
     setSelectedFile(null);
@@ -54,13 +71,24 @@ export default function App() {
       <ModelInfoCardToolUI />
       <DataInfoCardToolUI />
       <OutputInfoCardToolUI />
-      <div className="flex h-screen overflow-hidden bg-gray-50">
+      <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950">
         {/* ── Left Sidebar: Conversations ── */}
-        <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-white">
+        <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
           {/* Header */}
-          <div className="p-4 border-b border-gray-100">
-            <h1 className="text-sm font-bold text-gray-800">XAI Agent</h1>
-            <p className="text-xs text-gray-400">Conversational Explainability</p>
+          <div className="flex items-start justify-between gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
+            <div>
+              <h1 className="text-sm font-bold text-gray-800 dark:text-gray-100">XAI Agent</h1>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Conversational Explainability</p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+              className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+            >
+              <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+            </button>
           </div>
 
           {/* Conversation list (includes "New Chat" button) */}
@@ -69,10 +97,10 @@ export default function App() {
           </div>
 
           {/* Models button at the bottom */}
-          <div className="p-3 border-t border-gray-100">
+          <div className="border-t border-gray-100 p-3 dark:border-gray-800">
             <button
               onClick={() => setModelPanelOpen(true)}
-              className="w-full rounded-lg bg-gray-100 py-2 text-xs font-medium text-gray-600 hover:bg-gray-200 transition-colors"
+              className="w-full rounded-lg bg-gray-100 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
             >
               ⚙ Models
             </button>
@@ -95,13 +123,13 @@ export default function App() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
           onClick={(e) => { if (e.target === e.currentTarget) setModelPanelOpen(false); }}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[85vh] flex flex-col">
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-xl bg-white shadow-xl dark:bg-gray-900">
             {/* Modal header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-bold text-gray-800">Models</h2>
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+              <h2 className="text-sm font-bold text-gray-800 dark:text-gray-100">Models</h2>
               <button
                 onClick={() => setModelPanelOpen(false)}
-                className="text-gray-400 hover:text-gray-600 text-lg leading-none"
+                className="text-lg leading-none text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-200"
                 aria-label="Close"
               >
                 ×
@@ -112,10 +140,10 @@ export default function App() {
             <div className="overflow-y-auto p-5 space-y-5">
               <section className="space-y-3">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {isImageModel ? "Upload image model (.pt)" : "Upload model (.pkl)"}
                   </p>
-                  <p className="text-[11px] leading-4 text-gray-400">
+                  <p className="text-[11px] leading-4 text-gray-400 dark:text-gray-500">
                     {isImageModel
                       ? "Image models use a smaller metadata card and skip training CSV fields."
                       : "Tabular and text models can import features from CSV and edit metadata below."}
@@ -127,7 +155,7 @@ export default function App() {
               </section>
 
               <section className="space-y-2">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                   Uploaded models
                 </p>
                 <ModelList refreshTrigger={modelRefresh} />

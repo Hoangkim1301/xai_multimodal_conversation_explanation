@@ -1,3 +1,4 @@
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from src.agent import thread_context
@@ -69,13 +70,16 @@ def test_non_image_models_leave_tool_calls_unchanged(monkeypatch):
     assert thread_context.inject_active_image_instance(state, {}) is state
 
 
-def test_vision_helper_appends_thread_image_to_latest_human_message(monkeypatch, tmp_path):
-    image_path = tmp_path / "chart.png"
-    image_path.write_bytes(b"image-bytes")
+class _ImagePath:
+    def read_bytes(self):
+        return b"image-bytes"
+
+
+def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
     record = InstanceRecord(
         instance_id="image-1",
         instance_type="image",
-        path=image_path,
+        path=_ImagePath(),
         original_name="chart.png",
         mime_type="image/png",
         thread_id="thread-id",
@@ -91,7 +95,7 @@ def test_vision_helper_appends_thread_image_to_latest_human_message(monkeypatch,
         HumanMessage(content="What does this chart show?"),
     ]
 
-    result = thread_context.with_thread_image_for_vision(messages, {}, enabled=True)
+    result = thread_context.with_thread_image(messages, {})
 
     assert result[0] is messages[0]
     assert result[-1].content[0] == {
@@ -104,7 +108,51 @@ def test_vision_helper_appends_thread_image_to_latest_human_message(monkeypatch,
     )
 
 
-def test_vision_helper_leaves_messages_unchanged_when_disabled():
+def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkeypatch):
     messages = [HumanMessage(content="Read the screenshot")]
+    monkeypatch.setattr(
+        thread_context,
+        "get_active_image_instance_id",
+        lambda config: None,
+    )
 
-    assert thread_context.with_thread_image_for_vision(messages, {}, enabled=False) is messages
+    assert thread_context.with_thread_image(messages, {}) is messages
+
+
+def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
+    messages = [HumanMessage(content="Can you see this number?")]
+    monkeypatch.setattr(
+        thread_context,
+        "get_active_image_instance_id",
+        lambda config: "image-1",
+    )
+
+    result = thread_context.with_attachment_unavailable_notice(messages, {})
+
+    assert "Can you see this number?" in result[-1].content
+    assert "An image is attached to this chat" in result[-1].content
+    assert "Do not claim that no image was uploaded" in result[-1].content
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "This model does not support image input",
+        "This model does not support images",
+        "Multimodal input is not supported by the selected model",
+    ],
+)
+def test_explicit_unsupported_multimodal_errors_are_retryable(message):
+    assert thread_context.is_unsupported_multimodal_error(RuntimeError(message))
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "401 unauthorized",
+        "connection refused",
+        "invalid image format",
+    ],
+)
+def test_unrelated_provider_errors_are_not_retryable(message):
+    assert not thread_context.is_unsupported_multimodal_error(RuntimeError(message))

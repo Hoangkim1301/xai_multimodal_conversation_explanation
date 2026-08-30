@@ -30,6 +30,7 @@ xai = [
     "numpy>=1.26",
     "dice-ml>=0.11",
     "plotly>=5.22",
+    "torch>=2.0",
 ]
 
 [build-system]

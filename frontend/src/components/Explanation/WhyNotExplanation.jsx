@@ -7,19 +7,19 @@ function WhyNotImageView({ result }) {
     : null;
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         Why Not {result.expected_label}?
       </p>
 
       <div className="flex gap-4 text-sm">
         <div>
-          <span className="text-gray-400">Actual:</span>{" "}
-          <span className="font-bold text-gray-700">{result.actual_prediction}</span>
+          <span className="text-gray-400 dark:text-gray-500">Actual:</span>{" "}
+          <span className="font-bold text-gray-700 dark:text-gray-200">{result.actual_prediction}</span>
         </div>
         <div>
-          <span className="text-gray-400">Expected:</span>{" "}
-          <span className="font-bold text-purple-700">{result.expected_label}</span>
+          <span className="text-gray-400 dark:text-gray-500">Expected:</span>{" "}
+          <span className="font-bold text-purple-700 dark:text-purple-300">{result.expected_label}</span>
         </div>
       </div>
 
@@ -28,13 +28,13 @@ function WhyNotImageView({ result }) {
           <img
             src={overlaySrc}
             alt={`Grad-CAM heatmap for ${result.expected_label}`}
-            className="max-w-full rounded-lg border border-gray-200"
+            className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
             style={{ maxHeight: 300 }}
           />
         </div>
       )}
 
-      {result.note && <p className="text-xs text-gray-500 italic">{result.note}</p>}
+      {result.note && <p className="text-xs italic text-gray-500 dark:text-gray-400">{result.note}</p>}
     </div>
   );
 }
@@ -45,19 +45,19 @@ function WhyNotTextView({ result }) {
   const weights = result.weights || [];
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         Why Not {result.expected_label}?
       </p>
 
       <div className="flex gap-4 text-sm">
         <div>
-          <span className="text-gray-400">Actual:</span>{" "}
-          <span className="font-bold text-gray-700">{result.actual_prediction}</span>
+          <span className="text-gray-400 dark:text-gray-500">Actual:</span>{" "}
+          <span className="font-bold text-gray-700 dark:text-gray-200">{result.actual_prediction}</span>
         </div>
         <div>
-          <span className="text-gray-400">Expected:</span>{" "}
-          <span className="font-bold text-purple-700">{result.expected_label}</span>
+          <span className="text-gray-400 dark:text-gray-500">Expected:</span>{" "}
+          <span className="font-bold text-purple-700 dark:text-purple-300">{result.expected_label}</span>
         </div>
       </div>
 
@@ -82,7 +82,7 @@ function WhyNotTextView({ result }) {
         })}
       </div>
 
-      {result.note && <p className="text-xs text-gray-500 italic">{result.note}</p>}
+      {result.note && <p className="text-xs italic text-gray-500 dark:text-gray-400">{result.note}</p>}
     </div>
   );
 }
@@ -90,19 +90,19 @@ function WhyNotTextView({ result }) {
 // ── Tabular feature contrastive view ──
 function WhyNotTabularView({ result }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         Why Not {result.expected_label}?
       </p>
 
       <div className="flex gap-4 text-sm">
         <div>
-          <span className="text-gray-400">Actual:</span>{" "}
-          <span className="font-bold text-gray-700">{result.actual_prediction}</span>
+          <span className="text-gray-400 dark:text-gray-500">Actual:</span>{" "}
+          <span className="font-bold text-gray-700 dark:text-gray-200">{result.actual_prediction}</span>
         </div>
         <div>
-          <span className="text-gray-400">Expected:</span>{" "}
-          <span className="font-bold text-purple-700">{result.expected_label}</span>
+          <span className="text-gray-400 dark:text-gray-500">Expected:</span>{" "}
+          <span className="font-bold text-purple-700 dark:text-purple-300">{result.expected_label}</span>
         </div>
       </div>
 
@@ -113,17 +113,17 @@ function WhyNotTabularView({ result }) {
           </p>
           <div className="space-y-1">
             {result.opposing_features?.map((f) => (
-              <div key={f.feature} className="text-xs bg-red-50 border border-red-100 rounded px-2 py-1">
-                <span className="font-medium text-red-800">{f.feature}</span>
-                <span className="text-red-600"> = {f.value}</span>
+              <div key={f.feature} className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
+                <span className="font-medium text-red-800 dark:text-red-300">{f.feature}</span>
+                <span className="text-red-600 dark:text-red-400"> = {f.value}</span>
                 <br />
-                <span className="text-red-400">
+                <span className="text-red-400 dark:text-red-500">
                   SHAP: {f.expected_class_shap?.toFixed(4)}
                 </span>
               </div>
             ))}
             {(!result.opposing_features || result.opposing_features.length === 0) && (
-              <p className="text-xs text-gray-400 italic">None</p>
+              <p className="text-xs italic text-gray-400 dark:text-gray-500">None</p>
             )}
           </div>
         </div>
@@ -134,17 +134,17 @@ function WhyNotTabularView({ result }) {
           </p>
           <div className="space-y-1">
             {result.supporting_features?.map((f) => (
-              <div key={f.feature} className="text-xs bg-green-50 border border-green-100 rounded px-2 py-1">
-                <span className="font-medium text-green-800">{f.feature}</span>
-                <span className="text-green-600"> = {f.value}</span>
+              <div key={f.feature} className="rounded border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
+                <span className="font-medium text-green-800 dark:text-green-300">{f.feature}</span>
+                <span className="text-green-600 dark:text-green-400"> = {f.value}</span>
                 <br />
-                <span className="text-green-400">
+                <span className="text-green-400 dark:text-green-500">
                   SHAP: {f.expected_class_shap?.toFixed(4)}
                 </span>
               </div>
             ))}
             {(!result.supporting_features || result.supporting_features.length === 0) && (
-              <p className="text-xs text-gray-400 italic">None</p>
+              <p className="text-xs italic text-gray-400 dark:text-gray-500">None</p>
             )}
           </div>
         </div>
@@ -158,16 +158,16 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
   render: ({ args, result }) => {
     if (!result) {
       return (
-        <div className="rounded-lg border border-gray-200 p-4 animate-pulse space-y-2">
-          <div className="h-3 bg-gray-200 rounded w-1/3" />
-          <div className="h-16 bg-gray-200 rounded" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+          <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-16 rounded bg-gray-200 dark:bg-gray-700" />
         </div>
       );
     }
 
     if (result.error) {
       return (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {result.error}
         </div>
       );
@@ -175,7 +175,7 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
 
     if (result.note && !result.overlay_b64 && !result.tokens) {
       return (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700">
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
           {result.note}
         </div>
       );

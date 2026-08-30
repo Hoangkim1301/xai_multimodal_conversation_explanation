@@ -1,0 +1,126 @@
+name: simxai
+
+services:
+  backend:
+    image: ${IMAGE_REGISTRY:-simxai}/${IMAGE_NAMESPACE:-xai-multimodel-conversation-explaination}-backend:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      AGENT_MODEL: ${AGENT_MODEL}
+      LLM_PROVIDER: ${LLM_PROVIDER}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:5173"]}'
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - simxai_uploads:/app/uploads
+    ports:
+      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8001}:8001"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  agent:
+    image: ${IMAGE_REGISTRY:-simxai}/${IMAGE_NAMESPACE:-xai-multimodel-conversation-explaination}-backend:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    working_dir: /app
+    command:
+      - python
+      - -m
+      - langgraph_api.cli
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8123"
+      - --no-reload
+      - --config
+      - /app/langgraph.json
+      - --runtime-edition
+      - inmem
+    environment:
+      AGENT_MODEL: ${AGENT_MODEL}
+      LLM_PROVIDER: ${LLM_PROVIDER}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      UPLOAD_DIR: /app/uploads
+      LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
+    volumes:
+      - simxai_uploads:/app/uploads
+      - simxai_langgraph:/app/.langgraph_api
+    ports:
+      - "${AGENT_BIND:-127.0.0.1}:${AGENT_PORT:-8123}:8123"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8123/ok', timeout=5)
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 45s
+
+  frontend:
+    image: ${IMAGE_REGISTRY:-simxai}/${IMAGE_NAMESPACE:-xai-multimodel-conversation-explaination}-frontend:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_LANGGRAPH_API_URL: /langgraph
+    depends_on:
+      backend:
+        condition: service_healthy
+      agent:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - --quiet
+        - --tries=1
+        - --spider
+        - http://127.0.0.1/healthz
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  simxai_uploads:
+    name: simxai_uploads
+  simxai_langgraph:
+    name: simxai_langgraph

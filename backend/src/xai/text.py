@@ -86,7 +86,8 @@ class TextExplainer(ExplainerBase):
             n_samples: Number of LIME perturbations per document.
 
         Returns:
-            Dict with method, top_tokens, sample_count.
+            Dict with method, top_tokens, sample_count, and weight_interpretation.
+            Each top-token entry includes its mean absolute attribution weight.
         """
         err = self._check_training_data(training_data)
         if err is not None:
@@ -152,6 +153,10 @@ class TextExplainer(ExplainerBase):
                 "method": f"{method}_global",
                 "top_tokens": aggregated[:50],
                 "sample_count": count,
+                "weight_interpretation": (
+                    "mean absolute attribution weight; larger values indicate "
+                    "stronger average influence on class decisions"
+                ),
             }
 
         except Exception as exc:

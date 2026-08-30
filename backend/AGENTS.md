@@ -41,6 +41,10 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - **Title generation is NOT in the graph.** It's handled by a separate `POST /title` endpoint in `src/api/routes/title.py`. The frontend's `generateTitle` adapter calls this endpoint after the first run completes. This avoids `messages/*` event leaks from internal LLM calls inside graph nodes.
 - Internal structured-output LLM calls, such as model routing, can still produce `messages` stream events when invoked inside a graph node. Tag the complete wrapped runnable with `nostream`; the frontend also filters `route_model` message metadata as a defense against provider/version-specific tag propagation issues.
 - `run_tools()` enriches JSON tool results with a small public `model_used` object from the selected catalog entry. Keep it limited to display-safe fields (name, modality, model type); never expose router prompts or structured decisions.
+- Chat attachments are sent to the conversational LLM automatically; do not add a manual
+  vision-capability flag. If the provider explicitly rejects image or multimodal
+  input, `call_model()` retries once with text-only attachment metadata. Unrelated
+  authentication, network, rate-limit, and model errors must still propagate.
 
 ## Tool Discovery Pattern
 
@@ -99,6 +103,9 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
 - `restore_registry()` called at FastAPI startup (lifespan) to reload previous sessions
 - Each model entry: `id`, `filename`, `model_type`, `uploaded_at`, `metadata`
 - `instance_store.py` handles image/text instances separately from model files
+- FastAPI writes attachments while LangGraph reads them in another process. Keep
+  `instance_store.py` file-signature refreshes on public reads so uploads and
+  replacements become visible without restarting either server.
 - When uploading a model, store metadata before calling `loader.register(...)` so the
   first registry save includes it. `get_active()` also refreshes from disk if the active
   model is loaded but its metadata cache is empty, which avoids stale cross-process state
@@ -214,3 +221,8 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     builds numpy feature arrays and will break on sklearn text pipelines.
 
 - Automatic model routing is per-turn: `selected_model_id` is injected into tool calls before `ToolNode` execution. Tool implementations must resolve that ID and must not use `loader.get_active()` for automatic execution.
+
+## Limited-User Docker Deployment
+
+- The initial Docker deployment uses the LangGraph in-memory runtime with file-backed persistence, not Redis/PostgreSQL. Run the API module directly with `python -m langgraph_api.cli --no-reload --runtime-edition inmem`; do not use `langgraph dev` in Compose.
+- The agent container must use `/app` as its working directory and mount a persistent volume at `/app/.langgraph_api`, because the runtime writes relative pickle files there. Run exactly one agent container; horizontal replicas must wait for the PostgreSQL/Redis migration tracked in GitHub issue #81.

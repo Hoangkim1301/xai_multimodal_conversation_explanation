@@ -33,9 +33,15 @@ def _create_llm():
             base_url=settings.llm_base_url,
             api_key=settings.llm_api_key,
         )
+    client_kwargs = {}
+    if settings.llm_api_key:
+        client_kwargs["headers"] = {
+            "Authorization": f"Bearer {settings.llm_api_key}"
+        }
     return ChatOllama(
         model=settings.agent_model,
         base_url=settings.llm_base_url,
+        client_kwargs=client_kwargs,
     )
 
 

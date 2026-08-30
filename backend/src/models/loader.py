@@ -312,7 +312,7 @@ def _detect_model_type(model: Any) -> str:
             return "regressor"
     except ImportError:
         logger.debug("sklearn is not available; skipping sklearn model-type detection")
-    except ValueError as exc:
+    except (AttributeError, TypeError, ValueError) as exc:
         logger.warning("sklearn type detection failed for model %s: %s", type(model).__name__, exc)
 
     torch_model_type = _detect_torch_model_type(model)

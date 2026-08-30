@@ -219,9 +219,9 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">
+          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
             Model name
           </label>
           <input
@@ -229,12 +229,12 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
             value={modelName}
             onChange={(e) => setModelName(e.target.value)}
             placeholder={imageModel ? "e.g. MNIST image model" : "e.g. Diabetes Classifier"}
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">
+          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
             Algorithm
           </label>
           <input
@@ -242,12 +242,12 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
             value={algorithm}
             onChange={(e) => setAlgorithm(e.target.value)}
             placeholder={imageModel ? "e.g. MNISTNet" : "e.g. RandomForest"}
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">
+          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
             Dataset name *
           </label>
           <input
@@ -255,22 +255,22 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
             value={datasetName}
             onChange={(e) => setDatasetName(e.target.value)}
             placeholder={imageModel ? "e.g. MNIST" : "e.g. Pima Indians Diabetes"}
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
           />
         </div>
 
         {imageModel ? (
-          <div className="space-y-2 rounded-lg bg-gray-50 border border-gray-200 p-3">
-            <p className="text-xs font-medium text-gray-600">
+          <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-950">
+            <p className="text-xs font-medium text-gray-600 dark:text-gray-300">
               Image model mode
             </p>
-            <p className="text-[11px] leading-4 text-gray-500">
+            <p className="text-[11px] leading-4 text-gray-500 dark:text-gray-400">
               No training CSV or tabular feature specs are needed for `.pt`
               image models. If you want the registry to show labels, fill in
               the class list below.
             </p>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
                 Class labels
               </label>
               <input
@@ -278,21 +278,21 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
                 value={targetClasses}
                 onChange={(e) => setTargetClasses(e.target.value)}
                 placeholder="e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9"
-                className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
               />
             </div>
           </div>
         ) : (
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-medium text-gray-600">
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300">
                 Features{" "}
-                <span className="text-gray-400 font-normal">(name:dtype, ...)</span>
+                <span className="font-normal text-gray-400 dark:text-gray-500">(name:dtype, ...)</span>
               </label>
               <button
                 type="button"
                 onClick={() => csvRef.current?.click()}
-                className="text-xs text-blue-500 hover:text-blue-700 underline"
+                className="text-xs text-blue-500 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
               >
                 Import from CSV
               </button>
@@ -306,18 +306,18 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
             </div>
 
             {csvColumns.length > 0 && (
-              <div className="mb-1.5 flex items-center gap-2 rounded bg-blue-50 border border-blue-100 px-2 py-1.5">
-                <span className="text-xs text-blue-700 shrink-0">Target column:</span>
+              <div className="mb-1.5 flex items-center gap-2 rounded border border-blue-100 bg-blue-50 px-2 py-1.5 dark:border-blue-800 dark:bg-blue-950/40">
+                <span className="shrink-0 text-xs text-blue-700 dark:text-blue-300">Target column:</span>
                 <select
                   value={csvTargetCol}
                   onChange={(e) => handleTargetChange(e.target.value)}
-                  className="flex-1 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400"
+                  className="flex-1 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-700 dark:bg-gray-950 dark:text-gray-100"
                 >
                   {csvColumns.map((col) => (
                     <option key={col} value={col}>{col}</option>
                   ))}
                 </select>
-                <span className="text-xs text-blue-400 shrink-0">{csvColumns.length} cols</span>
+                <span className="shrink-0 text-xs text-blue-400 dark:text-blue-500">{csvColumns.length} cols</span>
               </div>
             )}
             <input
@@ -325,29 +325,29 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
               value={featuresRaw}
               onChange={(e) => setFeaturesRaw(e.target.value)}
               placeholder="glucose:float, bmi:float, age:int"
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
             />
           </div>
         )}
 
         {imageModel ? null : (
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
               Target classes{" "}
-              <span className="text-gray-400 font-normal">(comma-separated)</span>
+              <span className="font-normal text-gray-400 dark:text-gray-500">(comma-separated)</span>
             </label>
             <input
               type="text"
               value={targetClasses}
               onChange={(e) => setTargetClasses(e.target.value)}
               placeholder="0, 1  or  negative, positive"
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
             />
           </div>
         )}
 
         {error && (
-          <p className="text-xs text-red-600 bg-red-50 rounded px-2 py-1">{error}</p>
+          <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400">{error}</p>
         )}
       </div>
 

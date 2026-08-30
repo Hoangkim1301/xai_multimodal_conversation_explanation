@@ -493,3 +493,38 @@ async def test_legacy_registry_is_purged_on_load(tmp_path):
     assert not legacy_file.exists()
     registry = json.loads((instances_dir / "instances.json").read_text(encoding="utf-8"))
     assert registry == {"version": 2, "instances": {}, "thread_instances": {}}
+
+
+def test_instance_store_refreshes_after_external_registry_update():
+    thread_id = str(uuid.uuid4())
+    instance_id = str(uuid.uuid4())
+
+    assert instance_store.get_for_thread(thread_id) is None
+
+    instances_dir = instance_store.get_instances_dir()
+    image_path = instances_dir / f"{instance_id}.png"
+    image_path.write_bytes(_make_test_png())
+    (instances_dir / "instances.json").write_text(
+        json.dumps(
+            {
+                "version": 2,
+                "instances": {
+                    instance_id: {
+                        "instance_id": instance_id,
+                        "instance_type": "image",
+                        "path": str(image_path),
+                        "original_name": "external.png",
+                        "mime_type": "image/png",
+                        "thread_id": thread_id,
+                    }
+                },
+                "thread_instances": {thread_id: instance_id},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    record = instance_store.get_for_thread(thread_id)
+
+    assert record is not None
+    assert record.instance_id == instance_id

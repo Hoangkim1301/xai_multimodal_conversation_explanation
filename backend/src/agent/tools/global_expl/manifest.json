@@ -1,6 +1,6 @@
 {
   "name": "get_global_explanation",
-  "description": "Provide a global explanation of overall model behavior using SHAP global feature importance.",
+  "description": "Provide a modality-aware global explanation. Text results include tokens, their primary classes, and numeric mean absolute contribution weights.",
   "enabled": true,
   "class_name": "GetGlobalExplanation",
   "manifest_version": "1"

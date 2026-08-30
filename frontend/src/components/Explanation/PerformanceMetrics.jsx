@@ -5,11 +5,11 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
   render: ({ result }) => {
     if (!result) {
       return (
-        <div className="rounded-lg border border-gray-200 p-4 animate-pulse space-y-2">
-          <div className="h-3 bg-gray-200 rounded w-1/4" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+          <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
           <div className="grid grid-cols-2 gap-2">
-            <div className="h-12 bg-gray-200 rounded" />
-            <div className="h-12 bg-gray-200 rounded" />
+            <div className="h-12 rounded bg-gray-200 dark:bg-gray-700" />
+            <div className="h-12 rounded bg-gray-200 dark:bg-gray-700" />
           </div>
         </div>
       );
@@ -17,7 +17,7 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
 
     if (result.error) {
       return (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {result.error}
         </div>
       );
@@ -37,12 +37,12 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
     );
 
     return (
-      <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             Model Performance
           </p>
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-gray-400 dark:text-gray-500">
             n={result.n_samples}
           </span>
         </div>
@@ -51,12 +51,12 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
           {metricEntries.map(([key, value]) => (
             <div
               key={key}
-              className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-center"
+              className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-center dark:border-gray-800 dark:bg-gray-950"
             >
-              <p className="text-xs text-gray-400 mb-1">
+              <p className="mb-1 text-xs text-gray-400 dark:text-gray-500">
                 {metricLabels[key] || key}
               </p>
-              <p className="text-lg font-bold text-gray-800">
+              <p className="text-lg font-bold text-gray-800 dark:text-gray-100">
                 {typeof value === "number" ? (value * 100).toFixed(1) + "%" : String(value)}
               </p>
             </div>

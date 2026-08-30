@@ -151,7 +151,7 @@ export default function ChatImageComposer() {
         : "Attach one image for this chat";
 
   return (
-    <ComposerPrimitive.Root className="aui-composer-root relative w-full border border-gray-200 bg-white shadow-sm">
+    <ComposerPrimitive.Root className="aui-composer-root relative w-full border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
       <input
         ref={inputRef}
         type="file"
@@ -161,23 +161,23 @@ export default function ChatImageComposer() {
       />
 
       {(attachment || uploading || loading || error) && (
-        <div className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
+        <div className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
           {imagePreview ? (
             <img
               src={imagePreview}
               alt={attachment?.original_name || "Current chat attachment"}
-              className="h-9 w-9 rounded object-cover ring-1 ring-slate-200"
+              className="h-9 w-9 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-700"
             />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 text-blue-600">
+            <div className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
               <AttachmentIcon />
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-medium text-slate-700">
+            <p className="truncate text-[11px] font-medium text-slate-700 dark:text-slate-200">
               {attachment?.original_name || attachmentLabel}
             </p>
-            <p className={`text-[10px] ${error ? "text-red-600" : "text-slate-400"}`}>
+            <p className={`text-[10px] ${error ? "text-red-600 dark:text-red-400" : "text-slate-400 dark:text-slate-500"}`}>
               {error || attachmentLabel}
             </p>
           </div>
@@ -185,7 +185,7 @@ export default function ChatImageComposer() {
             <button
               type="button"
               onClick={handleRemove}
-              className="rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+              className="rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
               title="Remove image from this chat"
               aria-label="Remove image from this chat"
             >
@@ -200,7 +200,7 @@ export default function ChatImageComposer() {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="mb-0.5 rounded-md p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-45"
+          className="mb-0.5 rounded-md p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400 disabled:cursor-not-allowed disabled:opacity-45"
           title={attachment ? "Replace chat image" : "Attach image"}
           aria-label={attachment ? "Replace chat image" : "Attach image"}
         >
@@ -210,7 +210,7 @@ export default function ChatImageComposer() {
           autoFocus
           disabled={uploading}
           placeholder="Ask about this model or attached image…"
-          className="aui-composer-input min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-gray-800 placeholder:text-gray-400"
+          className="aui-composer-input min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
         />
         <ThreadPrimitive.If running={false}>
           <ComposerPrimitive.Send asChild>
@@ -227,7 +227,7 @@ export default function ChatImageComposer() {
           <ComposerPrimitive.Cancel asChild>
             <button
               type="button"
-              className="ml-auto mb-0.5 shrink-0 rounded-md bg-slate-700 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+              className="ml-auto mb-0.5 shrink-0 rounded-md bg-slate-700 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-500"
             >
               Stop
             </button>

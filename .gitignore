@@ -22,7 +22,8 @@ start-system.local.ps1.example
 # Claude IDE local settings (may contain auth tokens or API keys)
 .claude/
 
-/docs
+ /docs/*
+!/docs/deployment.md
 /uploads_csv
 /uploads_temp
 # =============================================================================

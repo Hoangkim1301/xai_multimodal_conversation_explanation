@@ -31,10 +31,10 @@ export default function CsvUpload({ csvFile, onCsvFileSelect }) {
 
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         Training Data (.csv)
       </p>
-      <p className="text-[11px] text-gray-400 leading-tight">
+      <p className="text-[11px] leading-tight text-gray-400 dark:text-gray-500">
         Optionally upload the training CSV. It is used to prefill metadata and
         is persisted as training data for the model.
       </p>
@@ -45,14 +45,14 @@ export default function CsvUpload({ csvFile, onCsvFileSelect }) {
         onClick={() => inputRef.current?.click()}
         className={`cursor-pointer rounded-lg border-2 border-dashed p-3 text-center text-sm transition-colors ${
           dragging
-            ? "border-green-400 bg-green-50"
-            : "border-gray-300 hover:border-green-300"
+            ? "border-green-400 bg-green-50 dark:border-green-500 dark:bg-green-950/40"
+            : "border-gray-300 hover:border-green-300 dark:border-gray-600 dark:hover:border-green-500"
         }`}
       >
         {csvFile ? (
-          <span className="text-green-700 font-medium">{csvFile.name}</span>
+          <span className="font-medium text-green-700 dark:text-green-300">{csvFile.name}</span>
         ) : (
-          <span className="text-gray-400">Drop training CSV here or click to browse</span>
+          <span className="text-gray-400 dark:text-gray-500">Drop training CSV here or click to browse</span>
         )}
         <input
           ref={inputRef}

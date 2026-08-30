@@ -51,7 +51,7 @@ function EditableName({ modelId, name, onRenamed }) {
         onChange={(e) => setValue(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className="w-full rounded border border-blue-300 px-1 py-0.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-400"
+        className="w-full rounded border border-blue-300 bg-white px-1 py-0.5 text-xs font-semibold text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-600 dark:bg-gray-900 dark:text-gray-100"
       />
     );
   }
@@ -61,8 +61,8 @@ function EditableName({ modelId, name, onRenamed }) {
       onClick={handleStart}
       className="group inline-flex items-center gap-1"
     >
-      <span className="font-semibold text-gray-800 truncate max-w-[160px]">{name}</span>
-      <span className="text-gray-300 group-hover:text-blue-500 transition-colors text-[10px]">✎</span>
+      <span className="max-w-[160px] truncate font-semibold text-gray-800 dark:text-gray-100">{name}</span>
+      <span className="text-[10px] text-gray-300 transition-colors group-hover:text-blue-500 dark:text-gray-600">✎</span>
     </button>
   );
 }
@@ -112,7 +112,7 @@ export default function ModelList({ refreshTrigger }) {
 
   if (data.models.length === 0) {
     return (
-      <p className="text-xs text-gray-400 italic">No models uploaded yet.</p>
+      <p className="text-xs italic text-gray-400 dark:text-gray-500">No models uploaded yet.</p>
     );
   }
 
@@ -121,7 +121,7 @@ export default function ModelList({ refreshTrigger }) {
       {data.models.map((model) => (
         <div
           key={model.model_id}
-          className="rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors"
+          className="rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors dark:border-gray-700 dark:bg-gray-900"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -130,12 +130,12 @@ export default function ModelList({ refreshTrigger }) {
                 name={model.name}
                 onRenamed={fetchModels}
               />
-              <p className="text-gray-500">
+              <p className="text-gray-500 dark:text-gray-400">
                 {model.framework} · {model.model_type}
                 {model.n_classes != null && ` · ${model.n_classes} classes`}
               </p>
               {model.feature_names.length > 0 && (
-                <p className="text-gray-400 truncate">
+                <p className="truncate text-gray-400 dark:text-gray-500">
                   {model.feature_names.length} feature
                   {model.feature_names.length !== 1 ? "s" : ""}:{" "}
                   {model.feature_names.slice(0, 4).join(", ")}
@@ -148,7 +148,7 @@ export default function ModelList({ refreshTrigger }) {
                 onClick={() => handleDelete(model.model_id, model.name)}
                 disabled={deleting === model.model_id}
                 title="Delete model"
-                className="rounded border border-gray-200 px-1.5 py-0.5 text-gray-400 hover:border-red-300 hover:text-red-500 disabled:opacity-40 transition-colors"
+                className="rounded border border-gray-200 px-1.5 py-0.5 text-gray-400 transition-colors hover:border-red-300 hover:text-red-500 dark:border-gray-700 dark:text-gray-500 disabled:opacity-40"
               >
                 {deleting === model.model_id ? "…" : "✕"}
               </button>
