@@ -37,6 +37,16 @@ services and never deletes user-uploaded models.
 The runner sends only the scenario user turns and declared image attachments to the XAI agent. Golden
 expectations remain in the immutable artifact snapshot and are never placed in the agent prompt.
 
+Run evaluation tests from the repository root, not from inside `evaluation/`:
+
+```powershell
+.venv\Scripts\python.exe -m pytest evaluation/tests -q
+```
+
+The tests intentionally use repository-root-relative paths. Running the same
+command after changing into `evaluation/` causes paths such as
+`evaluation/evaluation/schemas/...` and `evaluation/evaluation/scenarios/...`.
+
 ## Uploaded model selection
 
 Each scenario declares one or more exact uploaded catalog names. The runner reads `GET /models`,
@@ -81,3 +91,9 @@ images there and reference them from scenario YAML.
 Known product boundaries remain release-gate evidence: case 009 covers the currently undiscoverable
 `explain_what_if` tool. Image cases use the existing `mnist_model_scripted` upload and deterministic
 digit-1/digit-9 inputs. A reachable configured LLM endpoint is also required for live graph turns.
+
+The canonical harness is currently maintained on the `feat/agent-evaluation`
+branch. When integrating it with deployment or other feature branches,
+preserve the canonical `evaluation/` package, schemas, scenarios, and artifact
+contracts. The live evaluator must continue to observe the normal application
+without creating or modifying production models and datasets.

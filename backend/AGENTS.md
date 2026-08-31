@@ -95,7 +95,9 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
 | `/models/{id}` | DELETE | Delete model |
 | `/upload/instance` | POST | Upload image/text instance |
 
-**No `/explain/*` routes yet** — Phase 4 (evaluation suite).
+There are no `/explain/*` routes. The evaluation suite is a separate
+black-box client under the repository-level `evaluation/` directory and does
+not require FastAPI explanation routes or production instrumentation.
 
 ## Model Registry
 
@@ -221,6 +223,12 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
     builds numpy feature arrays and will break on sklearn text pipelines.
 
 - Automatic model routing is per-turn: `selected_model_id` is injected into tool calls before `ToolNode` execution. Tool implementations must resolve that ID and must not use `loader.get_active()` for automatic execution.
+
+- Empty model catalogs must still reach argument validation so clarification
+  requests remain useful. TorchScript models can raise `AttributeError` or
+  `TypeError` inside sklearn's `is_classifier()`/`is_regressor()` helpers;
+  model-type detection must catch those errors before applying TorchScript
+  heuristics.
 
 ## Limited-User Docker Deployment
 
