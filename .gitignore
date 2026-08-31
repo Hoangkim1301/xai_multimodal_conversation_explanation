@@ -26,6 +26,7 @@ start-system.local.ps1.example
 !/docs/deployment.md
 /uploads_csv
 /uploads_temp
+evaluation/generated_datasets/
 # =============================================================================
 # RUNTIME STATE — generated at runtime, never committed
 # =============================================================================

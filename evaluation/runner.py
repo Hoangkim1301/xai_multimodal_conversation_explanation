@@ -33,6 +33,7 @@ import httpx
 from langgraph_sdk import get_sync_client
 
 from evaluation.eval_parsing import build_parsing_accuracy_report
+from evaluation.generate_multimodal_dataset import DEFAULT_OUTPUT_DIR, generate_dataset
 from evaluation.metrics import (
     CaseResult,
     score_case,
@@ -43,6 +44,8 @@ DEFAULT_LANGGRAPH_URL = "http://localhost:8123"
 DEFAULT_API_URL = "http://localhost:8001"
 ASSISTANT_ID = "xai_agent"
 TEST_CASES_PATH = Path(__file__).resolve().parent / "test_cases.json"
+DEFAULT_DATASET_ROWS = 1200
+DEFAULT_DATASET_SEED = 42
 
 # Model-sensitive tools that consume model_id placeholders in ground_truth_args
 # (kept as a local constant rather than importing backend.src to keep this
@@ -70,6 +73,7 @@ class RunReport:
 
     generated_at: float
     langgraph_url: str
+    dataset: dict[str, Any] | None
     parsing: dict[str, Any]
     cases: list[dict[str, Any]]
     judge: dict[str, Any] | None = None
@@ -111,6 +115,30 @@ def fetch_registered_models(api_url: str = DEFAULT_API_URL) -> list[dict[str, An
     resp = httpx.get(f"{api_url}/models", timeout=10.0)
     resp.raise_for_status()
     return resp.json().get("models", [])
+
+
+def prepare_evaluation_dataset(
+    *,
+    rows: int = DEFAULT_DATASET_ROWS,
+    seed: int = DEFAULT_DATASET_SEED,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+    clean: bool = True,
+) -> dict[str, Any]:
+    """Generate the synthetic multimodal dataset used as evaluation data."""
+    generate_dataset(rows=rows, output_dir=output_dir, seed=seed, clean=clean)
+    metadata_path = output_dir / "metadata.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    return {
+        "name": metadata.get("name"),
+        "n_samples": metadata.get("n_samples"),
+        "seed": metadata.get("seed"),
+        "output_dir": str(output_dir),
+        "combined_csv": str(output_dir / metadata["files"]["combined"]),
+        "tabular_csv": str(output_dir / metadata["files"]["tabular"]),
+        "text_csv": str(output_dir / metadata["files"]["text"]),
+        "image_csv": str(output_dir / metadata["files"]["image"]),
+        "images_dir": str(output_dir / metadata["files"]["images_dir"]),
+    }
 
 
 class AgentDriver:
@@ -281,6 +309,7 @@ def run_evaluation(
     langgraph_url: str = DEFAULT_LANGGRAPH_URL,
     case_ids: list[str] | None = None,
     include_judge: bool = False,
+    dataset_info: dict[str, Any] | None = None,
 ) -> RunReport:
     cases = load_test_cases()
     if case_ids:
@@ -322,6 +351,7 @@ def run_evaluation(
     report = RunReport(
         generated_at=time.time(),
         langgraph_url=langgraph_url,
+        dataset=dataset_info,
         parsing=parsing_report,
         cases=[_case_to_dict(cr, case_transcripts.get(cr.case_id, [])) for cr in case_results],
         judge=judge_summary,
@@ -354,7 +384,36 @@ def main() -> None:
     parser.add_argument("--judge", action="store_true", help="Also run LLM-as-judge faithfulness/contextualization scoring")
     parser.add_argument("--out", default=None, help="Path to write the JSON report (default: stdout only)")
     parser.add_argument("--skip-health-check", action="store_true")
+    parser.add_argument("--skip-dataset-generation", action="store_true", help="Do not generate the synthetic multimodal dataset before running cases")
+    parser.add_argument("--dataset-rows", type=int, default=DEFAULT_DATASET_ROWS, help="Rows to generate before evaluation; must be >= 1000")
+    parser.add_argument("--dataset-seed", type=int, default=DEFAULT_DATASET_SEED, help="Seed for reproducible synthetic data")
+    parser.add_argument("--dataset-output-dir", type=Path, default=DEFAULT_OUTPUT_DIR, help="Directory for generated evaluation data")
+    parser.add_argument("--no-clean-dataset", action="store_true", help="Keep existing files in the dataset output directory")
     args = parser.parse_args()
+
+    dataset_info = None
+    if not args.skip_dataset_generation:
+        clean_dataset = not args.no_clean_dataset
+        if clean_dataset and args.dataset_output_dir.exists():
+            print(
+                f"[runner] deleting existing dataset at {args.dataset_output_dir} before regeneration...",
+                file=sys.stderr,
+            )
+        print(
+            f"[runner] generating multimodal dataset ({args.dataset_rows} rows) at {args.dataset_output_dir}...",
+            file=sys.stderr,
+        )
+        try:
+            dataset_info = prepare_evaluation_dataset(
+                rows=args.dataset_rows,
+                seed=args.dataset_seed,
+                output_dir=args.dataset_output_dir,
+                clean=clean_dataset,
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"[runner] ERROR: dataset generation failed: {exc}", file=sys.stderr)
+            sys.exit(1)
+        print(f"[runner] dataset ready: {dataset_info['combined_csv']}", file=sys.stderr)
 
     if not args.skip_health_check:
         problems = check_stack_health(api_url=args.api_url, langgraph_url=args.langgraph_url)
@@ -371,6 +430,7 @@ def main() -> None:
         langgraph_url=args.langgraph_url,
         case_ids=args.cases,
         include_judge=args.judge,
+        dataset_info=dataset_info,
     )
 
     report_dict = asdict(report)

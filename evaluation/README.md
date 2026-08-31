@@ -28,7 +28,12 @@ Targets are from `mile_stone_and_techstack.md` (Milestone 4, Part 2).
 - `runner.py` — drives each conversation over the LangGraph SDK
   (`client.runs.wait`, one thread per conversation, one call per turn),
   extracts the tool call + final response from the resulting state, and
-  scores it via `metrics.py`.
+  scores it via `metrics.py`. Before running cases, it generates the
+  synthetic multimodal dataset by default.
+- `generate_multimodal_dataset.py` — creates a reproducible 1000+ row
+  dataset under `evaluation/generated_datasets/multimodal_dataset/`, including tabular
+  columns, text samples, generated image files, per-modality labels, and a
+  combined label.
 - `metrics.py` — pure scoring/aggregation logic (tool name match, argument
   match with numeric/string-case tolerance, per-level and dialogue-level
   accuracy). No network calls; unit-testable on its own.
@@ -54,9 +59,31 @@ cases in `test_cases.json` have something to talk to.
 python -m evaluation.runner
 ```
 
+By default this first deletes any existing generated dataset at the same
+location, then creates a fresh one:
+
+```text
+evaluation/generated_datasets/multimodal_dataset/
+  multimodal_dataset.csv
+  tabular_dataset.csv
+  text_dataset.csv
+  image_dataset.csv
+  metadata.json
+  images/
+```
+
 Useful flags:
 
 ```powershell
+# Generate a larger/specific synthetic dataset before evaluation
+python -m evaluation.runner --dataset-rows 2000 --dataset-seed 7
+
+# Run the evaluation without regenerating the dataset
+python -m evaluation.runner --skip-dataset-generation
+
+# Keep existing files while generating
+python -m evaluation.runner --no-clean-dataset
+
 # Run only specific cases (fast iteration while writing new ones)
 python -m evaluation.runner --cases tabular_prediction_single_turn no_tool_smalltalk
 

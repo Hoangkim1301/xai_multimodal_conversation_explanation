@@ -25,7 +25,7 @@ if (-not $LlmBaseUrl -and -not $ApiKey) {
     Write-Warning "No LLM_BASE_URL or LLM_API_KEY provided. Chat requests will fail until you configure them."
 }
 
-if (-not $ApiKey) {
+if ($LlmProvider -in @("openai", "openai-compatible", "openai_compatible") -and -not $ApiKey) {
     Write-Warning "No LLM_API_KEY provided. Chat requests may fail if your LLM endpoint requires authentication."
 }
 
