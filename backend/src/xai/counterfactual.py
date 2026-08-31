@@ -5,6 +5,7 @@ from typing import Any
 from src.xai.base import ExplainerBase
 from src.xai.tabular import TabularExplainer
 from src.models import loader
+from src.xai.anchor_tabular import AnchorTabularExplainer
 
 
 class CounterfactualExplainer(ExplainerBase):
@@ -358,6 +359,129 @@ class CounterfactualExplainer(ExplainerBase):
     # ------------------------------------------------------------------
     # Stability search (for explain_how_to_still_be_this)
     # ------------------------------------------------------------------
+    def _anchor_stability_search(
+        self,
+        model: Any,
+        instance: dict,
+        feature_names: list[str],
+        training_data: Any,
+        threshold: float = 0.95,
+    ) -> dict:
+        """Use Anchor rules to explain classifier prediction stability."""
+        import numpy as np
+        import pandas as pd
+
+        if training_data is None:
+            return {
+                "error": "Training data is required for Anchor stability analysis.",
+                "method": "anchor",
+            }
+
+        try:
+            instance_df = pd.DataFrame(
+                [{name: instance[name] for name in feature_names}],
+                columns=feature_names,
+            )
+
+            # Reuse our existing mixed categorical/numeric encoding logic.
+            tabular_helper = TabularExplainer()
+
+            prepared = tabular_helper._prepare_tabular_explanation_inputs(
+                model,
+                instance_df,
+                training_data,
+                feature_names,
+            )
+
+            encoded_instance = prepared["instance"]
+            encoded_training = prepared["training_data"]
+            categorical_names = prepared["categorical_names"]
+            predict_fn = prepared["predict_fn"]
+
+            if encoded_training is None:
+                return {
+                    "error": "Training data is required for Anchor stability analysis.",
+                    "method": "anchor",
+                }
+
+            # Anchor needs class predictions, while our shared predict_fn
+            # returns class probabilities for classifiers.
+            def anchor_predict_fn(rows):
+                output = np.asarray(predict_fn(rows))
+
+                if output.ndim == 2:
+                    return np.argmax(output, axis=1)
+
+                return output.reshape(-1)
+
+            class_names = [
+                str(value)
+                for value in getattr(model, "classes_", [])
+            ]
+
+            explainer = AnchorTabularExplainer(
+                class_names=class_names,
+                feature_names=feature_names,
+                train_data=encoded_training,
+                categorical_names=categorical_names,
+            )
+
+            explanation = explainer.explain_instance(
+                encoded_instance[0],
+                anchor_predict_fn,
+                threshold=threshold,
+            )
+
+            raw_prediction = model.predict(instance_df)[0]
+            current_prediction = loader.prediction_label(
+                model,
+                raw_prediction,
+            )
+
+            rules = [str(rule) for rule in explanation.get("names", [])]
+
+            precision_values = explanation.get("precision", [])
+            coverage_values = explanation.get("coverage", [])
+
+            precision = (
+                float(precision_values[-1])
+                if precision_values
+                else float(explanation.get("all_precision", 0.0))
+            )
+
+            coverage = (
+                float(coverage_values[-1])
+                if coverage_values
+                else 1.0
+            )
+
+            anchor_features = explanation.get("feature", [])
+
+            stable_features = []
+            for feature_index in anchor_features:
+                if 0 <= int(feature_index) < len(feature_names):
+                    stable_features.append({
+                        "feature": feature_names[int(feature_index)],
+                        "status": "anchor_condition",
+                    })
+
+            return {
+                "current_prediction": current_prediction,
+                "model_type": "classifier",
+                "method": "anchor",
+                "anchor_rules": rules,
+                "precision": round(precision, 4),
+                "coverage": round(coverage, 4),
+                "stable_features": stable_features,
+                "sensitive_features": [],
+                "threshold": threshold,
+            }
+
+        except Exception as exc:
+            return {
+                "error": f"Anchor stability analysis failed: {exc}",
+                "method": "anchor",
+            }
 
     def stability_search(
         self,
@@ -418,6 +542,14 @@ class CounterfactualExplainer(ExplainerBase):
         if not fnames:
             return {"error": "No valid input features were provided."}
 
+        if is_classifier:
+            return self._anchor_stability_search(
+                model=model,
+                instance=instance,
+                feature_names=fnames,
+                training_data=training_data,
+            )
+
         instance_df = pd.DataFrame(
             [{name: instance[name] for name in fnames}],
             columns=fnames,
@@ -425,10 +557,7 @@ class CounterfactualExplainer(ExplainerBase):
 
         current_pred = model.predict(instance_df)[0]
 
-        if is_classifier:
-            current_prediction = loader.prediction_label(model, current_pred)
-        else:
-            current_prediction = float(current_pred)
+        current_prediction = float(current_pred)
 
         # Keep training data as a DataFrame so we can obtain valid
         # categorical alternatives and observed numeric ranges.
@@ -561,23 +690,15 @@ class CounterfactualExplainer(ExplainerBase):
                     )
 
                     raw_prediction = model.predict(candidate_df)[0]
+                    new_prediction = float(raw_prediction)
 
-                    if is_classifier:
-                        new_prediction = loader.prediction_label(
-                            model,
-                            raw_prediction,
-                        )
-                        prediction_changed = new_prediction != current_prediction
-                    else:
-                        new_prediction = float(raw_prediction)
+                    relative_change = abs(
+                        new_prediction - current_prediction
+                    ) / max(abs(current_prediction), 1e-9)
 
-                        relative_change = abs(
-                            new_prediction - current_prediction
-                        ) / max(abs(current_prediction), 1e-9)
-
-                        prediction_changed = (
-                            relative_change > prediction_tolerance
-                        )
+                    prediction_changed = (
+                        relative_change > prediction_tolerance
+                    )
 
                     if prediction_changed:
                         flipping_values.append(value)
@@ -650,23 +771,15 @@ class CounterfactualExplainer(ExplainerBase):
                         )
 
                         raw_prediction = model.predict(candidate_df)[0]
+                        new_prediction = float(raw_prediction)
 
-                        if is_classifier:
-                            new_prediction = loader.prediction_label(
-                                model,
-                                raw_prediction,
-                            )
-                            prediction_changed = new_prediction != current_prediction
-                        else:
-                            new_prediction = float(raw_prediction)
+                        relative_change = abs(
+                            new_prediction - current_prediction
+                        ) / max(abs(current_prediction), 1e-9)
 
-                            relative_change = abs(
-                                new_prediction - current_prediction
-                            ) / max(abs(current_prediction), 1e-9)
-
-                            prediction_changed = (
-                                relative_change > prediction_tolerance
-                            )
+                        prediction_changed = (
+                            relative_change > prediction_tolerance
+                        )
 
                         if prediction_changed:
                             flipping_values.append(value)
@@ -703,8 +816,8 @@ class CounterfactualExplainer(ExplainerBase):
 
         return {
             "current_prediction": current_prediction,
-            "model_type": "classifier" if is_classifier else "regressor",
-            "prediction_tolerance": None if is_classifier else prediction_tolerance,
+            "model_type": "regressor",
+            "prediction_tolerance": prediction_tolerance,
             "method": "perturbation_stability_search",
             "tolerance": tolerance,
             "n_samples_per_numeric_feature": n_samples,
