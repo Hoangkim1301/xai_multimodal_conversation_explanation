@@ -74,6 +74,15 @@ tools/
 
 Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_create_llm()` function is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
 
+- With `langchain-ollama` 1.1.x, Ollama Cloud reasoning is returned as
+  `AIMessage.additional_kwargs["reasoning_content"]` only when `reasoning` is enabled;
+  normalize that field into the explicit `thinking` content block before AssistantUI renders it.
+- For Ollama Cloud, pass `LLM_API_KEY` as an Authorization header through ChatOllama's
+  client kwargs; the Ollama client does not read this project's `LLM_API_KEY` name automatically.
+- The repository-root `.env` is shared with Docker Compose and therefore contains deployment
+  variables such as image names and host ports. `Settings` must keep `extra="ignore"` so those
+  unrelated dotenv entries do not prevent LangGraph from importing the graph from the repo root.
+
 ## XAI Method Gotchas
 
 - **SHAP dispatch**: `TreeExplainer` for tree models (RF, XGBoost, LightGBM), `DeepExplainer` for neural nets, `KernelExplainer` as fallback. Never assume which explainer to use — check `model_type` from the model loader.
