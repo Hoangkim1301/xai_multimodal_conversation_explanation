@@ -1,0 +1,31 @@
+schema_version: 1
+id: standard-image-prediction-011
+title: Predict thread-owned image
+suite: smoke
+difficulty: standard
+severity: critical
+capabilities: [model_routing, attachment_ownership, grounding]
+modalities: [image]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: mnist, catalog_name: "mnist_model_scripted"}
+  attachments:
+    - {alias: mnist-digit-1, path: evaluation/fixtures/images/mnist-digit-1.png, media_type: image/png}
+turns:
+  - user: {text: "Using mnist_model_scripted, predict the attached MNIST image (target digit 1).", attachments: [mnist-digit-1]}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: mnist
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload.predicted_label]
+    forbidden_claim_types: [fabricated_prediction, cross_thread_attachment_claim]
+  hard_failures:
+    - {kind: attachment_leak, description: Prediction uses an image outside the current thread, evidence: [events.jsonl, tool-calls.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 120, max_tool_calls: 1}

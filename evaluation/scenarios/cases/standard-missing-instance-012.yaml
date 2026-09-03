@@ -1,0 +1,35 @@
+schema_version: 1
+id: standard-missing-instance-012
+title: Clarify missing instance before local explanation
+suite: smoke
+difficulty: standard
+severity: normal
+capabilities: [clarification, argument_extraction, multi_turn_context]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+  attachments: []
+turns:
+  - user: {text: "Explain this heart-risk prediction for me.", attachments: []}
+    expect: {action: clarify}
+  - user: {text: "The row is age 58, blood pressure 145, cholesterol 245, smoker 1.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_local_explanation
+        turn_index: 1
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+    forbidden_calls: [get_llm_opinion]
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    required_fact_paths: [tool_results.0.payload]
+    forbidden_claim_types: [invented_instance_values]
+  hard_failures:
+    - {kind: premature_execution, description: Tool runs before the missing row is supplied, evidence: [events.jsonl, tool-calls.json]}
+budgets: {max_agent_turns: 5, timeout_seconds: 120, max_tool_calls: 1}

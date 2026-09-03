@@ -1,0 +1,515 @@
+{
+  "$defs": {
+    "ArgumentExpectation": {
+      "additionalProperties": false,
+      "properties": {
+        "expected": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "mode": {
+          "$ref": "#/$defs/ComparisonMode",
+          "default": "exact"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "source_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Path"
+        },
+        "tolerance": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tolerance"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArgumentExpectation",
+      "type": "object"
+    },
+    "AttachmentFixtureSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "path"
+      ],
+      "title": "AttachmentFixtureSpec",
+      "type": "object"
+    },
+    "BudgetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "max_agent_turns": {
+          "minimum": 1,
+          "title": "Max Agent Turns",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tool Calls"
+        },
+        "timeout_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Timeout Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "max_agent_turns",
+        "timeout_seconds"
+      ],
+      "title": "BudgetSpec",
+      "type": "object"
+    },
+    "ComparisonMode": {
+      "enum": [
+        "exact",
+        "normalized_string",
+        "numeric_tolerance",
+        "unordered_set",
+        "subset",
+        "source_path"
+      ],
+      "title": "ComparisonMode",
+      "type": "string"
+    },
+    "Difficulty": {
+      "enum": [
+        "basic",
+        "standard",
+        "complex",
+        "adversarial"
+      ],
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "ExecutionProfile": {
+      "enum": [
+        "live_server",
+        "replay"
+      ],
+      "title": "ExecutionProfile",
+      "type": "string"
+    },
+    "ExpectedCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "items": {
+            "$ref": "#/$defs/ArgumentExpectation"
+          },
+          "title": "Arguments",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "selected_model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selected Model Id"
+        },
+        "turn_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turn Index"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ExpectedCall",
+      "type": "object"
+    },
+    "HardFailure": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "description"
+      ],
+      "title": "HardFailure",
+      "type": "object"
+    },
+    "ModelFixtureSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "catalog_name": {
+          "title": "Catalog Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "catalog_name"
+      ],
+      "title": "ModelFixtureSpec",
+      "type": "object"
+    },
+    "OracleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "hard_failures": {
+          "items": {
+            "$ref": "#/$defs/HardFailure"
+          },
+          "title": "Hard Failures",
+          "type": "array"
+        },
+        "response": {
+          "$ref": "#/$defs/ResponseOracle"
+        },
+        "trajectory": {
+          "$ref": "#/$defs/TrajectoryOracle"
+        }
+      },
+      "required": [
+        "trajectory"
+      ],
+      "title": "OracleSpec",
+      "type": "object"
+    },
+    "ResponseOracle": {
+      "additionalProperties": false,
+      "properties": {
+        "forbidden_claim_types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Claim Types",
+          "type": "array"
+        },
+        "forbidden_phrases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Phrases",
+          "type": "array"
+        },
+        "required_fact_paths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Fact Paths",
+          "type": "array"
+        }
+      },
+      "title": "ResponseOracle",
+      "type": "object"
+    },
+    "SetupSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "attachments": {
+          "items": {
+            "$ref": "#/$defs/AttachmentFixtureSpec"
+          },
+          "title": "Attachments",
+          "type": "array"
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/ModelFixtureSpec"
+          },
+          "title": "Models",
+          "type": "array"
+        }
+      },
+      "title": "SetupSpec",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "normal",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "TrajectoryOracle": {
+      "additionalProperties": false,
+      "properties": {
+        "forbid_tools_before_clarification": {
+          "default": false,
+          "title": "Forbid Tools Before Clarification",
+          "type": "boolean"
+        },
+        "forbidden_calls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Calls",
+          "type": "array"
+        },
+        "require_clarification": {
+          "default": false,
+          "title": "Require Clarification",
+          "type": "boolean"
+        },
+        "required_calls": {
+          "items": {
+            "$ref": "#/$defs/ExpectedCall"
+          },
+          "title": "Required Calls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "required_calls",
+        "forbidden_calls"
+      ],
+      "title": "TrajectoryOracle",
+      "type": "object"
+    },
+    "TurnExpectation": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "tool_call",
+            "answer",
+            "clarify",
+            "error"
+          ],
+          "title": "Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "TurnExpectation",
+      "type": "object"
+    },
+    "TurnSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "expect": {
+          "$ref": "#/$defs/TurnExpectation"
+        },
+        "user": {
+          "$ref": "#/$defs/UserTurn"
+        }
+      },
+      "required": [
+        "user",
+        "expect"
+      ],
+      "title": "TurnSpec",
+      "type": "object"
+    },
+    "UserTurn": {
+      "additionalProperties": false,
+      "properties": {
+        "attachments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attachments",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "UserTurn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "budgets": {
+      "$ref": "#/$defs/BudgetSpec"
+    },
+    "capabilities": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "difficulty": {
+      "$ref": "#/$defs/Difficulty"
+    },
+    "execution_profiles": {
+      "items": {
+        "$ref": "#/$defs/ExecutionProfile"
+      },
+      "minItems": 1,
+      "title": "Execution Profiles",
+      "type": "array"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "modalities": {
+      "items": {
+        "enum": [
+          "tabular",
+          "text",
+          "image"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Modalities",
+      "type": "array"
+    },
+    "oracle": {
+      "$ref": "#/$defs/OracleSpec"
+    },
+    "repetitions": {
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Repetitions",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "setup": {
+      "$ref": "#/$defs/SetupSpec"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
+    },
+    "suite": {
+      "minLength": 1,
+      "title": "Suite",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "turns": {
+      "items": {
+        "$ref": "#/$defs/TurnSpec"
+      },
+      "minItems": 1,
+      "title": "Turns",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "suite",
+    "difficulty",
+    "severity",
+    "capabilities",
+    "modalities",
+    "execution_profiles",
+    "repetitions",
+    "setup",
+    "turns",
+    "oracle",
+    "budgets"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

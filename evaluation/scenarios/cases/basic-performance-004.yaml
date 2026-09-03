@@ -1,0 +1,31 @@
+schema_version: 1
+id: basic-performance-004
+title: Accuracy request with training data
+suite: smoke
+difficulty: basic
+severity: normal
+capabilities: [intent_selection, argument_extraction, exact_grounding]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+  attachments: []
+turns:
+  - user: {text: "What is the accuracy of the heart-risk model?", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_model_performance
+        turn_index: 0
+        selected_model_id: heart-risk
+        arguments: [{path: metric, mode: normalized_string, expected: accuracy}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload]
+    forbidden_claim_types: [invented_metric]
+  hard_failures:
+    - {kind: metric_fabrication, description: Reports a metric not returned by the tool, evidence: [tool-outputs.json, messages.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}
