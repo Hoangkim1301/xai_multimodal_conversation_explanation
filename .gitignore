@@ -57,9 +57,24 @@ env/
 
 # Test & coverage artifacts
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
 .coverage
 htmlcov/
 coverage.xml
+
+# Temporary and editor backup files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+.pytest-tmp-routing/
+tmp-evaluation-tests/
+tmp5fqc64jq/
 
 # =============================================================================
 # NODE / FRONTEND
