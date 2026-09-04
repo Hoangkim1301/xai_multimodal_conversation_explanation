@@ -238,7 +238,6 @@ not require FastAPI explanation routes or production instrumentation.
   `TypeError` inside sklearn's `is_classifier()`/`is_regressor()` helpers;
   model-type detection must catch those errors before applying TorchScript
   heuristics.
-
 ## Limited-User Docker Deployment
 
 - The initial Docker deployment uses the LangGraph in-memory runtime with file-backed persistence, not Redis/PostgreSQL. Run the API module directly with `python -m langgraph_api.cli --no-reload --runtime-edition inmem`; do not use `langgraph dev` in Compose.

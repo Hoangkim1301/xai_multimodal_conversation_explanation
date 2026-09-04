@@ -113,6 +113,14 @@ def test_system_prompt_separates_image_xai_from_attachment_context():
     assert "cannot inspect a supporting attachment" in prompt
 
 
+def test_system_prompt_requires_weights_in_global_text_explanations():
+    prompt = build_system_prompt([])
+
+    assert "Token, Primary class, and Mean absolute weight columns" in prompt
+    assert "Always include the numeric mean_abs_weight value" in prompt
+    assert "formatted to four decimal places" in prompt
+
+
 class _FailingThenSuccessfulModel:
     def __init__(self):
         self.inputs = []

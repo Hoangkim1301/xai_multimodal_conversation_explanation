@@ -10,7 +10,10 @@ import { Client } from "@langchain/langgraph-sdk";
  */
 const LANGGRAPH_API_URL =
   import.meta.env.VITE_LANGGRAPH_API_URL || "http://localhost:8123";
+const RESOLVED_LANGGRAPH_API_URL = LANGGRAPH_API_URL.startsWith("/")
+  ? `${window.location.origin}${LANGGRAPH_API_URL}`
+  : LANGGRAPH_API_URL;
 
 export const client = new Client({
-  apiUrl: LANGGRAPH_API_URL,
+  apiUrl: RESOLVED_LANGGRAPH_API_URL,
 });

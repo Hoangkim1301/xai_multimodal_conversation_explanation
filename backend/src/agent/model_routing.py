@@ -46,7 +46,9 @@ def resolve_model_for_state(state) -> dict[str, Any]:
     state_model_id = state.get("selected_model_id")
     fallback_model_id = state_model_id if state_model_id in catalog_by_id else active_model_id
     base = {
-        "routing_ok": bool(catalog),
+        # Empty catalogs still need argument validation so users receive a
+        # useful clarification rather than an early routing exit.
+        "routing_ok": True,
         "selected_model_id": fallback_model_id,
         "routing_reason": "Using the manually active model as fallback.",
         "routing_confidence": "medium" if active_model_id else "low",
