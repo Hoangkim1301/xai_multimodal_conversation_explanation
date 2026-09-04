@@ -10,7 +10,9 @@ messages must keep their original name.
 ## Design
 
 At each assistant-message creation boundary, copy `settings.agent_model` into
-the LangChain `AIMessage` metadata as `additional_kwargs.llm_name`. This is
+the LangChain `AIMessage` metadata as `additional_kwargs.metadata.llm_name`.
+AssistantUI's LangGraph converter maps this nested metadata object to the
+message's custom metadata. This is
 message-local persisted data, not a live read of settings during rendering.
 The normal LLM response and deterministic clarification/fallback responses use
 the same helper so every new assistant message receives the field. Existing
@@ -23,7 +25,7 @@ message text, and therefore is not copied with the answer.
 
 ## Compatibility and failure behavior
 
-- The metadata key is `llm_name` and the value is the exact configured
+- The custom metadata key is `llm_name` and the value is the exact configured
   `AGENT_MODEL` string.
 - Changing configuration affects only messages generated afterward.
 - Missing metadata is handled gracefully for old threads.
