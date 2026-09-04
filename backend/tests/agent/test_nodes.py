@@ -62,6 +62,7 @@ class TestClarifyMissingArgs:
             return AIMessage(content="Could you provide the instance values?")
 
         monkeypatch.setattr("src.agent.nodes._create_llm", mock_llm)
+        monkeypatch.setattr(nodes.settings, "agent_model", "clarify-model")
 
         state: AgentState = {
             "messages": [HumanMessage(content="Explain this.")],
@@ -76,6 +77,7 @@ class TestClarifyMissingArgs:
         result = clarify_missing_args(state)
         assert "messages" in result
         assert isinstance(result["messages"][0], AIMessage)
+        assert result["messages"][0].additional_kwargs["metadata"]["llm_name"] == "clarify-model"
 
     def test_fallback_when_no_missing_info(self):
         state: AgentState = {
@@ -130,6 +132,36 @@ class _FailingThenSuccessfulModel:
         if len(self.inputs) == 1:
             raise RuntimeError("This model does not support image input")
         return AIMessage(content="I know an image is attached.")
+
+
+class _SuccessfulModel:
+    def invoke(self, messages):
+        return AIMessage(content="A response")
+
+
+def test_call_model_captures_agent_model_for_each_response(monkeypatch):
+    model = _SuccessfulModel()
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
+    monkeypatch.setattr(nodes, "create_llm", lambda: object())
+    monkeypatch.setattr(nodes, "bind_tools", lambda llm: model)
+    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: messages)
+
+    monkeypatch.setattr(nodes.settings, "agent_model", "gpt-oss:120b")
+    first = call_model(
+        {"messages": [HumanMessage(content="First question")]},
+        {},
+        lambda event: None,
+    )["messages"][0]
+
+    monkeypatch.setattr(nodes.settings, "agent_model", "qwen3:32b")
+    second = call_model(
+        {"messages": [HumanMessage(content="Second question")]},
+        {},
+        lambda event: None,
+    )["messages"][0]
+
+    assert first.additional_kwargs["metadata"]["llm_name"] == "gpt-oss:120b"
+    assert second.additional_kwargs["metadata"]["llm_name"] == "qwen3:32b"
 
 
 def test_call_model_retries_without_image_when_multimodal_is_unsupported(monkeypatch):

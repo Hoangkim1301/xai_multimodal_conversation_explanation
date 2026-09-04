@@ -1,10 +1,29 @@
 from langchain_core.messages import AIMessage
 
 from src.agent.message_utils import (
+    add_llm_name_metadata,
     build_ai_message_from_openai_payload,
     message_content_to_text,
     normalize_ai_message_content,
 )
+
+
+def test_add_llm_name_metadata_preserves_existing_metadata():
+    message = AIMessage(
+        content="Answer",
+        additional_kwargs={"metadata": {"source": "test"}, "provider_key": "value"},
+    )
+
+    updated = add_llm_name_metadata(message, "gpt-oss:120b")
+
+    assert updated.additional_kwargs == {
+        "metadata": {"source": "test", "llm_name": "gpt-oss:120b"},
+        "provider_key": "value",
+    }
+    assert message.additional_kwargs == {
+        "metadata": {"source": "test"},
+        "provider_key": "value",
+    }
 
 
 def test_normalize_ai_message_content_leaves_plain_text_unchanged():
