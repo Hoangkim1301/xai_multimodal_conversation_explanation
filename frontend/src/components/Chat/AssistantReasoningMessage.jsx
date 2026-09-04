@@ -157,6 +157,7 @@ function AssistantMessageActions() {
 
   return (
     <div className="flex items-center gap-2">
+      <AssistantActionBar />
       {typeof llmName === "string" && llmName.trim() ? (
         <span
           className="text-xs text-slate-400 dark:text-slate-500"
@@ -165,7 +166,6 @@ function AssistantMessageActions() {
           LLM: {llmName}
         </span>
       ) : null}
-      <AssistantActionBar />
     </div>
   );
 }
