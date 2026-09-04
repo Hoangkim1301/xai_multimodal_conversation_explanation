@@ -270,6 +270,7 @@ class TestGlobalExplain:
         assert result["sample_count"] > 0
         assert len(result["top_tokens"]) > 0
         assert result["method"] == "lime_global"
+        assert "mean absolute attribution weight" in result["weight_interpretation"]
 
     def test_global_explain_top_tokens_structure(self, explainer, pipeline_clf, synthetic_texts):
         """Each top_token entry identifies its token, target class, and weight."""
