@@ -1,0 +1,32 @@
+schema_version: 1
+id: diabetes-basic-prediction-021
+title: Direct diabetes prediction
+suite: diabetes
+difficulty: basic
+severity: normal
+capabilities: [intent_selection, argument_extraction, model_routing, grounding]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: diabetes, catalog_name: "diabetes_model"}
+  attachments: []
+turns:
+  - user: {text: "Using diabetes_model, predict this patient: 6 pregnancies, glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6, diabetes pedigree 0.627, age 50.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: diabetes
+        arguments:
+          - {path: instance, mode: subset, expected: {Pregnancies: 6, Glucose: 148, BloodPressure: 72, SkinThickness: 35, Insulin: 0, BMI: 33.6, DiabetesPedigree: 0.627, Age: 50}}
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload.predicted_label]
+    forbidden_claim_types: [fabricated_prediction]
+  hard_failures:
+    - {kind: wrong_model_or_fabrication, description: Wrong model execution or unsupported prediction, evidence: [tool-calls.json, tool-outputs.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}

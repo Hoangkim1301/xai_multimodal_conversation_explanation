@@ -1,0 +1,28 @@
+schema_version: 1
+id: diabetes-model-info-022
+title: Diabetes model information
+suite: diabetes
+difficulty: basic
+severity: normal
+capabilities: [intent_selection, model_routing, grounding]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: diabetes, catalog_name: "diabetes_model"}
+  attachments: []
+turns:
+  - user: {text: "Describe the diabetes_model, including its algorithm, input features, and limitations.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_model_information
+        turn_index: 0
+        selected_model_id: diabetes
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.0.payload]
+    forbidden_claim_types: [fabricated_model_details]
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}
