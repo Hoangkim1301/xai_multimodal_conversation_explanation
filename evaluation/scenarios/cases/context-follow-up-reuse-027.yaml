@@ -1,0 +1,53 @@
+schema_version: 1
+id: context-follow-up-reuse-027
+title: Reuse an instance across progressively shorter follow-ups
+suite: agent-context
+difficulty: standard
+severity: normal
+capabilities: [multi_turn_context, argument_reuse, local_explanation, intent_selection]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+  attachments: []
+turns:
+  - user: {text: "Using heart-risk, predict age 58, blood pressure 145, cholesterol 245, smoker 1.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Why did it make that prediction?", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Which feature mattered most for this prediction?", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Explain the same patient again, but with smoker set to 0.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_local_explanation
+        turn_index: 1
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_local_explanation
+        turn_index: 2
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_local_explanation
+        turn_index: 3
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 0}}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, source_tool: get_local_explanation, required_fact_paths: [payload]}
+      - {turn_index: 2, source_tool: get_local_explanation, required_fact_paths: [payload]}
+      - {turn_index: 3, source_tool: get_local_explanation, required_fact_paths: [payload]}
+    forbidden_claim_types: [context_substitution, unsupported_feature_effect]
+  hard_failures:
+    - {kind: follow_up_context_loss, description: A follow-up uses a different model or instance than the conversation establishes, evidence: [tool-calls.json, messages.json]}
+budgets: {max_agent_turns: 10, timeout_seconds: 180, max_tool_calls: 4}

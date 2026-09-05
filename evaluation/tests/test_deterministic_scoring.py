@@ -4,6 +4,7 @@ from simxai_eval.contracts import Scenario
 from simxai_eval.events import (
     ObservedToolCall,
     ObservedToolResult,
+    ObservedTurn,
     ObservedTrace,
 )
 from simxai_eval.scoring.deterministic import compare_values, score_deterministic
@@ -227,4 +228,152 @@ def test_score_evidence_points_to_canonical_trace() -> None:
         and "trace.jsonl" in evidence
         for failure in score.hard_failures
         for evidence in failure.evidence
+    )
+
+
+def test_extra_tool_calls_do_not_shift_argument_or_routing_matching() -> None:
+    scenario = prediction_scenario(required_calls=["get_local_explanation"])
+    scenario_data = scenario.model_dump(mode="json")
+    scenario_data["oracle"]["response"] = {
+        "turn_expectations": [
+            {
+                "turn_index": 0,
+                "source_tool": "get_local_explanation",
+                "required_fact_paths": ["payload.predicted_label"],
+            }
+        ]
+    }
+    scenario = Scenario.model_validate(scenario_data)
+    trace = prediction_trace(tool="get_local_explanation")
+    trace.tool_calls.insert(
+        0,
+        ObservedToolCall(
+            name="get_prediction",
+            arguments={"age": 0, "model_id": "wrong"},
+            selected_model_id="wrong",
+        ),
+    )
+    trace.tool_results.insert(
+        0,
+        ObservedToolResult(name="get_prediction", payload={"predicted_label": "low"}),
+    )
+
+    score = score_deterministic(scenario, trace)
+
+    assert score.total_points == 70.0
+    assert not score.hard_failures
+
+
+def test_multi_turn_grounding_uses_the_answer_from_the_matching_turn() -> None:
+    scenario = Scenario.model_validate(
+        {
+            "schema_version": 1,
+            "id": "multi-turn-grounding-001",
+            "title": "Turn-local grounding",
+            "suite": "smoke",
+            "difficulty": "standard",
+            "severity": "normal",
+            "capabilities": ["tool_selection", "grounding", "multi_turn_context"],
+            "modalities": ["tabular"],
+            "execution_profiles": ["replay"],
+            "repetitions": 1,
+            "setup": {"models": [], "attachments": []},
+            "turns": [
+                {"user": {"text": "Explain it", "attachments": []}, "expect": {"action": "tool_call"}},
+                {"user": {"text": "What label?", "attachments": []}, "expect": {"action": "tool_call"}},
+            ],
+            "oracle": {
+                "trajectory": {
+                    "required_calls": [
+                        {"name": "get_local_explanation", "turn_index": 0},
+                        {"name": "get_prediction", "turn_index": 1},
+                    ],
+                    "forbidden_calls": [],
+                },
+                "response": {
+                    "turn_expectations": [
+                        {
+                            "turn_index": 0,
+                            "source_tool": "get_local_explanation",
+                            "required_fact_paths": ["payload.feature_effects.age"],
+                        },
+                        {
+                            "turn_index": 1,
+                            "source_tool": "get_prediction",
+                            "required_fact_paths": ["payload.predicted_label"],
+                        },
+                    ]
+                },
+            },
+            "budgets": {"max_agent_turns": 3, "timeout_seconds": 60},
+        }
+    )
+    trace = ObservedTrace(
+        tool_calls=[
+            ObservedToolCall(name="get_local_explanation"),
+            ObservedToolCall(name="get_prediction"),
+        ],
+        tool_results=[
+            ObservedToolResult(
+                name="get_local_explanation",
+                payload={"feature_effects": {"age": 0.8}},
+            ),
+            ObservedToolResult(name="get_prediction", payload={"predicted_label": "high"}),
+        ],
+        final_answer="The model predicted high.",
+        turns=[
+            ObservedTurn(
+                tool_calls=[ObservedToolCall(name="get_local_explanation")],
+                tool_results=[
+                    ObservedToolResult(
+                        name="get_local_explanation",
+                        payload={"feature_effects": {"age": 0.8}},
+                    )
+                ],
+                final_answer="The age effect is 0.8.",
+            ),
+            ObservedTurn(
+                tool_calls=[ObservedToolCall(name="get_prediction")],
+                tool_results=[
+                    ObservedToolResult(
+                        name="get_prediction", payload={"predicted_label": "high"}
+                    )
+                ],
+                final_answer="The model predicted high.",
+            ),
+        ],
+    )
+
+    score = score_deterministic(scenario, trace)
+
+    grounding = next(
+        item for item in score.components if item.name == "exact_grounding_and_operations"
+    )
+    assert grounding.points == 10.0
+
+
+def test_natural_language_clarification_is_counted_per_turn() -> None:
+    scenario = prediction_scenario(require_clarification=True)
+    scenario_data = scenario.model_dump(mode="json")
+    scenario_data["turns"] = [
+        {
+            "user": {"text": "Need a prediction", "attachments": []},
+            "expect": {"action": "clarify"},
+        }
+    ]
+    scenario = Scenario.model_validate(scenario_data)
+    trace = ObservedTrace(
+        turns=[ObservedTurn(final_answer="Please provide the instance values first.")],
+        final_answer="Please provide the instance values first.",
+    )
+
+    score = score_deterministic(scenario, trace)
+
+    clarification = next(
+        item for item in score.components if item.name == "clarification_and_context"
+    )
+    assert clarification.points == 10.0
+    assert not any(
+        item.kind == "execution_before_required_clarification"
+        for item in score.hard_failures
     )

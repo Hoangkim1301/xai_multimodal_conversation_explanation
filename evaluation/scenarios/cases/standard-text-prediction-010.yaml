@@ -25,7 +25,8 @@ oracle:
         arguments: [{path: instance.text, mode: normalized_string, expected: "great reliable product"}]
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.0.payload.predicted_label]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
     forbidden_claim_types: [fabricated_prediction]
   hard_failures:
     - {kind: wrong_modality, description: Text is sent to a non-text model, evidence: [tool-calls.json]}

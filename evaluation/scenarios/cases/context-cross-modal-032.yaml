@@ -1,0 +1,54 @@
+schema_version: 1
+id: context-cross-modal-032
+title: Preserve separate text and tabular contexts across turns
+suite: agent-context
+difficulty: complex
+severity: critical
+capabilities: [multi_turn_context, cross_modal_context, modality_switch, argument_reuse, model_routing]
+modalities: [text, tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: sentiment, catalog_name: "sentiment"}
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+  attachments: []
+turns:
+  - user: {text: "Using sentiment, classify this review: awful broken item.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Why did it receive that label?", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Now use heart-risk to predict age 58, blood pressure 145, cholesterol 245, smoker 1.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Why did the heart-risk model make that prediction?", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
+      - name: get_local_explanation
+        turn_index: 1
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
+      - name: get_prediction
+        turn_index: 2
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_local_explanation
+        turn_index: 3
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, source_tool: get_local_explanation, required_fact_paths: [payload]}
+      - {turn_index: 2, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 3, source_tool: get_local_explanation, required_fact_paths: [payload]}
+    forbidden_claim_types: [stale_model_result, cross_modal_context_substitution]
+  hard_failures:
+    - {kind: cross_modal_context_loss, description: The final why question uses the text context or stale model instead of the latest heart-risk context, evidence: [tool-calls.json, messages.json]}
+budgets: {max_agent_turns: 10, timeout_seconds: 240, max_tool_calls: 4}

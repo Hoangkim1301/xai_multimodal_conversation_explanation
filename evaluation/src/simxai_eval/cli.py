@@ -48,7 +48,11 @@ def load_named_suite(name: str) -> tuple[object, list[Scenario]]:
         load_scenario(SCENARIO_ROOT / "cases" / f"{scenario_id}.yaml")
         for scenario_id in manifest.scenario_ids
     ]
-    missing = [scenario.id for scenario in scenarios if scenario.suite != "smoke"]
+    allowed_suites = {manifest.name}
+    # Nightly and release are views over the canonical smoke corpus.
+    if manifest.name in {"nightly", "release"}:
+        allowed_suites.add("smoke")
+    missing = [scenario.id for scenario in scenarios if scenario.suite not in allowed_suites]
     if missing:
         raise ValueError(f"Scenarios have an unexpected suite value: {missing}")
     return manifest, scenarios
