@@ -1,9 +1,12 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 const CounterfactualTableToolUI = makeAssistantToolUI({
   toolName: "explain_how_to_be_that",
   render: ({ args, result }) => {
-    if (!result) {
+    const data = normalizeToolResult(result);
+
+    if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
           <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
@@ -12,10 +15,10 @@ const CounterfactualTableToolUI = makeAssistantToolUI({
       );
     }
 
-    if (result.error) {
+    if (data.error) {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {result.error}
+          {data.error}
         </div>
       );
     }
@@ -27,30 +30,30 @@ const CounterfactualTableToolUI = makeAssistantToolUI({
             Counterfactual Explanation
           </p>
           <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-            {result.method}
+            {data.method}
           </span>
         </div>
 
         <div className="flex gap-4 text-sm">
           <div>
             <span className="text-gray-400 dark:text-gray-500">Current:</span>{" "}
-            <span className="font-bold text-gray-700 dark:text-gray-200">{result.original_prediction}</span>
+            <span className="font-bold text-gray-700 dark:text-gray-200">{data.original_prediction}</span>
           </div>
           <div>
             <span className="text-gray-400 dark:text-gray-500">Target:</span>{" "}
-            <span className="font-bold text-blue-700 dark:text-blue-300">{result.target_label}</span>
+            <span className="font-bold text-blue-700 dark:text-blue-300">{data.target_label}</span>
           </div>
         </div>
 
-        {result.warning && (
+        {data.warning && (
           <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-            {result.warning}
+            {data.warning}
           </div>
         )}
 
-        {result.counterfactuals?.length > 0 ? (
+        {data.counterfactuals?.length > 0 ? (
           <div className="space-y-3">
-            {result.counterfactuals.map((cf, i) => (
+            {data.counterfactuals.map((cf, i) => (
               <div key={i} className="overflow-hidden rounded-lg border border-gray-100 dark:border-gray-800">
                 <div className="bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-500 dark:bg-gray-950 dark:text-gray-400">
                   Scenario {i + 1} &rarr; {cf.predicted_label}
