@@ -1,8 +1,11 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 const OutputInfoCardToolUI = makeAssistantToolUI({
   toolName: "get_output_information",
   render: ({ result }) => {
+    result = normalizeToolResult(result);
+
     if (!result) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">

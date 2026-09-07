@@ -1,10 +1,13 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
 import Plot from "react-plotly.js";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 const GlobalExplanationToolUI = makeAssistantToolUI({
   toolName: "get_global_explanation",
   render: ({ result }) => {
-    if (!result) {
+    const data = normalizeToolResult(result);
+
+    if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
           <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
@@ -13,10 +16,10 @@ const GlobalExplanationToolUI = makeAssistantToolUI({
       );
     }
 
-    if (result.error) {
+    if (data.error) {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {result.error}
+          {data.error}
         </div>
       );
     }
@@ -28,23 +31,23 @@ const GlobalExplanationToolUI = makeAssistantToolUI({
             Global Feature Importance
           </p>
           <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-            {result.method || "shap_global"}
+            {data.method || "shap_global"}
           </span>
         </div>
 
-        {result.plot_json && (
+        {data.plot_json && (
           <Plot
-            data={result.plot_json.data}
-            layout={result.plot_json.layout}
+            data={data.plot_json.data}
+            layout={data.plot_json.layout}
             config={{ displayModeBar: false, responsive: true }}
             style={{ width: "100%" }}
             useResizeHandler
           />
         )}
 
-        {result.top_features && (
+        {data.top_features && (
           <div className="space-y-1.5">
-            {result.top_features.map((f) => (
+            {data.top_features.map((f) => (
               <div key={f.feature} className="flex items-center gap-2 text-xs">
                 <span className="w-28 truncate font-medium text-gray-600 dark:text-gray-300">{f.feature}</span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">

@@ -1,9 +1,12 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 const PerformanceMetricsToolUI = makeAssistantToolUI({
   toolName: "get_model_performance",
   render: ({ result }) => {
-    if (!result) {
+    const data = normalizeToolResult(result);
+
+    if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
           <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
@@ -15,10 +18,10 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
       );
     }
 
-    if (result.error) {
+    if (data.error) {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {result.error}
+          {data.error}
         </div>
       );
     }
@@ -32,8 +35,8 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
       roc_auc_macro: "ROC-AUC (Macro)",
     };
 
-    const metricEntries = Object.entries(result).filter(
-      ([key]) => key in metricLabels && result[key] != null
+    const metricEntries = Object.entries(data).filter(
+      ([key]) => key in metricLabels && data[key] != null
     );
 
     return (
@@ -43,7 +46,7 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
             Model Performance
           </p>
           <span className="text-xs text-gray-400 dark:text-gray-500">
-            n={result.n_samples}
+            n={data.n_samples}
           </span>
         </div>
 

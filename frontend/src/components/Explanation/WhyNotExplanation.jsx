@@ -1,4 +1,5 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 // ── Image Grad-CAM contrastive view ──
 function WhyNotImageView({ result }) {
@@ -156,7 +157,9 @@ function WhyNotTabularView({ result }) {
 const WhyNotExplanationToolUI = makeAssistantToolUI({
   toolName: "explain_why_not",
   render: ({ args, result }) => {
-    if (!result) {
+    const data = normalizeToolResult(result);
+
+    if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
           <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
@@ -165,26 +168,26 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
       );
     }
 
-    if (result.error) {
+    if (data.error) {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {result.error}
+          {data.error}
         </div>
       );
     }
 
-    if (result.note && !result.overlay_b64 && !result.tokens) {
+    if (data.note && !data.overlay_b64 && !data.tokens) {
       return (
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
-          {result.note}
+          {data.note}
         </div>
       );
     }
 
     // Dispatch by modality based on result shape
-    if (result.heatmap_b64 || result.overlay_b64) return <WhyNotImageView result={result} />;
-    if (result.tokens) return <WhyNotTextView result={result} />;
-    return <WhyNotTabularView result={result} />;
+    if (data.heatmap_b64 || data.overlay_b64) return <WhyNotImageView result={data} />;
+    if (data.tokens) return <WhyNotTextView result={data} />;
+    return <WhyNotTabularView result={data} />;
   },
 });
 
