@@ -27,11 +27,13 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
 - The graph is: `START → agent → validate → tools → agent → ...` with `clarify → END` and direct `END` as exits.
 - `StreamWriter` (from `langgraph.types`) is used in nodes to emit custom events (`analyzing`, `tool_selected`, `running_tool`) that the frontend's `StepIndicator` consumes.
-- Multi-model routing now inserts a `route_model` node between `agent` and `validate`.
-  Keep model selection there, not inside individual tool implementations. The
-  agent still injects a compact `model_catalog` into the system prompt each turn,
-  and the router uses a separate structured-output LLM call to choose or clarify
-  among models before the active-model switch happens.
+- Multi-model routing is currently resolved inside `validate_tool_args()` via
+  `resolve_model_for_state()`; production `graph.py` does not register a separate
+  `route_model` node. The main agent injects a compact `model_catalog` into the
+  system prompt, and the model may emit `model_id` inside a tool call. Python then
+  validates that ID against the catalog, stores `selected_model_id` in per-turn
+  state, and the tool runner injects it before `ToolNode` execution. Some test
+  graphs still include a separate `route_model` node to model that boundary.
 - The main `call_model()` node can return an `AIMessage` that contains both
   visible text and `tool_calls`. LangGraph will still continue into `tools`,
   so that intermediate text is streamed to the UI before the post-tool
