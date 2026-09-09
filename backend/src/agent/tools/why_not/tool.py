@@ -68,7 +68,8 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
     from src.models.instance_store import load_tensor
     from src.xai.image import ImageExplainer
 
-    instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+    instance_id = instance.get("instance_id") if isinstance(
+        instance, dict) else None
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
 
@@ -123,7 +124,8 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
 def _why_not_text(record, instance: dict, expected_label: str) -> dict:
     from src.xai.text import TextExplainer
 
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    text = instance.get("text") if isinstance(
+        instance, dict) else str(instance)
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
 
@@ -153,7 +155,8 @@ def _why_not_text(record, instance: dict, expected_label: str) -> dict:
             "note": "The actual prediction already matches the expected label.",
         }
 
-    result = explainer.explain(record.model, text, target_class=expected_idx, method="lime")
+    result = explainer.explain(
+        record.model, text, target_class=expected_idx, method="lime")
     if "error" in result:
         return result
 
@@ -202,7 +205,14 @@ def _why_not_tabular(record, instance: dict, expected_label: str) -> dict:
 
         try:
             df = pd.read_csv(record.training_data_path)
-            training_data = df[feature_names].values if feature_names else df.values
+
+            # Keep DataFrame so column names and dtypes are preserved.
+            training_data = (
+                df.loc[:, feature_names].copy()
+                if feature_names
+                else df.copy()
+            )
+
         except Exception:
             training_data = None
 

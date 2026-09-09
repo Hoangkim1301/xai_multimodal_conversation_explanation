@@ -204,148 +204,338 @@ class TabularExplainer(ExplainerBase):
     ) -> dict:
         """Contrastive explanation: why expected_label was NOT predicted.
 
-        Runs SHAP for the predicted class and the expected class, then
-        separates features into opposing (push toward expected) and
-        supporting (push toward actual).
-
-        Args:
-            model: Sklearn classifier.
-            instance: Single-instance feature dict.
-            expected_label: The label the user expected.
-            training_data: Required for Kernel/Linear SHAP.
-            feature_names: Ordered feature names.
-            class_labels: String class labels from ModelRecord.classes.
-                          Used for matching expected_label to class indices.
-
-        Returns:
-            Dict with actual_prediction, expected_label,
-            opposing_features, supporting_features.
-        """
-        """Contrastive explanation: why expected_label was NOT predicted.
-
-        Runs SHAP for the predicted class and the expected class, then
-        separates features into opposing (push toward expected) and
-        supporting (push toward actual).
-
-        Args:
-            model: Sklearn classifier.
-            instance: Single-instance feature dict.
-            expected_label: The label the user expected.
-            training_data: Required for Kernel/Linear SHAP.
-            feature_names: Ordered feature names.
-
-        Returns:
-            Dict with actual_prediction, expected_label,
-            opposing_features, supporting_features.
+        Runs SHAP for the predicted class and expected class, then separates
+        features into those opposing the expected prediction and those
+        supporting it.
         """
         import numpy as np
         import pandas as pd
 
         try:
-            instance = self._normalize_instance(instance, feature_names, model)
+            # ----------------------------------------------------------
+            # 1. Normalize input
+            # ----------------------------------------------------------
+            instance = self._normalize_instance(
+                instance,
+                feature_names,
+                model,
+            )
+
             feature_names = self._normalize_feature_names(
-                feature_names, instance, model)
-
-            instance_df = pd.DataFrame(
-                [instance], columns=feature_names
+                feature_names,
+                instance,
+                model,
             )
-            raw_pred = model.predict(instance_df)[0]
-            # Use class_labels if provided (string names), else fall back to model.classes_
-            display_labels = class_labels or (
-                [str(c) for c in model.classes_]
-                if hasattr(model, "classes_") and model.classes_ is not None
-                else None
-            )
-            actual_label = loader.prediction_label(model, raw_pred)
 
-            if actual_label == expected_label:
+            if not isinstance(instance, dict):
                 return {
-                    "actual_prediction": actual_label,
-                    "expected_label": expected_label,
-                    "opposing_features": [],
-                    "supporting_features": [],
-                    "note": "The actual prediction already matches the expected label.",
+                    "error": (
+                        "Contrastive explanation requires a single "
+                        "tabular instance."
+                    )
                 }
 
-            # Resolve class indices — match expected_label against display_labels first
-            if display_labels is not None:
-                try:
-                    expected_idx = display_labels.index(expected_label)
-                except ValueError:
-                    return {"error": f"Expected label '{expected_label}' not found in model classes: {display_labels}"}
+            instance_df = pd.DataFrame(
+                [instance],
+                columns=feature_names,
+            )
+
+            # ----------------------------------------------------------
+            # 2. Get actual prediction
+            # ----------------------------------------------------------
+            raw_pred = model.predict(instance_df)[0]
+
+            actual_idx = loader.prediction_class_index(
+                model,
+                raw_pred,
+            )
+
+            # Prefer user-facing class labels stored in ModelRecord.
+            if class_labels:
+                display_labels = [str(c) for c in class_labels]
+
+            elif (
+                hasattr(model, "classes_")
+                and model.classes_ is not None
+            ):
+                display_labels = [str(c) for c in model.classes_]
+
             else:
-                return {"error": "Model has no classes_ attribute — contrastive explanation requires named classes."}
+                return {
+                    "error": (
+                        "Model has no classes_ attribute — contrastive "
+                        "explanation requires a classifier."
+                    )
+                }
 
-            actual_idx = loader.prediction_class_index(model, raw_pred)
+            # Map actual class index to display label.
+            if 0 <= actual_idx < len(display_labels):
+                actual_label = display_labels[actual_idx]
+            else:
+                actual_label = loader.prediction_label(
+                    model,
+                    raw_pred,
+                )
 
-            # Run SHAP to get per-class contributions
-            background = training_data if training_data is not None else None
+            # ----------------------------------------------------------
+            # 3. Resolve expected class
+            # ----------------------------------------------------------
+            expected_idx = None
+
+            for i, label in enumerate(display_labels):
+                if str(label) == str(expected_label):
+                    expected_idx = i
+                    break
+
+            # Case-insensitive fallback
+            if expected_idx is None:
+                normalized_expected = str(
+                    expected_label
+                ).strip().casefold()
+
+                for i, label in enumerate(display_labels):
+                    if str(label).strip().casefold() == normalized_expected:
+                        expected_idx = i
+                        break
+
+            if expected_idx is None:
+                return {
+                    "error": (
+                        f"Expected label '{expected_label}' not found "
+                        f"in model classes: {display_labels}"
+                    )
+                }
+
+            expected_display_label = display_labels[expected_idx]
+
+            # Compare class indices rather than strings.
+            if actual_idx == expected_idx:
+                return {
+                    "actual_prediction": actual_label,
+                    "expected_label": expected_display_label,
+                    "opposing_features": [],
+                    "supporting_features": [],
+                    "method": "shap_contrastive",
+                    "note": (
+                        "The actual prediction already matches "
+                        "the expected label."
+                    ),
+                }
+
+            # ----------------------------------------------------------
+            # 4. Prepare input exactly like normal tabular SHAP/LIME
+            # ----------------------------------------------------------
+            prepared = self._prepare_tabular_explanation_inputs(
+                model,
+                instance_df,
+                training_data,
+                feature_names,
+            )
+
+            instance_for_explainer = prepared["instance"]
+            background = prepared["training_data"]
+            predict_fn = prepared["predict_fn"]
+            feature_names = prepared["feature_names"]
+
+            # ----------------------------------------------------------
+            # 5. Determine whether SHAP needs training background
+            # ----------------------------------------------------------
+            module = type(model).__module__
+
+            is_tree_model = (
+                "tree" in module
+                or "forest" in module
+                or hasattr(model, "estimators_")
+                or hasattr(model, "tree_")
+            )
+
+            if not is_tree_model and background is None:
+                return {
+                    "error": (
+                        "Training data required for contrastive SHAP "
+                        "with this model type."
+                    ),
+                    "method": "shap_contrastive",
+                }
+
+            # ----------------------------------------------------------
+            # 6. Build SHAP explainer
+            # ----------------------------------------------------------
             explainer = self._select_shap_explainer(
-                model, background, feature_names)
+                model,
+                background,
+                feature_names,
+                predict_fn=predict_fn,
+            )
 
-            shap_values = explainer.shap_values(instance_df)
+            shap_values = explainer.shap_values(
+                instance_for_explainer
+            )
 
-            # tree_shap returns a list of arrays for multi-class; binary returns a single array.
-            shap_expected = None
-            shap_actual = None
-            ev = explainer.expected_value
+            # ----------------------------------------------------------
+            # 7. Extract SHAP values for BOTH classes correctly
+            # ----------------------------------------------------------
 
-            if isinstance(shap_values, list) and len(shap_values) > 1:
-                # Multi-class: list of arrays, each (n_instances, n_features)
-                if expected_idx < len(shap_values):
-                    shap_expected = np.array(
-                        shap_values[expected_idx]).flatten()
-                if actual_idx < len(shap_values):
-                    shap_actual = np.array(shap_values[actual_idx]).flatten()
-            elif isinstance(shap_values, list) and len(shap_values) == 1:
-                # Binary with list wrapper
-                shap_actual = np.array(shap_values[0]).flatten()
-                shap_expected = -shap_actual
+            # Some binary SHAP explainers return only one feature vector.
+            # That vector normally represents the positive/class-1 direction.
+            if (
+                isinstance(shap_values, list)
+                and len(shap_values) == 1
+                and len(display_labels) == 2
+            ):
+                positive_values = np.asarray(
+                    shap_values[0]
+                )
+
+                if positive_values.ndim > 1:
+                    positive_values = positive_values[0]
+
+                shap_expected = (
+                    positive_values
+                    if expected_idx == 1
+                    else -positive_values
+                )
+
+                shap_actual = (
+                    positive_values
+                    if actual_idx == 1
+                    else -positive_values
+                )
+
             else:
-                # Binary — single array
-                shap_actual = np.array(shap_values).flatten()
-                shap_expected = -shap_actual
+                values = np.asarray(shap_values)
 
-            if shap_expected is None or shap_actual is None:
-                return {"error": "Could not extract SHAP values for the requested classes."}
+                # Binary LinearExplainer-style output:
+                # shape = (n_samples, n_features)
+                if (
+                    not isinstance(shap_values, list)
+                    and values.ndim == 2
+                    and len(display_labels) == 2
+                ):
+                    positive_values = values[0]
 
+                    shap_expected = (
+                        positive_values
+                        if expected_idx == 1
+                        else -positive_values
+                    )
+
+                    shap_actual = (
+                        positive_values
+                        if actual_idx == 1
+                        else -positive_values
+                    )
+
+                else:
+                    # Handles:
+                    # old multiclass SHAP:
+                    #     list[class] -> (samples, features)
+                    #
+                    # new SHAP:
+                    #     (samples, features, classes)
+                    #
+                    # and other supported layouts.
+                    shap_expected = self._select_shap_feature_values(
+                        shap_values,
+                        feature_names,
+                        expected_idx,
+                        model,
+                    )
+
+                    shap_actual = self._select_shap_feature_values(
+                        shap_values,
+                        feature_names,
+                        actual_idx,
+                        model,
+                    )
+
+            shap_expected = np.asarray(
+                shap_expected,
+                dtype=float,
+            ).reshape(-1)
+
+            shap_actual = np.asarray(
+                shap_actual,
+                dtype=float,
+            ).reshape(-1)
+
+            # Safety check
+            if (
+                len(shap_expected) < len(feature_names)
+                or len(shap_actual) < len(feature_names)
+            ):
+                return {
+                    "error": (
+                        "Could not align SHAP values with "
+                        "the model input features."
+                    )
+                }
+
+            # ----------------------------------------------------------
+            # 8. Separate opposing/supporting features
+            # ----------------------------------------------------------
             opposing = []
             supporting = []
-            for i, fname in enumerate(feature_names or [f"feature_{i}" for i in range(len(shap_actual))]):
-                val = self._json_safe_value(instance_df.iloc[0, i])
-                # A feature "opposes" expected_label if its SHAP value for expected is
-                # negative (pushing away from expected class)
-                exp_shap = float(shap_expected[i])
-                if exp_shap < 0:
-                    opposing.append({
-                        "feature": fname,
-                        "value": val,
-                        "expected_class_shap": round(exp_shap, 4),
-                        "actual_class_shap": round(float(shap_actual[i]), 4),
-                    })
-                else:
-                    supporting.append({
-                        "feature": fname,
-                        "value": val,
-                        "expected_class_shap": round(exp_shap, 4),
-                        "actual_class_shap": round(float(shap_actual[i]), 4),
-                    })
 
-            opposing.sort(key=lambda x: abs(
-                x["expected_class_shap"]), reverse=True)
-            supporting.sort(key=lambda x: abs(
-                x["expected_class_shap"]), reverse=True)
+            for i, fname in enumerate(feature_names):
+                value = self._json_safe_value(
+                    instance_df.iloc[0][fname]
+                )
+
+                expected_shap = float(shap_expected[i])
+                actual_shap = float(shap_actual[i])
+
+                feature_result = {
+                    "feature": fname,
+                    "value": value,
+                    "expected_class_shap": round(
+                        expected_shap,
+                        4,
+                    ),
+                    "actual_class_shap": round(
+                        actual_shap,
+                        4,
+                    ),
+                }
+
+                # Negative SHAP for expected class:
+                # pushes AWAY from expected prediction.
+                if expected_shap < 0:
+                    opposing.append(feature_result)
+
+                # Positive SHAP for expected class:
+                # supports expected prediction.
+                else:
+                    supporting.append(feature_result)
+
+            opposing.sort(
+                key=lambda x: abs(
+                    x["expected_class_shap"]
+                ),
+                reverse=True,
+            )
+
+            supporting.sort(
+                key=lambda x: abs(
+                    x["expected_class_shap"]
+                ),
+                reverse=True,
+            )
 
             return {
                 "actual_prediction": actual_label,
-                "expected_label": expected_label,
+                "expected_label": expected_display_label,
                 "opposing_features": opposing,
                 "supporting_features": supporting,
                 "method": "shap_contrastive",
             }
 
         except Exception as exc:
-            return {"error": f"Contrastive explanation failed: {exc}"}
+            return {
+                "error": (
+                    f"Contrastive explanation failed: {exc}"
+                )
+            }
 
     # ------------------------------------------------------------------
     # SHAP internals
