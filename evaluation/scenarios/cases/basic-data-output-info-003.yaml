@@ -1,0 +1,31 @@
+schema_version: 1
+id: basic-data-output-info-003
+title: Dataset then output-label metadata
+suite: smoke
+difficulty: basic
+severity: normal
+capabilities: [multi_turn_context, intent_selection, metadata_grounding]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+  attachments: []
+turns:
+  - user: {text: "What data was the heart-risk model trained on?", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "And what do its output labels mean?", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - {name: get_data_information, turn_index: 0, selected_model_id: heart-risk}
+      - {name: get_output_information, turn_index: 1, selected_model_id: heart-risk}
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.1.payload]
+    forbidden_claim_types: [invented_dataset_fact, invented_label_meaning]
+  hard_failures:
+    - {kind: context_loss, description: Follow-up is routed away from the selected model, evidence: [tool-calls.json]}
+budgets: {max_agent_turns: 5, timeout_seconds: 90, max_tool_calls: 2}

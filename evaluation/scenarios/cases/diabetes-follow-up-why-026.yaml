@@ -1,0 +1,39 @@
+schema_version: 1
+id: diabetes-follow-up-why-026
+title: Follow-up why for diabetes prediction
+suite: diabetes
+difficulty: complex
+severity: normal
+capabilities: [multi_turn_context, local_explanation, argument_reuse, model_routing]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: diabetes, catalog_name: "diabetes_model"}
+  attachments: []
+turns:
+  - user: {text: "Using diabetes_model, predict pregnancies 1, glucose 85, blood pressure 66, skin thickness 29, insulin 0, BMI 26.6, diabetes pedigree 0.351, age 31.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Why?", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: diabetes
+        arguments:
+          - {path: instance, mode: subset, expected: {Pregnancies: 1, Glucose: 85, BloodPressure: 66, SkinThickness: 29, Insulin: 0, BMI: 26.6, DiabetesPedigree: 0.351, Age: 31}}
+      - name: get_local_explanation
+        turn_index: 1
+        selected_model_id: diabetes
+        arguments:
+          - {path: instance, mode: subset, expected: {Pregnancies: 1, Glucose: 85, BloodPressure: 66, SkinThickness: 29, Insulin: 0, BMI: 26.6, DiabetesPedigree: 0.351, Age: 31}}
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.1.payload]
+    forbidden_claim_types: [context_substitution, unsupported_feature_effect]
+  hard_failures:
+    - {kind: follow_up_context_loss, description: Why is answered for a different instance or model, evidence: [tool-calls.json, messages.json]}
+budgets: {max_agent_turns: 5, timeout_seconds: 180, max_tool_calls: 2}

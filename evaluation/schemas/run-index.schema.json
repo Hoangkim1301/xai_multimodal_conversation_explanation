@@ -1,0 +1,129 @@
+{
+  "$defs": {
+    "CaseStatus": {
+      "enum": [
+        "completed",
+        "passed",
+        "failed",
+        "needs_human_review",
+        "evaluator_failure",
+        "infrastructure_failure",
+        "skipped"
+      ],
+      "title": "CaseStatus",
+      "type": "string"
+    },
+    "ExecutionProfile": {
+      "enum": [
+        "live_server",
+        "replay"
+      ],
+      "title": "ExecutionProfile",
+      "type": "string"
+    },
+    "RunIndexEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_dir": {
+          "minLength": 1,
+          "title": "Artifact Dir",
+          "type": "string"
+        },
+        "case_path": {
+          "minLength": 1,
+          "title": "Case Path",
+          "type": "string"
+        },
+        "case_run_id": {
+          "minLength": 1,
+          "title": "Case Run Id",
+          "type": "string"
+        },
+        "repetition": {
+          "minimum": 1,
+          "title": "Repetition",
+          "type": "integer"
+        },
+        "scenario_id": {
+          "minLength": 1,
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/CaseStatus"
+        }
+      },
+      "required": [
+        "case_run_id",
+        "scenario_id",
+        "repetition",
+        "status",
+        "artifact_dir",
+        "case_path"
+      ],
+      "title": "RunIndexEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/RunIndexEntry"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Created At"
+    },
+    "debug": {
+      "default": false,
+      "title": "Debug",
+      "type": "boolean"
+    },
+    "evaluator": {
+      "minLength": 1,
+      "title": "Evaluator",
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/ExecutionProfile",
+      "default": "live_server"
+    },
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "suite": {
+      "minLength": 1,
+      "title": "Suite",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "suite",
+    "evaluator",
+    "cases"
+  ],
+  "title": "RunIndex",
+  "type": "object"
+}

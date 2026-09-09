@@ -7,6 +7,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import StreamWriter
 
 from src.agent.message_utils import (
+    add_llm_name_metadata,
     build_ai_message_from_openai_payload,
     message_content_to_text,
     normalize_ai_message_content,
@@ -156,6 +157,7 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
             response = llm.invoke(fallback_messages)
 
     # After LLM returns Ã¢â‚¬â€ emit tool_selected if the model chose a tool
+    response = add_llm_name_metadata(response, settings.agent_model)
     if response.tool_calls:
         tool_names = [tc["name"] for tc in response.tool_calls]
         first_tool = tool_names[0]
@@ -289,16 +291,20 @@ def clarify_missing_args(state: AgentState) -> dict:
                     f"{index}. {name} ({modality}, dataset: {dataset_name}) Ã¢â‚¬â€ {reason}"
                 )
             lines.append("Which one should I use?")
-            return {"messages": [AIMessage(content="\n".join(lines))]}
+            return {"messages": [add_llm_name_metadata(
+                AIMessage(content="\n".join(lines)), settings.agent_model
+            )]}
 
     missing_info = state.get("missing_args_info") or []
     if any(item.get("missing_attachment") for item in missing_info):
-        return {"messages": [AIMessage(content=(
+        return {"messages": [add_llm_name_metadata(AIMessage(content=(
             "Attach an image in the chat input, then ask your image XAI question again."
-        ))]}
+        )), settings.agent_model)]}
     if not missing_info:
         return {"messages": [
-            AIMessage(content="I need some additional information to answer your question. Could you please provide more details?")
+            add_llm_name_metadata(AIMessage(
+                content="I need some additional information to answer your question. Could you please provide more details?"
+            ), settings.agent_model)
         ]}
 
     # Build a prompt for the LLM to generate the clarification question
@@ -325,9 +331,12 @@ def clarify_missing_args(state: AgentState) -> dict:
             HumanMessage(content=f"The following information is needed:\n{details_text}\n\n"
                                  f"Ask the user nicely to provide the missing values."),
         ]) if hasattr(llm, "invoke") else llm
-        return {"messages": [response]}
+        return {"messages": [add_llm_name_metadata(response, settings.agent_model)]}
     except Exception:
         # Fallback: generate a simple question without LLM
         return {"messages": [
-            AIMessage(content=f"I need a bit more information to answer that:\n\n{details_text}")
+            add_llm_name_metadata(
+                AIMessage(content=f"I need a bit more information to answer that:\n\n{details_text}"),
+                settings.agent_model,
+            )
         ]}

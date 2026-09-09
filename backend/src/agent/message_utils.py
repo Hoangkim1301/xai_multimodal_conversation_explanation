@@ -51,6 +51,15 @@ def _extract_reasoning_from_block(block: dict[str, Any]) -> tuple[str, str]:
     return "", ""
 
 
+def add_llm_name_metadata(message: AIMessage, llm_name: str) -> AIMessage:
+    """Attach the generation-time LLM name without mutating the message."""
+    additional_kwargs = dict(message.additional_kwargs)
+    metadata = dict(additional_kwargs.get("metadata") or {})
+    metadata["llm_name"] = llm_name
+    additional_kwargs["metadata"] = metadata
+    return message.model_copy(update={"additional_kwargs": additional_kwargs})
+
+
 def message_content_to_text(content: Any) -> str:
     if isinstance(content, str):
         return _THINK_PATTERN.sub("", content).strip()

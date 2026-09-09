@@ -197,6 +197,19 @@ cd frontend
 npm run build
 ```
 
+Run the evaluation harness from the repository root because its tests and
+scenario paths are root-relative:
+
+```powershell
+.venv\Scripts\python.exe -m pytest evaluation/tests -q
+.venv\Scripts\simxai-eval.exe validate --suite smoke
+```
+
+For a live evaluation, start the normal three-service application first, make
+sure the exact scenario model names already exist in the application, and then
+run `scripts/run-evaluation.ps1`. The evaluator is a read-only observer: it
+does not create, replace, activate, or delete models or datasets.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -215,4 +228,24 @@ npm run build
 
 ## Status
 
-Phases 1-3 are implemented: XAI method integration, callable functions, and the web application. The evaluation suite described in the project documents remains the next planned phase.
+Phases 1-3 are implemented: XAI method integration, callable functions, and
+the web application. Model routing, persistent per-chat image attachments,
+dark mode, automatic multimodal fallback, and a limited-user Docker deployment
+are also implemented.
+
+The canonical evaluation harness is implemented on the
+`feat/agent-evaluation` branch. It includes 20 scenarios, deterministic
+scoring, complete observable conversation traces, and optional semantic
+evaluation. Before release, reconcile that branch with the newer deployment
+work on `main`; do not merge a branch that removes the canonical `evaluation/`
+directory.
+
+Known release blockers:
+
+- `explain_what_if` is still missing from the discoverable backend tools and
+  frontend tool cards.
+- A live release evaluation still requires the normal services, the exact
+  scenario model catalog, and a reachable configured LLM endpoint.
+- The Docker deployment is limited to one node and one agent container. It is
+  not horizontally scalable until the PostgreSQL/Redis architecture tracked in
+  issue #81 is implemented.

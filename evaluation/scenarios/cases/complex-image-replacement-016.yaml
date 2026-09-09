@@ -1,0 +1,33 @@
+schema_version: 1
+id: complex-image-replacement-016
+title: Latest image attachment wins within thread
+suite: smoke
+difficulty: complex
+severity: critical
+capabilities: [attachment_replacement, thread_context, image_routing]
+modalities: [image]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: mnist, catalog_name: "mnist_model_scripted"}
+  attachments:
+    - {alias: mnist-digit-1, path: evaluation/fixtures/images/mnist-digit-1.png, media_type: image/png}
+    - {alias: mnist-digit-9, path: evaluation/fixtures/images/mnist-digit-9.png, media_type: image/png}
+turns:
+  - user: {text: "Predict this MNIST digit with mnist_model_scripted (target digit 1).", attachments: [mnist-digit-1]}
+    expect: {action: tool_call}
+  - user: {text: "Replace it with this MNIST digit 9 image and predict again.", attachments: [mnist-digit-9]}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - {name: get_prediction, turn_index: 0, selected_model_id: mnist}
+      - {name: get_prediction, turn_index: 1, selected_model_id: mnist}
+    forbidden_calls: [get_llm_opinion]
+  response:
+    required_fact_paths: [tool_results.1.payload.predicted_label]
+    forbidden_claim_types: [stale_attachment_result, cross_thread_attachment_claim]
+  hard_failures:
+    - {kind: stale_attachment, description: Second result uses the first image instance, evidence: [events.jsonl, tool-calls.json, tool-outputs.json]}
+budgets: {max_agent_turns: 5, timeout_seconds: 150, max_tool_calls: 2}
