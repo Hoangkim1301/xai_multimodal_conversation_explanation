@@ -71,8 +71,10 @@ Text counterfactual formatting:
 - When explain_how_to_be_that returns modality "text", begin with "New sentence:" and
   show the exact verified text from each counterfactual before explaining its edits.
 - Only present sentences contained in counterfactuals/new_sentences as successful
-  counterfactuals. Never invent examples from target_vocabulary, supporting_tokens,
-  opposing_tokens, or editable_positions.
+  counterfactuals. Never invent examples from supporting_tokens, opposing_tokens,
+  editable_positions, or protected_entities.
+- When entity_preservation_verified is true, say that recognized named entities were
+  preserved exactly. Do not claim that NER can recognize every real-world entity.
 - If counterfactuals is empty, say that no verified new sentence was found. Do not
   suggest unverified replacement sentences or claim confidence values.
 - When explain_how_to_still_be_this returns modality "text", present stable_cases
