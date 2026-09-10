@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { useAuiState } from "@assistant-ui/react";
 import { getAgentStep, subscribeToAgentStep } from "../../lib/agentStep";
 
-export default function StepIndicator() {
+export default function StepIndicator({ inline = false }) {
   const isRunning = useAuiState((s) => s.threads.main?.isRunning ?? false);
   const step = useSyncExternalStore(subscribeToAgentStep, getAgentStep);
 
@@ -18,7 +18,9 @@ export default function StepIndicator() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-16 left-1/2 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-white/80 px-4 py-2 shadow-sm"
+      className={inline
+        ? "flex items-center gap-2 whitespace-nowrap rounded-full bg-white/80 px-2 py-1 shadow-sm dark:bg-gray-900/80"
+        : "pointer-events-none fixed bottom-16 left-1/2 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-white/80 px-4 py-2 shadow-sm dark:bg-gray-900/80"}
       role="status"
       aria-label={label ?? "Agent is thinking"}
     >

@@ -8,7 +8,6 @@ import ModelUpload from "./components/Upload/ModelUpload";
 import CsvUpload from "./components/Upload/CsvUpload";
 import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
-import StepIndicator from "./components/Chat/StepIndicator";
 import PredictionCardToolUI from "./components/Explanation/PredictionCard";
 import LlmOpinionCardToolUI from "./components/Explanation/LlmOpinionCard";
 import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
@@ -113,7 +112,6 @@ export default function App() {
             components={{ AssistantMessage: AssistantReasoningMessage, Composer: ChatImageComposer }}
             assistantMessage={{ components: { Text: MarkdownText } }}
           />
-          <StepIndicator />
         </main>
       </div>
 
