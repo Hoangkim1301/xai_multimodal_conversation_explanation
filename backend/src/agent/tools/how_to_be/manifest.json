@@ -1,6 +1,6 @@
 {
   "name": "explain_how_to_be_that",
-  "description": "Suggest how the input could be changed to obtain a target label using counterfactual generation.",
+  "description": "Suggest verified target-class changes; text uses LIME-guided Polyjuice with exact named-entity preservation.",
   "enabled": true,
   "class_name": "ExplainHowToBeThat",
   "manifest_version": "1"
