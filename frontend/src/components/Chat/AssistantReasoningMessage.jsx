@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { AuiIf, MessagePrimitive, groupPartByType } from "@assistant-ui/react";
+import { MessagePrimitive, groupPartByType, useMessage } from "@assistant-ui/react";
 import {
   AssistantActionBar,
   AssistantMessage as DefaultAssistantMessage,
@@ -161,12 +162,30 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
   );
 }
 
+function AssistantMessageActions() {
+  const llmName = useMessage((state) => state.metadata?.custom?.llm_name);
+
+  return (
+    <div className="flex items-center gap-2">
+      <AssistantActionBar />
+      {typeof llmName === "string" && llmName.trim() ? (
+        <span
+          className="text-xs text-slate-400 dark:text-slate-500"
+          title={`Language model: ${llmName}`}
+        >
+          LLM: {llmName}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export default function AssistantReasoningMessage() {
   return (
     <DefaultAssistantMessage.Root>
       <AssistantReasoningContent />
       <BranchPicker />
-      <AssistantActionBar />
+      <AssistantMessageActions />
     </DefaultAssistantMessage.Root>
   );
 }
