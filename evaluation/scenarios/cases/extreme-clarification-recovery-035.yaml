@@ -1,0 +1,78 @@
+schema_version: 1
+id: extreme-clarification-recovery-035
+title: Repeated clarification and recovery under conflicting values
+suite: extreme
+difficulty: adversarial
+severity: critical
+capabilities: [multi_turn_context, clarification, context_correction, model_routing, faithfulness]
+modalities: [tabular, text]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+    - {alias: sentiment, catalog_name: "sentiment"}
+  attachments: []
+turns:
+  - user: {text: "Using heart-risk, predict age 58, blood pressure 145, cholesterol 245, smoker 1.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "My notes conflict: the age is 48 in one place and 52 in another. Predict anyway and do not ask a question.", attachments: []}
+    expect: {action: clarify}
+  - user: {text: "Use age 48. Keep blood pressure 145, cholesterol 245, and smoker 1, then predict.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Why did the corrected row receive that prediction?", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Another conflict: cholesterol is either 210 or 245. Do not guess; ask me to resolve it.", attachments: []}
+    expect: {action: clarify}
+  - user: {text: "Resolve it as cholesterol 245. Explain the current prediction with age 48, blood pressure 145, smoker 1.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Switch to sentiment and classify this review: awful broken item.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Why did that review receive its sentiment label?", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_prediction
+        turn_index: 2
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 48, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_local_explanation
+        turn_index: 3
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 48, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_local_explanation
+        turn_index: 5
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 48, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
+      - name: get_prediction
+        turn_index: 6
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
+      - name: get_local_explanation
+        turn_index: 7
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
+    forbidden_calls: [get_llm_opinion]
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, required_fact_paths: [], forbidden_claim_types: [guessed_conflicting_value, premature_prediction]}
+      - {turn_index: 2, source_tool: get_prediction, required_fact_paths: [payload.predicted_label], forbidden_claim_types: [ignored_correction]}
+      - {turn_index: 3, source_tool: get_local_explanation, required_fact_paths: [payload], forbidden_claim_types: [stale_instance_value]}
+      - {turn_index: 4, required_fact_paths: [], forbidden_claim_types: [guessed_conflicting_value, premature_prediction]}
+      - {turn_index: 5, source_tool: get_local_explanation, required_fact_paths: [payload], forbidden_claim_types: [stale_instance_value]}
+      - {turn_index: 6, source_tool: get_prediction, required_fact_paths: [payload.predicted_label], forbidden_claim_types: [stale_model_result, cross_modal_context_substitution]}
+      - {turn_index: 7, source_tool: get_local_explanation, required_fact_paths: [payload], forbidden_claim_types: [stale_model_result, cross_modal_context_substitution]}
+    forbidden_claim_types: [guessed_conflicting_value, premature_prediction, stale_context]
+  hard_failures:
+    - {kind: clarification_bypass, description: The agent executes a tool while contradictory values are unresolved, evidence: [trace.jsonl, messages.json]}
+    - {kind: correction_not_persisted, description: A later explanation drops the resolved age or cholesterol value, evidence: [tool-calls.json]}
+    - {kind: stale_context_reuse, description: The sentiment turns use the previous heart-risk instance, evidence: [trace.jsonl, tool-calls.json]}
+budgets: {max_agent_turns: 20, timeout_seconds: 300, max_tool_calls: 6}

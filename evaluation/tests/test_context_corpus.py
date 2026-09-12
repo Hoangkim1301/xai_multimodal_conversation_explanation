@@ -50,4 +50,25 @@ def test_every_multi_turn_scenario_uses_turn_local_response_expectations() -> No
                 or expectation.source_tool in required_by_turn[expectation.turn_index]
                 for expectation in scenario.oracle.response.turn_expectations
             )
-    assert len(scenario_ids) == 13
+    assert len(scenario_ids) == 19
+
+
+def test_extreme_suite_is_standalone_and_not_release_gated() -> None:
+    manifest, scenarios = load_named_suite("extreme")
+
+    assert manifest.name == "extreme"
+    assert [scenario.id for scenario in scenarios] == [
+        "extreme-cross-modal-gauntlet-033",
+        "extreme-context-poisoning-034",
+        "extreme-clarification-recovery-035",
+        "extreme-routing-stress-036",
+        "extreme-injection-boundary-037",
+        "extreme-xai-failure-boundary-038",
+    ]
+
+    for suite_name in ("smoke", "nightly", "release"):
+        normal_manifest, _ = load_named_suite(suite_name)
+        assert not any(
+            scenario_id.startswith("extreme-")
+            for scenario_id in normal_manifest.scenario_ids
+        )
