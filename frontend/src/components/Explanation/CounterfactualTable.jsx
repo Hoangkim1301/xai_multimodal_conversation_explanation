@@ -1,5 +1,6 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
+import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
 
 const CounterfactualTableToolUI = makeAssistantToolUI({
   toolName: "explain_how_to_be_that",
@@ -23,6 +24,8 @@ const CounterfactualTableToolUI = makeAssistantToolUI({
       );
     }
 
+    const inputFeatures = getDisplayableInputFeatures(args?.instance);
+
     return (
       <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
         <div className="flex items-center justify-between">
@@ -44,6 +47,29 @@ const CounterfactualTableToolUI = makeAssistantToolUI({
             <span className="font-bold text-blue-700 dark:text-blue-300">{data.target_label}</span>
           </div>
         </div>
+
+        {inputFeatures.length > 0 && (
+          <div className="border-b border-gray-100 pb-3 dark:border-gray-700">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              Input features
+            </p>
+            <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {inputFeatures.map(([key, value]) => (
+                <div
+                  key={key}
+                  className="min-w-0 rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-800"
+                >
+                  <dt className="truncate text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                    {key}
+                  </dt>
+                  <dd className="break-words text-xs text-gray-700 dark:text-gray-200">
+                    {String(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
 
         {data.warning && (
           <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
