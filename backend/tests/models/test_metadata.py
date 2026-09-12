@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from pydantic import ValidationError
 
@@ -56,3 +58,26 @@ def test_image_preprocessing_rejects_non_positive_size():
                 }
             )
         )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("pad_value", math.nan),
+        ("pad_value", math.inf),
+        ("normalize_mean", [math.nan, 0.5, 0.5]),
+        ("normalize_std", [0.5, math.inf, 0.5]),
+    ],
+)
+def test_image_preprocessing_rejects_non_finite_values(field, value):
+    image_preprocessing = {
+        "size": [32, 32],
+        "color_mode": "rgb",
+        "resize_mode": "letterbox",
+        "normalize_mean": [0.5, 0.5, 0.5],
+        "normalize_std": [0.5, 0.5, 0.5],
+    }
+    image_preprocessing[field] = value
+
+    with pytest.raises(ValidationError):
+        ModelMetadata.model_validate(_metadata(image_preprocessing))

@@ -207,7 +207,11 @@ async def test_upload_image_model_requires_known_input_contract(
     )
 
     assert response.status_code == 422
-    assert "image preprocessing contract" in response.json()["detail"].lower()
+    detail = response.json()["detail"].lower()
+    assert "image preprocessing contract" in detail
+    assert "target size" in detail
+    assert "normalization metadata" not in detail
+    assert "normalization are optional" in detail
 
 
 async def test_upload_persists_explicit_image_preprocessing_contract(

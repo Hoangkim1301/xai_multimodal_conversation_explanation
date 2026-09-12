@@ -1,3 +1,4 @@
+import math
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -41,6 +42,8 @@ class ImagePreprocessingMetadata(BaseModel):
             raise ValueError("image preprocessing target is too large")
 
         channels = 1 if self.color_mode == "grayscale" else 3
+        if not math.isfinite(self.pad_value):
+            raise ValueError("image preprocessing padding value must be finite")
         means = len(self.normalize_mean)
         stds = len(self.normalize_std)
         if means != stds or means not in (0, channels):
@@ -49,6 +52,10 @@ class ImagePreprocessingMetadata(BaseModel):
             )
         if any(value <= 0 for value in self.normalize_std):
             raise ValueError("normalization standard deviations must be positive")
+        if any(not math.isfinite(value) for value in self.normalize_mean):
+            raise ValueError("normalization means must be finite")
+        if any(not math.isfinite(value) for value in self.normalize_std):
+            raise ValueError("normalization standard deviations must be finite")
         return self
 
 

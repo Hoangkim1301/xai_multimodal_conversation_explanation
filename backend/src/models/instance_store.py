@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -312,32 +313,29 @@ def load_tensor_with_info(
     if color_mode not in {"rgb", "grayscale"}:
         raise ValueError(f"Unsupported image color mode: {color_mode}")
 
-    img = Image.open(record.path)
-    original_width, original_height = img.size
+    with Image.open(record.path) as source_image:
+        original_width, original_height = source_image.size
+        source_mode = source_image.mode
+        img = source_image.convert("L" if color_mode == "grayscale" else "RGB").copy()
     if original_width * original_height > settings.max_image_pixels:
         raise ValueError("Decoded image is too large")
-    source_mode = img.mode
     target_mode = "L" if color_mode == "grayscale" else "RGB"
-    if color_mode == "grayscale":
-        img = img.convert("L")
-    else:
-        img = img.convert("RGB")
 
     size = preprocessing.get("size")
-    if size is None:
-        target_height, target_width = original_height, original_width
-    elif isinstance(size, (list, tuple)) and len(size) == 2:
+    if isinstance(size, (list, tuple)) and len(size) == 2:
         target_height, target_width = int(size[0]), int(size[1])
         if target_height <= 0 or target_width <= 0:
             raise ValueError("Image preprocessing size must contain positive dimensions")
     else:
-        raise ValueError("Image preprocessing size must be [height, width]")
+        raise ValueError("Image preprocessing target size must be [height, width]")
 
-    resize_mode = preprocessing.get("resize_mode", "letterbox" if size else "none")
+    resize_mode = preprocessing.get("resize_mode", "letterbox")
     if resize_mode not in {"letterbox", "none"}:
         raise ValueError(f"Unsupported image resize mode: {resize_mode}")
+    if resize_mode == "none":
+        raise ValueError("resize_mode 'none' cannot be used with a declared target size")
 
-    if resize_mode == "letterbox" and size is not None:
+    if resize_mode == "letterbox":
         scale = min(target_width / original_width, target_height / original_height)
         content_width = max(1, round(original_width * scale))
         content_height = max(1, round(original_height * scale))
@@ -345,6 +343,8 @@ def load_tensor_with_info(
         top = (target_height - content_height) // 2
         resized = img.resize((content_width, content_height), Image.Resampling.BILINEAR)
         pad_value = float(preprocessing.get("pad_value", 0.0))
+        if not math.isfinite(pad_value) or not 0 <= pad_value <= 1:
+            raise ValueError("Image padding value must be finite and between 0 and 1")
         pad_byte = round(pad_value * 255)
         fill = pad_byte if color_mode == "grayscale" else (pad_byte,) * 3
         canvas = Image.new(img.mode, (target_width, target_height), color=fill)
@@ -373,17 +373,27 @@ def load_tensor_with_info(
     mean = preprocessing.get("normalize_mean")
     std = preprocessing.get("normalize_std")
     if (
-        isinstance(mean, list)
-        and isinstance(std, list)
+        isinstance(mean, (list, tuple))
+        and isinstance(std, (list, tuple))
         and len(mean) == len(std)
         and len(mean) > 0
     ):
         if len(mean) not in (0, 1 if color_mode == "grayscale" else 3):
             raise ValueError("Image normalization statistics do not match color mode")
-        if any(float(value) == 0 for value in std):
+        try:
+            numeric_mean = [float(value) for value in mean]
+            numeric_std = [float(value) for value in std]
+        except (TypeError, ValueError):
+            raise ValueError("Image normalization statistics must be numeric") from None
+        if any(
+            not math.isfinite(value)
+            for value in [*numeric_mean, *numeric_std]
+        ):
+            raise ValueError("Image normalization statistics must be finite")
+        if any(value <= 0 for value in numeric_std):
             raise ValueError("Image normalization standard deviations must be non-zero")
-        mean_tensor = torch.tensor(mean, dtype=tensor.dtype).view(-1, 1, 1)
-        std_tensor = torch.tensor(std, dtype=tensor.dtype).view(-1, 1, 1)
+        mean_tensor = torch.tensor(numeric_mean, dtype=tensor.dtype).view(-1, 1, 1)
+        std_tensor = torch.tensor(numeric_std, dtype=tensor.dtype).view(-1, 1, 1)
         tensor = (tensor - mean_tensor) / std_tensor
 
     info = ImageTransformInfo(

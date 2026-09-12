@@ -212,7 +212,10 @@ async def test_load_tensor(client, tmp_path):
     body = response.json()
     instance_id = body["instance_id"]
 
-    tensor = instance_store.load_tensor(instance_id)
+    tensor = instance_store.load_tensor(
+        instance_id,
+        {"size": [2, 2], "color_mode": "rgb", "resize_mode": "letterbox"},
+    )
     assert tensor is not None
     assert tensor.dim() == 4
     assert tensor.shape[0] == 1  # batch dimension
@@ -292,6 +295,7 @@ async def test_upload_and_predict_image(client, tmp_path, monkeypatch):
         modality="image",
         n_classes=3,
         classes=["cat", "dog", "bird"],
+        preprocessing={"size": [2, 2], "color_mode": "rgb", "resize_mode": "letterbox"},
     )
     loader.register(record)
 
@@ -325,6 +329,7 @@ async def test_upload_and_local_expl_image(client, tmp_path, monkeypatch):
         modality="image",
         n_classes=3,
         classes=["cat", "dog", "bird"],
+        preprocessing={"size": [2, 2], "color_mode": "rgb", "resize_mode": "letterbox"},
     )
     loader.register(record)
 

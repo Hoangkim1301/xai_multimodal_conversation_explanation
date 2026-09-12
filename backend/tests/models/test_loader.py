@@ -269,6 +269,7 @@ def test_apply_metadata_hints_prefers_explicit_image_contract(iris_pkl):
 
     apply_metadata_hints(record, metadata, source_name="generic-image.pkl")
 
+    assert record.modality == "image"
     assert record.preprocessing["size"] == [224, 224]
     assert record.preprocessing["resize_mode"] == "letterbox"
 

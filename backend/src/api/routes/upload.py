@@ -81,7 +81,7 @@ async def upload_model(
             status_code=422,
             detail=(
                 "Image preprocessing contract is required for image models. "
-                "Provide input size, color mode, and normalization metadata."
+                "Provide the target size. Color mode and normalization are optional."
             ),
         )
     meta_module.store(record.model_id, model_metadata)

@@ -438,6 +438,7 @@ def apply_metadata_hints(
 
     explicit_preprocessing = getattr(model_metadata, "image_preprocessing", None)
     if explicit_preprocessing is not None:
+        record.modality = "image"
         record.preprocessing = explicit_preprocessing.model_dump(mode="json")
     else:
         preprocessing = _infer_preprocessing(record.model, model_metadata, source_name)
