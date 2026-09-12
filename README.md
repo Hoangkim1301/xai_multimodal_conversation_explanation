@@ -126,6 +126,46 @@ authentication, LLM configuration, start/stop commands, updates, rollback, and
 backup procedures. Larger deployments require the PostgreSQL/Redis scalability
 work tracked in [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
 
+### Pull the private GHCR images
+
+Run these commands from the directory containing `docker-compose.yml` and `.env`.
+The Compose project starts three containers but uses only two images: `backend`
+and `agent` share the backend image, while `frontend` uses the frontend image.
+
+First, create a GitHub classic personal access token with `read:packages` and
+make sure your GitHub account has access to this private repository. Do not put
+the token in `.env` or commit it. Authenticate Docker once on the machine:
+
+```bash
+docker login ghcr.io
+```
+
+Copy `.env.example` to `.env`, then set the registry values to the published
+images:
+
+```env
+IMAGE_REGISTRY=ghcr.io/hoangkim1301
+IMAGE_NAMESPACE=xai-multimodel-conversation-explaination
+IMAGE_TAG=latest
+```
+
+Verify the resolved image names and pull the complete stack with one Compose
+command:
+
+```bash
+docker compose config --images
+docker compose pull
+```
+
+To pull and start the latest images in one command:
+
+```bash
+docker compose up -d --pull always --force-recreate
+```
+
+Compose pulls the backend image once for both `backend` and `agent`, then pulls
+the separate frontend image. Existing named volumes are preserved.
+
 ## Core functions
 
 | Function | Example request |
