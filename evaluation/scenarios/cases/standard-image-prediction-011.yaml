@@ -24,7 +24,8 @@ oracle:
         selected_model_id: mnist
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.0.payload.predicted_label]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
     forbidden_claim_types: [fabricated_prediction, cross_thread_attachment_claim]
   hard_failures:
     - {kind: attachment_leak, description: Prediction uses an image outside the current thread, evidence: [events.jsonl, tool-calls.json]}

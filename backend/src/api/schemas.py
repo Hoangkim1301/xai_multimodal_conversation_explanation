@@ -37,6 +37,7 @@ class ModelSummary(BaseModel):
     feature_names: list[str]
     feature_summary: str = ""
     routing_hints: list[str] = []
+    image_preprocessing: dict | None = None
 
 
 class ModelListResponse(BaseModel):

@@ -1,19 +1,7 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
-
-function normalizeResult(result) {
-  if (!result) return null;
-  if (typeof result === "object") return result;
-
-  if (typeof result === "string") {
-    try {
-      return JSON.parse(result);
-    } catch {
-      return { raw: result };
-    }
-  }
-
-  return result;
-}
+import PreprocessingNotice from "./PreprocessingNotice";
+import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 function formatConfidence(value) {
   if (value == null || Number.isNaN(Number(value))) {
@@ -64,7 +52,7 @@ function getConfidenceValue(data) {
 const PredictionCardToolUI = makeAssistantToolUI({
   toolName: "get_prediction",
   render: ({ args, result }) => {
-    const data = normalizeResult(result);
+    const data = normalizeToolResult(result);
 
     // Tool has been called but result not yet available - show skeleton.
     if (!data) {
@@ -81,18 +69,42 @@ const PredictionCardToolUI = makeAssistantToolUI({
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
         </div>
       );
     }
 
     const predictedLabel = data.predicted_label ?? data.predictedLabel ?? "Unknown";
     const confidencePct = formatConfidence(getConfidenceValue(data));
+    const inputFeatures = getDisplayableInputFeatures(args?.instance);
 
     return (
       <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          Prediction
+        <p className="text-xs font-semibold tracking-wide text-gray-500 dark:text-gray-400">
+          get prediction
         </p>
+        {inputFeatures.length > 0 && (
+          <div className="border-b border-gray-100 pb-3 dark:border-gray-700">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              Input features
+            </p>
+            <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {inputFeatures.map(([key, value]) => (
+                <div
+                  key={key}
+                  className="min-w-0 rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-800"
+                >
+                  <dt className="truncate text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                    {key}
+                  </dt>
+                  <dd className="break-words text-xs text-gray-700 dark:text-gray-200">
+                    {String(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
         <div className="space-y-0.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             Predicted label
@@ -100,6 +112,8 @@ const PredictionCardToolUI = makeAssistantToolUI({
           <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{predictedLabel}</p>
         </div>
         <p className="text-sm text-gray-600 dark:text-gray-300">Confidence: {confidencePct}</p>
+
+        <PreprocessingNotice result={data} />
 
         {data.all_probabilities && (
           <div className="mt-3 space-y-1.5">
@@ -118,20 +132,6 @@ const PredictionCardToolUI = makeAssistantToolUI({
           </div>
         )}
 
-        {args?.instance && (
-          <details className="mt-2">
-            <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-200">
-              Input features
-            </summary>
-            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {Object.entries(args.instance).map(([k, v]) => (
-                <span key={k}>
-                  <span className="font-medium">{k}:</span> {String(v)}
-                </span>
-              ))}
-            </div>
-          </details>
-        )}
       </div>
     );
   },

@@ -258,6 +258,41 @@ def test_predict_image_no_instance_id(iris_record, monkeypatch):
     assert "instance_id" in result["error"]
 
 
+def test_predict_image_includes_preprocessing_details(iris_record, monkeypatch):
+    import torch
+
+    iris_record.modality = "image"
+    iris_record.classes = ["cat", "dog"]
+    iris_record.model = lambda tensor: torch.tensor([[2.0, 0.5]])
+
+    from src.models.instance_store import ImageTransformInfo
+
+    info = ImageTransformInfo(
+        original_size={"width": 80, "height": 40},
+        resized_content_size={"width": 32, "height": 16},
+        model_input_size={"width": 32, "height": 32},
+        scale=0.4,
+        padding={"left": 0, "top": 8, "right": 0, "bottom": 8},
+        color_mode="rgb",
+        resize_mode="letterbox",
+        resize_applied=True,
+        normalization_applied=False,
+    )
+    monkeypatch.setattr(
+        "src.models.instance_store.load_tensor_with_info",
+        lambda instance_id, **kwargs: (torch.zeros((1, 3, 32, 32)), info),
+    )
+
+    result = get_prediction.invoke({"instance": {"instance_id": "image-1"}})
+
+    assert "error" not in result
+    assert result["predicted_label"] == "cat"
+    assert result["preprocessing_applied"]["model_input_size"] == {
+        "width": 32,
+        "height": 32,
+    }
+
+
 def test_predict_text_empty_string(iris_record, monkeypatch):
     iris_record.modality = "text"
     result = get_prediction.invoke({"instance": {"text": ""}})

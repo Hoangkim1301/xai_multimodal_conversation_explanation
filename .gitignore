@@ -37,6 +37,7 @@ start-system.local.ps1.example
 # AI CODING-AGENT FILES — workspace-specific context, not for version control
 # =============================================================================
 AGENTS.md
+!frontend/AGENTS.md
 CLAUDE.md
 IMPLEMENTATION_PLAN.md
 

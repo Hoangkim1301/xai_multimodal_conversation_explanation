@@ -64,17 +64,17 @@ def get_prediction(instance: dict, model_id: str | None = None) -> dict:
 
 
 def _predict_image(record, instance: dict) -> dict:
-    from src.models.instance_store import load_tensor
+    from src.models.instance_store import load_tensor_with_info
 
     instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
 
-    tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
-    if tensor is None:
-        return {"error": f"Instance '{instance_id}' not found or is not an image."}
-
     try:
+        loaded = load_tensor_with_info(instance_id, preprocessing=record.preprocessing)
+        if loaded is None:
+            return {"error": f"Instance '{instance_id}' not found or is not an image."}
+        tensor, transform_info = loaded
         import torch
         with torch.no_grad():
             output = record.model(tensor)
@@ -86,6 +86,7 @@ def _predict_image(record, instance: dict) -> dict:
             "all_probabilities": None,
             "model_id": record.model_id,
             "modality": "image",
+            "preprocessing_applied": transform_info.to_dict(),
         }
     except Exception as exc:
         return {"error": f"Image prediction failed: {exc}"}

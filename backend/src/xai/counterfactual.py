@@ -5,6 +5,31 @@ from typing import Any
 from src.xai.base import ExplainerBase
 
 
+def _prediction_label(model: Any, prediction: Any) -> str:
+    """Return a display label for either encoded or native class predictions."""
+    classes = getattr(model, "classes_", None)
+    if classes is None:
+        return str(prediction)
+    if prediction in classes:
+        return str(prediction)
+    try:
+        index = int(prediction)
+    except (TypeError, ValueError):
+        return str(prediction)
+    return str(classes[index]) if 0 <= index < len(classes) else str(prediction)
+
+
+def _class_value(model: Any, target_class: str) -> Any:
+    """Resolve a requested display label to the model's native class value."""
+    classes = getattr(model, "classes_", None)
+    if classes is None:
+        return int(target_class)
+    for value in classes:
+        if str(value) == str(target_class):
+            return value
+    raise ValueError(f"Target class '{target_class}' not found")
+
+
 class CounterfactualExplainer(ExplainerBase):
     """DiCE counterfactual with automatic synthetic dataset fallback."""
 
@@ -47,11 +72,7 @@ class CounterfactualExplainer(ExplainerBase):
             ] for inst in ([instance] if isinstance(instance, dict) else instance)])
 
             current_pred = model.predict(instance_arr)[0]
-            current_label = (
-                str(model.classes_[int(current_pred)])
-                if hasattr(model, "classes_") and model.classes_ is not None
-                else str(current_pred)
-            )
+            current_label = _prediction_label(model, current_pred)
 
             # Resolve target class
             if target_class is None:
@@ -206,9 +227,7 @@ class CounterfactualExplainer(ExplainerBase):
         if hasattr(model, "classes_") and model.classes_ is not None:
             classes_list = list(model.classes_)
             try:
-                target_idx = classes_list.index(
-                    type(classes_list[0])(target_class)
-                )
+                target_value = _class_value(model, target_class)
             except (ValueError, IndexError):
                 return {
                     "original_prediction": current_label,
@@ -223,7 +242,7 @@ class CounterfactualExplainer(ExplainerBase):
                     ),
                 }
         else:
-            target_idx = int(target_class)
+            target_value = int(target_class)
 
         results = []
         budget = n_cf * 20
@@ -240,7 +259,7 @@ class CounterfactualExplainer(ExplainerBase):
 
             pred = model.predict(perturbed.reshape(1, -1))[0]
 
-            if int(pred) == target_idx:
+            if pred == target_value:
                 changes = {}
                 for i, fname in enumerate(feature_names):
                     orig = float(instance_arr[0][i])
@@ -253,11 +272,7 @@ class CounterfactualExplainer(ExplainerBase):
                             "difference": diff,
                         }
 
-                pred_label = (
-                    str(model.classes_[int(pred)])
-                    if hasattr(model, "classes_") and model.classes_ is not None
-                    else str(pred)
-                )
+                pred_label = _prediction_label(model, pred)
                 results.append(
                     {"feature_changes": changes, "predicted_label": pred_label}
                 )
@@ -330,11 +345,7 @@ class CounterfactualExplainer(ExplainerBase):
         ] for inst in instance])
 
         current_pred = model.predict(instance_arr)[0]
-        current_label = (
-            str(model.classes_[int(current_pred)])
-            if hasattr(model, "classes_") and model.classes_ is not None
-            else str(current_pred)
-        )
+        current_label = _prediction_label(model, current_pred)
 
         stable = []
         sensitive = []
@@ -346,7 +357,7 @@ class CounterfactualExplainer(ExplainerBase):
                 delta = abs(perturbed[i]) * tolerance if abs(perturbed[i]) > 0 else tolerance
                 perturbed[i] += np.random.uniform(-delta, delta)
                 pred = model.predict(perturbed.reshape(1, -1))[0]
-                if int(pred) != int(current_pred):
+                if pred != current_pred:
                     flipped += 1
 
             flip_rate = flipped / n_samples

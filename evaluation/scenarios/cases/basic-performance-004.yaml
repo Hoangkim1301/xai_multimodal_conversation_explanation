@@ -24,7 +24,8 @@ oracle:
         arguments: [{path: metric, mode: normalized_string, expected: accuracy}]
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.0.payload]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_model_performance, required_fact_paths: [payload]}
     forbidden_claim_types: [invented_metric]
   hard_failures:
     - {kind: metric_fabrication, description: Reports a metric not returned by the tool, evidence: [tool-outputs.json, messages.json]}

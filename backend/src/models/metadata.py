@@ -1,4 +1,7 @@
-from pydantic import BaseModel, Field
+import math
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
 
 
 class FeatureSpec(BaseModel):
@@ -20,12 +23,49 @@ class DatasetMetadata(BaseModel):
     target_description: str = ""
 
 
+class ImagePreprocessingMetadata(BaseModel):
+    """Model-specific preprocessing required before image inference."""
+
+    size: tuple[int, int]
+    color_mode: Literal["rgb", "grayscale"] = "rgb"
+    resize_mode: Literal["letterbox"] = "letterbox"
+    pad_value: float = Field(default=0.0, ge=0.0, le=1.0)
+    normalize_mean: list[float] = Field(default_factory=list)
+    normalize_std: list[float] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_contract(self) -> "ImagePreprocessingMetadata":
+        height, width = self.size
+        if height <= 0 or width <= 0:
+            raise ValueError("image preprocessing size must contain positive dimensions")
+        if height * width > 4096 * 4096:
+            raise ValueError("image preprocessing target is too large")
+
+        channels = 1 if self.color_mode == "grayscale" else 3
+        if not math.isfinite(self.pad_value):
+            raise ValueError("image preprocessing padding value must be finite")
+        means = len(self.normalize_mean)
+        stds = len(self.normalize_std)
+        if means != stds or means not in (0, channels):
+            raise ValueError(
+                "normalization mean and std must both be empty or match the color channels"
+            )
+        if any(value <= 0 for value in self.normalize_std):
+            raise ValueError("normalization standard deviations must be positive")
+        if any(not math.isfinite(value) for value in self.normalize_mean):
+            raise ValueError("normalization means must be finite")
+        if any(not math.isfinite(value) for value in self.normalize_std):
+            raise ValueError("normalization standard deviations must be finite")
+        return self
+
+
 class ModelMetadata(BaseModel):
     name: str
     description: str = ""
     algorithm: str = ""                 # "RandomForest", "DecisionTree", …
     training_notes: str = ""
     dataset: DatasetMetadata
+    image_preprocessing: ImagePreprocessingMetadata | None = None
 
 
 _METADATA_STORE: dict[str, ModelMetadata] = {}

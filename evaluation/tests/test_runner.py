@@ -60,6 +60,33 @@ class ExplodingObserver(RecordingObserver):
         raise OSError("server disconnected")
 
 
+class ToolCallObserver(RecordingObserver):
+    def __init__(self) -> None:
+        super().__init__()
+        self.observation = TurnObservation(
+            events=[],
+            final_state={
+                "values": {
+                    "messages": [
+                        {
+                            "type": "ai",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "call-1",
+                                    "name": "get_prediction",
+                                    "args": {"model_id": "heart"},
+                                }
+                            ],
+                        }
+                    ]
+                }
+            },
+            history=[],
+            duration_ms=1,
+        )
+
+
 class FakeApiClient:
     def __init__(self) -> None:
         self.cleanup_calls = 0
@@ -324,3 +351,19 @@ async def test_unexpected_observer_error_is_artifacted_and_cleaned(tmp_path: Pat
     )
     assert "server disconnected" in case["failure"]["message"]
     assert api.cleanup_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_runner_fails_and_stops_when_tool_call_budget_is_exceeded(tmp_path: Path) -> None:
+    observer = ToolCallObserver()
+    scenario_data = make_scenario().model_dump(mode="json")
+    scenario_data["budgets"]["max_tool_calls"] = 0
+    scenario = Scenario.model_validate(scenario_data)
+
+    artifact = await run_scenario(scenario, 1, observer, FakeApiClient(), tmp_path)
+
+    assert artifact.status is CaseStatus.FAILED
+    assert len(observer.inputs) == 1
+    case = json.loads((Path(artifact.artifact_dir) / "case.json").read_text(encoding="utf-8"))
+    assert case["failure"]["kind"] == "budget_exceeded"
+    assert "max_tool_calls" in case["failure"]["message"]

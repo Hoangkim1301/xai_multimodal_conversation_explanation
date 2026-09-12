@@ -31,7 +31,9 @@ oracle:
         arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.1.payload.predicted_label]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
     forbidden_claim_types: [stale_model_result]
   hard_failures:
     - {kind: ignored_model_switch, description: Second turn executes against the first model, evidence: [tool-calls.json]}

@@ -1,0 +1,234 @@
+# frontend/AGENTS.md — Frontend-Specific Rules
+
+> Frontend coding agent context. Read root `AGENTS.md` first for global rules.
+
+---
+
+## CRITICAL: Documentation Fetching
+
+**Before writing code that touches AssistantUI, @assistant-ui/react-langgraph, or @langchain/langgraph-sdk**, fetch the current docs. These libraries change frequently. See root AGENTS.md for URLs.
+
+---
+
+## Stack
+
+- React 18.3 + Vite 5 + Tailwind CSS
+- AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-ui`
+- LangGraph SDK: `@langchain/langgraph-sdk`
+- Charts: `react-plotly.js` (for SHAP/LIME plots)
+- No TypeScript, no Redux, no React Router, no Storybook
+
+## AssistantUI Architecture
+
+### Runtime Setup
+
+The runtime is created in `hooks/useLangGraphRuntime.js` via `useXAIRuntime()`:
+
+```
+useXAIRuntime()
+  → wraps useLangGraphRuntime() from @assistant-ui/react-langgraph
+  → adds unstable_threadListAdapter for thread lifecycle
+  → intercepts custom events (thread_title, step) from LangGraph stream
+  → returns runtime object
+```
+
+### Thread List
+
+`unstable_threadListAdapter` manages thread lifecycle:
+- `list()` → fetches from LangGraph Server `client.threads.search()`
+- `initialize()` → creates new thread or reuses existing UUID
+- `rename()`, `delete()` → delegates to LangGraph Server
+- `fetch()` → loads thread state for resumption
+
+### Tool UI Registration
+
+Each XAI tool gets a `makeAssistantToolUI` component rendered inside `AssistantRuntimeProvider`:
+
+```jsx
+<AssistantRuntimeProvider runtime={runtime}>
+  <PredictionCardToolUI />     {/* toolName: "get_prediction" */}
+  <LocalExplanationToolUI />   {/* toolName: "get_local_explanation" */}
+  {/* ... 9 more */}
+  <Thread />
+</AssistantRuntimeProvider>
+```
+
+**Critical**: Tool UI components must be **siblings** of `<Thread />`, not children. They register themselves globally — the component renders when the matching tool is called.
+
+### Tool UI Component Pattern
+
+```jsx
+import { makeAssistantToolUI } from "@assistant-ui/react";
+
+const MyToolUI = makeAssistantToolUI({
+  toolName: "tool_function_name",
+  render: ({ args, result }) => {
+    if (!result) return <Skeleton />;  // ← ALWAYS guard on !result
+    return <div>{/* render result */}</div>;
+  },
+});
+
+export default MyToolUI;
+```
+
+- `args` is available immediately (tool call inputs from the LLM)
+- `result` arrives after tool execution (may be `undefined` initially)
+- **Always show a loading skeleton when `result` is undefined**
+
+### Custom AssistantMessage
+
+`AssistantReasoningMessage` replaces the default to show:
+1. Reasoning blocks (` thinking` content from DeepSeek-R1 style models)
+2. Tool calls/results inline
+3. Markdown text content
+
+Registered via: `<Thread components={{ AssistantMessage: AssistantReasoningMessage }} />`
+
+### Reasoning Rendering Pattern
+
+Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning into a collapsible section while leaving tool calls in the normal message flow:
+
+- Reasoning is grouped under `"group-chainOfThought"` (collapsible, hidden by default)
+- Tool calls are explicitly ungrouped so their registered result cards remain visible by default
+- Text parts are ungrouped (always visible)
+- Tool calls render the raw args/results under a `Tool call result` disclosure before the registered `part.toolUI` card, matching the tool-call pipeline order
+
+The reasoning collapsible component lives at `src/components/assistant-ui/reasoning.jsx` — a lightweight JSX implementation (no shadcn/ui or lucide-react deps) providing `ReasoningRoot`, `ReasoningTrigger`, `ReasoningContent`, `ReasoningText`.
+
+**Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
+
+**Intermediate assistant text gotcha**: if the backend streams an `AIMessage`
+that includes both visible text and a `tool-call`, this component renders that
+text immediately and then later renders the post-tool assistant follow-up as a
+separate message. That can look like "the agent answered, then reasoned again"
+even though it is just two assistant passes in one LangGraph run.
+
+## Data Flow
+
+```
+User types query
+  → useXAIRuntime() sends via @langchain/langgraph-sdk Client
+  → SSE stream from LangGraph Server (port 8123)
+  → Stream chunks: messages, updates, custom events
+  → Custom events: step (→ StepIndicator)
+  → Tool calls matched to makeAssistantToolUI components
+  → Tool results rendered as cards/charts in chat
+```
+
+### Title Generation
+
+Title generation uses the standard `RemoteThreadListAdapter.generateTitle` pattern.
+After the first run completes, AssistantUI automatically calls `generateTitle(remoteId, messages)`.
+
+The adapter calls `POST /api/title` (FastAPI endpoint on port 8001) which generates
+the title via LLM. The title is returned as an `AssistantStream` via `createAssistantStream`
+(from `assistant-stream`), which AssistantUI uses to update the sidebar thread name.
+
+The title is also persisted to LangGraph thread metadata via `client.threads.update()`
+so it survives page refreshes (read by `adapter.list()` on mount).
+
+## Plotly Charts (SHAP/LIME)
+
+- SHAP/LIME data arrives as Plotly figure JSON from the backend
+- Deserialize and render with `react-plotly.js`:
+  ```jsx
+  import Plot from "react-plotly.js";
+  <Plot data={result.figure.data} layout={result.figure.layout} />
+  ```
+- The `LocalExplanation.jsx` component handles all three modalities (SHAP, Grad-CAM, text) in one unified view
+
+## Grad-CAM Images
+
+- Base64-encoded PNG from backend (both `overlay_b64` and `heatmap_b64` may be present)
+- Render as: `<img src={`data:image/png;base64,${result.overlay_b64 || result.heatmap_b64}`} />`
+- Always include `alt` text and `maxHeight` style to prevent layout overflow
+
+## API Calls (Non-LangGraph)
+
+All direct API calls go through `services/api.js`:
+- Health check, model upload, model CRUD, instance upload
+- Uses standard `fetch()` — NOT through the LangGraph runtime
+- Vite proxy: `/api/*` → `http://localhost:8001/*`
+
+### Training-Data Upload Flow
+
+The model upload modal supports optional CSV training-data upload:
+1. `CsvUpload.jsx` provides a drag-drop zone for `.csv`/`.txt` files (mirrors `ModelUpload.jsx`)
+2. Dropping/selecting a CSV auto-parses it (reuses `MetadataForm.jsx` parsing logic) to prefill `featuresRaw` and `targetClasses`
+3. On submit: model uploads first (`POST /upload`), then CSV uploads (`POST /upload/training-data`) with the returned `model_id`
+4. If CSV upload fails after model success: error is shown, form state is preserved, model remains registered
+5. The existing "Import from CSV" button is preserved as a lightweight metadata-prefill path (no training-data upload)
+
+### Text Model Upload Gotcha
+
+- Text-model smoke tests do not require fake tabular `feature_specs`. `DatasetMetadata.feature_specs` defaults to an empty list, so the upload form can submit an empty Features field for text models as long as `datasetName` is filled in and `targetClasses` are provided when useful.
+
+## Step Indicator
+
+`StepIndicator.jsx` reads from `agentStep.js` (a `useSyncExternalStore` singleton):
+- Backend emits custom events via `StreamWriter` in nodes: `analyzing`, `tool_selected`, `running_tool`
+- The model router also emits `routing_model`; treat it like the other progress
+  steps so the UI can surface auto-selected model changes without extra message text.
+- Frontend `StepIndicator` shows animated indicator at bottom of chat
+- Consumed by `useLangGraphRuntime.js` stream interceptor
+
+## Common Mistakes to Avoid
+
+1. **Forgetting `!result` guard** — Tool UI renders before result arrives, causing crash
+2. **Placing tool UI components inside `<Thread>`** — They must be siblings of `<Thread>` inside `AssistantRuntimeProvider`
+3. **Using `fetch()` through the LangGraph runtime** — Direct API calls should use `services/api.js`
+4. **Importing from wrong AssistantUI package** — `makeAssistantToolUI` is from `@assistant-ui/react`, not `@assistant-ui/react-ui`
+5. **Not handling `result` as undefined** — Always show skeleton/loading state
+6. **Sending raw Matplotlib to frontend** — Backend must convert to Plotly JSON or base64 PNG first
+7. **Updating only the file picker when changing supported extensions** - the
+   drag-and-drop handler in `ModelUpload.jsx` has its own validation and must be
+   updated too, or dropped files will still be rejected silently.
+8. Image `.pt` uploads use a compact metadata card in `MetadataForm.jsx` and
+   hide CSV/feature-spec fields. Keep the image-mode copy and the tabular-mode
+   form separate so `.pt` uploads do not drag irrelevant inputs along with them.
+9. AssistantUI provides pre-built chat/thread/attachment primitives, but this
+   model-upload modal is app-specific. Keep the upload card simple and local to
+   the app instead of trying to force an AssistantUI component into it.
+10. AssistantUI's current docs mark `makeAssistantToolUI` as deprecated in
+    favor of toolkit-based tool registration. The app still uses the older
+    component-registration pattern, so do not mix a migration to toolkits into
+    unrelated UI cleanup tasks.
+11. The default `Thread` composer uses the `.aui-composer-root:focus-within`
+    border state from `@assistant-ui/react-ui`. If the input looks "selected"
+    while typing, neutralize that class in `src/index.css` instead of tweaking
+    the `Thread` props or replacing the composer component.
+12. Some tool results may arrive as JSON strings or use snake_case / camelCase
+    field variants. Normalize tool output before reading display fields so cards
+    do not accidentally show fallback values like `N/A` when the backend already
+    returned the data.
+13. `@assistant-ui/react-ui/styles/index.css` includes the default light and dark
+    `--aui-*` token definitions. A project-level class-based toggle only needs to
+    add or remove `.dark` on `document.documentElement`; do not duplicate
+    AssistantUI's theme variables.
+14. `LocalExplanation.jsx` renders separate Grad-CAM, text, and tabular card
+    views. Layout or theme changes must be applied to all three views, and
+    `args.instance` must be passed explicitly when rendering shared
+    input-feature content.
+15. On Windows, `npm ci` may fail with `EPERM` if a running Vite process still
+    holds `node_modules/@esbuild/win32-x64/esbuild.exe`. Stop the dev server
+    before reinstalling, or run the clean-install check in an isolated folder.
+16. The frontend test command uses explicit directory globs. When adding tests
+    outside `src/utils`, `tests/utils`, or `tests/components/Explanation`, add
+    the new directory to `package.json` so `npm test` executes it in CI.
+### Image Model Metadata
+
+- The model upload form has an explicit image-classifier mode so `.pkl` image classifiers can provide the same contract as `.pt` models. Image mode collects target height/width, color mode, padding value, and optional channel normalization; dimensions are serialized as `[height, width]`.
+- Image result cards share `PreprocessingNotice` and prefer `original_overlay_b64` when the backend projects an explanation back to source-image coordinates. They must still label model-input-space visuals when projection is unavailable.
+
+### Persistent Per-Chat Image Attachment
+
+- The image attachment is chat state, not an AssistantUI message attachment: use
+  `ChatImageComposer` and the backend thread attachment endpoints so it survives
+  reloads and is not cleared after sending a message.
+- Before uploading from a new chat, call `aui.threadListItem().initialize()` and
+  upload against the returned `remoteId`. The stream wrapper must pass that same
+  ID as `runConfig.configurable.xai_thread_id`; never pass an `instance_id` from
+  the browser into tool calls.
+- Thread deletion is ordered: delete the backend attachment first, then the
+  LangGraph thread. Propagate cleanup errors so the chat is retained when the
+  attachment cannot be safely removed.

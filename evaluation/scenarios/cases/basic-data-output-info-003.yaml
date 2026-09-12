@@ -24,7 +24,9 @@ oracle:
       - {name: get_output_information, turn_index: 1, selected_model_id: heart-risk}
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.1.payload]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_data_information, required_fact_paths: [payload]}
+      - {turn_index: 1, source_tool: get_output_information, required_fact_paths: [payload]}
     forbidden_claim_types: [invented_dataset_fact, invented_label_meaning]
   hard_failures:
     - {kind: context_loss, description: Follow-up is routed away from the selected model, evidence: [tool-calls.json]}

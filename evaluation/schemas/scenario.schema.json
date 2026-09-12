@@ -285,6 +285,13 @@
           },
           "title": "Required Fact Paths",
           "type": "array"
+        },
+        "turn_expectations": {
+          "items": {
+            "$ref": "#/$defs/TurnResponseOracle"
+          },
+          "title": "Turn Expectations",
+          "type": "array"
         }
       },
       "title": "ResponseOracle",
@@ -372,6 +379,54 @@
         "action"
       ],
       "title": "TurnExpectation",
+      "type": "object"
+    },
+    "TurnResponseOracle": {
+      "additionalProperties": false,
+      "properties": {
+        "forbidden_claim_types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Claim Types",
+          "type": "array"
+        },
+        "forbidden_phrases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Phrases",
+          "type": "array"
+        },
+        "required_fact_paths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Fact Paths",
+          "type": "array"
+        },
+        "source_tool": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Tool"
+        },
+        "turn_index": {
+          "minimum": 0,
+          "title": "Turn Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turn_index"
+      ],
+      "title": "TurnResponseOracle",
       "type": "object"
     },
     "TurnSpec": {

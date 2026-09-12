@@ -1,9 +1,12 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 const HowToStillCardToolUI = makeAssistantToolUI({
   toolName: "explain_how_to_still_be_this",
   render: ({ result }) => {
-    if (!result) {
+    const data = normalizeToolResult(result);
+
+    if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
           <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
@@ -12,10 +15,10 @@ const HowToStillCardToolUI = makeAssistantToolUI({
       );
     }
 
-    if (result.error) {
+    if (data.error) {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {result.error}
+          {data.error}
         </div>
       );
     }
@@ -28,16 +31,16 @@ const HowToStillCardToolUI = makeAssistantToolUI({
 
         <p className="text-sm text-gray-700 dark:text-gray-200">
           Current prediction:{" "}
-          <span className="font-bold text-gray-800 dark:text-gray-100">{result.current_prediction}</span>
+          <span className="font-bold text-gray-800 dark:text-gray-100">{data.current_prediction}</span>
         </p>
 
-        {result.stable_features?.length > 0 && (
+        {data.stable_features?.length > 0 && (
           <div>
             <p className="mb-1.5 text-xs font-semibold text-green-600 dark:text-green-400">
-              Stable features ({result.stable_features.length})
+              Stable features ({data.stable_features.length})
             </p>
             <div className="space-y-1">
-              {result.stable_features.map((f) => (
+              {data.stable_features.map((f) => (
                 <div key={f.feature} className="rounded border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
                   <span className="font-medium text-green-800 dark:text-green-300">{f.feature}</span>
                   <span className="text-green-600 dark:text-green-400"> = {f.original_value}</span>
@@ -48,13 +51,13 @@ const HowToStillCardToolUI = makeAssistantToolUI({
           </div>
         )}
 
-        {result.sensitive_features?.length > 0 && (
+        {data.sensitive_features?.length > 0 && (
           <div>
             <p className="mb-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
-              Sensitive features ({result.sensitive_features.length})
+              Sensitive features ({data.sensitive_features.length})
             </p>
             <div className="space-y-1">
-              {result.sensitive_features.map((f) => (
+              {data.sensitive_features.map((f) => (
                 <div key={f.feature} className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
                   <span className="font-medium text-red-800 dark:text-red-300">{f.feature}</span>
                   <span className="text-red-600 dark:text-red-400"> = {f.original_value}</span>
@@ -65,8 +68,8 @@ const HowToStillCardToolUI = makeAssistantToolUI({
           </div>
         )}
 
-        {(!result.stable_features || result.stable_features.length === 0) &&
-         (!result.sensitive_features || result.sensitive_features.length === 0) && (
+        {(!data.stable_features || data.stable_features.length === 0) &&
+         (!data.sensitive_features || data.sensitive_features.length === 0) && (
           <p className="text-sm italic text-gray-400 dark:text-gray-500">No stability data.</p>
         )}
       </div>

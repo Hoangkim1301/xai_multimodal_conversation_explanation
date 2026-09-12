@@ -9,6 +9,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from src.xai.image import ImageExplainer
+import src.xai.image as image_module
 
 
 # ---------------------------------------------------------------------------
@@ -591,6 +592,81 @@ class TestBuildVisualResult:
         assert result["target_class_index"] == 0
         assert isinstance(result["top_regions"], list)
         assert base64.b64decode(result["heatmap_b64"])[:1] == b"\x89"
+
+
+class TestHeatmapProjection:
+
+    def test_project_heatmap_removes_padding_and_restores_original_size(self):
+        heatmap = np.ones((32, 32), dtype=np.float32)
+        heatmap[:8, :] = 0.0
+        heatmap[24:, :] = 0.0
+
+        projected = image_module.project_heatmap_to_original(
+            heatmap,
+            {
+                "original_size": {"width": 80, "height": 40},
+                "model_input_size": {"width": 32, "height": 32},
+                "resized_content_size": {"width": 32, "height": 16},
+                "padding": {"left": 0, "top": 8, "right": 0, "bottom": 8},
+            },
+        )
+
+        assert projected.shape == (40, 80)
+        assert np.allclose(projected, 1.0)
+
+    def test_project_low_resolution_heatmap_before_removing_padding(self):
+        heatmap = np.ones((8, 8), dtype=np.float32)
+
+        projected = image_module.project_heatmap_to_original(
+            heatmap,
+            {
+                "original_size": {"width": 80, "height": 40},
+                "model_input_size": {"width": 32, "height": 32},
+                "resized_content_size": {"width": 32, "height": 16},
+                "padding": {"left": 0, "top": 8, "right": 0, "bottom": 8},
+            },
+        )
+
+        assert projected.shape == (40, 80)
+        assert np.allclose(projected, 1.0)
+
+    def test_explanation_includes_original_space_overlay(self, tiny_cnn, explainer):
+        result = explainer.explain(
+            tiny_cnn,
+            torch.zeros((1, 3, 32, 32)),
+            method="occlusion",
+            original_image=np.zeros((40, 80, 3), dtype=np.uint8),
+            transform_info={
+                "original_size": {"width": 80, "height": 40},
+                "model_input_size": {"width": 32, "height": 32},
+                "resized_content_size": {"width": 32, "height": 16},
+                "padding": {"left": 0, "top": 8, "right": 0, "bottom": 8},
+            },
+        )
+
+        assert "error" not in result
+        assert result["visualization_space"] == "original"
+        assert result["original_overlay_b64"]
+
+    def test_gradcam_low_resolution_heatmap_includes_original_overlay(
+        self, tiny_cnn, explainer
+    ):
+        result = explainer._build_visual_result(
+            method="gradcam",
+            model=tiny_cnn,
+            heatmap=np.ones((8, 8), dtype=np.float32),
+            predicted_class_index=1,
+            original_image=np.zeros((40, 80, 3), dtype=np.uint8),
+            transform_info={
+                "original_size": {"width": 80, "height": 40},
+                "model_input_size": {"width": 32, "height": 32},
+                "resized_content_size": {"width": 32, "height": 16},
+                "padding": {"left": 0, "top": 8, "right": 0, "bottom": 8},
+            },
+        )
+
+        assert result["visualization_space"] == "original"
+        assert result["original_overlay_b64"]
 
 
 # ---------------------------------------------------------------------------

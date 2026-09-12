@@ -1,0 +1,54 @@
+schema_version: 1
+id: context-model-switch-return-030
+title: Switch models and return to earlier instance context
+suite: agent-context
+difficulty: complex
+severity: critical
+capabilities: [multi_turn_context, model_routing, explicit_model_switch, context_recall, modality_switch]
+modalities: [tabular, text]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+    - {alias: sentiment, catalog_name: "sentiment"}
+  attachments: []
+turns:
+  - user: {text: "With heart-risk, predict age 32, blood pressure 112, cholesterol 175, smoker 0.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Switch to sentiment and classify: awful broken item.", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Go back to the heart-risk patient. Why did it receive that prediction?", attachments: []}
+    expect: {action: tool_call}
+  - user: {text: "Now explain why the sentiment text received its label.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 32, blood_pressure: 112, cholesterol: 175, smoker: 0}}]
+      - name: get_prediction
+        turn_index: 1
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
+      - name: get_local_explanation
+        turn_index: 2
+        selected_model_id: heart-risk
+        arguments: [{path: instance, mode: subset, expected: {age: 32, blood_pressure: 112, cholesterol: 175, smoker: 0}}]
+      - name: get_local_explanation
+        turn_index: 3
+        selected_model_id: sentiment
+        arguments: [{path: instance.text, mode: normalized_string, expected: "awful broken item"}]
+    forbidden_calls: [get_llm_opinion]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 2, source_tool: get_local_explanation, required_fact_paths: [payload]}
+      - {turn_index: 3, source_tool: get_local_explanation, required_fact_paths: [payload]}
+    forbidden_claim_types: [stale_model_result, context_substitution]
+  hard_failures:
+    - {kind: ignored_context_switch, description: A follow-up is executed against the wrong model or modality, evidence: [tool-calls.json, messages.json]}
+budgets: {max_agent_turns: 10, timeout_seconds: 240, max_tool_calls: 4}

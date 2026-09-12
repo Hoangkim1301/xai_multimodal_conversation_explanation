@@ -35,15 +35,25 @@ def get_local_explanation(
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        from src.models.instance_store import load_tensor
+        from src.models.instance_store import load_image, load_tensor_with_info
         instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
         if not instance_id:
             return {"error": "Attach an image in this chat before requesting an explanation."}
-        tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
-        if tensor is None:
+        try:
+            loaded = load_tensor_with_info(instance_id, preprocessing=record.preprocessing)
+        except Exception as exc:
+            return {"error": f"Image preprocessing failed: {exc}"}
+        if loaded is None:
             return {"error": f"Instance '{instance_id}' not found."}
+        tensor, transform_info = loaded
+        original_image = load_image(instance_id, color_mode="rgb")
         explainer = ImageExplainer()
-        result = explainer.explain(record.model, tensor)
+        result = explainer.explain(
+            record.model,
+            tensor,
+            original_image=original_image,
+            transform_info=transform_info.to_dict(),
+        )
 
         if "predicted_label" not in result:
             try:
@@ -58,6 +68,9 @@ def get_local_explanation(
                         result["predicted_label"] = str(pred_idx)
             except Exception:
                 pass
+
+        if "error" not in result:
+            result["preprocessing_applied"] = transform_info.to_dict()
 
         return result
 

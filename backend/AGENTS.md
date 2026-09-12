@@ -27,11 +27,13 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
 - The graph is: `START → agent → validate → tools → agent → ...` with `clarify → END` and direct `END` as exits.
 - `StreamWriter` (from `langgraph.types`) is used in nodes to emit custom events (`analyzing`, `tool_selected`, `running_tool`) that the frontend's `StepIndicator` consumes.
-- Multi-model routing now inserts a `route_model` node between `agent` and `validate`.
-  Keep model selection there, not inside individual tool implementations. The
-  agent still injects a compact `model_catalog` into the system prompt each turn,
-  and the router uses a separate structured-output LLM call to choose or clarify
-  among models before the active-model switch happens.
+- Multi-model routing is currently resolved inside `validate_tool_args()` via
+  `resolve_model_for_state()`; production `graph.py` does not register a separate
+  `route_model` node. The main agent injects a compact `model_catalog` into the
+  system prompt, and the model may emit `model_id` inside a tool call. Python then
+  validates that ID against the catalog, stores `selected_model_id` in per-turn
+  state, and the tool runner injects it before `ToolNode` execution. Some test
+  graphs still include a separate `route_model` node to model that boundary.
 - The main `call_model()` node can return an `AIMessage` that contains both
   visible text and `tool_calls`. LangGraph will still continue into `tools`,
   so that intermediate text is streamed to the UI before the post-tool
@@ -238,6 +240,13 @@ not require FastAPI explanation routes or production instrumentation.
   `TypeError` inside sklearn's `is_classifier()`/`is_regressor()` helpers;
   model-type detection must catch those errors before applying TorchScript
   heuristics.
+## Image Preprocessing Contract
+
+- `ModelMetadata.image_preprocessing` is the authoritative per-model image input contract. Its `size` is `[height, width]`; `record.preprocessing` stores the JSON-compatible form used by image tools and the model catalog.
+- `load_tensor_with_info()` performs aspect-ratio-preserving letterbox padding and returns the model tensor plus `ImageTransformInfo`; keep `load_tensor()` as the tensor-only compatibility wrapper.
+- Image tools must return `preprocessing_applied` and pass the original display image separately from the normalized model tensor when generating overlays. If no reliable target size is known, image-model upload must fail rather than guessing.
+- `MAX_IMAGE_PIXELS` limits decoded image area. This protects the image loader independently of the model upload byte limit.
+
 ## Limited-User Docker Deployment
 
 - The initial Docker deployment uses the LangGraph in-memory runtime with file-backed persistence, not Redis/PostgreSQL. Run the API module directly with `python -m langgraph_api.cli --no-reload --runtime-edition inmem`; do not use `langgraph dev` in Compose.
