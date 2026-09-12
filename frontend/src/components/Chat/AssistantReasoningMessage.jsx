@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { AuiIf, MessagePrimitive, groupPartByType } from "@assistant-ui/react";
 import { MessagePrimitive, groupPartByType, useMessage } from "@assistant-ui/react";
 import {
   AssistantActionBar,
