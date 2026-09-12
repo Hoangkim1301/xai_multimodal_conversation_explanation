@@ -1,16 +1,7 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
 import PreprocessingNotice from "./PreprocessingNotice";
 import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
-
-function normalizeResult(result) {
-  if (!result || typeof result === "object") return result;
-
-  try {
-    return JSON.parse(result);
-  } catch {
-    return { error: String(result) };
-  }
-}
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 function InputFeatures({ instance }) {
   const features = getDisplayableInputFeatures(instance);
@@ -69,7 +60,7 @@ function GradCamView({ result, instance }) {
         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{result.predicted_label}</p>
       </div>
 
-      <PreprocessingNotice result={result} />
+      <PreprocessingNotice result={result} visualization />
 
       {imageSrc && (
         <div className="flex justify-center">
@@ -258,10 +249,11 @@ function LoadingSkeleton() {
   );
 }
 
-function ErrorCard({ message }) {
+function ErrorCard({ message, raw }) {
   return (
     <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
       {message}
+      {raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{raw}</pre>}
     </div>
   );
 }
@@ -270,9 +262,11 @@ function ErrorCard({ message }) {
 const LocalExplanationToolUI = makeAssistantToolUI({
   toolName: "get_local_explanation",
   render: ({ args, result }) => {
-    const normalizedResult = normalizeResult(result);
+    const normalizedResult = normalizeToolResult(result);
     if (!normalizedResult) return <LoadingSkeleton />;
-    if (normalizedResult.error) return <ErrorCard message={normalizedResult.error} />;
+    if (normalizedResult.error) {
+      return <ErrorCard message={normalizedResult.error} raw={normalizedResult.raw} />;
+    }
 
     // Dispatch by modality based on result shape
     if (normalizedResult.heatmap_b64 || normalizedResult.overlay_b64) {

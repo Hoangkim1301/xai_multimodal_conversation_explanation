@@ -93,7 +93,8 @@ export default function MetadataForm({
   onCsvFileClear,
   onUploadSuccess,
 }) {
-  const imageModel = imageMode ?? isImageModel(file);
+  const imageFile = isImageModel(file);
+  const imageModel = imageFile || Boolean(imageMode);
 
   const [modelName, setModelName] = useState("");
   const [algorithm, setAlgorithm] = useState("");
@@ -215,7 +216,10 @@ export default function MetadataForm({
 
       const mean = parseNumberList(imageMean);
       const std = parseNumberList(imageStd);
-      if (mean.some(Number.isNaN) || std.some(Number.isNaN)) {
+      if (
+        mean.some((value) => !Number.isFinite(value)) ||
+        std.some((value) => !Number.isFinite(value))
+      ) {
         setError("Normalization values must be comma-separated numbers.");
         return;
       }
@@ -346,6 +350,7 @@ export default function MetadataForm({
               type="checkbox"
               checked={imageModel}
               onChange={(e) => onImageModeChange?.(e.target.checked)}
+              disabled={imageFile}
               className="rounded border-gray-300 text-blue-600 focus:ring-blue-400"
             />
             Treat this as an image classifier

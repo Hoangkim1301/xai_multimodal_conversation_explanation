@@ -1,21 +1,7 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
 import PreprocessingNotice from "./PreprocessingNotice";
 import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
-
-function normalizeResult(result) {
-  if (!result) return null;
-  if (typeof result === "object") return result;
-
-  if (typeof result === "string") {
-    try {
-      return JSON.parse(result);
-    } catch {
-      return { raw: result };
-    }
-  }
-
-  return result;
-}
+import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 function formatConfidence(value) {
   if (value == null || Number.isNaN(Number(value))) {
@@ -66,7 +52,7 @@ function getConfidenceValue(data) {
 const PredictionCardToolUI = makeAssistantToolUI({
   toolName: "get_prediction",
   render: ({ args, result }) => {
-    const data = normalizeResult(result);
+    const data = normalizeToolResult(result);
 
     // Tool has been called but result not yet available - show skeleton.
     if (!data) {
@@ -83,6 +69,7 @@ const PredictionCardToolUI = makeAssistantToolUI({
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
         </div>
       );
     }

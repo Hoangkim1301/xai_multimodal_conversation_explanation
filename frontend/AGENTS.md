@@ -212,6 +212,9 @@ The model upload modal supports optional CSV training-data upload:
 15. On Windows, `npm ci` may fail with `EPERM` if a running Vite process still
     holds `node_modules/@esbuild/win32-x64/esbuild.exe`. Stop the dev server
     before reinstalling, or run the clean-install check in an isolated folder.
+16. The frontend test command uses explicit directory globs. When adding tests
+    outside `src/utils`, `tests/utils`, or `tests/components/Explanation`, add
+    the new directory to `package.json` so `npm test` executes it in CI.
 ### Image Model Metadata
 
 - The model upload form has an explicit image-classifier mode so `.pkl` image classifiers can provide the same contract as `.pt` models. Image mode collects target height/width, color mode, padding value, and optional channel normalization; dimensions are serialized as `[height, width]`.

@@ -17,6 +17,9 @@ test("preserves an object tool result", () => {
   assert.equal(normalizeToolResult(result), result);
 });
 
-test("returns raw text for an invalid JSON-string result", () => {
-  assert.deepEqual(normalizeToolResult("not JSON"), { raw: "not JSON" });
+test("returns an error and raw text for an invalid JSON-string result", () => {
+  assert.deepEqual(normalizeToolResult("not JSON"), {
+    error: "Tool returned malformed data.",
+    raw: "not JSON",
+  });
 });

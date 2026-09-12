@@ -29,7 +29,7 @@ function WhyNotImageView({ result }) {
         </div>
       </div>
 
-      <PreprocessingNotice result={result} />
+      <PreprocessingNotice result={result} visualization />
 
       {overlaySrc && (
         <div className="flex justify-center">
@@ -179,6 +179,7 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
         </div>
       );
     }

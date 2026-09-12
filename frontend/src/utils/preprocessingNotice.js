@@ -7,7 +7,7 @@ function hasPadding(padding) {
   return ["left", "top", "right", "bottom"].some((side) => Number(padding?.[side]) > 0);
 }
 
-export function getPreprocessingNotice(info) {
+export function getPreprocessingNotice(info, { visualization = false } = {}) {
   if (!info) return null;
 
   const original = formatSize(info.original_size);
@@ -39,8 +39,10 @@ export function getPreprocessingNotice(info) {
       : "Image was used without resize or padding.";
   }
 
-  const projection = info.visualization_space === "original"
-    ? " The explanation is projected back onto the original image size."
-    : " The explanation is shown in model-input space.";
+  const projection = !visualization
+    ? ""
+    : info.visualization_space === "original"
+      ? " The explanation is projected back onto the original image size."
+      : " The explanation is shown in model-input space.";
   return `Input image adapted for this model: ${actions.join(", then ")}.${projection}`;
 }

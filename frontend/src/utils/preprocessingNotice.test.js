@@ -14,7 +14,7 @@ test("describes letterbox resize and padding", () => {
       padding: { left: 0, top: 4, right: 0, bottom: 4 },
       normalization_applied: false,
       visualization_space: "original",
-    }),
+    }, { visualization: true }),
     "Input image adapted for this model: resized from 640×480 to 32×24, then letterbox-padded to 32×32. The explanation is projected back onto the original image size.",
   );
 });
@@ -30,6 +30,33 @@ test("reports an image that already matches the contract", () => {
     }),
     "Image already matches the model input size (32×32); no resize or padding was applied.",
   );
+});
+
+test("does not describe a prediction as an explanation", () => {
+  const notice = getPreprocessingNotice(
+    {
+      model_input_size: { width: 224, height: 224 },
+      resize_applied: true,
+      padding: { left: 0, top: 0, right: 0, bottom: 0 },
+    },
+    { visualization: false },
+  );
+
+  assert.doesNotMatch(notice, /explanation/i);
+});
+
+test("keeps projection wording for visual explanations", () => {
+  const notice = getPreprocessingNotice(
+    {
+      model_input_size: { width: 224, height: 224 },
+      resize_applied: true,
+      padding: { left: 0, top: 0, right: 0, bottom: 0 },
+      visualization_space: "original",
+    },
+    { visualization: true },
+  );
+
+  assert.match(notice, /explanation is projected back onto the original image/i);
 });
 
 test("reports normalization without claiming a crop", () => {
@@ -52,7 +79,7 @@ test("reports channel conversion", () => {
       padding: { left: 0, top: 0, right: 0, bottom: 0 },
       color_mode: "grayscale",
       color_conversion_applied: true,
-    }),
+    }, { visualization: true }),
     "Input image adapted for this model: converted to grayscale. The explanation is shown in model-input space.",
   );
 });

@@ -5,7 +5,7 @@ export function normalizeToolResult(result) {
     try {
       return JSON.parse(result);
     } catch {
-      return { raw: result };
+      return { error: "Tool returned malformed data.", raw: result };
     }
   }
 

@@ -20,3 +20,10 @@ test("renders input features before label, confidence, and probabilities", () =>
   assert.ok(confidenceIndex < probabilitiesIndex, "confidence should precede probabilities");
   assert.equal(cardSource.includes("<details"), false);
 });
+
+test("uses shared result normalization and prediction-safe preprocessing wording", () => {
+  assert.match(cardSource, /import \{ normalizeToolResult \} from "\.\.\/\.\.\/utils\/normalizeToolResult"/);
+  assert.match(cardSource, /<PreprocessingNotice result=\{data\} \/>/);
+  assert.doesNotMatch(cardSource, /visualization=\{true\}/);
+  assert.match(cardSource, /data\.raw/);
+});
