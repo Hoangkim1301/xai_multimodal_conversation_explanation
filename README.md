@@ -144,6 +144,15 @@ work tracked in [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conve
 
 Image-facing functions require an explicit uploaded `instance_id`; the application does not use a session-wide "latest image" fallback.
 
+### Image model input sizes
+
+Image classifiers declare their input contract when uploaded: target `[height, width]`, color mode,
+letterbox resize policy, padding value, and optional channel normalization. The backend preserves the
+uploaded image, resizes it without changing aspect ratio, and pads it to the model's target size.
+Prediction and explanation results report the transformation, and image explanations are projected back
+to the original image when possible. Image-model uploads without a reliable target size are rejected;
+the system does not guess that every model expects 32×32.
+
 ## Project structure
 
 ```text
