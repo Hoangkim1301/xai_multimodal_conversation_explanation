@@ -1,11 +1,16 @@
 import { makeAssistantToolUI } from "@assistant-ui/react";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
+import PreprocessingNotice from "./PreprocessingNotice";
 
 // ── Image Grad-CAM contrastive view ──
 function WhyNotImageView({ result }) {
-  const overlaySrc = result.overlay_b64
-    ? `data:image/png;base64,${result.overlay_b64}`
+  const overlayB64 = result.original_overlay_b64 || result.overlay_b64;
+  const overlaySrc = overlayB64
+    ? `data:image/png;base64,${overlayB64}`
     : null;
+  const visualizationSpace = result.visualization_space === "original"
+    ? "original image"
+    : "model input";
 
   return (
     <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
@@ -24,11 +29,13 @@ function WhyNotImageView({ result }) {
         </div>
       </div>
 
+      <PreprocessingNotice result={result} />
+
       {overlaySrc && (
         <div className="flex justify-center">
           <img
             src={overlaySrc}
-            alt={`Grad-CAM heatmap for ${result.expected_label}`}
+            alt={`Grad-CAM heatmap for ${result.expected_label} in ${visualizationSpace}`}
             className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
             style={{ maxHeight: 300 }}
           />
@@ -179,6 +186,7 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
     if (data.note && !data.overlay_b64 && !data.tokens) {
       return (
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
+          <PreprocessingNotice result={data} />
           {data.note}
         </div>
       );

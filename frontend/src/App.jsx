@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
@@ -38,9 +38,14 @@ export default function App() {
   const [theme, setTheme] = useState(getInitialTheme);
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [imageModelMode, setImageModelMode] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
   const [modelRefresh, setModelRefresh] = useState(0);
-  const isImageModel = selectedFile?.name?.toLowerCase().endsWith(".pt");
+  const isImageModel = imageModelMode;
+
+  useEffect(() => {
+    setImageModelMode(selectedFile?.name?.toLowerCase().endsWith(".pt") ?? false);
+  }, [selectedFile]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -53,9 +58,12 @@ export default function App() {
 
   function handleUploadSuccess() {
     setSelectedFile(null);
+    setImageModelMode(false);
     setCsvFile(null);
     setModelRefresh((n) => n + 1);
   }
+
+  const handleCsvFileClear = useCallback(() => setCsvFile(null), []);
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
@@ -149,7 +157,14 @@ export default function App() {
                 </div>
                 <ModelUpload selectedFile={selectedFile} onFileSelect={setSelectedFile} />
                 {!isImageModel && <CsvUpload csvFile={csvFile} onCsvFileSelect={setCsvFile} />}
-                <MetadataForm file={selectedFile} csvFile={csvFile} onCsvFileClear={() => setCsvFile(null)} onUploadSuccess={handleUploadSuccess} />
+                <MetadataForm
+                  file={selectedFile}
+                  csvFile={csvFile}
+                  imageMode={imageModelMode}
+                  onImageModeChange={setImageModelMode}
+                  onCsvFileClear={handleCsvFileClear}
+                  onUploadSuccess={handleUploadSuccess}
+                />
               </section>
 
               <section className="space-y-2">
