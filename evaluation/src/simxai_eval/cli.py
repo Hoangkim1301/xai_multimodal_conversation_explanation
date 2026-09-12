@@ -33,7 +33,17 @@ from simxai_eval.scoring.aggregate import aggregate_case, aggregate_run
 from simxai_eval.scoring.deterministic import score_deterministic
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+
+def _find_repository_root() -> Path:
+    """Find the checkout when the evaluation package is installed as a wheel."""
+    candidates = (Path.cwd(), Path(__file__).resolve().parents[3])
+    for candidate in candidates:
+        if (candidate / "evaluation" / "scenarios").is_dir():
+            return candidate
+    return candidates[-1]
+
+
+REPOSITORY_ROOT = _find_repository_root()
 EVALUATION_ROOT = REPOSITORY_ROOT / "evaluation"
 SCENARIO_ROOT = EVALUATION_ROOT / "scenarios"
 RESULTS_ROOT = EVALUATION_ROOT / "results"
