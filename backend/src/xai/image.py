@@ -19,6 +19,9 @@ def project_heatmap_to_original(
 
     original_width = int(original_size["width"])
     original_height = int(original_size["height"])
+    model_input_size = transform_info.get("model_input_size") or {}
+    model_width = int(model_input_size.get("width", 0))
+    model_height = int(model_input_size.get("height", 0))
     content_width = int(resized_content_size["width"])
     content_height = int(resized_content_size["height"])
     left = int(padding.get("left", 0))
@@ -27,6 +30,15 @@ def project_heatmap_to_original(
     values = np.asarray(heatmap, dtype=np.float32)
     if values.ndim != 2:
         raise ValueError("Image heatmap must be a 2D array")
+    if not model_width or not model_height:
+        model_height, model_width = values.shape
+    if values.shape != (model_height, model_width):
+        from PIL import Image
+
+        resized = Image.fromarray(
+            (np.clip(values, 0.0, 1.0) * 255).round().astype(np.uint8), mode="L"
+        ).resize((model_width, model_height), Image.Resampling.BILINEAR)
+        values = np.asarray(resized, dtype=np.float32) / 255.0
     content = values[top : top + content_height, left : left + content_width]
     if content.shape != (content_height, content_width):
         raise ValueError("Image transform metadata does not match heatmap shape")

@@ -614,6 +614,22 @@ class TestHeatmapProjection:
         assert projected.shape == (40, 80)
         assert np.allclose(projected, 1.0)
 
+    def test_project_low_resolution_heatmap_before_removing_padding(self):
+        heatmap = np.ones((8, 8), dtype=np.float32)
+
+        projected = image_module.project_heatmap_to_original(
+            heatmap,
+            {
+                "original_size": {"width": 80, "height": 40},
+                "model_input_size": {"width": 32, "height": 32},
+                "resized_content_size": {"width": 32, "height": 16},
+                "padding": {"left": 0, "top": 8, "right": 0, "bottom": 8},
+            },
+        )
+
+        assert projected.shape == (40, 80)
+        assert np.allclose(projected, 1.0)
+
     def test_explanation_includes_original_space_overlay(self, tiny_cnn, explainer):
         result = explainer.explain(
             tiny_cnn,
@@ -629,6 +645,26 @@ class TestHeatmapProjection:
         )
 
         assert "error" not in result
+        assert result["visualization_space"] == "original"
+        assert result["original_overlay_b64"]
+
+    def test_gradcam_low_resolution_heatmap_includes_original_overlay(
+        self, tiny_cnn, explainer
+    ):
+        result = explainer._build_visual_result(
+            method="gradcam",
+            model=tiny_cnn,
+            heatmap=np.ones((8, 8), dtype=np.float32),
+            predicted_class_index=1,
+            original_image=np.zeros((40, 80, 3), dtype=np.uint8),
+            transform_info={
+                "original_size": {"width": 80, "height": 40},
+                "model_input_size": {"width": 32, "height": 32},
+                "resized_content_size": {"width": 32, "height": 16},
+                "padding": {"left": 0, "top": 8, "right": 0, "bottom": 8},
+            },
+        )
+
         assert result["visualization_space"] == "original"
         assert result["original_overlay_b64"]
 
