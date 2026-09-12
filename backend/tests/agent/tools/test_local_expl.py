@@ -1,6 +1,7 @@
 import json
 import pickle
 
+import numpy as np
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
@@ -111,7 +112,7 @@ def test_local_explanation_image_modality_routes_to_image_explainer(
 
     class MockImageExplainer:
         def explain(self, model, instance, **kwargs):
-            explain_calls.append(("image", instance))
+            explain_calls.append(("image", instance, kwargs))
             return {
                 "method": "gradcam",
                 "heatmap_b64": "fake_b64",
@@ -124,17 +125,38 @@ def test_local_explanation_image_modality_routes_to_image_explainer(
     )
 
     import torch
+    from src.models.instance_store import ImageTransformInfo
+
+    info = ImageTransformInfo(
+        original_size={"width": 640, "height": 480},
+        resized_content_size={"width": 32, "height": 24},
+        model_input_size={"width": 32, "height": 32},
+        scale=0.05,
+        padding={"left": 0, "top": 4, "right": 0, "bottom": 4},
+        color_mode="rgb",
+        resize_mode="letterbox",
+        resize_applied=True,
+        normalization_applied=False,
+    )
     monkeypatch.setattr(
-        "src.models.instance_store.load_tensor",
-        lambda instance_id, **kwargs: torch.zeros((1, 3, 224, 224))
+        "src.models.instance_store.load_tensor_with_info",
+        lambda instance_id, **kwargs: (torch.zeros((1, 3, 32, 32)), info),
+    )
+    monkeypatch.setattr(
+        "src.models.instance_store.load_image",
+        lambda instance_id, **kwargs: np.zeros((480, 640, 3), dtype=np.uint8),
+        raising=False,
     )
 
     result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})
 
     assert len(explain_calls) == 1
     assert explain_calls[0][0] == "image"
+    assert explain_calls[0][2]["transform_info"] == info.to_dict()
+    assert explain_calls[0][2]["original_image"].shape == (480, 640, 3)
     assert isinstance(result, dict)
     assert "method" in result
+    assert result["preprocessing_applied"]["resize_mode"] == "letterbox"
 
 
 def test_local_explanation_text_modality_routes_to_text_explainer(
@@ -195,14 +217,28 @@ def test_local_expl_image_with_instance_id(iris_record, monkeypatch):
         "src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer
     )
     import torch
+    from src.models.instance_store import ImageTransformInfo
+
+    info = ImageTransformInfo(
+        original_size={"width": 224, "height": 224},
+        resized_content_size={"width": 224, "height": 224},
+        model_input_size={"width": 224, "height": 224},
+        scale=1.0,
+        padding={"left": 0, "top": 0, "right": 0, "bottom": 0},
+        color_mode="rgb",
+        resize_mode="letterbox",
+        resize_applied=False,
+        normalization_applied=False,
+    )
     monkeypatch.setattr(
-        "src.models.instance_store.load_tensor",
-        lambda instance_id, **kwargs: torch.zeros((1, 3, 224, 224))
+        "src.models.instance_store.load_tensor_with_info",
+        lambda instance_id, **kwargs: (torch.zeros((1, 3, 224, 224)), info),
     )
 
     result = get_local_explanation.invoke({"instance": {"instance_id": "test-123"}})
     assert len(explain_calls) == 1
     assert "error" not in result
+    assert result["preprocessing_applied"]["resize_applied"] is False
 
 
 def test_local_expl_text_with_text_key(iris_record, monkeypatch):

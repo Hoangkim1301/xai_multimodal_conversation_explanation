@@ -240,6 +240,13 @@ not require FastAPI explanation routes or production instrumentation.
   `TypeError` inside sklearn's `is_classifier()`/`is_regressor()` helpers;
   model-type detection must catch those errors before applying TorchScript
   heuristics.
+## Image Preprocessing Contract
+
+- `ModelMetadata.image_preprocessing` is the authoritative per-model image input contract. Its `size` is `[height, width]`; `record.preprocessing` stores the JSON-compatible form used by image tools and the model catalog.
+- `load_tensor_with_info()` performs aspect-ratio-preserving letterbox padding and returns the model tensor plus `ImageTransformInfo`; keep `load_tensor()` as the tensor-only compatibility wrapper.
+- Image tools must return `preprocessing_applied` and pass the original display image separately from the normalized model tensor when generating overlays. If no reliable target size is known, image-model upload must fail rather than guessing.
+- `MAX_IMAGE_PIXELS` limits decoded image area. This protects the image loader independently of the model upload byte limit.
+
 ## Limited-User Docker Deployment
 
 - The initial Docker deployment uses the LangGraph in-memory runtime with file-backed persistence, not Redis/PostgreSQL. Run the API module directly with `python -m langgraph_api.cli --no-reload --runtime-edition inmem`; do not use `langgraph dev` in Compose.

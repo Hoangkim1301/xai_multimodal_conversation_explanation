@@ -114,6 +114,7 @@ def test_why_not_no_model_loaded_returns_error():
 
 
 def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
+    import numpy as np
     import torch
 
     iris_record.modality = "image"
@@ -121,9 +122,27 @@ def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
     # Model favors index 0 (cat); expected label is dog (index 1)
     iris_record.model = lambda t: torch.tensor([[2.0, 0.5]])
 
+    from src.models.instance_store import ImageTransformInfo
+
+    info = ImageTransformInfo(
+        original_size={"width": 80, "height": 40},
+        resized_content_size={"width": 32, "height": 16},
+        model_input_size={"width": 32, "height": 32},
+        scale=0.4,
+        padding={"left": 0, "top": 8, "right": 0, "bottom": 8},
+        color_mode="rgb",
+        resize_mode="letterbox",
+        resize_applied=True,
+        normalization_applied=False,
+    )
     monkeypatch.setattr(
-        "src.models.instance_store.load_tensor",
-        lambda instance_id, **kwargs: torch.zeros((1, 3, 8, 8)),
+        "src.models.instance_store.load_tensor_with_info",
+        lambda instance_id, **kwargs: (torch.zeros((1, 3, 32, 32)), info),
+    )
+    monkeypatch.setattr(
+        "src.models.instance_store.load_image",
+        lambda instance_id, **kwargs: np.zeros((40, 80, 3), dtype=np.uint8),
+        raising=False,
     )
 
     captured = {}
@@ -131,6 +150,8 @@ def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
     class MockImageExplainer:
         def explain(self, model, instance, **kwargs):
             captured["target_class"] = kwargs.get("target_class")
+            captured["transform_info"] = kwargs.get("transform_info")
+            captured["original_image"] = kwargs.get("original_image")
             return {
                 "method": "gradcam",
                 "heatmap_b64": "fake_heatmap",
@@ -150,6 +171,9 @@ def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
     assert result["expected_label"] == "dog"
     assert result["overlay_b64"] == "fake_overlay"
     assert captured["target_class"] == 1
+    assert captured["transform_info"] == info.to_dict()
+    assert captured["original_image"].shape == (40, 80, 3)
+    assert result["preprocessing_applied"]["resize_applied"] is True
 
 
 def test_why_not_image_missing_instance_id(iris_record):

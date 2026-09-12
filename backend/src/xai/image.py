@@ -9,6 +9,36 @@ import numpy as np
 from src.xai.base import ExplainerBase
 
 
+def project_heatmap_to_original(
+    heatmap: np.ndarray, transform_info: dict[str, Any]
+) -> np.ndarray:
+    """Remove letterbox padding and resize a model heatmap to source pixels."""
+    original_size = transform_info.get("original_size") or {}
+    resized_content_size = transform_info.get("resized_content_size") or {}
+    padding = transform_info.get("padding") or {}
+
+    original_width = int(original_size["width"])
+    original_height = int(original_size["height"])
+    content_width = int(resized_content_size["width"])
+    content_height = int(resized_content_size["height"])
+    left = int(padding.get("left", 0))
+    top = int(padding.get("top", 0))
+
+    values = np.asarray(heatmap, dtype=np.float32)
+    if values.ndim != 2:
+        raise ValueError("Image heatmap must be a 2D array")
+    content = values[top : top + content_height, left : left + content_width]
+    if content.shape != (content_height, content_width):
+        raise ValueError("Image transform metadata does not match heatmap shape")
+
+    from PIL import Image
+
+    clipped = np.clip(content, 0.0, 1.0)
+    image = Image.fromarray((clipped * 255).round().astype(np.uint8), mode="L")
+    image = image.resize((original_width, original_height), Image.Resampling.BILINEAR)
+    return np.asarray(image, dtype=np.float32) / 255.0
+
+
 class ImageExplainer(ExplainerBase):
     """Generates visual explanations for image classifiers.
 
@@ -24,6 +54,8 @@ class ImageExplainer(ExplainerBase):
         layer_name: str | None = None,
         method: str = "auto",
         n_segments: int = 50,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
         **kwargs,
     ) -> dict:
         """Return local explanation for a single image instance.
@@ -45,17 +77,37 @@ class ImageExplainer(ExplainerBase):
         """
         try:
             if method == "lime":
-                return self._lime_explain(model, instance, target_class, n_segments)
+                return self._lime_explain(
+                    model,
+                    instance,
+                    target_class,
+                    n_segments,
+                    original_image,
+                    transform_info,
+                )
 
             if method in ("gradcam", "auto"):
-                result = self._gradcam_explain(model, instance, target_class, layer_name)
+                result = self._gradcam_explain(
+                    model,
+                    instance,
+                    target_class,
+                    layer_name,
+                    original_image,
+                    transform_info,
+                )
                 if "error" not in result:
                     return result
                 if method == "gradcam":
                     return result
 
             if method in ("occlusion", "auto"):
-                result = self._occlusion_explain(model, instance, target_class)
+                result = self._occlusion_explain(
+                    model,
+                    instance,
+                    target_class,
+                    original_image=original_image,
+                    transform_info=transform_info,
+                )
                 if "error" not in result:
                     return result
                 if method == "occlusion":
@@ -144,6 +196,8 @@ class ImageExplainer(ExplainerBase):
         instance: Any,
         target_class: int | None,
         layer_name: str | None,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
     ) -> dict:
         """Generate a Grad-CAM heatmap for one image."""
         try:
@@ -170,6 +224,8 @@ class ImageExplainer(ExplainerBase):
                 heatmap=heatmap,
                 predicted_class_index=pred_idx,
                 target_class_index=used_target,
+                original_image=original_image,
+                transform_info=transform_info,
             )
 
         except ImportError:
@@ -184,6 +240,8 @@ class ImageExplainer(ExplainerBase):
         target_class: int | None,
         patch_size: int = 4,
         stride: int = 2,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
     ) -> dict:
         """Explain an image by measuring score changes after patch masking.
 
@@ -248,6 +306,8 @@ class ImageExplainer(ExplainerBase):
                 heatmap=self._normalize_heatmap(heatmap),
                 predicted_class_index=predicted_class,
                 target_class_index=used_target,
+                original_image=original_image,
+                transform_info=transform_info,
             )
             result["patch_size"] = patch_size
             result["stride"] = stride
@@ -355,6 +415,8 @@ class ImageExplainer(ExplainerBase):
         instance: Any,
         target_class: int | None,
         n_segments: int,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
     ) -> dict:
         """LIME for image: superpixel perturbation explanation."""
         try:
@@ -406,6 +468,8 @@ class ImageExplainer(ExplainerBase):
                 model=model,
                 heatmap=heatmap,
                 predicted_class_index=top_label,
+                original_image=original_image,
+                transform_info=transform_info,
             )
             result["n_segments"] = int(n_segments_actual)
             return result
@@ -452,22 +516,29 @@ class ImageExplainer(ExplainerBase):
 
     def _tensor_to_numpy(self, tensor: Any) -> np.ndarray | None:
         """Convert a tensor to a displayable HWC numpy image."""
+        display_image = False
         if isinstance(tensor, np.ndarray):
             arr = tensor
         else:
             try:
-                import torch
+                from PIL import Image
 
-                if isinstance(tensor, torch.Tensor):
-                    arr = tensor.detach().cpu().numpy()
+                if isinstance(tensor, Image.Image):
+                    arr = np.asarray(tensor.convert("RGB"))
+                    display_image = True
                 else:
-                    return None
+                    import torch
+
+                    if isinstance(tensor, torch.Tensor):
+                        arr = tensor.detach().cpu().numpy()
+                    else:
+                        return None
             except ImportError:
                 return None
 
         if arr.ndim == 4:
             arr = arr[0]
-        if arr.ndim == 3 and arr.shape[0] in (1, 3, 4):
+        if not display_image and arr.ndim == 3 and arr.shape[0] in (1, 3, 4):
             arr = arr.transpose(1, 2, 0)
 
         if arr.max() <= 1.0:
@@ -523,9 +594,11 @@ class ImageExplainer(ExplainerBase):
         heatmap: np.ndarray,
         predicted_class_index: int,
         target_class_index: int | None = None,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
     ) -> dict:
         """Build the shared response payload for image explanation methods."""
-        return {
+        result = {
             "method": method,
             "predicted_label": self._format_label(model, predicted_class_index),
             "predicted_class_index": int(predicted_class_index),
@@ -536,6 +609,16 @@ class ImageExplainer(ExplainerBase):
             "overlay_b64": self._overlay_to_base64(heatmap),
             "top_regions": self._extract_top_regions(heatmap, n=5),
         }
+        if original_image is not None and transform_info is not None:
+            projected = project_heatmap_to_original(heatmap, transform_info)
+            result["original_heatmap_b64"] = self._heatmap_to_base64(projected)
+            result["original_overlay_b64"] = self._overlay_on_image_to_base64(
+                original_image, projected
+            )
+            result["visualization_space"] = "original"
+        else:
+            result["visualization_space"] = "model_input"
+        return result
 
     def _normalize_heatmap(self, heatmap: np.ndarray) -> np.ndarray:
         """Normalize a 2D heatmap to the [0, 1] range."""
@@ -567,6 +650,33 @@ class ImageExplainer(ExplainerBase):
     def _overlay_to_base64(self, heatmap: np.ndarray) -> str:
         """Encode a jet heatmap as a base64 PNG string."""
         return self._heatmap_to_base64(heatmap)
+
+    def _overlay_on_image_to_base64(
+        self, original_image: Any, heatmap: np.ndarray
+    ) -> str:
+        """Encode a heatmap blended with the original RGB image."""
+        image = self._tensor_to_numpy(original_image)
+        if image is None or image.shape[:2] != heatmap.shape:
+            return self._heatmap_to_base64(heatmap)
+
+        try:
+            import matplotlib
+
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+        except ImportError:
+            return self._heatmap_to_base64(heatmap)
+
+        colored = plt.get_cmap("jet")(heatmap)[..., :3]
+        base = image.astype(np.float32) / 255.0
+        blended = np.clip(0.55 * base + 0.45 * colored, 0.0, 1.0)
+        fig, ax = plt.subplots(figsize=(4, 4), dpi=100)
+        ax.imshow(blended)
+        ax.axis("off")
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=0)
+        plt.close(fig)
+        return base64.b64encode(buf.getvalue()).decode("ascii")
 
     def _fallback_heatmap_b64(self, heatmap: np.ndarray) -> str:
         """Encode a heatmap as base64 PNG without matplotlib."""

@@ -24,6 +24,7 @@ Tool-use rules (follow strictly):
   your final answer and mention agreement or disagreement plainly.
 - Do not answer prediction requests from your own knowledge; always go through the tool.
 - For an image-model request, call the relevant image tool with instance: {}. The runtime supplies the current chat image; never ask for or invent an instance UUID.
+- For image-tool results, use the model catalog's image preprocessing contract and the tool's preprocessing_applied payload. Tell the user when the original image was resized, padded, converted, or normalized; describe letterbox padding as padding, not cropping.
 - A chat image attachment is not automatically an image-XAI request. Select an image XAI model only when the user explicitly asks to predict, classify, or explain the attached image.
 - For an explicit image-XAI request, select the compatible image model and call the relevant tool with instance: {}. This works even when you cannot visually inspect the attachment.
 - When an attachment is supporting context, such as a screenshot or chart, use it only as conversational context.
@@ -107,6 +108,18 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
         classes = ", ".join(entry.get("classes") or [])
         classes_text = classes if classes else "n/a"
         hints = ", ".join(entry.get("routing_hints") or [])
+        image_preprocessing = entry.get("image_preprocessing") or {}
+        image_contract = "n/a"
+        if image_preprocessing:
+            size = image_preprocessing.get("size") or []
+            size_text = "x".join(str(value) for value in size) if len(size) == 2 else "unknown"
+            image_contract = (
+                f"input_size={size_text}; "
+                f"color_mode={image_preprocessing.get('color_mode', 'unknown')}; "
+                f"resize={image_preprocessing.get('resize_mode', 'unknown')}"
+            )
+        elif entry.get("modality") == "image":
+            image_contract = "unspecified; do not guess target size or normalization"
         lines.append(
             "- "
             f"{entry.get('name', entry.get('model_id'))} "
@@ -115,6 +128,7 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
             f"framework={entry.get('framework')}; dataset={entry.get('dataset_name') or 'n/a'}; "
             f"algorithm={entry.get('algorithm') or 'n/a'}; classes={classes_text}; "
             f"features={entry.get('feature_summary') or 'n/a'}; hints={hints or 'n/a'}]"
+            f" image_preprocessing={image_contract}"
         )
 
     return "\n".join(lines)

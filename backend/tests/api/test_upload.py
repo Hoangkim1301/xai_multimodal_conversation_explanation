@@ -40,6 +40,38 @@ MNIST_METADATA_JSON = json.dumps(
     }
 )
 
+UNSPECIFIED_IMAGE_METADATA_JSON = json.dumps(
+    {
+        "name": "Generic image model",
+        "algorithm": "CNN",
+        "dataset": {
+            "name": "Custom images",
+            "feature_specs": [],
+            "target_classes": ["0", "1"],
+        },
+    }
+)
+
+EXPLICIT_IMAGE_METADATA_JSON = json.dumps(
+    {
+        "name": "Configured image model",
+        "algorithm": "CNN",
+        "dataset": {
+            "name": "Custom images",
+            "feature_specs": [],
+            "target_classes": ["0", "1"],
+        },
+        "image_preprocessing": {
+            "size": [32, 32],
+            "color_mode": "grayscale",
+            "resize_mode": "letterbox",
+            "pad_value": 0.0,
+            "normalize_mean": [0.1307],
+            "normalize_std": [0.3081],
+        },
+    }
+)
+
 
 @pytest.fixture(autouse=True)
 def reset_state():
@@ -162,6 +194,43 @@ async def test_upload_torchscript_pt_model(client, mnist_pt_bytes, tmp_path, mon
     assert body["framework"] == "torch"
     assert body["n_classes"] == 10
     assert body["classes"] == [str(i) for i in range(10)]
+
+
+async def test_upload_image_model_requires_known_input_contract(
+    client, mnist_pt_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    response = await client.post(
+        "/upload",
+        files={"file": ("generic-image.pt", mnist_pt_bytes, "application/octet-stream")},
+        data={"metadata": UNSPECIFIED_IMAGE_METADATA_JSON},
+    )
+
+    assert response.status_code == 422
+    assert "image preprocessing contract" in response.json()["detail"].lower()
+
+
+async def test_upload_persists_explicit_image_preprocessing_contract(
+    client, mnist_pt_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
+    response = await client.post(
+        "/upload",
+        files={"file": ("configured-image.pt", mnist_pt_bytes, "application/octet-stream")},
+        data={"metadata": EXPLICIT_IMAGE_METADATA_JSON},
+    )
+
+    assert response.status_code == 200
+    model_id = response.json()["model_id"]
+    assert loader.get_by_id(model_id).preprocessing["size"] == [32, 32]
+
+    loader.clear_registry()
+    meta_module.clear()
+    assert loader.restore_registry(tmp_path) == 1
+    restored = loader.get_by_id(model_id)
+    assert restored.preprocessing["color_mode"] == "grayscale"
+    assert meta_module.get(model_id).image_preprocessing.size == (32, 32)
 
 
 async def test_upload_wrong_extension(client, tmp_path, monkeypatch):

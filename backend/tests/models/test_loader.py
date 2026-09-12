@@ -18,13 +18,14 @@ from src.models.loader import (
     clear_registry,
     get_active,
     get_all,
+    get_by_id,
     load_model,
     register,
     restore_registry,
     save_registry,
 )
 from src.models import metadata as meta_module
-from src.models.metadata import DatasetMetadata, ModelMetadata
+from src.models.metadata import DatasetMetadata, ImagePreprocessingMetadata, ModelMetadata
 
 
 @pytest.fixture(autouse=True)
@@ -250,6 +251,54 @@ def test_preprocessing_survives_save_restore(tmp_path, iris_pkl):
     restored = get_active()
     assert restored is not None
     assert restored.preprocessing == {"scaler": "StandardScaler", "normalizer": "minmax"}
+
+
+def test_apply_metadata_hints_prefers_explicit_image_contract(iris_pkl):
+    record = load_model(iris_pkl)
+    metadata = ModelMetadata(
+        name="Image classifier",
+        dataset=DatasetMetadata(name="Images"),
+        image_preprocessing=ImagePreprocessingMetadata(
+            size=(224, 224),
+            color_mode="rgb",
+            resize_mode="letterbox",
+        ),
+    )
+
+    from src.models.loader import apply_metadata_hints
+
+    apply_metadata_hints(record, metadata, source_name="generic-image.pkl")
+
+    assert record.preprocessing["size"] == [224, 224]
+    assert record.preprocessing["resize_mode"] == "letterbox"
+
+
+def test_get_by_id_repairs_known_cifar_image_contract(tmp_path):
+    record = ModelRecord(
+        model_id="cifar-model",
+        path=tmp_path / "cifar10_eager_cnn.pkl",
+        model=object(),
+        model_type="classifier",
+        framework="torch",
+        modality="image",
+        n_classes=10,
+        classes=[str(i) for i in range(10)],
+        preprocessing={"color_mode": "rgb"},
+    )
+    register(record)
+    meta_module.store(
+        record.model_id,
+        ModelMetadata(
+            name="cifar10_eager_cnn",
+            algorithm="PyTorch Convolutional Neural Network",
+            dataset=DatasetMetadata(name="CIFAR-10"),
+        ),
+    )
+
+    repaired = get_by_id(record.model_id)
+
+    assert repaired.preprocessing["size"] == [32, 32]
+    assert repaired.preprocessing["resize_mode"] == "letterbox"
 
 
 # ---------------------------------------------------------------------------
