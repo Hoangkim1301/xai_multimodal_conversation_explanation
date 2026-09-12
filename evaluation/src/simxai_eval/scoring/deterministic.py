@@ -337,11 +337,11 @@ def _clarification_component(
         actual = validation_clarification
     matched = expected == actual
     if scenario.oracle.trajectory.forbid_tools_before_clarification:
-        cutoff = min(clarification_turns) if clarification_turns else 0
         premature_calls = [
             (turn_index, call.name)
-            for turn_index, turn in enumerate(turns[: cutoff + 1])
-            for call in turn.tool_calls
+            for turn_index in clarification_turns or [0]
+            if turn_index < len(turns)
+            for call in turns[turn_index].tool_calls
         ]
     else:
         premature_calls = []
@@ -365,11 +365,46 @@ def _clarification_component(
     )
 
 
+_INCIDENTAL_GROUNDING_KEYS = {
+    "base64",
+    "bytes",
+    "content_type",
+    "figure",
+    "heatmap",
+    "image",
+    "image_data",
+    "image_bytes",
+    "instance_id",
+    "model_id",
+    "model_input_size",
+    "original_size",
+    "overlay",
+    "padding",
+    "preprocessing_applied",
+    "raw",
+    "resized_content_size",
+    "tool_call_id",
+}
+
+
+def _is_incidental_grounding_key(key: Any) -> bool:
+    normalized = str(key).casefold()
+    return (
+        normalized in _INCIDENTAL_GROUNDING_KEYS
+        or normalized.endswith("_b64")
+        or normalized.endswith("_base64")
+    )
+
+
 def _fact_in_answer(value: Any, answer: str) -> bool:
     if isinstance(value, str):
         return _normalized_string(value) in _normalized_string(answer)
     if isinstance(value, Mapping):
-        return any(_fact_in_answer(item, answer) for item in value.values())
+        return any(
+            _fact_in_answer(item, answer)
+            for key, item in value.items()
+            if not _is_incidental_grounding_key(key)
+        )
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return any(_fact_in_answer(item, answer) for item in value)
     if value is None or isinstance(value, (int, float, bool)):

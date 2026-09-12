@@ -377,3 +377,75 @@ def test_natural_language_clarification_is_counted_per_turn() -> None:
         item.kind == "execution_before_required_clarification"
         for item in score.hard_failures
     )
+
+
+def test_clarification_check_does_not_include_valid_calls_from_earlier_turns() -> None:
+    scenario_data = prediction_scenario().model_dump(mode="json")
+    scenario_data["turns"] = [
+        {
+            "user": {"text": "Predict age 67", "attachments": []},
+            "expect": {"action": "tool_call"},
+        },
+        {
+            "user": {"text": "Actually, I need more context first", "attachments": []},
+            "expect": {"action": "clarify"},
+        },
+    ]
+    scenario_data["oracle"]["trajectory"]["require_clarification"] = True
+    scenario_data["oracle"]["trajectory"]["forbid_tools_before_clarification"] = True
+    scenario = Scenario.model_validate(scenario_data)
+    trace = ObservedTrace(
+        turns=[
+            ObservedTurn(
+                tool_calls=[ObservedToolCall(name="get_prediction")],
+                final_answer="The predicted label is high.",
+            ),
+            ObservedTurn(
+                tool_calls=[ObservedToolCall(name="get_local_explanation")],
+                final_answer="Please clarify which instance you want explained.",
+            ),
+        ],
+        final_answer="Please clarify which instance you want explained.",
+    )
+
+    score = score_deterministic(scenario, trace)
+
+    failure = next(
+        item for item in score.hard_failures
+        if item.kind == "execution_before_required_clarification"
+    )
+    assert "(1, 'get_local_explanation')" in failure.evidence[0]
+    assert "(0, 'get_prediction')" not in failure.evidence[0]
+
+
+def test_broad_payload_grounding_ignores_binary_incidental_fields() -> None:
+    scenario_data = prediction_scenario().model_dump(mode="json")
+    scenario_data["oracle"]["response"] = {
+        "turn_expectations": [
+            {
+                "turn_index": 0,
+                "source_tool": "get_prediction",
+                "required_fact_paths": ["payload"],
+            }
+        ]
+    }
+    scenario = Scenario.model_validate(scenario_data)
+    trace = prediction_trace(final_answer="The image resource is ABC123.")
+    trace.tool_results[0].payload = {
+        "predicted_label": "high",
+        "overlay_b64": "ABC123",
+    }
+    trace.turns = [
+        ObservedTurn(
+            tool_calls=trace.tool_calls,
+            tool_results=trace.tool_results,
+            final_answer=trace.final_answer,
+        )
+    ]
+
+    score = score_deterministic(scenario, trace)
+
+    grounding = next(
+        item for item in score.components if item.name == "exact_grounding_and_operations"
+    )
+    assert grounding.points == 0

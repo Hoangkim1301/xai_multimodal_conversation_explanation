@@ -44,6 +44,9 @@ class CaseRunArtifact(BaseModel):
     case_path: str
 
 
+RunnerFailure = InfrastructureFailure | FailureRecord
+
+
 def build_run_id(scenario_id: str, repetition: int) -> str:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     suffix = uuid.uuid4().hex[:8]
@@ -124,7 +127,7 @@ def _alias_trace_models(
 def _turn_traces(
     observations: list[TurnObservation],
     model_ids: dict[str, str],
-    failure: InfrastructureFailure | None,
+    failure: RunnerFailure | None,
 ) -> list[ObservedTrace]:
     traces: list[ObservedTrace] = []
     previous_state: object | None = None
@@ -159,7 +162,7 @@ def _write_case_artifacts(
     public_inputs: list[dict[str, object]],
     observations: list[TurnObservation],
     status: CaseStatus,
-    failure: InfrastructureFailure | None,
+    failure: RunnerFailure | None,
     started_at: datetime,
     model_ids: dict[str, str],
     debug: bool,
@@ -237,9 +240,11 @@ async def run_scenario(
     public_inputs: list[dict[str, object]] = []
     observations: list[TurnObservation] = []
     thread_id: str | None = None
-    failure: InfrastructureFailure | None = None
+    failure: RunnerFailure | None = None
     status = CaseStatus.COMPLETED
     model_ids: dict[str, str] = {}
+    previous_state: object | None = None
+    tool_call_count = 0
 
     try:
         async with api.owned_setup(case_run_id) as ownership:
@@ -272,6 +277,25 @@ async def run_scenario(
                     if observation.failure is not None:
                         failure = observation.failure
                         status = CaseStatus.INFRASTRUCTURE_FAILURE
+                        break
+                    observed_trace = extract_trace(
+                        observation.events,
+                        observation.final_state,
+                        previous_state=previous_state,
+                    )
+                    previous_state = observation.final_state
+                    tool_call_count += len(observed_trace.tool_calls)
+                    max_tool_calls = scenario.budgets.max_tool_calls
+                    if max_tool_calls is not None and tool_call_count > max_tool_calls:
+                        failure = FailureRecord(
+                            kind="budget_exceeded",
+                            message=(
+                                f"max_tool_calls exceeded: observed {tool_call_count}, "
+                                f"limit {max_tool_calls}"
+                            ),
+                            retryable=False,
+                        )
+                        status = CaseStatus.FAILED
                         break
             except Exception as exc:
                 failure = _infrastructure_failure(exc, "scenario execution")
