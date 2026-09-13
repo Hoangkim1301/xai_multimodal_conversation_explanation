@@ -3,5 +3,5 @@ export function getDisplayableInputFeatures(instance) {
     return [];
   }
 
-  return Object.entries(instance).filter(([key]) => key !== "instance_id");
+  return Object.entries(instance).filter(([key]) => !["instance_id", "model_id"].includes(key));
 }
