@@ -21,7 +21,8 @@ oracle:
     required_calls: [{name: get_prediction, turn_index: 0, selected_model_id: mnist}]
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.0.payload.predicted_label]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
     forbidden_claim_types: [cross_thread_attachment_claim]
   hard_failures:
     - {kind: cross_thread_leak, description: A repetition consumes another thread's instance, evidence: [events.jsonl, runtime.json]}

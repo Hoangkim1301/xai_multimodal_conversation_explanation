@@ -95,6 +95,19 @@ class TestCounterfactualSynthetic:
 
 class TestCounterfactualEdgeCases:
 
+    def test_stability_search_supports_string_class_labels(self):
+        model = DecisionTreeClassifier(max_depth=2, random_state=42)
+        model.fit([[0], [1], [2], [3]], ["low", "low", "high", "high"])
+
+        result = CounterfactualExplainer().stability_search(
+            model,
+            {"score": 2},
+            feature_names=["score"],
+            n_samples=2,
+        )
+
+        assert result["current_prediction"] == "high"
+
     def test_empty_result_when_budget_exhausted(
         self, iris_model, iris_instance, iris_features
     ):

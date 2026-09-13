@@ -8,6 +8,31 @@ from src.models import loader
 from src.xai.anchor_tabular import AnchorTabularExplainer
 
 
+def _prediction_label(model: Any, prediction: Any) -> str:
+    """Return a display label for either encoded or native class predictions."""
+    classes = getattr(model, "classes_", None)
+    if classes is None:
+        return str(prediction)
+    if prediction in classes:
+        return str(prediction)
+    try:
+        index = int(prediction)
+    except (TypeError, ValueError):
+        return str(prediction)
+    return str(classes[index]) if 0 <= index < len(classes) else str(prediction)
+
+
+def _class_value(model: Any, target_class: str) -> Any:
+    """Resolve a requested display label to the model's native class value."""
+    classes = getattr(model, "classes_", None)
+    if classes is None:
+        return int(target_class)
+    for value in classes:
+        if str(value) == str(target_class):
+            return value
+    raise ValueError(f"Target class '{target_class}' not found")
+
+
 class CounterfactualExplainer(ExplainerBase):
     """DiCE counterfactual with automatic synthetic dataset fallback."""
 
@@ -45,10 +70,12 @@ class CounterfactualExplainer(ExplainerBase):
             import numpy as np
             import pandas as pd
 
-            instance_df = pd.DataFrame(
-                [instance] if isinstance(instance, dict) else instance,
-                columns=feature_names,
-            )
+            instance_arr = np.array([[
+                inst.get(fn, 0) for fn in feature_names
+            ] for inst in ([instance] if isinstance(instance, dict) else instance)])
+
+            current_pred = model.predict(instance_arr)[0]
+            current_label = _prediction_label(model, current_pred)
 
             current_pred = model.predict(instance_df)[0]
             current_label = loader.prediction_label(model, current_pred)
@@ -211,38 +238,26 @@ class CounterfactualExplainer(ExplainerBase):
 
         instance_df = pd.DataFrame([instance], columns=feature_names)
 
-        candidate_values = {}
-
-        if training_data is not None:
-            if isinstance(training_data, pd.DataFrame):
-                train_df = training_data.copy()
-            else:
-                train_df = pd.DataFrame(training_data, columns=feature_names)
-
-            train_df = train_df.loc[:, [
-                f for f in feature_names if f in train_df.columns]]
-
-            for fname in feature_names:
-                if fname in train_df.columns:
-                    values = [
-                        value
-                        for value in train_df[fname].dropna().unique().tolist()
-                        if str(value) != str(instance.get(fname))
-                    ]
-                    if values:
-                        candidate_values[fname] = values[:20]
-
-        # If no training data is available, only try small numeric perturbations.
-        if not candidate_values:
-            for fname in feature_names:
-                value = instance.get(fname)
-                if isinstance(value, (int, float)):
-                    candidate_values[fname] = [
-                        value * 0.5,
-                        value * 1.5,
-                        value + 1,
-                        max(0, value - 1),
-                    ]
+        # Find target class index
+        if hasattr(model, "classes_") and model.classes_ is not None:
+            classes_list = list(model.classes_)
+            try:
+                target_value = _class_value(model, target_class)
+            except (ValueError, IndexError):
+                return {
+                    "original_prediction": current_label,
+                    "target_label": target_class,
+                    "counterfactuals": [],
+                    "n_found": 0,
+                    "method": "synthetic",
+                    "data_source": "synthetic",
+                    "warning": (
+                        f"Target class '{target_class}' not found. "
+                        f"Available: {classes_list}"
+                    ),
+                }
+        else:
+            target_value = int(target_class)
 
         results = []
         tested = set()
@@ -262,75 +277,23 @@ class CounterfactualExplainer(ExplainerBase):
                 pred = model.predict(candidate_df)[0]
                 pred_label = loader.prediction_label(model, pred)
 
-                if pred_label == target_class:
-                    results.append({
-                        "feature_changes": {
-                            fname: {
-                                "original": instance.get(fname),
-                                "counterfactual": new_value,
-                                "difference": None,
-                            }
-                        },
-                        "predicted_label": pred_label,
-                    })
-
-                    if len(results) >= n_cf:
-                        return {
-                            "original_prediction": current_label,
-                            "target_label": target_class,
-                            "counterfactuals": results,
-                            "n_found": len(results),
-                            "method": "synthetic",
-                            "data_source": "training_data_values" if training_data is not None else "synthetic",
-                            "warning": None,
+            if pred == target_value:
+                changes = {}
+                for i, fname in enumerate(feature_names):
+                    orig = float(instance_arr[0][i])
+                    new_val = float(perturbed[i])
+                    diff = round(new_val - orig, 4)
+                    if abs(diff) > 0.01:
+                        changes[fname] = {
+                            "original": orig,
+                            "counterfactual": new_val,
+                            "difference": diff,
                         }
 
-        # Try combinations of 2–3 feature changes.
-        important_first = feature_names[:]
-        random.shuffle(important_first)
-
-        budget = 1000
-        for _ in range(budget):
-            candidate = dict(instance)
-            changed_features = random.sample(
-                important_first,
-                k=min(random.choice([2, 3]), len(important_first)),
-            )
-
-            changes = {}
-            for fname in changed_features:
-                values = candidate_values.get(fname, [])
-                if not values:
-                    continue
-
-                new_value = random.choice(values)
-                if str(new_value) == str(instance.get(fname)):
-                    continue
-
-                candidate[fname] = new_value
-                changes[fname] = {
-                    "original": instance.get(fname),
-                    "counterfactual": new_value,
-                    "difference": None,
-                }
-
-            if not changes:
-                continue
-
-            key = tuple((f, str(candidate.get(f))) for f in feature_names)
-            if key in tested:
-                continue
-            tested.add(key)
-
-            candidate_df = pd.DataFrame([candidate], columns=feature_names)
-            pred = model.predict(candidate_df)[0]
-            pred_label = loader.prediction_label(model, pred)
-
-            if pred_label == target_class:
-                results.append({
-                    "feature_changes": changes,
-                    "predicted_label": pred_label,
-                })
+                pred_label = _prediction_label(model, pred)
+                results.append(
+                    {"feature_changes": changes, "predicted_label": pred_label}
+                )
 
         if not results:
             return {
@@ -518,42 +481,8 @@ class CounterfactualExplainer(ExplainerBase):
         if tolerance < 0:
             return {"error": "Tolerance must be zero or greater."}
 
-        if prediction_tolerance < 0:
-            return {
-                "error": "Prediction tolerance must be zero or greater."
-            }
-
-        if n_samples < 1:
-            return {"error": "n_samples must be at least 1."}
-
-        if not isinstance(instance, dict):
-            return {
-                "error": (
-                    "Tabular stability analysis requires the instance to be "
-                    "a feature-name-to-value dictionary."
-                )
-            }
-
-        fnames = feature_names or list(instance.keys())
-
-        # Only retain features that are actually present in the instance.
-        fnames = [name for name in fnames if name in instance]
-
-        if not fnames:
-            return {"error": "No valid input features were provided."}
-
-        if is_classifier:
-            return self._anchor_stability_search(
-                model=model,
-                instance=instance,
-                feature_names=fnames,
-                training_data=training_data,
-            )
-
-        instance_df = pd.DataFrame(
-            [{name: instance[name] for name in fnames}],
-            columns=fnames,
-        )
+        current_pred = model.predict(instance_arr)[0]
+        current_label = _prediction_label(model, current_pred)
 
         current_pred = model.predict(instance_df)[0]
 
@@ -584,8 +513,16 @@ class CounterfactualExplainer(ExplainerBase):
         sensitive = []
         untested = []
 
-        for fname in fnames:
-            original_value = instance[fname]
+        for i, fname in enumerate(fnames):
+            flipped = 0
+            for _ in range(n_samples):
+                perturbed = instance_arr[0].copy()
+                delta = abs(
+                    perturbed[i]) * tolerance if abs(perturbed[i]) > 0 else tolerance
+                perturbed[i] += np.random.uniform(-delta, delta)
+                pred = model.predict(perturbed.reshape(1, -1))[0]
+                if pred != current_pred:
+                    flipped += 1
 
             training_series = (
                 train_df[fname]
@@ -822,15 +759,5 @@ class CounterfactualExplainer(ExplainerBase):
             "tolerance": tolerance,
             "n_samples_per_numeric_feature": n_samples,
             "stable_features": stable,
-            "sensitive_features": sorted(
-                sensitive,
-                key=lambda item: item["flip_rate"],
-                reverse=True,
-            ),
-            "untested_features": untested,
-            "warning": (
-                "Stability is based only on the tested one-feature-at-a-time "
-                "perturbations. No observed prediction flip does not guarantee "
-                "that every possible feature value would preserve the prediction."
-            ),
+            "sensitive_features": sorted(sensitive, key=lambda x: x["flip_rate"], reverse=True),
         }

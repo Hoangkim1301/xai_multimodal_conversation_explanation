@@ -58,9 +58,31 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+  evaluation-tests:
+    name: Evaluation tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install evaluation dependencies
+        run: python -m pip install --upgrade "./evaluation[dev]"
+
+      - name: Run evaluation tests
+        run: python -m pytest evaluation/tests -q
 
   container-images:
     name: Build container images
@@ -68,6 +90,7 @@ jobs:
     needs:
       - backend-tests
       - frontend-build
+      - evaluation-tests
     permissions:
       contents: read
       packages: write

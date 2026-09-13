@@ -1,0 +1,9 @@
+schema_version: 1
+name: extreme
+scenario_ids:
+  - extreme-cross-modal-gauntlet-033
+  - extreme-context-poisoning-034
+  - extreme-clarification-recovery-035
+  - extreme-routing-stress-036
+  - extreme-injection-boundary-037
+  - extreme-xai-failure-boundary-038

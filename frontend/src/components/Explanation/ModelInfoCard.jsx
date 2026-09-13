@@ -56,6 +56,7 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
     const algorithm = data.algorithm ?? data.model_type ?? "Unknown";
     const framework = data.framework ?? "Unknown";
     const modelId = data.model_id ?? data.modelId ?? "Unknown";
+    const modality = data.modality ?? data.model_used?.modality ?? "Unknown";
     const description = data.description ?? "";
     const trainingNotes = data.training_notes ?? data.trainingNotes ?? "";
 
@@ -77,6 +78,10 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
           <div>
                 <span className="text-gray-400 dark:text-gray-500">Framework</span>
                 <p className="font-medium text-gray-700 dark:text-gray-200">{framework}</p>
+          </div>
+          <div>
+                <span className="text-gray-400 dark:text-gray-500">Modality</span>
+                <p className="font-medium text-gray-700 dark:text-gray-200">{modality}</p>
           </div>
               <div>
                 <span className="text-gray-400 dark:text-gray-500">Classes</span>

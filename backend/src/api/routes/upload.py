@@ -73,6 +73,17 @@ async def upload_model(
         ) from exc
 
     loader.apply_metadata_hints(record, model_metadata, source_name=safe_name)
+    if record.modality == "image" and not (
+        isinstance(record.preprocessing, dict) and record.preprocessing.get("size")
+    ):
+        dest.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Image preprocessing contract is required for image models. "
+                "Provide the target size. Color mode and normalization are optional."
+            ),
+        )
     meta_module.store(record.model_id, model_metadata)
     loader.register(record)
 

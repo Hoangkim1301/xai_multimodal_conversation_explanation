@@ -26,6 +26,7 @@ class ModelCatalogEntry:
     feature_names: list[str]
     feature_summary: str
     routing_hints: list[str]
+    image_preprocessing: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -44,6 +45,11 @@ class ModelCatalogEntry:
             "feature_names": list(self.feature_names),
             "feature_summary": self.feature_summary,
             "routing_hints": list(self.routing_hints),
+            **(
+                {"image_preprocessing": self.image_preprocessing}
+                if self.image_preprocessing is not None
+                else {}
+            ),
         }
 
 
@@ -82,6 +88,11 @@ def build_model_catalog_entry(record) -> ModelCatalogEntry:
         feature_names=feature_names,
         feature_summary=_feature_summary(feature_specs),
         routing_hints=_routing_hints(record, meta),
+        image_preprocessing=(
+            dict(record.preprocessing)
+            if record.modality == "image" and record.preprocessing
+            else None
+        ),
     )
 
 

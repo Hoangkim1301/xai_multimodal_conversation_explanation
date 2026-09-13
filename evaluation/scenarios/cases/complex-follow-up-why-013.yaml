@@ -30,7 +30,9 @@ oracle:
         arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.1.payload]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, source_tool: get_local_explanation, required_fact_paths: [payload]}
     forbidden_claim_types: [context_substitution, unsupported_feature_effect]
   hard_failures:
     - {kind: follow_up_context_loss, description: Why is answered for a different instance or model, evidence: [tool-calls.json, messages.json]}

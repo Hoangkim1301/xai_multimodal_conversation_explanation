@@ -31,6 +31,8 @@ xai = [
     "dice-ml>=0.11",
     "plotly>=5.22",
     "torch>=2.0",
+    "transformers>=4.45,<6",
+    "spacy>=3.7,<4",
 ]
 
 [build-system]

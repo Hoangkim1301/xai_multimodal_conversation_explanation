@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,44 @@ class InstanceRecord:
     original_name: str
     mime_type: str
     thread_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ImageTransformInfo:
+    """Describe how an uploaded image was prepared for model inference."""
+
+    original_size: dict[str, int]
+    resized_content_size: dict[str, int]
+    model_input_size: dict[str, int]
+    scale: float
+    padding: dict[str, int]
+    color_mode: str
+    resize_mode: str
+    resize_applied: bool
+    normalization_applied: bool
+    color_conversion_applied: bool = False
+
+    @property
+    def transformed(self) -> bool:
+        return (
+            self.resize_applied
+            or self.normalization_applied
+            or self.color_conversion_applied
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "original_size": dict(self.original_size),
+            "model_input_size": dict(self.model_input_size),
+            "resize_applied": self.resize_applied,
+            "resize_mode": self.resize_mode,
+            "resized_content_size": dict(self.resized_content_size),
+            "padding": dict(self.padding),
+            "color_mode": self.color_mode,
+            "color_conversion_applied": self.color_conversion_applied,
+            "normalization_applied": self.normalization_applied,
+            "transformed": self.transformed,
+        }
 
 
 def get_instances_dir() -> Path:
@@ -234,8 +273,31 @@ def load_instance(instance_id: str) -> Any:
     return None
 
 
+def load_image(instance_id: str, color_mode: str = "rgb") -> Any | None:
+    """Load a detached display copy of an image without model preprocessing."""
+    from PIL import Image
+
+    record = get(instance_id)
+    if record is None or record.instance_type != "image":
+        return None
+    if color_mode not in {"rgb", "grayscale"}:
+        raise ValueError(f"Unsupported image color mode: {color_mode}")
+
+    with Image.open(record.path) as image:
+        converted = image.convert("L" if color_mode == "grayscale" else "RGB")
+        return converted.copy()
+
+
 def load_tensor(instance_id: str, preprocessing: dict | None = None):
     """Load an image instance as a 4D tensor."""
+    loaded = load_tensor_with_info(instance_id, preprocessing=preprocessing)
+    return loaded[0] if loaded is not None else None
+
+
+def load_tensor_with_info(
+    instance_id: str, preprocessing: dict | None = None
+) -> tuple[Any, ImageTransformInfo] | None:
+    """Load an image tensor and describe its model-input transformation."""
     import numpy as np
     import torch
     from PIL import Image
@@ -244,19 +306,61 @@ def load_tensor(instance_id: str, preprocessing: dict | None = None):
     if record is None or record.instance_type != "image":
         return None
 
+    from src.config.settings import settings
+
     preprocessing = preprocessing or {}
     color_mode = preprocessing.get("color_mode", "rgb")
+    if color_mode not in {"rgb", "grayscale"}:
+        raise ValueError(f"Unsupported image color mode: {color_mode}")
 
-    img = Image.open(record.path)
-    if color_mode == "grayscale":
-        img = img.convert("L")
-    else:
-        img = img.convert("RGB")
+    with Image.open(record.path) as source_image:
+        original_width, original_height = source_image.size
+        source_mode = source_image.mode
+        img = source_image.convert("L" if color_mode == "grayscale" else "RGB").copy()
+    if original_width * original_height > settings.max_image_pixels:
+        raise ValueError("Decoded image is too large")
+    target_mode = "L" if color_mode == "grayscale" else "RGB"
 
     size = preprocessing.get("size")
     if isinstance(size, (list, tuple)) and len(size) == 2:
-        height, width = int(size[0]), int(size[1])
-        img = img.resize((width, height))
+        target_height, target_width = int(size[0]), int(size[1])
+        if target_height <= 0 or target_width <= 0:
+            raise ValueError("Image preprocessing size must contain positive dimensions")
+    else:
+        raise ValueError("Image preprocessing target size must be [height, width]")
+
+    resize_mode = preprocessing.get("resize_mode", "letterbox")
+    if resize_mode not in {"letterbox", "none"}:
+        raise ValueError(f"Unsupported image resize mode: {resize_mode}")
+    if resize_mode == "none":
+        raise ValueError("resize_mode 'none' cannot be used with a declared target size")
+
+    if resize_mode == "letterbox":
+        scale = min(target_width / original_width, target_height / original_height)
+        content_width = max(1, round(original_width * scale))
+        content_height = max(1, round(original_height * scale))
+        left = (target_width - content_width) // 2
+        top = (target_height - content_height) // 2
+        resized = img.resize((content_width, content_height), Image.Resampling.BILINEAR)
+        pad_value = float(preprocessing.get("pad_value", 0.0))
+        if not math.isfinite(pad_value) or not 0 <= pad_value <= 1:
+            raise ValueError("Image padding value must be finite and between 0 and 1")
+        pad_byte = round(pad_value * 255)
+        fill = pad_byte if color_mode == "grayscale" else (pad_byte,) * 3
+        canvas = Image.new(img.mode, (target_width, target_height), color=fill)
+        canvas.paste(resized, (left, top))
+        img = canvas
+        padding = {
+            "left": left,
+            "top": top,
+            "right": target_width - content_width - left,
+            "bottom": target_height - content_height - top,
+        }
+        resized_content_size = {"width": content_width, "height": content_height}
+    else:
+        scale = 1.0
+        padding = {"left": 0, "top": 0, "right": 0, "bottom": 0}
+        resized_content_size = {"width": original_width, "height": original_height}
 
     arr = np.array(img, dtype=np.float32) / 255.0
     if arr.ndim == 2:
@@ -268,12 +372,47 @@ def load_tensor(instance_id: str, preprocessing: dict | None = None):
 
     mean = preprocessing.get("normalize_mean")
     std = preprocessing.get("normalize_std")
-    if isinstance(mean, list) and isinstance(std, list) and len(mean) == len(std):
-        mean_tensor = torch.tensor(mean, dtype=tensor.dtype).view(-1, 1, 1)
-        std_tensor = torch.tensor(std, dtype=tensor.dtype).view(-1, 1, 1)
+    if (
+        isinstance(mean, (list, tuple))
+        and isinstance(std, (list, tuple))
+        and len(mean) == len(std)
+        and len(mean) > 0
+    ):
+        if len(mean) not in (0, 1 if color_mode == "grayscale" else 3):
+            raise ValueError("Image normalization statistics do not match color mode")
+        try:
+            numeric_mean = [float(value) for value in mean]
+            numeric_std = [float(value) for value in std]
+        except (TypeError, ValueError):
+            raise ValueError("Image normalization statistics must be numeric") from None
+        if any(
+            not math.isfinite(value)
+            for value in [*numeric_mean, *numeric_std]
+        ):
+            raise ValueError("Image normalization statistics must be finite")
+        if any(value <= 0 for value in numeric_std):
+            raise ValueError("Image normalization standard deviations must be non-zero")
+        mean_tensor = torch.tensor(numeric_mean, dtype=tensor.dtype).view(-1, 1, 1)
+        std_tensor = torch.tensor(numeric_std, dtype=tensor.dtype).view(-1, 1, 1)
         tensor = (tensor - mean_tensor) / std_tensor
 
-    return tensor.unsqueeze(0)
+    info = ImageTransformInfo(
+        original_size={"width": original_width, "height": original_height},
+        resized_content_size=resized_content_size,
+        model_input_size={"width": target_width, "height": target_height},
+        scale=scale,
+        padding=padding,
+        color_mode=color_mode,
+        resize_mode=resize_mode,
+        resize_applied=(
+            original_width != target_width
+            or original_height != target_height
+            or any(padding.values())
+        ),
+        normalization_applied=(isinstance(mean, list) and len(mean) > 0),
+        color_conversion_applied=(source_mode != target_mode),
+    )
+    return tensor.unsqueeze(0), info
 
 
 def clear() -> None:

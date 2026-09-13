@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { MessagePrimitive, groupPartByType, useMessage } from "@assistant-ui/react";
+import { AuiIf, MessagePrimitive, groupPartByType, useMessage } from "@assistant-ui/react";
 import {
   AssistantActionBar,
   AssistantMessage as DefaultAssistantMessage,
@@ -14,6 +14,7 @@ import {
   ReasoningContent,
   ReasoningText,
 } from "../assistant-ui/reasoning";
+import StepIndicator from "./StepIndicator";
 
 function parseToolResult(result) {
   if (typeof result === "object" && result !== null) return result;
@@ -44,7 +45,15 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
   const Footer = components.Footer;
 
   return (
-    <div className="aui-assistant-message-content" {...rest}>
+    <div
+      className="aui-assistant-message-content !col-span-3 !col-start-1 !max-w-none"
+      {...rest}
+    >
+      <AuiIf condition={(s) => s.thread.isRunning && s.message.isLast}>
+        <div className="mb-2 flex items-center">
+          <StepIndicator inline />
+        </div>
+      </AuiIf>
         <MessagePrimitive.GroupedParts
           groupBy={groupPartByType({
             reasoning: ["group-chainOfThought", "group-reasoning"],
@@ -173,7 +182,6 @@ function AssistantMessageActions() {
 export default function AssistantReasoningMessage() {
   return (
     <DefaultAssistantMessage.Root>
-      <DefaultAssistantMessage.Avatar />
       <AssistantReasoningContent />
       <BranchPicker />
       <AssistantMessageActions />

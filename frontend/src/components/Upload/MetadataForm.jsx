@@ -11,6 +11,14 @@ function isImageModel(file) {
   return file?.name?.toLowerCase().endsWith(".pt");
 }
 
+function parseNumberList(value) {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map(Number);
+}
+
 /** Parse a single CSV line, respecting double-quoted fields. */
 function parseCSVLine(line) {
   const fields = [];
@@ -77,14 +85,28 @@ function deriveFromTarget(headers, rows, targetCol) {
   return { featureStr, targetClasses: uniqueTargets.join(", ") };
 }
 
-export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSuccess }) {
-  const imageModel = isImageModel(file);
+export default function MetadataForm({
+  file,
+  csvFile,
+  imageMode,
+  onImageModeChange,
+  onCsvFileClear,
+  onUploadSuccess,
+}) {
+  const imageFile = isImageModel(file);
+  const imageModel = imageFile || Boolean(imageMode);
 
   const [modelName, setModelName] = useState("");
   const [algorithm, setAlgorithm] = useState("");
   const [datasetName, setDatasetName] = useState("");
   const [targetClasses, setTargetClasses] = useState("");
   const [featuresRaw, setFeaturesRaw] = useState("");
+  const [imageHeight, setImageHeight] = useState("");
+  const [imageWidth, setImageWidth] = useState("");
+  const [imageColorMode, setImageColorMode] = useState("rgb");
+  const [imagePadValue, setImagePadValue] = useState("0");
+  const [imageMean, setImageMean] = useState("");
+  const [imageStd, setImageStd] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -94,6 +116,12 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
     if (imageModel) {
       onCsvFileClear?.();
       setFeaturesRaw("");
+      setImageHeight("");
+      setImageWidth("");
+      setImageColorMode("rgb");
+      setImagePadValue("0");
+      setImageMean("");
+      setImageStd("");
     }
   }, [file, imageModel, onCsvFileClear]);
 
@@ -168,9 +196,60 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
             return { name, dtype: DTYPES.includes(dtype) ? dtype : "float" };
           });
 
+    let imagePreprocessing;
+    if (imageModel) {
+      const height = Number(imageHeight);
+      const width = Number(imageWidth);
+      const padValue = Number(imagePadValue);
+      if (!Number.isInteger(height) || !Number.isInteger(width) || height <= 0 || width <= 0) {
+        setError("Image input height and width are required positive integers.");
+        return;
+      }
+      if (height > 4096 || width > 4096) {
+        setError("Image input dimensions must not exceed 4096 pixels.");
+        return;
+      }
+      if (!Number.isFinite(padValue) || padValue < 0 || padValue > 1) {
+        setError("Padding value must be a number between 0 and 1.");
+        return;
+      }
+
+      const mean = parseNumberList(imageMean);
+      const std = parseNumberList(imageStd);
+      if (
+        mean.some((value) => !Number.isFinite(value)) ||
+        std.some((value) => !Number.isFinite(value))
+      ) {
+        setError("Normalization values must be comma-separated numbers.");
+        return;
+      }
+      if (mean.length !== std.length) {
+        setError("Enter both normalization mean and standard deviation, with matching lengths.");
+        return;
+      }
+      if (std.some((value) => value === 0)) {
+        setError("Normalization standard deviations must be non-zero.");
+        return;
+      }
+      const expectedChannels = imageColorMode === "grayscale" ? 1 : 3;
+      if (mean.length > 0 && mean.length !== expectedChannels) {
+        setError(`Normalization values must contain ${expectedChannels} value(s) for ${imageColorMode}.`);
+        return;
+      }
+
+      imagePreprocessing = {
+        size: [height, width],
+        color_mode: imageColorMode,
+        resize_mode: "letterbox",
+        pad_value: padValue,
+        ...(mean.length > 0 ? { normalize_mean: mean, normalize_std: std } : {}),
+      };
+    }
+
     const metadata = {
       name: modelName.trim(),
       algorithm: algorithm.trim(),
+      ...(imagePreprocessing ? { image_preprocessing: imagePreprocessing } : {}),
       dataset: {
         name: finalDatasetName,
         feature_specs: featureSpecs,
@@ -207,6 +286,12 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
       setDatasetName("");
       setTargetClasses("");
       setFeaturesRaw("");
+      setImageHeight("");
+      setImageWidth("");
+      setImageColorMode("rgb");
+      setImagePadValue("0");
+      setImageMean("");
+      setImageStd("");
       setCsvColumns([]);
       setCsvRows([]);
       setCsvTargetCol("");
@@ -259,6 +344,19 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
           />
         </div>
 
+        {file && (
+          <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+            <input
+              type="checkbox"
+              checked={imageModel}
+              onChange={(e) => onImageModeChange?.(e.target.checked)}
+              disabled={imageFile}
+              className="rounded border-gray-300 text-blue-600 focus:ring-blue-400"
+            />
+            Treat this as an image classifier
+          </label>
+        )}
+
         {imageModel ? (
           <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-950">
             <p className="text-xs font-medium text-gray-600 dark:text-gray-300">
@@ -266,9 +364,91 @@ export default function MetadataForm({ file, csvFile, onCsvFileClear, onUploadSu
             </p>
             <p className="text-[11px] leading-4 text-gray-500 dark:text-gray-400">
               No training CSV or tabular feature specs are needed for `.pt`
-              image models. If you want the registry to show labels, fill in
-              the class list below.
+              image models. Describe the model input contract below so images
+              can be resized with letterbox padding without cropping.
             </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                  Input height *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="4096"
+                  value={imageHeight}
+                  onChange={(e) => setImageHeight(e.target.value)}
+                  placeholder="e.g. 224"
+                  className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                  Input width *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="4096"
+                  value={imageWidth}
+                  onChange={(e) => setImageWidth(e.target.value)}
+                  placeholder="e.g. 224"
+                  className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                Color mode
+              </label>
+              <select
+                value={imageColorMode}
+                onChange={(e) => setImageColorMode(e.target.value)}
+                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+              >
+                <option value="rgb">RGB (3 channels)</option>
+                <option value="grayscale">Grayscale (1 channel)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                Padding value
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="1"
+                step="0.01"
+                value={imagePadValue}
+                onChange={(e) => setImagePadValue(e.target.value)}
+                placeholder="0"
+                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+              />
+              <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                Background value used in padded areas, from 0 (black) to 1 (white).
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                Optional normalization values in channel order. Leave both blank if the model does not normalize.
+              </p>
+              <input
+                type="text"
+                value={imageMean}
+                onChange={(e) => setImageMean(e.target.value)}
+                placeholder={imageColorMode === "grayscale" ? "Mean, e.g. 0.1307" : "Mean, e.g. 0.485, 0.456, 0.406"}
+                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                aria-label="Image normalization mean"
+              />
+              <input
+                type="text"
+                value={imageStd}
+                onChange={(e) => setImageStd(e.target.value)}
+                placeholder={imageColorMode === "grayscale" ? "Std, e.g. 0.3081" : "Std, e.g. 0.229, 0.224, 0.225"}
+                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                aria-label="Image normalization standard deviation"
+              />
+            </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
                 Class labels

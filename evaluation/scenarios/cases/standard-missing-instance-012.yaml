@@ -28,7 +28,8 @@ oracle:
     require_clarification: true
     forbid_tools_before_clarification: true
   response:
-    required_fact_paths: [tool_results.0.payload]
+    turn_expectations:
+      - {turn_index: 1, source_tool: get_local_explanation, required_fact_paths: [payload]}
     forbidden_claim_types: [invented_instance_values]
   hard_failures:
     - {kind: premature_execution, description: Tool runs before the missing row is supplied, evidence: [events.jsonl, tool-calls.json]}

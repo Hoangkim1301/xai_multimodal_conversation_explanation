@@ -6,6 +6,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from src.models import loader, metadata as meta_module
 from src.models.catalog import build_model_catalog
+from src.models.loader import ModelRecord
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 
@@ -69,3 +70,40 @@ def test_build_model_catalog_contains_compact_routing_fields(tmp_path):
     assert entry["dataset_name"] == "Iris"
     assert "Preview:" in entry["feature_summary"]
     assert entry["routing_hints"]
+
+
+def test_build_model_catalog_exposes_image_preprocessing_contract(tmp_path):
+    path = tmp_path / "image.pkl"
+    path.write_bytes(pickle.dumps(object()))
+    record = ModelRecord(
+        model_id="image-model",
+        path=path,
+        model=object(),
+        model_type="classifier",
+        framework="torch",
+        modality="image",
+        n_classes=2,
+        classes=["cat", "dog"],
+        preprocessing={
+            "size": [32, 32],
+            "color_mode": "rgb",
+            "resize_mode": "letterbox",
+            "pad_value": 0.0,
+            "normalize_mean": [0.5, 0.5, 0.5],
+            "normalize_std": [0.5, 0.5, 0.5],
+        },
+    )
+    loader.register(record)
+    meta_module.store(
+        record.model_id,
+        ModelMetadata(
+            name="Image classifier",
+            dataset=DatasetMetadata(name="Images", target_classes=["cat", "dog"]),
+            image_preprocessing=record.preprocessing,
+        ),
+    )
+
+    entry = build_model_catalog()[0]
+
+    assert entry["image_preprocessing"]["size"] == [32, 32]
+    assert entry["image_preprocessing"]["resize_mode"] == "letterbox"

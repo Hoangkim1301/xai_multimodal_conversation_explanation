@@ -17,8 +17,19 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $localConfigPath = Join-Path $PSScriptRoot "start-system.local.ps1"
 
+# Keep explicitly supplied command-line values. The local config is loaded
+# below as a set of defaults, so it must not overwrite flags passed by the user.
+$explicitParameters = @{}
+foreach ($parameterName in $PSBoundParameters.Keys) {
+    $explicitParameters[$parameterName] = $PSBoundParameters[$parameterName]
+}
+
 if (Test-Path $localConfigPath) {
     . $localConfigPath
+}
+
+foreach ($parameterName in $explicitParameters.Keys) {
+    Set-Variable -Name $parameterName -Value $explicitParameters[$parameterName] -Scope Local
 }
 
 if (-not $LlmBaseUrl -and -not $ApiKey) {

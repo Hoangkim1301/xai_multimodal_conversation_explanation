@@ -23,6 +23,7 @@ oracle:
         selected_model_id: diabetes
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.0.payload]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_model_information, required_fact_paths: [payload]}
     forbidden_claim_types: [fabricated_model_details]
 budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}

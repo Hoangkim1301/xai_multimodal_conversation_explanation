@@ -89,6 +89,8 @@ def get_active() -> ModelRecord | None:
     if active is None:
         return None
 
+    _ensure_known_image_preprocessing(active)
+
     if _DISK_SYNC_ENABLED and upload_dir is not None:
         from src.models import metadata as meta_module
 
@@ -104,11 +106,17 @@ def get_active() -> ModelRecord | None:
 
 
 def get_all() -> list[ModelRecord]:
-    return list(_REGISTRY.values())
+    records = list(_REGISTRY.values())
+    for record in records:
+        _ensure_known_image_preprocessing(record)
+    return records
 
 
 def get_by_id(model_id: str) -> ModelRecord | None:
-    return _REGISTRY.get(model_id)
+    record = _REGISTRY.get(model_id)
+    if record is not None:
+        _ensure_known_image_preprocessing(record)
+    return record
 
 
 def set_training_data(model_id: str, path: Path) -> bool:
@@ -216,6 +224,7 @@ def restore_registry(upload_dir: Path) -> int:
         return 0
 
     restored = 0
+    preprocessing_migrated = False
     for model_id, entry in data.get("models", {}).items():
         model_path = Path(entry["path"])
         if not model_path.exists():
@@ -256,6 +265,11 @@ def restore_registry(upload_dir: Path) -> int:
                     "Could not restore metadata for model %s: %s", model_id, exc
                 )
 
+        before_preprocessing = record.preprocessing
+        _ensure_known_image_preprocessing(record)
+        if record.preprocessing != before_preprocessing:
+            preprocessing_migrated = True
+
         restored += 1
 
     active_id = data.get("active_model_id")
@@ -263,6 +277,9 @@ def restore_registry(upload_dir: Path) -> int:
         _ACTIVE_MODEL_ID = active_id
     elif _REGISTRY:
         _ACTIVE_MODEL_ID = next(iter(_REGISTRY))
+
+    if preprocessing_migrated:
+        save_registry(upload_dir)
 
     return restored
 
@@ -419,9 +436,29 @@ def apply_metadata_hints(
     if record.model_type == "unknown" and target_classes:
         record.model_type = "classifier"
 
-    preprocessing = _infer_preprocessing(record.model, model_metadata, source_name)
-    if preprocessing:
-        record.preprocessing = preprocessing
+    explicit_preprocessing = getattr(model_metadata, "image_preprocessing", None)
+    if explicit_preprocessing is not None:
+        record.modality = "image"
+        record.preprocessing = explicit_preprocessing.model_dump(mode="json")
+    else:
+        preprocessing = _infer_preprocessing(record.model, model_metadata, source_name)
+        if preprocessing:
+            record.preprocessing = preprocessing
+
+
+def _ensure_known_image_preprocessing(record: ModelRecord) -> None:
+    """Repair missing spatial metadata only for recognizable image bundles."""
+    if record.modality != "image":
+        return
+    if isinstance(record.preprocessing, dict) and record.preprocessing.get("size"):
+        return
+
+    from src.models import metadata as meta_module
+
+    model_metadata = meta_module.get(record.model_id)
+    inferred = _infer_preprocessing(record.model, model_metadata, record.path.name)
+    if inferred and inferred.get("size"):
+        record.preprocessing = {**(record.preprocessing or {}), **inferred}
 
 
 def get_classes(source: Any) -> list[Any]:
@@ -562,5 +599,10 @@ def _infer_preprocessing(model: Any, model_metadata: Any, source_name: str) -> d
         preprocessing["size"] = [28, 28]
         preprocessing["normalize_mean"] = [0.1307]
         preprocessing["normalize_std"] = [0.3081]
+
+    if "cifar-10" in tags or "cifar10" in tags:
+        preprocessing.setdefault("color_mode", "rgb")
+        preprocessing["size"] = [32, 32]
+        preprocessing["resize_mode"] = "letterbox"
 
     return preprocessing or None

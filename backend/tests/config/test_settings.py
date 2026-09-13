@@ -14,3 +14,9 @@ def test_settings_ignores_unrelated_dotenv_variables(tmp_path):
 
     assert loaded.llm_provider == "openai-compatible"
     assert "IMAGE_NAMESPACE" not in loaded.model_dump()
+
+
+def test_settings_has_decoded_image_pixel_limit():
+    loaded = Settings()
+
+    assert loaded.max_image_pixels == 16_777_216

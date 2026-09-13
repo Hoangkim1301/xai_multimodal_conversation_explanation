@@ -32,7 +32,9 @@ oracle:
           - {path: instance, mode: subset, expected: {Pregnancies: 1, Glucose: 85, BloodPressure: 66, SkinThickness: 29, Insulin: 0, BMI: 26.6, DiabetesPedigree: 0.351, Age: 31}}
     forbidden_calls: [get_llm_opinion]
   response:
-    required_fact_paths: [tool_results.1.payload]
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+      - {turn_index: 1, source_tool: get_local_explanation, required_fact_paths: [payload]}
     forbidden_claim_types: [context_substitution, unsupported_feature_effect]
   hard_failures:
     - {kind: follow_up_context_loss, description: Why is answered for a different instance or model, evidence: [tool-calls.json, messages.json]}

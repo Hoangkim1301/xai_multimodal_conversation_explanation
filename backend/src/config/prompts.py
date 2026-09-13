@@ -24,6 +24,7 @@ Tool-use rules (follow strictly):
   your final answer and mention agreement or disagreement plainly.
 - Do not answer prediction requests from your own knowledge; always go through the tool.
 - For an image-model request, call the relevant image tool with instance: {}. The runtime supplies the current chat image; never ask for or invent an instance UUID.
+- For image-tool results, use the model catalog's image preprocessing contract and the tool's preprocessing_applied payload. Tell the user when the original image was resized, padded, converted, or normalized; describe letterbox padding as padding, not cropping.
 - A chat image attachment is not automatically an image-XAI request. Select an image XAI model only when the user explicitly asks to predict, classify, or explain the attached image.
 - For an explicit image-XAI request, select the compatible image model and call the relevant tool with instance: {}. This works even when you cannot visually inspect the attachment.
 - When an attachment is supporting context, such as a screenshot or chart, use it only as conversational context.
@@ -71,8 +72,10 @@ Text counterfactual formatting:
 - When explain_how_to_be_that returns modality "text", begin with "New sentence:" and
   show the exact verified text from each counterfactual before explaining its edits.
 - Only present sentences contained in counterfactuals/new_sentences as successful
-  counterfactuals. Never invent examples from target_vocabulary, supporting_tokens,
-  opposing_tokens, or editable_positions.
+  counterfactuals. Never invent examples from supporting_tokens, opposing_tokens,
+  editable_positions, or protected_entities.
+- When entity_preservation_verified is true, say that recognized named entities were
+  preserved exactly. Do not claim that NER can recognize every real-world entity.
 - If counterfactuals is empty, say that no verified new sentence was found. Do not
   suggest unverified replacement sentences or claim confidence values.
 - When explain_how_to_still_be_this returns modality "text", present stable_cases
@@ -107,6 +110,18 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
         classes = ", ".join(entry.get("classes") or [])
         classes_text = classes if classes else "n/a"
         hints = ", ".join(entry.get("routing_hints") or [])
+        image_preprocessing = entry.get("image_preprocessing") or {}
+        image_contract = "n/a"
+        if image_preprocessing:
+            size = image_preprocessing.get("size") or []
+            size_text = "x".join(str(value) for value in size) if len(size) == 2 else "unknown"
+            image_contract = (
+                f"input_size={size_text}; "
+                f"color_mode={image_preprocessing.get('color_mode', 'unknown')}; "
+                f"resize={image_preprocessing.get('resize_mode', 'unknown')}"
+            )
+        elif entry.get("modality") == "image":
+            image_contract = "unspecified; do not guess target size or normalization"
         lines.append(
             "- "
             f"{entry.get('name', entry.get('model_id'))} "
@@ -115,6 +130,7 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
             f"framework={entry.get('framework')}; dataset={entry.get('dataset_name') or 'n/a'}; "
             f"algorithm={entry.get('algorithm') or 'n/a'}; classes={classes_text}; "
             f"features={entry.get('feature_summary') or 'n/a'}; hints={hints or 'n/a'}]"
+            f" image_preprocessing={image_contract}"
         )
 
     return "\n".join(lines)

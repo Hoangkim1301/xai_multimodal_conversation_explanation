@@ -21,6 +21,27 @@ from simxai_eval.contracts import (
 )
 
 
+def test_find_repository_root_uses_checkout_for_installed_package(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    package_file = (
+        tmp_path
+        / "venv"
+        / "lib"
+        / "python3.11"
+        / "site-packages"
+        / "simxai_eval"
+        / "cli.py"
+    )
+    package_file.parent.mkdir(parents=True)
+    (tmp_path / "evaluation" / "scenarios").mkdir(parents=True)
+    monkeypatch.setattr(cli, "__file__", str(package_file))
+    monkeypatch.chdir(tmp_path)
+
+    assert cli._find_repository_root() == tmp_path
+
+
 def test_run_dry_run_lists_cases_without_contacting_services(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

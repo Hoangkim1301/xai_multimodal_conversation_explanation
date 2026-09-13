@@ -65,7 +65,7 @@ def _label_for_index(idx: int, record) -> str:
 
 
 def _why_not_image(record, instance: dict, expected_label: str) -> dict:
-    from src.models.instance_store import load_tensor
+    from src.models.instance_store import load_image
     from src.xai.image import ImageExplainer
 
     instance_id = instance.get("instance_id") if isinstance(
@@ -73,9 +73,16 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
 
-    tensor = load_tensor(instance_id, preprocessing=record.preprocessing)
-    if tensor is None:
+    from src.models.instance_store import load_tensor_with_info
+
+    try:
+        loaded = load_tensor_with_info(instance_id, preprocessing=record.preprocessing)
+    except Exception as exc:
+        return {"error": f"Image preprocessing failed: {exc}"}
+    if loaded is None:
         return {"error": f"Instance '{instance_id}' not found or is not an image."}
+    tensor, transform_info = loaded
+    original_image = load_image(instance_id, color_mode="rgb")
 
     expected_idx = _resolve_label_index(expected_label, record)
     if expected_idx is None:
@@ -99,11 +106,17 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
             "actual_prediction": actual_label,
             "expected_label": expected_label,
             "note": "The actual prediction already matches the expected label.",
+            "preprocessing_applied": transform_info.to_dict(),
         }
 
     explainer = ImageExplainer()
     result = explainer.explain(
-        record.model, tensor, target_class=expected_idx, method="auto"
+        record.model,
+        tensor,
+        target_class=expected_idx,
+        method="auto",
+        original_image=original_image,
+        transform_info=transform_info.to_dict(),
     )
     if "error" in result:
         return result
@@ -118,6 +131,7 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
         f"'{expected_label}'. Weak activation there explains why it "
         f"predicted '{actual_label}' instead."
     )
+    result["preprocessing_applied"] = transform_info.to_dict()
     return result
 
 

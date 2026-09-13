@@ -114,10 +114,19 @@ class TrajectoryOracle(StrictModel):
     forbid_tools_before_clarification: bool = False
 
 
+class TurnResponseOracle(StrictModel):
+    turn_index: int = Field(ge=0)
+    source_tool: str | None = None
+    required_fact_paths: list[str] = Field(default_factory=list)
+    forbidden_claim_types: list[str] = Field(default_factory=list)
+    forbidden_phrases: list[str] = Field(default_factory=list)
+
+
 class ResponseOracle(StrictModel):
     required_fact_paths: list[str] = Field(default_factory=list)
     forbidden_claim_types: list[str] = Field(default_factory=list)
     forbidden_phrases: list[str] = Field(default_factory=list)
+    turn_expectations: list[TurnResponseOracle] = Field(default_factory=list)
 
 
 class HardFailure(StrictModel):

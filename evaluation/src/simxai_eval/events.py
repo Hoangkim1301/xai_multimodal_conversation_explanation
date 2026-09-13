@@ -30,6 +30,17 @@ class ObservedToolResult(BaseModel):
     tool_call_id: str | None = None
 
 
+class ObservedTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool_calls: list[ObservedToolCall] = Field(default_factory=list)
+    tool_results: list[ObservedToolResult] = Field(default_factory=list)
+    validate_updates: list[dict[str, Any]] = Field(default_factory=list)
+    custom_steps: list[dict[str, Any]] = Field(default_factory=list)
+    final_answer: str = ""
+    errors: list[str] = Field(default_factory=list)
+
+
 class ObservedTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -39,6 +50,7 @@ class ObservedTrace(BaseModel):
     custom_steps: list[dict[str, Any]] = Field(default_factory=list)
     final_answer: str = ""
     errors: list[str] = Field(default_factory=list)
+    turns: list[ObservedTurn] = Field(default_factory=list)
 
 
 CanonicalTraceEvent = TraceEvent
@@ -98,21 +110,53 @@ def build_canonical_trace(
 
 def load_observed_trace(events: list[CanonicalTraceEvent]) -> ObservedTrace:
     trace = ObservedTrace()
+    current_turn: ObservedTurn | None = None
+
+    def ensure_turn() -> ObservedTurn:
+        nonlocal current_turn
+        if current_turn is None:
+            current_turn = ObservedTurn()
+        return current_turn
+
+    def finish_turn() -> None:
+        nonlocal current_turn
+        if current_turn is not None:
+            trace.turns.append(current_turn)
+            current_turn = None
+
     for event in events:
-        if event.kind == "tool_call":
-            trace.tool_calls.append(ObservedToolCall.model_validate(event.payload))
+        if event.kind == "user_message":
+            finish_turn()
+            current_turn = ObservedTurn()
+        elif event.kind == "tool_call":
+            call = ObservedToolCall.model_validate(event.payload)
+            trace.tool_calls.append(call)
+            ensure_turn().tool_calls.append(call)
         elif event.kind == "tool_result":
-            trace.tool_results.append(ObservedToolResult.model_validate(event.payload))
+            result = ObservedToolResult.model_validate(event.payload)
+            trace.tool_results.append(result)
+            ensure_turn().tool_results.append(result)
         elif event.kind == "agent_step" and isinstance(event.payload, Mapping):
             data = event.payload.get("data", {})
             if event.payload.get("type") == "validate" and isinstance(data, Mapping):
-                trace.validate_updates.append(dict(data))
+                update = dict(data)
+                trace.validate_updates.append(update)
+                ensure_turn().validate_updates.append(update)
             elif isinstance(data, Mapping):
-                trace.custom_steps.append(dict(data))
+                step = dict(data)
+                trace.custom_steps.append(step)
+                ensure_turn().custom_steps.append(step)
         elif event.kind == "assistant_message" and isinstance(event.payload, Mapping):
-            trace.final_answer = str(event.payload.get("content", ""))
+            answer = str(event.payload.get("content", ""))
+            trace.final_answer = answer
+            ensure_turn().final_answer = answer
         elif event.kind == "error" and isinstance(event.payload, Mapping):
-            trace.errors.append(str(event.payload.get("message", "")))
+            error = str(event.payload.get("message", ""))
+            trace.errors.append(error)
+            ensure_turn().errors.append(error)
+        elif event.kind == "turn_complete":
+            finish_turn()
+    finish_turn()
     return trace
 
 
@@ -312,4 +356,14 @@ def extract_trace(
         custom_steps=custom_steps,
         final_answer=final_answer,
         errors=errors,
+        turns=[
+            ObservedTurn(
+                tool_calls=tool_calls,
+                tool_results=tool_results,
+                validate_updates=validate_updates,
+                custom_steps=custom_steps,
+                final_answer=final_answer,
+                errors=errors,
+            )
+        ],
     )
