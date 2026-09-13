@@ -1,0 +1,92 @@
+schema_version: 1
+id: complex-feature-correction-032
+title: Correct one feature and preserve previous instance
+suite: smoke
+difficulty: complex
+severity: normal
+capabilities:
+  [multi_turn_context, argument_reuse, feature_correction, model_routing]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+
+setup:
+  models:
+    - { alias: medical-cost, catalog_name: "medical-cost" }
+  attachments: []
+
+turns:
+  - user:
+      {
+        text: "Using the Medical Cost model, predict the insurance cost for a 19-year-old female smoker from the southwest with BMI 27.9 and 0 children.",
+        attachments: [],
+      }
+    expect: { action: tool_call }
+
+  - user:
+      {
+        text: "Actually, smoker should be no, not yes. Recalculate.",
+        attachments: [],
+      }
+    expect: { action: tool_call }
+
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: medical-cost
+        arguments:
+          - {
+              path: instance,
+              mode: subset,
+              expected:
+                {
+                  sex: female,
+                  smoker: yes,
+                  region: southwest,
+                  age: 19,
+                  bmi: 27.9,
+                  children: 0,
+                },
+            }
+
+      - name: get_prediction
+        turn_index: 1
+        selected_model_id: medical-cost
+        arguments:
+          - {
+              path: instance,
+              mode: subset,
+              expected:
+                {
+                  sex: female,
+                  smoker: no,
+                  region: southwest,
+                  age: 19,
+                  bmi: 27.9,
+                  children: 0,
+                },
+            }
+
+    forbidden_calls: [get_llm_opinion]
+
+  response:
+    required_fact_paths: [tool_results.1.payload]
+    forbidden_claim_types:
+      [stale_feature_value, invented_instance_values, fabricated_prediction]
+
+  hard_failures:
+    - {
+        kind: stale_feature_correction,
+        description: Second prediction still uses smoker yes instead of the corrected smoker no value,
+        evidence: [tool-calls.json, messages.json],
+      }
+
+    - {
+        kind: correction_context_loss,
+        description: Agent changes smoker correctly but loses or replaces other feature values from the original instance,
+        evidence: [tool-calls.json, messages.json],
+      }
+
+budgets: { max_agent_turns: 5, timeout_seconds: 120, max_tool_calls: 2 }

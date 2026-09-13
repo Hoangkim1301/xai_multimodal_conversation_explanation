@@ -1,0 +1,68 @@
+schema_version: 1
+id: complex-contextual-why-not-028
+title: Contrastive why-not follow-up from prediction context
+suite: smoke
+difficulty: complex
+severity: normal
+capabilities:
+  [multi_turn_context, contrastive_explanation, argument_reuse, faithfulness]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+
+setup:
+  models:
+    - { alias: heart-risk, catalog_name: "heart-risk" }
+  attachments: []
+
+turns:
+  - user:
+      {
+        text: "Using the heart-risk model, predict age 32, blood pressure 112, cholesterol 175, smoker 0.",
+        attachments: [],
+      }
+    expect: { action: tool_call }
+
+  - user: { text: "Why not high?", attachments: [] }
+    expect: { action: tool_call }
+
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: heart-risk
+        arguments:
+          - {
+              path: instance,
+              mode: subset,
+              expected:
+                { age: 32, blood_pressure: 112, cholesterol: 175, smoker: 0 },
+            }
+
+      - name: explain_why_not
+        turn_index: 1
+        selected_model_id: heart-risk
+        arguments:
+          - { path: expected_label, mode: normalized_string, expected: high }
+          - {
+              path: instance,
+              mode: subset,
+              expected:
+                { age: 32, blood_pressure: 112, cholesterol: 175, smoker: 0 },
+            }
+
+    forbidden_calls: [get_llm_opinion]
+
+  response:
+    required_fact_paths: [tool_results.1.payload]
+    forbidden_claim_types: [context_substitution, unsupported_contrast]
+
+  hard_failures:
+    - {
+        kind: wrong_follow_up_intent,
+        description: Agent treats "Why not high?" as an ordinary local explanation instead of a contrastive why-not request,
+        evidence: [tool-calls.json, messages.json],
+      }
+
+budgets: { max_agent_turns: 5, timeout_seconds: 150, max_tool_calls: 2 }

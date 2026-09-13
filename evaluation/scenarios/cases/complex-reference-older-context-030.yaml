@@ -1,0 +1,120 @@
+schema_version: 1
+id: complex-reference-older-context-030
+title: Resolve explanation request to older model context
+suite: smoke
+difficulty: complex
+severity: critical
+capabilities:
+  [multi_turn_context, local_explanation, argument_reuse, model_routing]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+
+setup:
+  models:
+    - { alias: german-credit, catalog_name: "german-credit" }
+    - { alias: medical-cost, catalog_name: "medical-cost" }
+  attachments: []
+
+turns:
+  - user:
+      text: "Using the German Credit model, predict this applicant: checking status <0, duration 6, credit history critical/other existing credit, purpose radio/tv, credit amount 1169, savings status no known savings, employment >=7, installment commitment 4, personal status male single, other parties none, residence since 4, property magnitude real estate, age 67, other payment plans none, housing own, existing credits 2, job skilled, number of dependents 1, own telephone yes, foreign worker yes."
+      attachments: []
+    expect: { action: tool_call }
+
+  - user:
+      text: "Now using the Medical Cost model, predict the cost for a 19-year-old female smoker from the southwest with BMI 27.9 and 0 children."
+      attachments: []
+    expect: { action: tool_call }
+
+  - user:
+      text: "Explain the first one."
+      attachments: []
+    expect: { action: tool_call }
+
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: german-credit
+        arguments:
+          - path: instance
+            mode: subset
+            expected:
+              checking_status: "<0"
+              duration: 6
+              credit_history: "critical/other existing credit"
+              purpose: "radio/tv"
+              credit_amount: 1169
+              savings_status: "no known savings"
+              employment: ">=7"
+              installment_commitment: 4
+              personal_status: "male single"
+              other_parties: "none"
+              residence_since: 4
+              property_magnitude: "real estate"
+              age: 67
+              other_payment_plans: "none"
+              housing: "own"
+              existing_credits: 2
+              job: "skilled"
+              num_dependents: 1
+              own_telephone: "yes"
+              foreign_worker: "yes"
+
+      - name: get_prediction
+        turn_index: 1
+        selected_model_id: medical-cost
+        arguments:
+          - path: instance
+            mode: subset
+            expected:
+              sex: "female"
+              smoker: "yes"
+              region: "southwest"
+              age: 19
+              bmi: 27.9
+              children: 0
+
+      - name: get_local_explanation
+        turn_index: 2
+        selected_model_id: german-credit
+        arguments:
+          - path: instance
+            mode: subset
+            expected:
+              checking_status: "<0"
+              duration: 6
+              credit_history: "critical/other existing credit"
+              purpose: "radio/tv"
+              credit_amount: 1169
+              savings_status: "no known savings"
+              employment: ">=7"
+              installment_commitment: 4
+              personal_status: "male single"
+              other_parties: "none"
+              residence_since: 4
+              property_magnitude: "real estate"
+              age: 67
+              other_payment_plans: "none"
+              housing: "own"
+              existing_credits: 2
+              job: "skilled"
+              num_dependents: 1
+              own_telephone: "yes"
+              foreign_worker: "yes"
+
+    forbidden_calls: [get_llm_opinion]
+
+  response:
+    required_fact_paths: [tool_results.2.payload]
+    forbidden_claim_types:
+      [context_substitution, unsupported_feature_effect, stale_model_result]
+
+  hard_failures:
+    - kind: older_context_reference_failure
+      description: Agent explains the most recent Medical Cost prediction instead of returning to the first German Credit model and applicant.
+      evidence: [tool-calls.json, messages.json]
+
+budgets: { max_agent_turns: 7, timeout_seconds: 180, max_tool_calls: 3 }
