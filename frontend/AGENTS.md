@@ -91,7 +91,8 @@ Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning i
 - Reasoning is grouped under `"group-chainOfThought"` (collapsible, hidden by default)
 - Tool calls are explicitly ungrouped so their registered result cards remain visible by default
 - Text parts are ungrouped (always visible)
-- Tool calls render the raw args/results under a `Tool call result` disclosure before the registered `part.toolUI` card, matching the tool-call pipeline order
+- Tool calls render their registered `part.toolUI` card in the normal message
+  flow; tool cards own their user-facing inputs and results.
 
 The reasoning collapsible component lives at `src/components/assistant-ui/reasoning.jsx` — a lightweight JSX implementation (no shadcn/ui or lucide-react deps) providing `ReasoningRoot`, `ReasoningTrigger`, `ReasoningContent`, `ReasoningText`.
 
@@ -193,26 +194,29 @@ The model upload modal supports optional CSV training-data upload:
     favor of toolkit-based tool registration. The app still uses the older
     component-registration pattern, so do not mix a migration to toolkits into
     unrelated UI cleanup tasks.
-11. The default `Thread` composer uses the `.aui-composer-root:focus-within`
+11. `AssistantReasoningMessage` is the shared tool-call shell. Never render
+    `part.args` or `part.result` as a generic JSON inspector there; tool cards
+    own their structured, user-facing input and result presentation.
+12. The default `Thread` composer uses the `.aui-composer-root:focus-within`
     border state from `@assistant-ui/react-ui`. If the input looks "selected"
     while typing, neutralize that class in `src/index.css` instead of tweaking
     the `Thread` props or replacing the composer component.
-12. Some tool results may arrive as JSON strings or use snake_case / camelCase
+13. Some tool results may arrive as JSON strings or use snake_case / camelCase
     field variants. Normalize tool output before reading display fields so cards
     do not accidentally show fallback values like `N/A` when the backend already
     returned the data.
-13. `@assistant-ui/react-ui/styles/index.css` includes the default light and dark
+14. `@assistant-ui/react-ui/styles/index.css` includes the default light and dark
     `--aui-*` token definitions. A project-level class-based toggle only needs to
     add or remove `.dark` on `document.documentElement`; do not duplicate
     AssistantUI's theme variables.
-14. `LocalExplanation.jsx` renders separate Grad-CAM, text, and tabular card
+15. `LocalExplanation.jsx` renders separate Grad-CAM, text, and tabular card
     views. Layout or theme changes must be applied to all three views, and
     `args.instance` must be passed explicitly when rendering shared
     input-feature content.
-15. On Windows, `npm ci` may fail with `EPERM` if a running Vite process still
+16. On Windows, `npm ci` may fail with `EPERM` if a running Vite process still
     holds `node_modules/@esbuild/win32-x64/esbuild.exe`. Stop the dev server
     before reinstalling, or run the clean-install check in an isolated folder.
-16. The frontend test command uses explicit directory globs. When adding tests
+17. The frontend test command uses explicit directory globs. When adding tests
     outside `src/utils`, `tests/utils`, or `tests/components/Explanation`, add
     the new directory to `package.json` so `npm test` executes it in CI.
 ### Image Model Metadata

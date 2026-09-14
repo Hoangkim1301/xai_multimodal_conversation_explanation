@@ -7,15 +7,7 @@ import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { setAgentStep } from "../lib/agentStep";
 import { deleteThreadInstance } from "../services/api";
-
-function isInternalRouterMessage(chunk) {
-  if (!chunk || typeof chunk.event !== "string") return false;
-  if (!chunk.event.startsWith("messages")) return false;
-
-  const metadata = Array.isArray(chunk.data) ? chunk.data[1] : null;
-  const node = metadata?.langgraph_node;
-  return node === "route_model" || node?.startsWith?.("route_model:");
-}
+import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
 
 /**
  * Builds the stream callback using the official assistant-ui helper, wrapped
@@ -55,9 +47,9 @@ function createStreamWithStepCapture() {
           if (stepData) {
             setAgentStep(stepData);
           }
-        } else if (isInternalRouterMessage(chunk)) {
-          // The model router returns structured JSON for internal use only.
-          // Never expose that LLM call as an assistant message.
+        } else if (isInternalAgentMessage(chunk)) {
+          // Internal LLM calls return structured JSON for agent use only.
+          // Never expose them as assistant messages.
           continue;
         } else {
           yield chunk;

@@ -1,10 +1,5 @@
 const API_BASE = "/api";
 
-export async function checkHealth() {
-  const response = await fetch(`${API_BASE}/health`);
-  return response.json();
-}
-
 // ---------------------------------------------------------------------------
 // Model upload
 // ---------------------------------------------------------------------------

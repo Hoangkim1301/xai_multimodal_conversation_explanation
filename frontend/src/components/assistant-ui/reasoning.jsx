@@ -103,11 +103,7 @@ function ReasoningText({ children, className = "", ...props }) {
   );
 }
 
-function ReasoningFade() {
-  return null;
-}
-
-function Reasoning(props) {
+function Reasoning() {
   return <MarkdownText />;
 }
 
@@ -117,5 +113,4 @@ export {
   ReasoningTrigger,
   ReasoningContent,
   ReasoningText,
-  ReasoningFade,
 };

@@ -64,7 +64,7 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
             return {"error": "Please provide text to classify in instance['text']."}
 
     try:
-        llm = create_llm()
+        llm = create_llm().with_config({"tags": ["nostream"]})
         response = llm.invoke(
             _build_messages(record, instance, model_meta, text_input)
         )

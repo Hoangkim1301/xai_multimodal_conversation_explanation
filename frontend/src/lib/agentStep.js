@@ -26,8 +26,3 @@ export function setAgentStep(step) {
   _currentStep = step;
   _listeners.forEach((fn) => fn(step));
 }
-
-export function clearAgentStep() {
-  _currentStep = null;
-  _listeners.forEach((fn) => fn(null));
-}
