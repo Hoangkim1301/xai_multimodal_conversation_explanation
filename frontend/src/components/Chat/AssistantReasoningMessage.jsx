@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { AuiIf, MessagePrimitive, groupPartByType, useMessage } from "@assistant-ui/react";
 import {
   AssistantActionBar,
@@ -28,19 +27,7 @@ function parseToolResult(result) {
 }
 
 function AssistantReasoningContent({ components: componentsProp, ...rest }) {
-  const { tools, assistantMessage: { components = {} } = {} } = useThreadConfig();
-
-  const toolsComponents = useMemo(
-    () => ({
-      by_name: !tools
-        ? undefined
-        : Object.fromEntries(
-            tools.map((toolUi) => [toolUi.unstable_tool.toolName, toolUi.unstable_tool.render]),
-          ),
-      Fallback: components.ToolFallback,
-    }),
-    [components.ToolFallback, tools],
-  );
+  const { assistantMessage: { components = {} } = {} } = useThreadConfig();
 
   const Footer = components.Footer;
 
@@ -92,15 +79,6 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
             case "tool-call": {
               const resultData = parseToolResult(part.result);
               const modelUsed = resultData?.model_used;
-              const toolResult = part.result !== undefined
-                ? (() => {
-                    try {
-                      return JSON.stringify(typeof part.result === "string" ? JSON.parse(part.result) : part.result, null, 2);
-                    } catch {
-                      return String(part.result);
-                    }
-                  })()
-                : null;
               return (
                 <div className="space-y-2 py-1">
                   {modelUsed && (
@@ -124,29 +102,6 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
                       </div>
                     </div>
                   )}
-                  {(part.args || toolResult) ? (
-                    <details className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-                      <summary className="cursor-pointer font-medium hover:text-slate-700 dark:hover:text-slate-200">
-                        Tool call result
-                      </summary>
-                      <div className="mt-2">
-                        <div className="font-semibold mb-1">Tool: {part.toolName}</div>
-                        {part.args ? (
-                          <pre className="overflow-x-auto whitespace-pre-wrap">
-                            {JSON.stringify(part.args, null, 2)}
-                          </pre>
-                        ) : null}
-                        {toolResult ? (
-                          <>
-                            <div className="font-semibold mt-2 mb-1">Result:</div>
-                            <pre className="overflow-x-auto whitespace-pre-wrap break-all max-h-64">
-                              {toolResult}
-                            </pre>
-                          </>
-                        ) : null}
-                      </div>
-                    </details>
-                  ) : null}
                   {part.toolUI}
                 </div>
               );

@@ -42,6 +42,7 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - Tool functions must be **stateless** — `ToolNode` can execute them in parallel.
 - **Title generation is NOT in the graph.** It's handled by a separate `POST /title` endpoint in `src/api/routes/title.py`. The frontend's `generateTitle` adapter calls this endpoint after the first run completes. This avoids `messages/*` event leaks from internal LLM calls inside graph nodes.
 - Internal structured-output LLM calls, such as model routing, can still produce `messages` stream events when invoked inside a graph node. Tag the complete wrapped runnable with `nostream`; the frontend also filters `route_model` message metadata as a defense against provider/version-specific tag propagation issues.
+- `get_llm_opinion()` makes an internal JSON-only LLM call inside `ToolNode`. It must invoke the model with the `nostream` tag so the transient JSON response never reaches the chat before the tool result and final assistant response.
 - `run_tools()` enriches JSON tool results with a small public `model_used` object from the selected catalog entry. Keep it limited to display-safe fields (name, modality, model type); never expose router prompts or structured decisions.
 - Chat attachments are sent to the conversational LLM automatically; do not add a manual
   vision-capability flag. If the provider explicitly rejects image or multimodal

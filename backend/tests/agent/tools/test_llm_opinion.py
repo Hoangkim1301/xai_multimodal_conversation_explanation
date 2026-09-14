@@ -83,8 +83,48 @@ class FakeLLM:
     def __init__(self, content):
         self._content = content
 
+    def with_config(self, config):
+        return self
+
     def invoke(self, messages):
         return type("FakeResponse", (), {"content": self._content})()
+
+
+def test_llm_opinion_marks_inner_llm_call_nostream(string_label_record, monkeypatch):
+    class TaggedFakeLLM(FakeLLM):
+        def __init__(self, content):
+            super().__init__(content)
+            self.configs = []
+
+        def with_config(self, config):
+            self.configs.append(config)
+            return self
+
+    llm = TaggedFakeLLM(
+        json.dumps(
+            {
+                "opinion_label": "setosa",
+                "confidence_level": "high",
+                "rationale": "The feature pattern resembles setosa.",
+                "alternatives": [],
+            }
+        )
+    )
+    monkeypatch.setattr("src.agent.tools.llm_opinion.tool.create_llm", lambda: llm)
+
+    result = get_llm_opinion.invoke(
+        {
+            "instance": {
+                "sepal_length": 5.1,
+                "sepal_width": 3.5,
+                "petal_length": 1.4,
+                "petal_width": 0.2,
+            }
+        }
+    )
+
+    assert "error" not in result
+    assert llm.configs == [{"tags": ["nostream"]}]
 
 
 def test_llm_opinion_missing_model_returns_error():

@@ -34,18 +34,24 @@ both volumes.
 
 The following commands assume an Ubuntu-like university server with Docker
 Engine and the Compose plugin available. Ask the server administrator to
-install Docker if you do not have administrative access.
+install Docker if you do not have administrative access. The server does not
+need a clone of this source repository. Obtain these two deployment files from
+the approved release/deployment channel:
+
+- `deploy/compose.yaml`
+- `deploy/simxai.env.example`
 
 ```bash
 docker --version
-git clone git@github.com:Hoangkim1301/xai_multimodel_conversation_explaination.git
-cd xai_multimodel_conversation_explaination
-cp .env.example .env
+sudo mkdir -p /opt/simxai
+# Copy compose.yaml into /opt/simxai/compose.yaml.
+# Copy simxai.env.example into /opt/simxai/simxai.env.
+sudo chmod 600 /opt/simxai/simxai.env
 ```
 
-If SSH access to GitHub is unavailable, download or transfer the deployment
-files through the approved university channel. The private repository must not
-be made public just to deploy it.
+Edit `/opt/simxai/simxai.env` with the exact LLM endpoint, model name, and
+server-specific values. The source repository and application code are already
+inside the GHCR images.
 
 ## GHCR Authentication
 
@@ -55,26 +61,28 @@ server. Do not put this token in `.env`, the Compose file, a Dockerfile, or a
 GitHub Actions build argument.
 
 ```bash
-export CR_PAT='paste-token-in-your-shell-only'
-unset CR_PAT
+docker login ghcr.io --username Hoangkim1301
 ```
 
-The repository owner and image namespace in `.env` must match the published
-package names:
+When prompted, enter a token with read-only package access. Do not put the token
+in `simxai.env`, the Compose file, a Dockerfile, or a GitHub Actions build
+argument. Docker stores the registry credential in its local credential
+configuration.
+
+The image tag in `simxai.env` selects the published version:
 
 ```env
-IMAGE_REGISTRY=ghcr.io/hoangkim1301
-IMAGE_NAMESPACE=xai-multimodel-conversation-explaination
 IMAGE_TAG=latest
 ```
 
-For a first local build, set `IMAGE_REGISTRY=` and `IMAGE_TAG=local`, then use
-`docker compose build` instead of pulling from GHCR.
+For local development builds, continue using the root `docker-compose.yml` and
+the local `.env`. The production `deploy/compose.yaml` is intentionally
+image-only.
 
 ## Configure The LLM
 
 Docker does not start Ollama, vLLM, or any other LLM. The `agent` and `backend`
-containers receive the following variables from `.env`:
+containers receive the following variables from `/opt/simxai/simxai.env`:
 
 ```env
 LLM_PROVIDER=...
@@ -116,26 +124,38 @@ containers in this initial deployment.
 
 ## Start And Stop
 
-For GHCR images:
+Validate and start the image-only production deployment:
 
 ```bash
-docker compose ps
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml config --quiet
+
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml pull
+
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml up -d --no-build
+
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml ps
 ```
 
-For local image builds:
-
-```bash
-docker compose ps
-```
+The production manifest has no `build:` sections and does not require source
+code on the server. The normal user entrypoint is
+`http://SERVER_HOST:5173`.
 
 Stop the services while preserving volumes:
 
 ```bash
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml down
 ```
 
 View logs for all services or one service:
 
 ```bash
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml logs -f
 ```
 
 Useful health checks:
@@ -154,6 +174,11 @@ The frontend health response should be `ok`, the FastAPI response should contain
 The supported update sequence is:
 
 ```bash
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml pull
+
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml up -d --no-build
 ```
 
 Do not remove the named volumes during an update. The image changes while
@@ -162,7 +187,7 @@ uploaded data and LangGraph chat state remain on the server.
 ## Rollback
 
 Use an immutable image tag such as a release version or commit SHA. Set the
-previous known-good tag in `.env`:
+previous known-good tag in `/opt/simxai/simxai.env`:
 
 ```env
 IMAGE_TAG=sha-0123456789abcdef
@@ -171,7 +196,11 @@ IMAGE_TAG=sha-0123456789abcdef
 Then pull and recreate the services:
 
 ```bash
-docker compose ps
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml pull
+
+docker compose --env-file /opt/simxai/simxai.env \
+  -f /opt/simxai/compose.yaml up -d --no-build
 ```
 
 Do not use `latest` as the rollback target. The CI workflow publishes commit
