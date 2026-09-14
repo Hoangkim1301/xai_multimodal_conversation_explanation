@@ -115,56 +115,56 @@ Open http://localhost:5173 in a browser.
 
 ## Docker deployment
 
-The repository includes a CPU-only Docker Compose deployment for a limited-user,
-single-node university server. It preserves uploaded models/data and the
-current LangGraph file-backed chat state in named Docker volumes. The external
-Ollama Cloud or university vLLM service is configured through `.env` and is not
-containerized.
+The recommended server deployment is image-only: the server does not need to
+clone this repository. It starts three containers but pulls only two images:
+`backend` and `agent` share the backend image, while `frontend` uses the
+frontend image. Uploaded models/data and LangGraph state are preserved in
+named Docker volumes.
 
-See [docs/deployment.md](docs/deployment.md) for installation, GHCR
-authentication, LLM configuration, start/stop commands, updates, rollback, and
-backup procedures. Larger deployments require the PostgreSQL/Redis scalability
-work tracked in [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
+Obtain these two deployment artifacts from the approved release channel and
+place them in `/opt/simxai`:
 
-### Pull the private GHCR images
+- `deploy/compose.yaml` as `/opt/simxai/compose.yaml`
+- `deploy/simxai.env.example` as a template for `/opt/simxai/simxai.env`
 
-Run these commands from the directory containing `docker-compose.yml` and `.env`.
-The Compose project starts three containers but uses only two images: `backend`
-and `agent` share the backend image, while `frontend` uses the frontend image.
-
-First, create a GitHub classic personal access token with `read:packages` and
-make sure your GitHub account has access to this private repository. Do not put
-the token in `.env` or commit it. Authenticate Docker once on the machine:
+Create the real server configuration and edit its LLM settings. Never commit
+this file or its credentials:
 
 ```bash
-docker login ghcr.io
+cd /opt/simxai
+cp simxai.env.example simxai.env
+chmod 600 simxai.env
 ```
 
-Copy `.env.example` to `.env`, then set the registry values to the published
-images:
-
-```env
-IMAGE_REGISTRY=ghcr.io/hoangkim1301
-IMAGE_NAMESPACE=xai-multimodel-conversation-explaination
-IMAGE_TAG=latest
-```
-
-Verify the resolved image names and pull the complete stack with one Compose
-command:
+Authenticate Docker to GHCR once on the server. Use a GitHub token with
+`read:packages`; enter it at the password prompt and do not put it in
+`simxai.env`:
 
 ```bash
-docker compose config --images
-docker compose pull
+docker login ghcr.io --username Hoangkim1301
 ```
 
-To pull and start the latest images in one command:
+Validate, pull, and start the production stack:
 
 ```bash
-docker compose up -d --pull always --force-recreate
+docker compose --env-file simxai.env -f compose.yaml config --quiet
+docker compose --env-file simxai.env -f compose.yaml pull
+docker compose --env-file simxai.env -f compose.yaml up -d --no-build
+docker compose --env-file simxai.env -f compose.yaml ps
 ```
 
-Compose pulls the backend image once for both `backend` and `agent`, then pulls
-the separate frontend image. Existing named volumes are preserved.
+For later updates, edit `IMAGE_TAG` if needed, then pull and recreate the
+services. Do not remove the named volumes:
+
+```bash
+docker compose --env-file simxai.env -f compose.yaml pull
+docker compose --env-file simxai.env -f compose.yaml up -d --no-build
+```
+
+See [docs/deployment.md](docs/deployment.md) for LLM configuration, start/stop
+commands, updates, rollback, backups, and production hardening. Larger
+deployments require the PostgreSQL/Redis scalability work tracked in [issue
+#81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
 
 ## Core functions
 

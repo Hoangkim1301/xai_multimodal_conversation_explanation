@@ -5,6 +5,7 @@
 # Environment variable files (any variant, any directory)
 .env
 .env.*
+/docs/superpowers
 /documents
 **/.env
 **/.env.*
