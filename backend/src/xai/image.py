@@ -166,6 +166,7 @@ class ImageExplainer(ExplainerBase):
             model.eval()
             accumulated = None
             count = 0
+            method = "gradcam_global"
 
             for i, batch in enumerate(training_data):
                 if i >= n_samples:
@@ -175,10 +176,16 @@ class ImageExplainer(ExplainerBase):
                 if tensor is None:
                     continue
 
-                result = self._compute_gradcam_heatmap(
-                    model, tensor, target_class=None, layer_name=layer_name
-                )
+                try:
+                    result = self._compute_gradcam_heatmap(
+                        model, tensor, target_class=None, layer_name=layer_name
+                    )
+                except Exception:
+                    result = None
                 if result is None:
+                    result = self._compute_occlusion_heatmap(model, tensor)
+                    method = "occlusion_global"
+                if result is None or "error" in result:
                     continue
 
                 heatmap = result["heatmap"]
@@ -193,7 +200,7 @@ class ImageExplainer(ExplainerBase):
 
             avg_heatmap = (accumulated / count).astype(np.float32)
             return {
-                "method": "gradcam_global",
+                "method": method,
                 "average_heatmap_b64": self._heatmap_to_base64(avg_heatmap),
                 "overlay_b64": self._overlay_to_base64(avg_heatmap),
                 "sample_count": count,
@@ -261,6 +268,38 @@ class ImageExplainer(ExplainerBase):
         TorchScript models where PyTorch module hooks (and therefore Grad-CAM)
         are not supported.
         """
+        result = self._compute_occlusion_heatmap(
+            model,
+            instance,
+            target_class=target_class,
+            patch_size=patch_size,
+            stride=stride,
+        )
+        if result is None or "error" in result:
+            return result or {"error": "Occlusion sensitivity failed."}
+
+        visual = self._build_visual_result(
+            method="occlusion",
+            model=model,
+            heatmap=result["heatmap"],
+            predicted_class_index=result["predicted_class"],
+            target_class_index=result["target_class"],
+            original_image=original_image,
+            transform_info=transform_info,
+        )
+        visual["patch_size"] = patch_size
+        visual["stride"] = stride
+        return visual
+
+    def _compute_occlusion_heatmap(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None = None,
+        patch_size: int = 4,
+        stride: int = 2,
+    ) -> dict | None:
+        """Compute an occlusion heatmap without requiring module hooks."""
         try:
             import torch
 
@@ -312,18 +351,11 @@ class ImageExplainer(ExplainerBase):
             heatmap = np.divide(
                 heatmap, coverage, out=np.zeros_like(heatmap), where=coverage > 0
             )
-            result = self._build_visual_result(
-                method="occlusion",
-                model=model,
-                heatmap=self._normalize_heatmap(heatmap),
-                predicted_class_index=predicted_class,
-                target_class_index=used_target,
-                original_image=original_image,
-                transform_info=transform_info,
-            )
-            result["patch_size"] = patch_size
-            result["stride"] = stride
-            return result
+            return {
+                "heatmap": self._normalize_heatmap(heatmap),
+                "predicted_class": predicted_class,
+                "target_class": used_target,
+            }
         except ImportError:
             return {"error": "PyTorch is required for occlusion sensitivity."}
         except Exception as exc:

@@ -247,6 +247,8 @@ not require FastAPI explanation routes or production instrumentation.
 - `load_tensor_with_info()` performs aspect-ratio-preserving letterbox padding and returns the model tensor plus `ImageTransformInfo`; keep `load_tensor()` as the tensor-only compatibility wrapper.
 - Image tools must return `preprocessing_applied` and pass the original display image separately from the normalized model tensor when generating overlays. If no reliable target size is known, image-model upload must fail rather than guessing.
 - `MAX_IMAGE_PIXELS` limits decoded image area. This protects the image loader independently of the model upload byte limit.
+- Image training CSVs may be label-first (Kaggle MNIST) or label-last (the generic upload convention). `src.xai.image_training.load_image_training_data()` is the single adapter that validates pixel count, reshapes to NCHW, applies declared normalization, and supplies tensors to global explanations and image metrics.
+- TorchScript image models cannot provide Grad-CAM hooks. `ImageExplainer.global_explain()` must fall back to occlusion aggregation for those models; eager CNNs should continue to use Grad-CAM.
 
 ## Limited-User Docker Deployment
 

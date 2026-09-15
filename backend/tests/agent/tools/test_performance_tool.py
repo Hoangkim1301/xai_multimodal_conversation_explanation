@@ -2,12 +2,42 @@ import pickle
 
 import pandas as pd
 import pytest
+import torch
+import torch.nn as nn
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 
 from src.agent.tools.performance.tool import get_model_performance
 from src.models import loader, metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
+
+
+class FixedImageClassifier(nn.Module):
+    """Classify the two fixture rows from their first normalized pixel."""
+
+    def forward(self, inputs):
+        first_pixel = inputs[:, 0, 0, 0]
+        logits = torch.zeros((len(inputs), 10), dtype=inputs.dtype)
+        logits[:, 1] = torch.where(first_pixel > 0, 10.0, -10.0)
+        logits[:, 9] = torch.where(first_pixel <= 0, 10.0, -10.0)
+        return logits
+
+
+IMAGE_PREPROCESSING = {
+    "size": [28, 28],
+    "color_mode": "grayscale",
+    "normalize_mean": [0.1307],
+    "normalize_std": [0.3081],
+}
+
+
+def write_image_training_csv(path):
+    pixels = torch.zeros((2, 784), dtype=torch.uint8).numpy()
+    pixels[0, 0] = 255
+    frame = pd.DataFrame({f"pixel{i}": pixels[:, i] for i in range(784)})
+    frame["label"] = [1, 9]
+    frame.to_csv(path, index=False)
+    return path
 
 
 @pytest.fixture(autouse=True)
@@ -90,3 +120,22 @@ def test_performance_no_model_returns_error():
     result = get_model_performance.invoke({"metric": "all"})
     assert "error" in result
     assert "upload" in result["error"].lower()
+
+
+def test_image_performance_evaluates_callable_model(iris_record, iris_metadata, tmp_path):
+    iris_record.model = FixedImageClassifier()
+    iris_record.model_type = "classifier"
+    iris_record.framework = "torch"
+    iris_record.modality = "image"
+    iris_record.preprocessing = IMAGE_PREPROCESSING
+    iris_record.classes = [str(i) for i in range(10)]
+    csv_path = write_image_training_csv(tmp_path / "image_training.csv")
+    loader.set_training_data(iris_record.model_id, csv_path)
+
+    result = get_model_performance.invoke(
+        {"model_id": iris_record.model_id, "metric": "accuracy"}
+    )
+
+    assert "error" not in result
+    assert result["accuracy"] == pytest.approx(1.0)
+    assert result["n_samples"] == 2

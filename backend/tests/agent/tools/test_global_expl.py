@@ -1,5 +1,6 @@
 import pickle
 
+import numpy as np
 import pandas as pd
 import pytest
 from sklearn.datasets import load_iris
@@ -8,6 +9,23 @@ from sklearn.tree import DecisionTreeClassifier
 from src.agent.tools.global_expl.tool import get_global_explanation
 from src.models import loader, metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
+
+
+IMAGE_PREPROCESSING = {
+    "size": [28, 28],
+    "color_mode": "grayscale",
+    "normalize_mean": [0.1307],
+    "normalize_std": [0.3081],
+}
+
+
+def write_image_training_csv(path):
+    pixels = np.zeros((2, 784), dtype=np.uint8)
+    pixels[0, 0] = 255
+    frame = pd.DataFrame({f"pixel{i}": pixels[:, i] for i in range(784)})
+    frame["label"] = [1, 9]
+    frame.to_csv(path, index=False)
+    return path
 
 
 @pytest.fixture(autouse=True)
@@ -79,9 +97,15 @@ def test_global_explanation_no_model_returns_error():
 
 
 def test_global_explanation_image_modality_routes_to_image_explainer(
-    iris_with_training_data, monkeypatch
+    iris_with_training_data, tmp_path, monkeypatch
 ):
     iris_with_training_data.modality = "image"
+    iris_with_training_data.preprocessing = IMAGE_PREPROCESSING
+    iris_with_training_data.classes = [str(i) for i in range(10)]
+    loader.set_training_data(
+        iris_with_training_data.model_id,
+        write_image_training_csv(tmp_path / "image_training.csv"),
+    )
 
     explain_calls = []
 
@@ -113,6 +137,32 @@ def test_global_explanation_image_no_training_data_returns_error(
     result = get_global_explanation.invoke({})
     assert "error" in result
     assert "training data" in result["error"].lower()
+
+
+def test_image_global_explanation_receives_4d_training_tensors(
+    iris_record, iris_metadata, tmp_path, monkeypatch
+):
+    iris_record.modality = "image"
+    iris_record.preprocessing = IMAGE_PREPROCESSING
+    iris_record.classes = [str(i) for i in range(10)]
+    csv_path = write_image_training_csv(tmp_path / "image_training.csv")
+    loader.set_training_data(iris_record.model_id, csv_path)
+    calls = []
+
+    class RecordingImageExplainer:
+        def global_explain(self, model, data, **kwargs):
+            batches = list(data)
+            calls.append(batches)
+            return {"method": "gradcam_global", "sample_count": len(batches)}
+
+    monkeypatch.setattr(
+        "src.agent.tools.global_expl.tool.ImageExplainer",
+        RecordingImageExplainer,
+    )
+    result = get_global_explanation.invoke({"model_id": iris_record.model_id})
+
+    assert "error" not in result
+    assert calls[0][0].shape == (1, 1, 28, 28)
 
 
 def test_global_explanation_text_modality_routes_to_text_explainer(

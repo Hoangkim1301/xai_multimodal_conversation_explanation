@@ -376,6 +376,20 @@ class TestGlobalExplain:
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["sample_count"] == 3
 
+    def test_global_explain_uses_occlusion_for_torchscript_model(
+        self, tiny_cnn, sample_image_tensor, explainer
+    ):
+        scripted = torch.jit.script(tiny_cnn)
+
+        result = explainer.global_explain(
+            scripted, [sample_image_tensor], n_samples=1
+        )
+
+        assert "error" not in result, f"Unexpected error: {result.get('error')}"
+        assert result["method"] == "occlusion_global"
+        assert result["sample_count"] == 1
+        assert "average_heatmap_b64" in result
+
 
 # ---------------------------------------------------------------------------
 # Error handling

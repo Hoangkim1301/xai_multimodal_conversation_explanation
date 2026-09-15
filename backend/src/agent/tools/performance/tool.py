@@ -32,6 +32,36 @@ def get_model_performance(metric: str = "all", model_id: str | None = None) -> d
             )
         }
 
+    if record.modality == "image":
+        try:
+            from src.xai.image_training import load_image_training_data
+            from src.xai.performance import compute_performance_from_predictions
+
+            training_data = load_image_training_data(
+                record.training_data_path,
+                record.preprocessing or {},
+                classes=record.classes,
+            )
+            import torch
+
+            with torch.no_grad():
+                output = record.model(training_data.inputs)
+            if isinstance(output, (tuple, list)):
+                output = output[0]
+            if not isinstance(output, torch.Tensor) or output.ndim != 2:
+                return {"error": "Image classifier must return a 2-D logits tensor"}
+            predictions = torch.argmax(output, dim=1).cpu().numpy()
+            probabilities = torch.softmax(output, dim=1).cpu().numpy()
+            return compute_performance_from_predictions(
+                training_data.labels,
+                predictions,
+                y_proba=probabilities,
+                metric=metric,
+                classes=record.classes,
+            )
+        except Exception as exc:
+            return {"error": f"Image performance evaluation failed: {exc}"}
+
     import pandas as pd
     from src.xai.performance import compute_performance
 
