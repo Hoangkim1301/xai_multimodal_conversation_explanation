@@ -25,6 +25,7 @@
 - Modify `backend/src/agent/tools/global_expl/tool.py`: pass image adapter tensors to `ImageExplainer.global_explain`.
 - Modify `backend/src/agent/tools/performance/tool.py`: evaluate image tensors with the callable PyTorch model and reuse metric formatting without invoking `.predict`.
 - Modify `backend/src/xai/performance.py`: expose a prediction-based metric helper while preserving the existing sklearn-model API.
+- Modify `backend/src/xai/image.py`: aggregate Grad-CAM for eager models and fall back to occlusion aggregation for TorchScript models.
 - Modify `backend/tests/agent/tools/test_global_expl.py` and create/modify performance tests: prove image training data is converted before dispatch and image metrics work.
 - Create `uploads_temp/mnist_kaggle/train_mnist_image_model.py`: download/read the Kaggle MNIST CSV, train the eager CNN, save a local TorchScript model and deterministic digit fixtures, and print measured test accuracy.
 - Create `uploads_temp/mnist_kaggle/README.md`: record the Kaggle source, license, artifact names, preprocessing contract, and exact reproduction command.
@@ -177,7 +178,7 @@ Expected: the global test observes invalid flattened rows and the performance te
 
 - [ ] **Step 3: Implement modality-specific dispatch and prediction-based metrics**
 
-Keep the current missing-data responses. In the image branch, load the adapter using the model record's preprocessing/classes and pass `data.inputs[i:i + 1]` to global explanation. In performance, load the adapter, run the callable model, derive class indices with `argmax`, derive probabilities from logits with softmax when available, and call `compute_performance_from_predictions`. Keep the existing tabular/text branches unchanged and preserve the public output keys.
+Keep the current missing-data responses. In the image branch, load the adapter using the model record's preprocessing/classes and pass `data.inputs[i:i + 1]` to global explanation. In `ImageExplainer.global_explain`, use Grad-CAM when module hooks are available and use the existing single-image occlusion computation as the fallback for TorchScript models, returning `occlusion_global` when fallback data is used. In performance, load the adapter, run the callable model, derive class indices with `argmax`, derive probabilities from logits with softmax when available, and call `compute_performance_from_predictions`. Keep the existing tabular/text branches unchanged and preserve the public output keys.
 
 - [ ] **Step 4: Run backend regression tests**
 

@@ -10,6 +10,7 @@ Make the picture-model workflow fully testable by supplying a reproducible Kaggl
 - Both image records have no `training_data_path`, so global explanation and performance correctly return their training-data errors.
 - `get_global_explanation` reads image CSV data with `pandas` and passes each flattened row to `ImageExplainer.global_explain`, which requires image tensors. A raw Kaggle MNIST CSV therefore cannot currently satisfy that contract.
 - `get_model_performance` assumes the target is the final CSV column when image feature metadata is absent. Kaggle's MNIST CSV places the label first, so the uploaded data must be normalized or parsed explicitly.
+- TorchScript image models cannot expose the module hooks required by Grad-CAM, so global explanations need an occlusion-aggregation fallback.
 
 ## Recommended approach
 
@@ -22,6 +23,8 @@ The production change is a focused image-training-data adapter. It will infer th
 3. a canonical stored CSV representation whose target column is unambiguous.
 
 The existing generic upload endpoint remains the entry point. The adapter is modality-aware and does not change tabular or text behavior. It will not add counterfactual or stability analysis for images; those tools remain intentionally unsupported for image models.
+
+Global image explanation will use Grad-CAM for eager CNNs and fall back to occlusion aggregation for TorchScript models.
 
 ## Data flow
 
