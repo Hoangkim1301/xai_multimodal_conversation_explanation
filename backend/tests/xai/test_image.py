@@ -16,6 +16,7 @@ import src.xai.image as image_module
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 class TinyCNN(nn.Module):
     """Minimal CNN for 32x32 RGB images, 2 output classes."""
 
@@ -74,57 +75,45 @@ def explainer():
 
 
 class TestGradCAMExplain:
-
-    def test_explain_gradcam_returns_expected_keys(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+    def test_explain_gradcam_returns_expected_keys(self, tiny_cnn, sample_image_tensor, explainer):
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
 
-        for key in ("method", "predicted_label", "heatmap_b64",
-                     "overlay_b64", "top_regions",
-                     "predicted_class_index", "target_class_index"):
+        for key in (
+            "method",
+            "predicted_label",
+            "heatmap_b64",
+            "overlay_b64",
+            "top_regions",
+            "predicted_class_index",
+            "target_class_index",
+        ):
             assert key in result, f"Missing key: {key}"
 
         assert result["method"] == "gradcam"
 
-
     def test_explain_gradcam_predicted_class_is_valid(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["predicted_class_index"] in (0, 1)
         assert result["target_class_index"] in (0, 1)
 
-    def test_explain_gradcam_target_class_overrides(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, target_class=0, method="gradcam"
-        )
+    def test_explain_gradcam_target_class_overrides(self, tiny_cnn, sample_image_tensor, explainer):
+        result = explainer.explain(tiny_cnn, sample_image_tensor, target_class=0, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["target_class_index"] == 0
 
     def test_explain_gradcam_target_class_out_of_range_fallback(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, target_class=99, method="gradcam"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, target_class=99, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["target_class_index"] in (0, 1)
 
-    def test_explain_auto_routes_to_gradcam(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="auto"
-        )
+    def test_explain_auto_routes_to_gradcam(self, tiny_cnn, sample_image_tensor, explainer):
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="auto")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["method"] == "gradcam"
 
@@ -132,17 +121,13 @@ class TestGradCAMExplain:
         self, tiny_cnn, sample_image_tensor, explainer
     ):
         result = explainer.explain(
-            tiny_cnn, sample_image_tensor,
-            layer_name="nonexistent_layer", method="gradcam"
+            tiny_cnn, sample_image_tensor, layer_name="nonexistent_layer", method="gradcam"
         )
         assert "error" in result
 
-    def test_explain_gradcam_correct_layer_name(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_explain_gradcam_correct_layer_name(self, tiny_cnn, sample_image_tensor, explainer):
         result = explainer.explain(
-            tiny_cnn, sample_image_tensor,
-            layer_name="conv2", method="gradcam"
+            tiny_cnn, sample_image_tensor, layer_name="conv2", method="gradcam"
         )
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["method"] == "gradcam"
@@ -150,9 +135,7 @@ class TestGradCAMExplain:
     def test_explain_gradcam_heatmap_b64_is_valid_png(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         raw = base64.b64decode(result["heatmap_b64"])
         assert raw[:1] == b"\x89"
@@ -160,9 +143,7 @@ class TestGradCAMExplain:
     def test_explain_gradcam_overlay_b64_is_valid_png(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         raw = base64.b64decode(result["overlay_b64"])
         assert raw[:1] == b"\x89"
@@ -170,9 +151,7 @@ class TestGradCAMExplain:
     def test_explain_gradcam_top_regions_is_list_of_dicts(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         regions = result["top_regions"]
         assert isinstance(regions, list)
@@ -186,22 +165,15 @@ class TestGradCAMExplain:
     def test_explain_gradcam_top_regions_sorted_by_intensity(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         regions = result["top_regions"]
         if len(regions) > 1:
             intensities = [r["mean_intensity"] for r in regions]
             assert intensities == sorted(intensities, reverse=True)
 
-    def test_explain_gradcam_predicted_label_format(self,
-                                                     tiny_cnn,
-                                                     sample_image_tensor,
-                                                     explainer):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="gradcam"
-        )
+    def test_explain_gradcam_predicted_label_format(self, tiny_cnn, sample_image_tensor, explainer):
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert isinstance(result["predicted_label"], str)
         assert result["predicted_label"].startswith("class_")
@@ -211,7 +183,35 @@ class TestGradCAMExplain:
 # Occlusion sensitivity (TorchScript-compatible Grad-CAM fallback)
 # ---------------------------------------------------------------------------
 
+
 class TestOcclusionExplain:
+    def test_occlusion_memory_is_bounded(self, explainer, monkeypatch):
+        """Occlusion must evaluate bounded batches while generating windows."""
+        clone_count = 0
+        masked_call_clone_counts = []
+
+        original_clone = torch.Tensor.clone
+
+        def counting_clone(tensor, *args, **kwargs):
+            nonlocal clone_count
+            clone_count += 1
+            return original_clone(tensor, *args, **kwargs)
+
+        monkeypatch.setattr(torch.Tensor, "clone", counting_clone)
+
+        class RecordingModel(nn.Module):
+            def forward(self, inputs):
+                if inputs.shape[0] > 1:
+                    masked_call_clone_counts.append(clone_count)
+                return torch.ones((inputs.shape[0], 2), dtype=inputs.dtype)
+
+        result = explainer._compute_occlusion_heatmap(
+            RecordingModel(), torch.zeros(1, 1, 64, 64), patch_size=4, stride=2
+        )
+
+        assert "error" not in result
+        assert masked_call_clone_counts
+        assert masked_call_clone_counts[0] <= 32
 
     def test_auto_uses_occlusion_for_torchscript_cnn(
         self, tiny_cnn, sample_image_tensor, explainer
@@ -232,92 +232,78 @@ class TestOcclusionExplain:
 # LIME explain
 # ---------------------------------------------------------------------------
 
-class TestLIMEExplain:
 
+class TestLIMEExplain:
     def _lime_available(self):
         try:
             import lime  # noqa: F401
             import skimage  # noqa: F401
+
             return True
         except ImportError:
             return False
 
     @pytest.mark.skipif(
-        not locals().get("_lime_available", lambda: True),
-        reason="lime or skimage not installed"
+        not locals().get("_lime_available", lambda: True), reason="lime or skimage not installed"
     )
-    def test_explain_lime_returns_expected_keys(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_explain_lime_returns_expected_keys(self, tiny_cnn, sample_image_tensor, explainer):
         try:
             import lime  # noqa: F401
             import skimage  # noqa: F401
         except ImportError:
             pytest.skip("lime or skimage not installed")
 
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="lime", n_segments=10
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="lime", n_segments=10)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
 
-        for key in ("method", "predicted_label", "heatmap_b64",
-                     "overlay_b64", "top_regions", "n_segments"):
+        for key in (
+            "method",
+            "predicted_label",
+            "heatmap_b64",
+            "overlay_b64",
+            "top_regions",
+            "n_segments",
+        ):
             assert key in result, f"Missing key: {key}"
 
         assert result["method"] == "lime"
 
-    def test_explain_lime_heatmap_b64_valid_png(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_explain_lime_heatmap_b64_valid_png(self, tiny_cnn, sample_image_tensor, explainer):
         try:
             import lime  # noqa: F401
             import skimage  # noqa: F401
         except ImportError:
             pytest.skip("lime or skimage not installed")
 
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="lime", n_segments=10
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="lime", n_segments=10)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         raw = base64.b64decode(result["heatmap_b64"])
         assert raw[:1] == b"\x89"
 
-    def test_explain_lime_predicted_label(self,
-                                           tiny_cnn,
-                                           sample_image_tensor,
-                                           explainer):
+    def test_explain_lime_predicted_label(self, tiny_cnn, sample_image_tensor, explainer):
         try:
             import lime  # noqa: F401
             import skimage  # noqa: F401
         except ImportError:
             pytest.skip("lime or skimage not installed")
 
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="lime", n_segments=10
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="lime", n_segments=10)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert isinstance(result["predicted_label"], str)
         assert result["predicted_label"].startswith("class_")
 
-    def test_explain_lime_top_regions(self,
-                                       tiny_cnn,
-                                       sample_image_tensor,
-                                       explainer):
+    def test_explain_lime_top_regions(self, tiny_cnn, sample_image_tensor, explainer):
         try:
             import lime  # noqa: F401
             import skimage  # noqa: F401
         except ImportError:
             pytest.skip("lime or skimage not installed")
 
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="lime", n_segments=10
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="lime", n_segments=10)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert isinstance(result["top_regions"], list)
 
-    def test_explain_lime_with_target_class(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_explain_lime_with_target_class(self, tiny_cnn, sample_image_tensor, explainer):
         try:
             import lime  # noqa: F401
             import skimage  # noqa: F401
@@ -325,8 +311,7 @@ class TestLIMEExplain:
             pytest.skip("lime or skimage not installed")
 
         result = explainer.explain(
-            tiny_cnn, sample_image_tensor,
-            method="lime", n_segments=10, target_class=1
+            tiny_cnn, sample_image_tensor, method="lime", n_segments=10, target_class=1
         )
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["predicted_class_index"] == 1
@@ -338,10 +323,7 @@ class TestLIMEExplain:
 
 
 class TestGlobalExplain:
-
-    def test_global_explain_returns_expected_keys(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_global_explain_returns_expected_keys(self, tiny_cnn, sample_image_tensor, explainer):
         training_data = [sample_image_tensor for _ in range(5)]
         result = explainer.global_explain(tiny_cnn, training_data, n_samples=3)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
@@ -366,15 +348,23 @@ class TestGlobalExplain:
         raw = base64.b64decode(result["average_heatmap_b64"])
         assert raw[:1] == b"\x89"
 
-    def test_global_explain_limited_by_n_samples(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_global_explain_limited_by_n_samples(self, tiny_cnn, sample_image_tensor, explainer):
         training_data = [sample_image_tensor for _ in range(10)]
-        result = explainer.global_explain(
-            tiny_cnn, training_data, n_samples=3
-        )
+        result = explainer.global_explain(tiny_cnn, training_data, n_samples=3)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["sample_count"] == 3
+
+    def test_global_explain_uses_occlusion_for_torchscript_model(
+        self, tiny_cnn, sample_image_tensor, explainer
+    ):
+        scripted = torch.jit.script(tiny_cnn)
+
+        result = explainer.global_explain(scripted, [sample_image_tensor], n_samples=1)
+
+        assert "error" not in result, f"Unexpected error: {result.get('error')}"
+        assert result["method"] == "occlusion_global"
+        assert result["sample_count"] == 1
+        assert "average_heatmap_b64" in result
 
 
 # ---------------------------------------------------------------------------
@@ -383,38 +373,23 @@ class TestGlobalExplain:
 
 
 class TestErrorHandling:
-
-    def test_explain_invalid_input_returns_error(
-        self, tiny_cnn, explainer
-    ):
-        result = explainer.explain(
-            tiny_cnn, "not_an_image", method="gradcam"
-        )
+    def test_explain_invalid_input_returns_error(self, tiny_cnn, explainer):
+        result = explainer.explain(tiny_cnn, "not_an_image", method="gradcam")
         assert "error" in result
 
-    def test_explain_none_input_returns_error(
-        self, tiny_cnn, explainer
-    ):
-        result = explainer.explain(
-            tiny_cnn, None, method="gradcam"
-        )
+    def test_explain_none_input_returns_error(self, tiny_cnn, explainer):
+        result = explainer.explain(tiny_cnn, None, method="gradcam")
         assert "error" in result
 
     def test_explain_unsupported_method_returns_error(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
-        result = explainer.explain(
-            tiny_cnn, sample_image_tensor, method="invalid_method"
-        )
+        result = explainer.explain(tiny_cnn, sample_image_tensor, method="invalid_method")
         assert "error" in result
 
-    def test_explain_exception_wrapped_in_error(
-        self, explainer
-    ):
+    def test_explain_exception_wrapped_in_error(self, explainer):
         broken_model = object()
-        result = explainer.explain(
-            broken_model, "bad", method="gradcam"
-        )
+        result = explainer.explain(broken_model, "bad", method="gradcam")
         assert "error" in result
 
 
@@ -424,7 +399,6 @@ class TestErrorHandling:
 
 
 class TestEnsureTensor:
-
     def test_numpy_3d_to_4d_tensor(self, explainer):
         arr = np.random.rand(3, 32, 32).astype(np.float32)
         result = explainer._ensure_tensor(arr)
@@ -465,7 +439,6 @@ class TestEnsureTensor:
 
 
 class TestNormalizeHeatmap:
-
     def test_all_zeros_returns_zeros(self, explainer):
         hm = np.zeros((4, 4), dtype=np.float32)
         result = explainer._normalize_heatmap(hm)
@@ -500,7 +473,6 @@ class TestNormalizeHeatmap:
 
 
 class TestExtractTopRegions:
-
     def test_returns_sorted_regions(self, explainer):
         hm = np.zeros((10, 10), dtype=np.float32)
         hm[0:2, 0:2] = 1.0
@@ -511,8 +483,7 @@ class TestExtractTopRegions:
             intensities = [r["mean_intensity"] for r in regions]
             assert intensities == sorted(intensities, reverse=True)
 
-    def test_zeros_heatmap_returns_region_with_zero_intensity(self,
-                                                               explainer):
+    def test_zeros_heatmap_returns_region_with_zero_intensity(self, explainer):
         hm = np.zeros((2, 2), dtype=np.float32)
         regions = explainer._extract_top_regions(hm, n=5)
         assert isinstance(regions, list)
@@ -548,7 +519,6 @@ class TestExtractTopRegions:
 
 
 class TestFormatLabel:
-
     def test_model_with_classes_attribute(self, tiny_cnn, explainer):
         tiny_cnn.classes_ = ["cat", "dog"]
         assert explainer._format_label(tiny_cnn, 0) == "cat"
@@ -572,7 +542,6 @@ class TestFormatLabel:
 
 
 class TestBuildVisualResult:
-
     def test_uses_model_classes_and_common_schema(self, explainer):
         class NamedModel:
             classes_ = ["cat", "dog"]
@@ -595,7 +564,6 @@ class TestBuildVisualResult:
 
 
 class TestHeatmapProjection:
-
     def test_project_heatmap_removes_padding_and_restores_original_size(self):
         heatmap = np.ones((32, 32), dtype=np.float32)
         heatmap[:8, :] = 0.0
@@ -648,9 +616,7 @@ class TestHeatmapProjection:
         assert result["visualization_space"] == "original"
         assert result["original_overlay_b64"]
 
-    def test_gradcam_low_resolution_heatmap_includes_original_overlay(
-        self, tiny_cnn, explainer
-    ):
+    def test_gradcam_low_resolution_heatmap_includes_original_overlay(self, tiny_cnn, explainer):
         result = explainer._build_visual_result(
             method="gradcam",
             model=tiny_cnn,
@@ -675,25 +641,18 @@ class TestHeatmapProjection:
 
 
 class TestEdgeCases:
-
-    def test_explain_with_numpy_array_input(
-        self, tiny_cnn, explainer
-    ):
+    def test_explain_with_numpy_array_input(self, tiny_cnn, explainer):
         arr = np.random.rand(3, 32, 32).astype(np.float32)
         result = explainer.explain(tiny_cnn, arr, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["method"] == "gradcam"
 
-    def test_explain_with_numpy_4d_input(
-        self, tiny_cnn, explainer
-    ):
+    def test_explain_with_numpy_4d_input(self, tiny_cnn, explainer):
         arr = np.random.rand(1, 3, 32, 32).astype(np.float32)
         result = explainer.explain(tiny_cnn, arr, method="gradcam")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
 
-    def test_global_explain_invalid_samples_returns_error(
-        self, tiny_cnn, explainer
-    ):
+    def test_global_explain_invalid_samples_returns_error(self, tiny_cnn, explainer):
         result = explainer.global_explain(tiny_cnn, ["not_tensors", 42])
         assert "error" in result
 
@@ -705,9 +664,7 @@ class TestEdgeCases:
             pytest.skip("lime or skimage not installed")
 
         arr = np.random.rand(1, 3, 32, 32).astype(np.float32)
-        result = explainer.explain(
-            tiny_cnn, arr, method="lime", n_segments=10
-        )
+        result = explainer.explain(tiny_cnn, arr, method="lime", n_segments=10)
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["method"] == "lime"
 

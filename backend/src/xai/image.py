@@ -9,9 +9,7 @@ import numpy as np
 from src.xai.base import ExplainerBase
 
 
-def project_heatmap_to_original(
-    heatmap: np.ndarray, transform_info: dict[str, Any]
-) -> np.ndarray:
+def project_heatmap_to_original(heatmap: np.ndarray, transform_info: dict[str, Any]) -> np.ndarray:
     """Remove letterbox padding and resize a model heatmap to source pixels."""
     original_size = transform_info.get("original_size") or {}
     resized_content_size = transform_info.get("resized_content_size") or {}
@@ -166,6 +164,7 @@ class ImageExplainer(ExplainerBase):
             model.eval()
             accumulated = None
             count = 0
+            method = "gradcam_global"
 
             for i, batch in enumerate(training_data):
                 if i >= n_samples:
@@ -175,10 +174,16 @@ class ImageExplainer(ExplainerBase):
                 if tensor is None:
                     continue
 
-                result = self._compute_gradcam_heatmap(
-                    model, tensor, target_class=None, layer_name=layer_name
-                )
+                try:
+                    result = self._compute_gradcam_heatmap(
+                        model, tensor, target_class=None, layer_name=layer_name
+                    )
+                except Exception:
+                    result = None
                 if result is None:
+                    result = self._compute_occlusion_heatmap(model, tensor)
+                    method = "occlusion_global"
+                if result is None or "error" in result:
                     continue
 
                 heatmap = result["heatmap"]
@@ -193,7 +198,7 @@ class ImageExplainer(ExplainerBase):
 
             avg_heatmap = (accumulated / count).astype(np.float32)
             return {
-                "method": "gradcam_global",
+                "method": method,
                 "average_heatmap_b64": self._heatmap_to_base64(avg_heatmap),
                 "overlay_b64": self._overlay_to_base64(avg_heatmap),
                 "sample_count": count,
@@ -261,6 +266,38 @@ class ImageExplainer(ExplainerBase):
         TorchScript models where PyTorch module hooks (and therefore Grad-CAM)
         are not supported.
         """
+        result = self._compute_occlusion_heatmap(
+            model,
+            instance,
+            target_class=target_class,
+            patch_size=patch_size,
+            stride=stride,
+        )
+        if result is None or "error" in result:
+            return result or {"error": "Occlusion sensitivity failed."}
+
+        visual = self._build_visual_result(
+            method="occlusion",
+            model=model,
+            heatmap=result["heatmap"],
+            predicted_class_index=result["predicted_class"],
+            target_class_index=result["target_class"],
+            original_image=original_image,
+            transform_info=transform_info,
+        )
+        visual["patch_size"] = patch_size
+        visual["stride"] = stride
+        return visual
+
+    def _compute_occlusion_heatmap(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None = None,
+        patch_size: int = 4,
+        stride: int = 2,
+    ) -> dict | None:
+        """Compute an occlusion heatmap without requiring module hooks."""
         try:
             import torch
 
@@ -288,6 +325,20 @@ class ImageExplainer(ExplainerBase):
             masked_batches: list[Any] = []
             windows: list[tuple[int, int, int, int]] = []
 
+            def process_masked_batch() -> None:
+                if not masked_batches:
+                    return
+
+                batch = torch.cat(masked_batches, dim=0)
+                with torch.no_grad():
+                    masked_output = model(batch)
+                score_drops = baseline_score - masked_output[:, used_target].detach().cpu().numpy()
+                for score_drop, (top, bottom, left, right) in zip(score_drops, windows):
+                    heatmap[top:bottom, left:right] += max(float(score_drop), 0.0)
+                    coverage[top:bottom, left:right] += 1
+                masked_batches.clear()
+                windows.clear()
+
             for top in range(0, height, stride):
                 for left in range(0, width, stride):
                     bottom = min(top + patch_size, height)
@@ -297,33 +348,16 @@ class ImageExplainer(ExplainerBase):
                     masked[:, :, top:bottom, left:right] = 0
                     masked_batches.append(masked)
                     windows.append((top, bottom, left, right))
+                    if len(masked_batches) == 32:
+                        process_masked_batch()
+            process_masked_batch()
 
-            for start in range(0, len(masked_batches), 32):
-                batch = torch.cat(masked_batches[start:start + 32], dim=0)
-                with torch.no_grad():
-                    masked_output = model(batch)
-                score_drops = baseline_score - masked_output[:, used_target].detach().cpu().numpy()
-                for score_drop, (top, bottom, left, right) in zip(
-                    score_drops, windows[start:start + 32]
-                ):
-                    heatmap[top:bottom, left:right] += max(float(score_drop), 0.0)
-                    coverage[top:bottom, left:right] += 1
-
-            heatmap = np.divide(
-                heatmap, coverage, out=np.zeros_like(heatmap), where=coverage > 0
-            )
-            result = self._build_visual_result(
-                method="occlusion",
-                model=model,
-                heatmap=self._normalize_heatmap(heatmap),
-                predicted_class_index=predicted_class,
-                target_class_index=used_target,
-                original_image=original_image,
-                transform_info=transform_info,
-            )
-            result["patch_size"] = patch_size
-            result["stride"] = stride
-            return result
+            heatmap = np.divide(heatmap, coverage, out=np.zeros_like(heatmap), where=coverage > 0)
+            return {
+                "heatmap": self._normalize_heatmap(heatmap),
+                "predicted_class": predicted_class,
+                "target_class": used_target,
+            }
         except ImportError:
             return {"error": "PyTorch is required for occlusion sensitivity."}
         except Exception as exc:
@@ -574,9 +608,9 @@ class ImageExplainer(ExplainerBase):
                 model.eval()
 
                 def predict_fn(images: np.ndarray) -> np.ndarray:
-                    batch = torch.from_numpy(
-                        images.transpose(0, 3, 1, 2)
-                    ).contiguous().float() / 255.0
+                    batch = (
+                        torch.from_numpy(images.transpose(0, 3, 1, 2)).contiguous().float() / 255.0
+                    )
                     with torch.no_grad():
                         output = model(batch)
                     if hasattr(output, "numpy"):
@@ -644,6 +678,7 @@ class ImageExplainer(ExplainerBase):
         """Encode a heatmap as a base64 PNG."""
         try:
             import matplotlib
+
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
         except ImportError:
@@ -663,9 +698,7 @@ class ImageExplainer(ExplainerBase):
         """Encode a jet heatmap as a base64 PNG string."""
         return self._heatmap_to_base64(heatmap)
 
-    def _overlay_on_image_to_base64(
-        self, original_image: Any, heatmap: np.ndarray
-    ) -> str:
+    def _overlay_on_image_to_base64(self, original_image: Any, heatmap: np.ndarray) -> str:
         """Encode a heatmap blended with the original RGB image."""
         image = self._tensor_to_numpy(original_image)
         if image is None or image.shape[:2] != heatmap.shape:

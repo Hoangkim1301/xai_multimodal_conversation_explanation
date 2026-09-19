@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { mergeInspectionSuggestions } from "../../../src/components/Upload/metadataInspection.js";
+
+test("inspection suggestions populate untouched fields and preserve edited values", () => {
+  const result = mergeInspectionSuggestions(
+    { modelName: "manual-name", algorithm: "", targetClasses: "" },
+    {
+      fields: {
+        model_name: { value: "filename-name", confidence: "high" },
+        algorithm: { value: "RandomForestClassifier", confidence: "high" },
+        target_classes: { value: ["low", "high"], confidence: "high" },
+      },
+    },
+    new Set(["modelName"]),
+  );
+
+  assert.equal(result.values.modelName, "manual-name");
+  assert.equal(result.values.algorithm, "RandomForestClassifier");
+  assert.equal(result.values.targetClasses, "low, high");
+  assert.equal(result.detectedFields.has("modelName"), false);
+  assert.equal(result.detectedFields.has("algorithm"), true);
+});
+
+test("inspection suggestions convert feature specs and image preprocessing", () => {
+  const result = mergeInspectionSuggestions(
+    { featuresRaw: "", imageHeight: "", imageWidth: "", imageMean: "", imageStd: "" },
+    {
+      fields: {
+        feature_specs: {
+          value: [
+            { name: "age", dtype: "float" },
+            { name: "status", dtype: "category" },
+          ],
+          confidence: "high",
+        },
+        image_preprocessing: {
+          value: {
+            size: [28, 28],
+            color_mode: "grayscale",
+            pad_value: 0,
+            normalize_mean: [0.1307],
+            normalize_std: [0.3081],
+          },
+          confidence: "high",
+        },
+      },
+    },
+  );
+
+  assert.equal(result.values.featuresRaw, "age:float, status:category");
+  assert.equal(result.values.imageHeight, "28");
+  assert.equal(result.values.imageWidth, "28");
+  assert.equal(result.values.imageMean, "0.1307");
+  assert.equal(result.values.imageStd, "0.3081");
+  assert.equal(result.detectedFields.has("featuresRaw"), true);
+  assert.equal(result.detectedFields.has("imagePreprocessing"), true);
+});
+
+test("unknown or empty suggestions do not fabricate values", () => {
+  const result = mergeInspectionSuggestions(
+    { algorithm: "", datasetName: "", targetClasses: "" },
+    {
+      fields: {
+        algorithm: { value: "Pipeline", confidence: "unknown" },
+        dataset_name: { value: null, confidence: "unknown" },
+        target_classes: { value: [], confidence: "high" },
+      },
+    },
+  );
+
+  assert.equal(result.values.algorithm, "");
+  assert.equal(result.values.datasetName, "");
+  assert.equal(result.values.targetClasses, "");
+  assert.equal(result.detectedFields.size, 0);
+});
+
+test("existing CSV-derived feature and target values remain authoritative", () => {
+  const result = mergeInspectionSuggestions(
+    { featuresRaw: "csv_feature:int", targetClasses: "csv-label" },
+    {
+      fields: {
+        feature_specs: {
+          value: [{ name: "model_feature", dtype: "float" }],
+          confidence: "high",
+        },
+        target_classes: { value: ["model-label"], confidence: "high" },
+      },
+    },
+  );
+
+  assert.equal(result.values.featuresRaw, "csv_feature:int");
+  assert.equal(result.values.targetClasses, "csv-label");
+});

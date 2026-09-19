@@ -22,6 +22,23 @@ export async function uploadModel(file, metadata) {
   return response.json();
 }
 
+export async function inspectModel(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${API_BASE}/upload/inspect`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? `Inspection failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
 // ---------------------------------------------------------------------------
 // Model registry
 // ---------------------------------------------------------------------------

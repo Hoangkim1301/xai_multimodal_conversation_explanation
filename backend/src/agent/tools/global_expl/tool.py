@@ -39,14 +39,20 @@ def get_global_explanation(model_id: str | None = None) -> dict:
             }
 
         try:
-            import pandas as pd
+            from src.xai.image_training import load_image_training_data
 
-            df = pd.read_csv(record.training_data_path)
-            training_data = df.values
+            training_data = load_image_training_data(
+                record.training_data_path,
+                record.preprocessing or {},
+                classes=record.classes,
+            )
         except Exception as exc:
             return {"error": f"Failed to read training data CSV: {exc}"}
 
-        return explainer.global_explain(record.model, training_data)
+        samples = (
+            training_data.inputs[index : index + 1] for index in range(training_data.sample_count)
+        )
+        return explainer.global_explain(record.model, samples)
 
     if record.modality == "text":
         explainer = TextExplainer()
@@ -102,9 +108,9 @@ def get_global_explanation(model_id: str | None = None) -> dict:
         df = pd.read_csv(record.training_data_path)
 
         if feature_names:
-            X = df[feature_names]   # keep DataFrame, do NOT use .values
+            X = df[feature_names]  # keep DataFrame, do NOT use .values
         else:
-            X = df                  # keep DataFrame
+            X = df  # keep DataFrame
     except Exception as exc:
         return {"error": f"Failed to read training data CSV: {exc}"}
 

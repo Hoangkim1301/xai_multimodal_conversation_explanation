@@ -26,6 +26,31 @@ The current workflow does not yet provide all of the following:
 - authenticated browser/SSE release smoke testing;
 - tested production rollback and release evidence.
 
+### Current implementation step
+
+The separate `.github/workflows/quality-security.yml` workflow now adds the
+first incremental PR gate without changing image publishing behavior:
+
+- backend and evaluation dependency installation, `pip check`, compilation,
+  and changed-file Ruff syntax checks/format checks;
+- repository-wide frontend ESLint, tests, build, and a production dependency
+  audit with `npm audit --omit=dev --audit-level=high`;
+- pull-request dependency review, CodeQL for Python and JavaScript, and full
+  history Gitleaks scanning;
+- weekly Dependabot updates for Python, npm, and GitHub Actions;
+- immutable SHA pinning for the third-party actions used by the new workflow.
+
+The Python lint/format gate is intentionally incremental because the existing
+repository-wide baseline is not clean. `compileall` and `pip check` remain
+global gates, while changed Python files must pass Ruff. The current frontend
+production audit is clean; remaining development-only Vite/esbuild findings
+require a separately tested Vite major upgrade and are tracked by Dependabot.
+
+GitHub repository settings still need to require the relevant checks on
+`main`, enable code-owner/review and conversation-resolution rules, and enable
+secret-scanning push protection where available. These controls are not
+represented by workflow YAML alone.
+
 The deployment issues already covering authentication, HTTPS, secrets, backup/restore, rollback, LLM readiness, monitoring, and admin configuration should remain separate and are referenced from the parent issue.
 
 ## Target delivery flow

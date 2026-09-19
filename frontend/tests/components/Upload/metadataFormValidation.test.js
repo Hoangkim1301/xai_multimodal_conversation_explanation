@@ -19,3 +19,10 @@ test("keeps .pt uploads in image mode", () => {
   assert.match(source, /const imageModel = imageFile \|\| Boolean\(imageMode\)/);
   assert.match(source, /disabled=\{imageFile\}/);
 });
+
+test("inspects selected models and exposes editable detected metadata", () => {
+  assert.match(source, /inspectModel/);
+  assert.match(source, /Detected/);
+  assert.match(source, /Description/);
+  assert.match(source, /Training notes/);
+});
