@@ -1,6 +1,6 @@
 # SIMXAI agent evaluation
 
-Human-readable scenario catalog: [evaluation/scenarios/20-test-cases.md](scenarios/20-test-cases.md).
+Human-readable QA test-case specification: [evaluation/scenarios/20-test-cases.md](scenarios/20-test-cases.md).
 
 This harness is a read-only observer of the normal running application. Upload or select models
 and datasets in the app first; the evaluator does not generate, upload, replace, or delete models.

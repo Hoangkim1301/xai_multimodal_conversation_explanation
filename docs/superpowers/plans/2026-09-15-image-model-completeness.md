@@ -110,7 +110,7 @@ Implement `ImageTrainingData` as a dataclass. Read the CSV with pandas, identify
 - [ ] **Step 4: Run the focused tests and verify they pass**
 
 ```powershell
-python -m pytest tests/xai/test_image_training.py -q
+python -m pytest tests/test_mnist_training_script.py -q
 ```
 
 Expected: all adapter tests pass.
@@ -226,10 +226,10 @@ def test_kaggle_reader_returns_model_ready_tensors(tmp_path):
 - [ ] **Step 2: Run the test to verify the training reader is missing**
 
 ```powershell
-python -m pytest tests/xai/test_image_training.py -q
+python -m pytest tests/test_mnist_training_script.py -q
 ```
 
-Expected: the new training-reader test fails until the script is present/importable.
+Expected: the `read_kaggle_mnist` regression test fails until the script is present/importable.
 
 - [ ] **Step 3: Implement and run the reproducible training script**
 
