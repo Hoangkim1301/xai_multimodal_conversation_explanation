@@ -1,5 +1,4 @@
 import pickle
-from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -7,7 +6,8 @@ from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 
 from src.api.app import app
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 
 
 @pytest.fixture(autouse=True)

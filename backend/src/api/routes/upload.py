@@ -1,14 +1,14 @@
-from pathlib import Path
+import io
 import tempfile
+from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-import io
-
 from src.api.schemas import TrainingDataUploadResponse, UploadInspectionResponse, UploadResponse
 from src.config.settings import settings
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.inspection import inspect_model
-from src.models import loader, metadata as meta_module
 from src.models.metadata import ModelMetadata
 
 router = APIRouter()
@@ -17,7 +17,7 @@ _ALLOWED_EXTENSIONS = {".pkl", ".pt"}
 
 
 @router.post("/upload/inspect", response_model=UploadInspectionResponse)
-async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspectionResponse:
+async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspectionResponse:  # noqa: B008
     """Inspect a model artifact without registering or persisting it."""
     filename = file.filename or ""
     suffix = Path(filename).suffix.lower()
@@ -76,7 +76,7 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
 
 @router.post("/upload", response_model=UploadResponse)
 async def upload_model(
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     metadata: str = Form(...),          # JSON string from MetadataForm
 ) -> UploadResponse:
     """Upload a model artifact and its dataset/model metadata.
@@ -168,7 +168,7 @@ _ALLOWED_CSV_EXTENSIONS = {".csv", ".txt"}
 @router.post("/upload/training-data", response_model=TrainingDataUploadResponse)
 async def upload_training_data(
     model_id: str = Form(...),
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
 ) -> TrainingDataUploadResponse:
     """Upload training data (CSV) associated with a registered model.
 
