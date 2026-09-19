@@ -111,7 +111,7 @@ jobs:
 
       - name: Calculate backend image tags
         id: metadata-backend
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}-backend
           tags: |
@@ -121,7 +121,7 @@ jobs:
 
       - name: Calculate frontend image tags
         id: metadata-frontend
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}-frontend
           tags: |
