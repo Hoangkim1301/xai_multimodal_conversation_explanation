@@ -102,7 +102,9 @@ def extract_csv(archive_path: Path, output_dir: Path, filename: str) -> Path:
     return destination
 
 
-def _write_canonical_csv(source_csv: Path, destination: Path, limit_per_class: int) -> None:
+def _write_canonical_csv(
+    source_csv: Path, destination: Path, limit_per_class: int
+) -> None:
     frame = _read_frame(source_csv, limit_per_class=limit_per_class)
     label_column = _label_column(frame)
     pixels = frame.drop(columns=[label_column])

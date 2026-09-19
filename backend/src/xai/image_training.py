@@ -28,6 +28,9 @@ def load_image_training_data(
     The label column may be named ``label``, ``target``, ``class``, or ``y``.
     When no recognized name is present, the final column is treated as the
     target, matching the generic training-data upload convention.
+
+    Pixel values use the raw 0-255 byte scale and are divided by 255 before
+    declared per-channel normalization is applied.
     """
     import torch
 
@@ -56,7 +59,7 @@ def load_image_training_data(
     if features.min() < 0 or features.max() > 255:
         raise ValueError("Image pixel values must be between 0 and 255")
 
-    scaled = features if features.max() <= 1.0 else features / 255.0
+    scaled = features / 255.0
     image_nhwc = scaled.reshape(-1, height, width, channels)
     image_nchw = image_nhwc.transpose(0, 3, 1, 2)
     inputs = torch.from_numpy(np.ascontiguousarray(image_nchw)).float()

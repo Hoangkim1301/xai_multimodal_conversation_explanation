@@ -7,10 +7,7 @@ import torch
 
 
 SCRIPT_PATH = (
-    Path(__file__).parents[2]
-    / "uploads_temp"
-    / "mnist_kaggle"
-    / "train_mnist_image_model.py"
+    Path(__file__).parents[2] / "uploads_temp" / "mnist_kaggle" / "train_mnist_image_model.py"
 )
 
 

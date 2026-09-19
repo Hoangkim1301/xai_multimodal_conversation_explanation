@@ -54,8 +54,7 @@ def compute_performance_from_predictions(
     results: dict[str, Any] = {}
 
     metrics_to_compute = (
-        [metric] if metric != "all"
-        else ["accuracy", "f1", "precision", "recall", "roc_auc"]
+        [metric] if metric != "all" else ["accuracy", "f1", "precision", "recall", "roc_auc"]
     )
 
     if "accuracy" in metrics_to_compute:
@@ -81,16 +80,10 @@ def compute_performance_from_predictions(
 
         try:
             if y_proba.shape[1] == 2:
-                results["roc_auc"] = round(
-                    float(roc_auc_score(y, y_proba[:, 1])), 4
-                )
+                results["roc_auc"] = round(float(roc_auc_score(y, y_proba[:, 1])), 4)
             else:
                 results["roc_auc_macro"] = round(
-                    float(
-                        roc_auc_score(
-                            y, y_proba, multi_class="ovr", average="macro"
-                        )
-                    ),
+                    float(roc_auc_score(y, y_proba, multi_class="ovr", average="macro")),
                     4,
                 )
         except ValueError:

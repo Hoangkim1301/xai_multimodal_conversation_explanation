@@ -41,9 +41,7 @@ def test_load_image_training_data_reshapes_and_normalizes_mnist_csv(tmp_path):
     assert data.labels.tolist() == [1, 9]
     assert data.sample_count == 2
     assert data.features.shape == (2, 784)
-    assert data.inputs[0, 0, 0, 0].item() == pytest.approx(
-        (1.0 - 0.1307) / 0.3081
-    )
+    assert data.inputs[0, 0, 0, 0].item() == pytest.approx((1.0 - 0.1307) / 0.3081)
 
 
 def test_load_image_training_data_accepts_label_first_kaggle_layout(tmp_path):
@@ -53,6 +51,19 @@ def test_load_image_training_data_accepts_label_first_kaggle_layout(tmp_path):
 
     assert data.labels.tolist() == [1]
     assert tuple(data.inputs.shape) == (1, 1, 28, 28)
+
+
+def test_load_image_training_data_binary_pixel_scale_uses_raw_byte_policy(tmp_path):
+    pixels = np.zeros((1, 784), dtype=np.uint8)
+    pixels[0, 0] = 1
+    frame = pd.DataFrame({f"pixel{i}": pixels[:, i] for i in range(784)})
+    frame["label"] = [1]
+    csv_path = tmp_path / "low-intensity.csv"
+    frame.to_csv(csv_path, index=False)
+
+    data = load_image_training_data(csv_path, MNIST_PREPROCESSING)
+
+    assert data.inputs[0, 0, 0, 0].item() == pytest.approx((1.0 / 255.0 - 0.1307) / 0.3081)
 
 
 def test_load_image_training_data_rejects_wrong_pixel_count(tmp_path):

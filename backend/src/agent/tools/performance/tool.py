@@ -44,8 +44,13 @@ def get_model_performance(metric: str = "all", model_id: str | None = None) -> d
             )
             import torch
 
-            with torch.no_grad():
-                output = record.model(training_data.inputs)
+            was_training = record.model.training
+            record.model.eval()
+            try:
+                with torch.no_grad():
+                    output = record.model(training_data.inputs)
+            finally:
+                record.model.train(was_training)
             if isinstance(output, (tuple, list)):
                 output = output[0]
             if not isinstance(output, torch.Tensor) or output.ndim != 2:

@@ -118,9 +118,7 @@ def test_global_explanation_image_modality_routes_to_image_explainer(
                 "sample_count": 5,
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.global_expl.tool.ImageExplainer", MockImageExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.global_expl.tool.ImageExplainer", MockImageExplainer)
 
     result = get_global_explanation.invoke({})
 
@@ -181,9 +179,7 @@ def test_global_explanation_text_modality_routes_to_text_explainer(
                 "sample_count": 10,
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.global_expl.tool.TextExplainer", MockTextExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.global_expl.tool.TextExplainer", MockTextExplainer)
 
     result = get_global_explanation.invoke({})
 

@@ -23,6 +23,21 @@ class FixedImageClassifier(nn.Module):
         return logits
 
 
+class StatefulImageClassifier(nn.Module):
+    """Use a stateful inference layer so evaluation mode is observable."""
+
+    def __init__(self):
+        super().__init__()
+        self.dropout = nn.Dropout(p=0.5)
+
+    def forward(self, inputs):
+        first_pixel = self.dropout(inputs[:, 0, 0, 0])
+        logits = torch.zeros((len(inputs), 10), dtype=inputs.dtype)
+        logits[:, 1] = torch.where(first_pixel > 0, 10.0, -10.0)
+        logits[:, 9] = torch.where(first_pixel <= 0, 10.0, -10.0)
+        return logits
+
+
 IMAGE_PREPROCESSING = {
     "size": [28, 28],
     "color_mode": "grayscale",
@@ -132,10 +147,29 @@ def test_image_performance_evaluates_callable_model(iris_record, iris_metadata, 
     csv_path = write_image_training_csv(tmp_path / "image_training.csv")
     loader.set_training_data(iris_record.model_id, csv_path)
 
-    result = get_model_performance.invoke(
-        {"model_id": iris_record.model_id, "metric": "accuracy"}
-    )
+    result = get_model_performance.invoke({"model_id": iris_record.model_id, "metric": "accuracy"})
 
     assert "error" not in result
     assert result["accuracy"] == pytest.approx(1.0)
     assert result["n_samples"] == 2
+
+
+def test_image_performance_sets_eval_mode(iris_record, iris_metadata, tmp_path):
+    model = StatefulImageClassifier().train()
+    iris_record.model = model
+    iris_record.model_type = "classifier"
+    iris_record.framework = "torch"
+    iris_record.modality = "image"
+    iris_record.preprocessing = IMAGE_PREPROCESSING
+    iris_record.classes = [str(i) for i in range(10)]
+    csv_path = write_image_training_csv(tmp_path / "image_training.csv")
+    loader.set_training_data(iris_record.model_id, csv_path)
+
+    result = get_model_performance.invoke({"model_id": iris_record.model_id, "metric": "accuracy"})
+    second_result = get_model_performance.invoke(
+        {"model_id": iris_record.model_id, "metric": "accuracy"}
+    )
+
+    assert "error" not in result
+    assert model.training is True
+    assert second_result["accuracy"] == result["accuracy"]

@@ -98,7 +98,7 @@ def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
     )
     choice_message = response.choices[0].message
 
-    # Build AIMessage Ã¢â‚¬â€ reasoning extraction is handled by build_ai_message_from_openai_payload
+    # Build AIMessage reasoning extraction is handled by build_ai_message_from_openai_payload
     # (preserves <think> blocks / reasoning fields from providers like DeepSeek-R1)
     ai_msg = build_ai_message_from_openai_payload(choice_message.model_dump())
 

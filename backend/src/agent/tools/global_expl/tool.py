@@ -50,8 +50,7 @@ def get_global_explanation(model_id: str | None = None) -> dict:
             return {"error": f"Failed to read training data CSV: {exc}"}
 
         samples = (
-            training_data.inputs[index : index + 1]
-            for index in range(training_data.sample_count)
+            training_data.inputs[index : index + 1] for index in range(training_data.sample_count)
         )
         return explainer.global_explain(record.model, samples)
 
@@ -109,9 +108,9 @@ def get_global_explanation(model_id: str | None = None) -> dict:
         df = pd.read_csv(record.training_data_path)
 
         if feature_names:
-            X = df[feature_names]   # keep DataFrame, do NOT use .values
+            X = df[feature_names]  # keep DataFrame, do NOT use .values
         else:
-            X = df                  # keep DataFrame
+            X = df  # keep DataFrame
     except Exception as exc:
         return {"error": f"Failed to read training data CSV: {exc}"}
 
