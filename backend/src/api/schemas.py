@@ -1,3 +1,5 @@
+from typing import Any, Literal
+
 from pydantic import BaseModel
 
 
@@ -14,6 +16,20 @@ class UploadResponse(BaseModel):
     n_classes: int | None
     classes: list[str] | None
     feature_names: list[str]
+
+
+class InspectionFieldResponse(BaseModel):
+    value: Any | None = None
+    source: str = "unavailable"
+    confidence: Literal["high", "medium", "low", "unknown"] = "unknown"
+
+
+class UploadInspectionResponse(BaseModel):
+    filename: str
+    model_type: str
+    framework: str
+    modality: str
+    fields: dict[str, InspectionFieldResponse]
 
 
 # ---------------------------------------------------------------------------

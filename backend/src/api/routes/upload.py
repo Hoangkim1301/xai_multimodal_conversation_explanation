@@ -1,17 +1,77 @@
 from pathlib import Path
+import tempfile
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 import io
 
-from src.api.schemas import TrainingDataUploadResponse, UploadResponse
+from src.api.schemas import TrainingDataUploadResponse, UploadInspectionResponse, UploadResponse
 from src.config.settings import settings
+from src.models.inspection import inspect_model
 from src.models import loader, metadata as meta_module
 from src.models.metadata import ModelMetadata
 
 router = APIRouter()
 
 _ALLOWED_EXTENSIONS = {".pkl", ".pt"}
+
+
+@router.post("/upload/inspect", response_model=UploadInspectionResponse)
+async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspectionResponse:
+    """Inspect a model artifact without registering or persisting it."""
+    filename = file.filename or ""
+    suffix = Path(filename).suffix.lower()
+    if suffix not in _ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=422, detail="Only .pkl and .pt files are accepted")
+
+    safe_name = Path(filename).name
+    if not safe_name or safe_name != Path(safe_name).name or ".." in safe_name:
+        raise HTTPException(status_code=422, detail="Invalid filename")
+
+    content = await file.read()
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    if len(content) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            prefix=".inspection-",
+            suffix=suffix,
+            dir=upload_dir,
+            delete=False,
+        ) as handle:
+            handle.write(content)
+            temp_path = Path(handle.name)
+
+        inspection = inspect_model(temp_path)
+        return UploadInspectionResponse(
+            filename=safe_name,
+            model_type=inspection.model_type,
+            framework=inspection.framework,
+            modality=inspection.modality,
+            fields={
+                name: {
+                    "value": field.value,
+                    "source": field.source,
+                    "confidence": field.confidence,
+                }
+                for name, field in inspection.fields.items()
+            },
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Failed to inspect model: {exc}") from exc
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
 
 @router.post("/upload", response_model=UploadResponse)
