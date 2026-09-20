@@ -29,7 +29,7 @@ The application uses a six-step conversational loop:
 
 ## Features
 
-- Natural-language access to 10 XAI and model-analysis functions. What-if requests use `get_prediction` with a modified instance.
+- Natural-language access to 10 XAI tools plus `get_llm_opinion` as an additional explicitly requested runtime tool (11 registered tools). What-if requests use `get_prediction` with a modified instance.
 - Tabular, image, and text model support.
 - SHAP and LIME feature explanations with interactive Plotly visualizations.
 - Grad-CAM or occlusion-sensitivity image explanations.
@@ -166,12 +166,11 @@ commands, updates, rollback, backups, and production hardening. Larger
 deployments require the PostgreSQL/Redis scalability work tracked in [issue
 #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
 
-## Core functions
+## Core XAI functions
 
 | Function | Example request |
 |----------|-----------------|
 | `get_prediction` | "What does the model predict for this instance?" |
-| `get_llm_opinion` | "What is your independent assessment of this instance?" |
 | `get_model_information` | "What kind of model is this?" |
 | `get_data_information` | "What data was this trained on?" |
 | `get_output_information` | "What do the output labels mean?" |
@@ -181,6 +180,12 @@ deployments require the PostgreSQL/Redis scalability work tracked in [issue
 | `explain_why_not` | "Why was class B not predicted?" |
 | `explain_how_to_be_that` | "What would need to change to get class B?" |
 | `explain_how_to_still_be_this` | "What can change without changing the prediction?" |
+
+## Additional runtime tool
+
+| Function | Example request |
+|----------|-----------------|
+| `get_llm_opinion` | "What is your independent assessment of this instance?" |
 
 Image-facing functions require an explicit uploaded `instance_id`; the application does not use a session-wide "latest image" fallback.
 
