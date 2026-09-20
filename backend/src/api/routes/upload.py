@@ -111,6 +111,7 @@ async def upload_model(
     upload_dir.mkdir(parents=True, exist_ok=True)
     temp_path: Path | None = None
     dest = upload_dir / safe_name
+    promoted = False
     try:
         with tempfile.NamedTemporaryFile(
             mode="wb",
@@ -126,31 +127,33 @@ async def upload_model(
             max_bytes,
             f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
         )
+        record = loader.load_model(temp_path)
+        loader.apply_metadata_hints(record, model_metadata, source_name=safe_name)
+        if record.modality == "image" and not (
+            isinstance(record.preprocessing, dict) and record.preprocessing.get("size")
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Image preprocessing contract is required for image models. "
+                    "Provide the target size. Color mode and normalization are optional."
+                ),
+            )
         temp_path.replace(dest)
         temp_path = None
-        record = loader.load_model(dest)
+        promoted = True
+        record.path = dest.resolve()
     except Exception as exc:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
-        dest.unlink(missing_ok=True)
+        if promoted:
+            dest.unlink(missing_ok=True)
         if isinstance(exc, HTTPException):
             raise
         raise HTTPException(
             status_code=422, detail=f"Failed to load model: {exc}"
         ) from exc
 
-    loader.apply_metadata_hints(record, model_metadata, source_name=safe_name)
-    if record.modality == "image" and not (
-        isinstance(record.preprocessing, dict) and record.preprocessing.get("size")
-    ):
-        dest.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "Image preprocessing contract is required for image models. "
-                "Provide the target size. Color mode and normalization are optional."
-            ),
-        )
     meta_module.store(record.model_id, model_metadata)
     loader.register(record)
 
@@ -225,33 +228,37 @@ async def upload_training_data(
             status_code=422, detail=f"Failed to parse CSV: {exc}"
         ) from exc
 
-    n_samples = len(df)
+    try:
+        n_samples = len(df)
 
-    # Compute mean/std per numeric column
-    feature_stats: dict[str, dict[str, float]] = {}
-    for col in df.select_dtypes(include="number").columns:
-        feature_stats[col] = {
-            "mean": round(float(df[col].mean()), 4),
-            "std": round(float(df[col].std()), 4),
-        }
+        # Compute mean/std per numeric column
+        feature_stats: dict[str, dict[str, float]] = {}
+        for col in df.select_dtypes(include="number").columns:
+            feature_stats[col] = {
+                "mean": round(float(df[col].mean()), 4),
+                "std": round(float(df[col].std()), 4),
+            }
 
-    temp_path.replace(dest)
-    temp_path = None
+        temp_path.replace(dest)
+        temp_path = None
 
-    # Update metadata with feature_mean/feature_std
-    model_meta = meta_module.get(model_id)
-    if model_meta is not None:
-        for fspec in model_meta.dataset.feature_specs:
-            if fspec.name in feature_stats:
-                fspec.feature_mean = feature_stats[fspec.name]["mean"]
-                fspec.feature_std = feature_stats[fspec.name]["std"]
+        # Update metadata with feature_mean/feature_std
+        model_meta = meta_module.get(model_id)
+        if model_meta is not None:
+            for fspec in model_meta.dataset.feature_specs:
+                if fspec.name in feature_stats:
+                    fspec.feature_mean = feature_stats[fspec.name]["mean"]
+                    fspec.feature_std = feature_stats[fspec.name]["std"]
 
-    # Associate training data path with model
-    loader.set_training_data(model_id, dest)
+        # Associate training data path with model
+        loader.set_training_data(model_id, dest)
 
-    return TrainingDataUploadResponse(
-        model_id=model_id,
-        training_data_path=str(dest),
-        n_samples=n_samples,
-        feature_stats=feature_stats,
-    )
+        return TrainingDataUploadResponse(
+            model_id=model_id,
+            training_data_path=str(dest),
+            n_samples=n_samples,
+            feature_stats=feature_stats,
+        )
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)

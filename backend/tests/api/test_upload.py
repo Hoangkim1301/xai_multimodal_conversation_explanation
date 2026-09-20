@@ -128,6 +128,52 @@ async def test_upload_valid_model(client, iris_pkl_bytes, tmp_path, monkeypatch)
         "petal_length",
         "petal_width",
     ]
+    assert loader.get_by_id(body["model_id"]).path == (tmp_path / "iris.pkl").resolve()
+
+
+async def test_invalid_model_replacement_preserves_existing_destination(
+    client, iris_pkl_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    initial = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert initial.status_code == 200
+    destination = tmp_path / "iris.pkl"
+    original_bytes = destination.read_bytes()
+
+    replacement = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", b"not a pickle", "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+
+    assert replacement.status_code == 422
+    assert destination.read_bytes() == original_bytes
+    assert not list(tmp_path.glob(".upload-*"))
+
+
+async def test_invalid_image_replacement_preserves_existing_destination(
+    client, mnist_pt_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    destination = tmp_path / "generic-image.pt"
+    original_bytes = b"existing destination"
+    destination.write_bytes(original_bytes)
+
+    replacement = await client.post(
+        "/upload",
+        files={
+            "file": ("generic-image.pt", mnist_pt_bytes, "application/octet-stream")
+        },
+        data={"metadata": UNSPECIFIED_IMAGE_METADATA_JSON},
+    )
+
+    assert replacement.status_code == 422
+    assert destination.read_bytes() == original_bytes
+    assert not list(tmp_path.glob(".upload-*"))
 
 
 async def test_upload_persists_metadata_to_registry(
@@ -281,6 +327,62 @@ async def test_training_data_upload_oversized_file_is_not_persisted(
 
     assert response.status_code == 413
     assert not list(tmp_path.glob("*_training.csv"))
+
+
+async def test_training_data_upload_cleans_staging_file_when_promotion_fails(
+    client, iris_pkl_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    model_response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert model_response.status_code == 200
+    model_id = model_response.json()["model_id"]
+    destination = tmp_path / f"{model_id}_training.csv"
+    destination.write_bytes(b"existing destination")
+
+    original_replace = Path.replace
+
+    def fail_training_promotion(path, target):
+        if path.name.startswith(".training-"):
+            raise OSError("training promotion failed")
+        return original_replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", fail_training_promotion)
+    with pytest.raises(OSError, match="training promotion failed"):
+        await client.post(
+            "/upload/training-data",
+            files={"file": ("training.csv", b"feature,target\n1,yes\n", "text/csv")},
+            data={"model_id": model_id},
+        )
+
+    assert destination.read_bytes() == b"existing destination"
+    assert not list(tmp_path.glob(".training-*"))
+
+
+async def test_training_data_upload_succeeds_in_limit(
+    client, iris_pkl_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    model_response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert model_response.status_code == 200
+    model_id = model_response.json()["model_id"]
+
+    response = await client.post(
+        "/upload/training-data",
+        files={"file": ("training.csv", b"feature,target\n1,yes\n", "text/csv")},
+        data={"model_id": model_id},
+    )
+
+    assert response.status_code == 200
+    assert (tmp_path / f"{model_id}_training.csv").read_text() == "feature,target\n1,yes\n"
+    assert not list(tmp_path.glob(".training-*"))
 
 
 async def test_upload_invalid_metadata(client, iris_pkl_bytes, tmp_path, monkeypatch):
