@@ -450,6 +450,67 @@ async def test_thread_attachments_are_isolated_and_failed_replace_keeps_previous
     assert (await client.get(f"/threads/{second_thread}/instance")).json()["instance_id"] == second.json()["instance_id"]
 
 
+async def test_thread_attachment_replace_does_not_rollback_after_promotion(
+    client, monkeypatch
+):
+    thread_id = str(uuid.uuid4())
+    first = await client.post(
+        "/upload/instance",
+        files={"file": ("first.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+    first_id = first.json()["instance_id"]
+
+    persist_calls = 0
+
+    def fail_on_second_persist():
+        nonlocal persist_calls
+        persist_calls += 1
+        if persist_calls > 1:
+            raise OSError("obsolete post-promotion persist")
+
+    monkeypatch.setattr(instance_store, "_persist", fail_on_second_persist)
+    second = await client.post(
+        "/upload/instance",
+        files={"file": ("second.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+
+    assert second.status_code == 200
+    second_id = second.json()["instance_id"]
+    assert instance_store.get_for_thread(thread_id).instance_id == second_id
+    assert instance_store.get(first_id) is None
+
+
+async def test_thread_attachment_replace_keeps_new_record_when_old_cleanup_fails(
+    client, monkeypatch
+):
+    thread_id = str(uuid.uuid4())
+    first = await client.post(
+        "/upload/instance",
+        files={"file": ("first.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+    first_id = first.json()["instance_id"]
+    old_path = instance_store.get(first_id).path
+
+    def fail_old_cleanup(_record):
+        raise OSError("old cleanup failed")
+
+    monkeypatch.setattr(instance_store, "_delete_record_file", fail_old_cleanup)
+    second = await client.post(
+        "/upload/instance",
+        files={"file": ("second.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id},
+    )
+
+    assert second.status_code == 200
+    second_id = second.json()["instance_id"]
+    assert instance_store.get_for_thread(thread_id).instance_id == second_id
+    assert instance_store.get(second_id) is not None
+    assert old_path.exists()
+
+
 async def test_thread_attachment_accepts_langgraph_uuid_v7(client):
     thread_id = "019f9e11-df89-7483-bda9-47d0a42cb8cf"
     response = await client.post(

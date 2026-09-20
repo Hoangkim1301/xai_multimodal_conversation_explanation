@@ -207,29 +207,31 @@ def replace_for_thread(record: InstanceRecord) -> None:
     _load_from_disk()
     previous_id = _THREAD_INSTANCES.get(record.thread_id)
     previous_record = _INSTANCES.get(previous_id) if previous_id else None
+    replacing = (
+        previous_record is not None
+        and previous_record.instance_id != record.instance_id
+    )
 
     _INSTANCES[record.instance_id] = record
+    if replacing:
+        _INSTANCES.pop(previous_record.instance_id, None)
     _THREAD_INSTANCES[record.thread_id] = record.instance_id
     try:
         _persist()
     except OSError:
         _INSTANCES.pop(record.instance_id, None)
-        if previous_id is None:
+        if previous_record is None:
             _THREAD_INSTANCES.pop(record.thread_id, None)
         else:
+            _INSTANCES[previous_record.instance_id] = previous_record
             _THREAD_INSTANCES[record.thread_id] = previous_id
         raise
 
-    if previous_record is not None and previous_record.instance_id != record.instance_id:
+    if replacing:
         try:
             _delete_record_file(previous_record)
         except OSError:
-            _INSTANCES.pop(record.instance_id, None)
-            _THREAD_INSTANCES[record.thread_id] = previous_record.instance_id
-            _persist()
-            raise
-        _INSTANCES.pop(previous_record.instance_id, None)
-        _persist()
+            pass
 
 
 def get(instance_id: str) -> InstanceRecord | None:
