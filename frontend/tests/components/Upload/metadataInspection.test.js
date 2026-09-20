@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { mergeInspectionSuggestions } from "../../../src/components/Upload/metadataInspection.js";
+import * as metadataInspection from "../../../src/components/Upload/metadataInspection.js";
 
 test("inspection suggestions populate untouched fields and preserve edited values", () => {
   const result = mergeInspectionSuggestions(
@@ -92,4 +93,77 @@ test("existing CSV-derived feature and target values remain authoritative", () =
 
   assert.equal(result.values.featuresRaw, "csv_feature:int");
   assert.equal(result.values.targetClasses, "csv-label");
+});
+
+test("inspection replaces untouched image preprocessing defaults", () => {
+  const result = mergeInspectionSuggestions(
+    {
+      imageColorMode: "rgb",
+      imagePadValue: "0",
+      imageHeight: "32",
+      imageWidth: "32",
+    },
+    {
+      fields: {
+        image_preprocessing: {
+          value: {
+            size: [28, 28],
+            color_mode: "grayscale",
+            pad_value: 0.5,
+          },
+          confidence: "high",
+        },
+      },
+    },
+  );
+
+  assert.equal(result.values.imageColorMode, "grayscale");
+  assert.equal(result.values.imagePadValue, "0.5");
+  assert.equal(result.values.imageHeight, "32");
+  assert.equal(result.values.imageWidth, "32");
+});
+
+test("explicit image preprocessing edits remain authoritative", () => {
+  const result = mergeInspectionSuggestions(
+    { imageColorMode: "rgb", imagePadValue: "0" },
+    {
+      fields: {
+        image_preprocessing: {
+          value: { size: [28, 28], color_mode: "grayscale", pad_value: 0.5 },
+          confidence: "high",
+        },
+      },
+    },
+    new Set(["imagePreprocessing"]),
+  );
+
+  assert.equal(result.values.imageColorMode, "rgb");
+  assert.equal(result.values.imagePadValue, "0");
+});
+
+test("automatic image-mode detection preserves form state while manual transitions clear incompatible state", () => {
+  assert.deepEqual(
+    metadataInspection.getImageModeTransitionReset({
+      previousImageModel: false,
+      nextImageModel: true,
+      imageModeTouched: false,
+    }),
+    { clearCsv: false, clearTabularFields: false, clearImagePreprocessing: false },
+  );
+  assert.deepEqual(
+    metadataInspection.getImageModeTransitionReset({
+      previousImageModel: false,
+      nextImageModel: true,
+      imageModeTouched: true,
+    }),
+    { clearCsv: true, clearTabularFields: true, clearImagePreprocessing: false },
+  );
+  assert.deepEqual(
+    metadataInspection.getImageModeTransitionReset({
+      previousImageModel: true,
+      nextImageModel: false,
+      imageModeTouched: true,
+    }),
+    { clearCsv: false, clearTabularFields: false, clearImagePreprocessing: true },
+  );
 });

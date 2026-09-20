@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inspectModel, uploadModel, uploadTrainingData } from "../../services/api";
-import { mergeInspectionSuggestions } from "./metadataInspection";
+import {
+  getImageModeTransitionReset,
+  mergeInspectionSuggestions,
+} from "./metadataInspection";
 
 const DTYPES = ["float", "int", "category", "bool"];
 
@@ -119,8 +122,12 @@ export default function MetadataForm({
   const formValuesRef = useRef({});
   const inspectionRequestRef = useRef(0);
   const imageModeTouchedRef = useRef(false);
-  const suppressImageModeResetRef = useRef(false);
+  const previousImageModelRef = useRef(imageModel);
   const imageContextRef = useRef({ imageFile, imageModel, onImageModeChange });
+  const csvRef = useRef(null);
+  const [csvColumns, setCsvColumns] = useState([]);
+  const [csvRows, setCsvRows] = useState([]);
+  const [csvTargetCol, setCsvTargetCol] = useState("");
 
   const setFormValue = useCallback((fieldName, setter, value) => {
     formValuesRef.current[fieldName] = value;
@@ -156,6 +163,7 @@ export default function MetadataForm({
     if (!file) return;
     editedFieldsRef.current = new Set();
     imageModeTouchedRef.current = false;
+    previousImageModelRef.current = imageContextRef.current.imageModel;
     setDetectedFields(new Set());
     setInspectionError(null);
     formValuesRef.current = {
@@ -180,18 +188,41 @@ export default function MetadataForm({
     setDatasetName("");
     setTargetClasses("");
     setFeaturesRaw("");
-    if (imageModel && suppressImageModeResetRef.current) {
-      suppressImageModeResetRef.current = false;
-    } else if (imageModel) {
-      onCsvFileClear?.();
-      setImageHeight("");
-      setImageWidth("");
-      setImageColorMode("rgb");
-      setImagePadValue("0");
-      setImageMean("");
-      setImageStd("");
+    setImageHeight("");
+    setImageWidth("");
+    setImageColorMode("rgb");
+    setImagePadValue("0");
+    setImageMean("");
+    setImageStd("");
+    if (imageContextRef.current.imageModel) {
+      imageContextRef.current.onCsvFileClear?.();
     }
-  }, [file, imageModel, onCsvFileClear]);
+  }, [file]);
+
+  useEffect(() => {
+    const reset = getImageModeTransitionReset({
+      previousImageModel: previousImageModelRef.current,
+      nextImageModel: imageModel,
+      imageModeTouched: imageModeTouchedRef.current,
+    });
+    previousImageModelRef.current = imageModel;
+    imageModeTouchedRef.current = false;
+    if (reset.clearCsv) onCsvFileClear?.();
+    if (reset.clearTabularFields) {
+      setFormValue("featuresRaw", setFeaturesRaw, "");
+      setCsvColumns([]);
+      setCsvRows([]);
+      setCsvTargetCol("");
+    }
+    if (reset.clearImagePreprocessing) {
+      setFormValue("imageHeight", setImageHeight, "");
+      setFormValue("imageWidth", setImageWidth, "");
+      setFormValue("imageColorMode", setImageColorMode, "rgb");
+      setFormValue("imagePadValue", setImagePadValue, "0");
+      setFormValue("imageMean", setImageMean, "");
+      setFormValue("imageStd", setImageStd, "");
+    }
+  }, [imageModel, onCsvFileClear, setFormValue]);
 
   useEffect(() => {
     if (!file) return undefined;
@@ -256,7 +287,6 @@ export default function MetadataForm({
           !imageModeTouchedRef.current &&
           !imageContext.imageModel
         ) {
-          suppressImageModeResetRef.current = true;
           imageContext.onImageModeChange?.(true);
         }
       })
@@ -272,17 +302,12 @@ export default function MetadataForm({
     };
   }, [file, setFormValue]);
 
-  const csvRef = useRef(null);
-  const [csvColumns, setCsvColumns] = useState([]);
-  const [csvRows, setCsvRows] = useState([]);
-  const [csvTargetCol, setCsvTargetCol] = useState("");
-
   const applyTarget = useCallback((headers, rows, targetCol) => {
     const { featureStr, targetClasses: tc } = deriveFromTarget(headers, rows, targetCol);
     updateField("featuresRaw", setFeaturesRaw, featureStr);
     updateField("targetClasses", setTargetClasses, tc);
     setCsvTargetCol(targetCol);
-  }, [updateField]);
+  }, [setCsvTargetCol, updateField]);
 
   useEffect(() => {
     if (!csvFile || imageModel) return;

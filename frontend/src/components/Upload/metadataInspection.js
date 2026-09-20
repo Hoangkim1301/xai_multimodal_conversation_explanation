@@ -42,6 +42,29 @@ function formatFieldValue(fieldName, value) {
   return String(value);
 }
 
+export function getImageModeTransitionReset({
+  previousImageModel,
+  nextImageModel,
+  imageModeTouched,
+}) {
+  if (previousImageModel === nextImageModel || !imageModeTouched) {
+    return { clearCsv: false, clearTabularFields: false, clearImagePreprocessing: false };
+  }
+  if (nextImageModel) {
+    return { clearCsv: true, clearTabularFields: true, clearImagePreprocessing: false };
+  }
+  return { clearCsv: false, clearTabularFields: false, clearImagePreprocessing: true };
+}
+
+function shouldPreserveImageValue(fieldName, value, editedFields) {
+  if (editedFields.has("imagePreprocessing")) return true;
+  const current = String(value ?? "").trim();
+  if (!current) return false;
+  if (fieldName === "imageColorMode" && current === "rgb") return false;
+  if (fieldName === "imagePadValue" && current === "0") return false;
+  return true;
+}
+
 export function mergeInspectionSuggestions(currentForm, inspection, editedFields = new Set()) {
   const values = { ...currentForm };
   const detectedFields = new Set();
@@ -61,7 +84,7 @@ export function mergeInspectionSuggestions(currentForm, inspection, editedFields
   if (!editedFields.has("imagePreprocessing") && hasUsableValue(fields.image_preprocessing)) {
     const imageValues = formatImagePreprocessing(fields.image_preprocessing.value);
     for (const [name, value] of Object.entries(imageValues)) {
-      if (!String(values[name] ?? "").trim()) values[name] = value;
+      if (!shouldPreserveImageValue(name, values[name], editedFields)) values[name] = value;
     }
     if (Object.keys(imageValues).length > 0) detectedFields.add("imagePreprocessing");
   }
