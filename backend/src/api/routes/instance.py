@@ -1,4 +1,5 @@
 import uuid
+import tempfile
 from pathlib import Path
 from uuid import UUID
 
@@ -10,6 +11,7 @@ from src.api.schemas import (
     ThreadInstanceDeleteResponse,
     ThreadInstanceResponse,
 )
+from src.api.upload_helpers import copy_upload_file
 from src.models import instance_store
 from src.models.instance_store import InstanceRecord
 
@@ -69,22 +71,31 @@ async def upload_instance(
     elif instance_type not in ("image", "text"):
         raise HTTPException(status_code=422, detail="instance_type must be 'image', 'text', or 'auto'")
 
-    content = await file.read()
     from src.config.settings import settings
-
-    if len(content) > settings.max_instance_mb * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds max size of {settings.max_instance_mb} MB",
-        )
 
     safe_name = Path(filename).name
     upload_dir = instance_store.get_instances_dir()
     instance_id = str(uuid.uuid4())
     dest = upload_dir / f"{instance_id}{ext}"
+    temp_path: Path | None = None
 
     try:
-        dest.write_bytes(content)
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            prefix=".instance-",
+            suffix=ext,
+            dir=upload_dir,
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            settings.max_instance_mb * 1024 * 1024,
+            f"File exceeds max size of {settings.max_instance_mb} MB",
+        )
+        temp_path.replace(dest)
+        temp_path = None
         record = InstanceRecord(
             instance_id=instance_id,
             instance_type=instance_type,
@@ -98,8 +109,13 @@ async def upload_instance(
         else:
             instance_store.replace_for_thread(record)
     except OSError as exc:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
         dest.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail="Could not store uploaded instance") from exc
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
     return InstanceUploadResponse(
         instance_id=instance_id,

@@ -38,6 +38,20 @@ class StatefulImageClassifier(nn.Module):
         return logits
 
 
+class OneLogitImageClassifier(nn.Module):
+    def forward(self, inputs):
+        return torch.zeros((len(inputs), 1), dtype=inputs.dtype)
+
+
+class WidthMismatchImageClassifier(nn.Module):
+    def __init__(self, width):
+        super().__init__()
+        self.width = width
+
+    def forward(self, inputs):
+        return torch.zeros((len(inputs), self.width), dtype=inputs.dtype)
+
+
 IMAGE_PREPROCESSING = {
     "size": [28, 28],
     "color_mode": "grayscale",
@@ -173,3 +187,34 @@ def test_image_performance_sets_eval_mode(iris_record, iris_metadata, tmp_path):
     assert "error" not in result
     assert model.training is True
     assert second_result["accuracy"] == result["accuracy"]
+
+
+def _configure_image_performance_record(record, model, tmp_path):
+    record.model = model
+    record.model_type = "classifier"
+    record.framework = "torch"
+    record.modality = "image"
+    record.preprocessing = IMAGE_PREPROCESSING
+    record.classes = [str(i) for i in range(10)]
+    loader.set_training_data(record.model_id, write_image_training_csv(tmp_path / "image_training.csv"))
+
+
+def test_image_performance_rejects_one_logit_output(iris_record, iris_metadata, tmp_path):
+    _configure_image_performance_record(iris_record, OneLogitImageClassifier(), tmp_path)
+
+    result = get_model_performance.invoke({"model_id": iris_record.model_id, "metric": "accuracy"})
+
+    assert "error" in result
+    assert "at least two" in result["error"].lower()
+
+
+@pytest.mark.parametrize("width", [3, 12])
+def test_image_performance_rejects_class_width_mismatch(iris_record, iris_metadata, tmp_path, width):
+    _configure_image_performance_record(
+        iris_record, WidthMismatchImageClassifier(width), tmp_path
+    )
+
+    result = get_model_performance.invoke({"model_id": iris_record.model_id, "metric": "accuracy"})
+
+    assert "error" in result
+    assert "class" in result["error"].lower()

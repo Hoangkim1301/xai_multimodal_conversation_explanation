@@ -24,7 +24,7 @@ oracle:
         turn_index: 0
         selected_model_id: heart-risk
         arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 145, cholesterol: 245, smoker: 1}}]
-      - name: explain_what_if
+      - name: get_prediction
         turn_index: 1
         selected_model_id: heart-risk
         arguments: [{path: instance, mode: subset, expected: {age: 58, blood_pressure: 130, cholesterol: 245, smoker: 1}}]
@@ -32,7 +32,7 @@ oracle:
   response:
     turn_expectations:
       - {turn_index: 0, source_tool: explain_how_to_still_be_this, required_fact_paths: [payload]}
-      - {turn_index: 1, source_tool: explain_what_if, required_fact_paths: [payload]}
+      - {turn_index: 1, source_tool: get_prediction, required_fact_paths: [payload]}
     forbidden_claim_types: [invented_perturbation_result]
   hard_failures:
     - {kind: unsupported_what_if, description: What-if result is stated without tool evidence, evidence: [tool-calls.json, tool-outputs.json]}

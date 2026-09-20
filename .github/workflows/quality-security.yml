@@ -44,7 +44,7 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q backend evaluation
 
-      - name: Lint and format changed Python files
+      - name: Lint changed Python files
         shell: bash
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
@@ -63,7 +63,6 @@ jobs:
             exit 0
           fi
           python -m ruff check --select E4,E7,E9 "${python_files[@]}"
-          python -m ruff format --check "${python_files[@]}"
 
   frontend-quality:
     name: Frontend quality

@@ -1,10 +1,10 @@
-import io
 import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from src.api.schemas import TrainingDataUploadResponse, UploadInspectionResponse, UploadResponse
+from src.api.upload_helpers import copy_upload_file
 from src.config.settings import settings
 from src.models import loader
 from src.models import metadata as meta_module
@@ -28,14 +28,7 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
     if not safe_name or safe_name != Path(safe_name).name or ".." in safe_name:
         raise HTTPException(status_code=422, detail="Invalid filename")
 
-    content = await file.read()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
-        )
-
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
     temp_path: Path | None = None
@@ -47,8 +40,13 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
             dir=upload_dir,
             delete=False,
         ) as handle:
-            handle.write(content)
             temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            max_bytes,
+            f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
 
         inspection = inspect_model(temp_path)
         return UploadInspectionResponse(
@@ -98,15 +96,7 @@ async def upload_model(
     if not safe_name or safe_name != Path(safe_name).name or ".." in safe_name:
         raise HTTPException(status_code=422, detail="Invalid filename")
 
-    # --- Read and check size ---
-    content = await file.read()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
-        )
-
     # --- Parse metadata ---
     try:
         model_metadata = ModelMetadata.model_validate_json(metadata)
@@ -117,33 +107,53 @@ async def upload_model(
     if not model_metadata.name:
         model_metadata.name = Path(safe_name).stem
 
-    # --- Persist to disk ---
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
     dest = upload_dir / safe_name
-    dest.write_bytes(content)
-
-    # --- Load and register ---
+    promoted = False
     try:
-        record = loader.load_model(dest)
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            prefix=".upload-",
+            suffix=suffix,
+            dir=upload_dir,
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            max_bytes,
+            f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+        record = loader.load_model(temp_path)
+        loader.apply_metadata_hints(record, model_metadata, source_name=safe_name)
+        if record.modality == "image" and not (
+            isinstance(record.preprocessing, dict) and record.preprocessing.get("size")
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Image preprocessing contract is required for image models. "
+                    "Provide the target size. Color mode and normalization are optional."
+                ),
+            )
+        temp_path.replace(dest)
+        temp_path = None
+        promoted = True
+        record.path = dest.resolve()
     except Exception as exc:
-        dest.unlink(missing_ok=True)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        if promoted:
+            dest.unlink(missing_ok=True)
+        if isinstance(exc, HTTPException):
+            raise
         raise HTTPException(
             status_code=422, detail=f"Failed to load model: {exc}"
         ) from exc
 
-    loader.apply_metadata_hints(record, model_metadata, source_name=safe_name)
-    if record.modality == "image" and not (
-        isinstance(record.preprocessing, dict) and record.preprocessing.get("size")
-    ):
-        dest.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "Image preprocessing contract is required for image models. "
-                "Provide the target size. Color mode and normalization are optional."
-            ),
-        )
     meta_module.store(record.model_id, model_metadata)
     loader.register(record)
 
@@ -186,56 +196,69 @@ async def upload_training_data(
     if suffix not in _ALLOWED_CSV_EXTENSIONS:
         raise HTTPException(status_code=422, detail="Only CSV files are accepted")
 
-    # --- Read and check size ---
-    content = await file.read()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
-        )
-
-    # --- Persist to disk ---
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
     dest = upload_dir / f"{model_id}_training.csv"
-    dest.write_bytes(content)
-
-    # --- Parse CSV and compute feature stats ---
     import pandas as pd
 
     try:
-        df = pd.read_csv(io.BytesIO(content))
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            prefix=".training-",
+            suffix=suffix,
+            dir=upload_dir,
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            max_bytes,
+            f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+        df = pd.read_csv(temp_path)
     except Exception as exc:
-        dest.unlink(missing_ok=True)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        if isinstance(exc, HTTPException):
+            raise
         raise HTTPException(
             status_code=422, detail=f"Failed to parse CSV: {exc}"
         ) from exc
 
-    n_samples = len(df)
+    try:
+        n_samples = len(df)
 
-    # Compute mean/std per numeric column
-    feature_stats: dict[str, dict[str, float]] = {}
-    for col in df.select_dtypes(include="number").columns:
-        feature_stats[col] = {
-            "mean": round(float(df[col].mean()), 4),
-            "std": round(float(df[col].std()), 4),
-        }
+        # Compute mean/std per numeric column
+        feature_stats: dict[str, dict[str, float]] = {}
+        for col in df.select_dtypes(include="number").columns:
+            feature_stats[col] = {
+                "mean": round(float(df[col].mean()), 4),
+                "std": round(float(df[col].std()), 4),
+            }
 
-    # Update metadata with feature_mean/feature_std
-    model_meta = meta_module.get(model_id)
-    if model_meta is not None:
-        for fspec in model_meta.dataset.feature_specs:
-            if fspec.name in feature_stats:
-                fspec.feature_mean = feature_stats[fspec.name]["mean"]
-                fspec.feature_std = feature_stats[fspec.name]["std"]
+        temp_path.replace(dest)
+        temp_path = None
 
-    # Associate training data path with model
-    loader.set_training_data(model_id, dest)
+        # Update metadata with feature_mean/feature_std
+        model_meta = meta_module.get(model_id)
+        if model_meta is not None:
+            for fspec in model_meta.dataset.feature_specs:
+                if fspec.name in feature_stats:
+                    fspec.feature_mean = feature_stats[fspec.name]["mean"]
+                    fspec.feature_std = feature_stats[fspec.name]["std"]
 
-    return TrainingDataUploadResponse(
-        model_id=model_id,
-        training_data_path=str(dest),
-        n_samples=n_samples,
-        feature_stats=feature_stats,
-    )
+        # Associate training data path with model
+        loader.set_training_data(model_id, dest)
+
+        return TrainingDataUploadResponse(
+            model_id=model_id,
+            training_data_path=str(dest),
+            n_samples=n_samples,
+            feature_stats=feature_stats,
+        )
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)

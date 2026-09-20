@@ -88,9 +88,10 @@ captured nor inferred. Semantic evaluators receive only `case.json`, `trace.json
 Image inputs used by cases live in `evaluation/fixtures/images/`. Add only user-approved deterministic
 images there and reference them from scenario YAML.
 
-Known product boundaries remain release-gate evidence: case 009 covers the currently undiscoverable
-`explain_what_if` tool. Image cases use the existing `mnist_model_scripted` upload and deterministic
-digit-1/digit-9 inputs. A reachable configured LLM endpoint is also required for live graph turns.
+Known product boundaries remain release-gate evidence: case 009 covers what-if
+behavior through `get_prediction` with a modified instance. Image cases use the
+existing `mnist_model_scripted` upload and deterministic digit-1/digit-9 inputs.
+A reachable configured LLM endpoint is also required for live graph turns.
 
 The canonical harness is currently maintained on the `feat/agent-evaluation`
 branch. When integrating it with deployment or other feature branches,

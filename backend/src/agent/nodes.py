@@ -100,7 +100,7 @@ def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
 
     # Build AIMessage reasoning extraction is handled by build_ai_message_from_openai_payload
     # (preserves <think> blocks / reasoning fields from providers like DeepSeek-R1)
-    ai_msg = build_ai_message_from_openai_payload(choice_message.model_dump())
+    ai_message = build_ai_message_from_openai_payload(choice_message.model_dump())
 
     # Attach tool calls to the AIMessage so LangGraph's tools_condition can route correctly
     raw_tool_calls = choice_message.tool_calls or []
@@ -114,9 +114,9 @@ def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
             }
             for tc in raw_tool_calls
         ]
-        return ai_msg.model_copy(update={"tool_calls": tool_calls})
+        return ai_message.model_copy(update={"tool_calls": tool_calls})
 
-    return ai_msg
+    return ai_message
 
 
 def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) -> dict:

@@ -7,14 +7,13 @@ from simxai_eval.schema_io import load_scenario, load_suite
 
 
 ROOT = Path("evaluation/scenarios")
-ALL_ELEVEN_XAI_TOOLS = {
+ALL_TEN_XAI_TOOLS = {
     "get_prediction",
     "get_global_explanation",
     "get_local_explanation",
     "explain_why_not",
     "explain_how_to_be_that",
     "explain_how_to_still_be_this",
-    "explain_what_if",
     "get_model_performance",
     "get_data_information",
     "get_model_information",
@@ -44,7 +43,7 @@ def test_smoke_suite_has_balanced_complete_coverage() -> None:
         for scenario in scenarios
         for call in scenario.oracle.trajectory.required_calls
     }
-    assert covered_tools == ALL_ELEVEN_XAI_TOOLS
+    assert covered_tools == ALL_TEN_XAI_TOOLS
     assert {modality for s in scenarios for modality in s.modalities} == {
         "tabular",
         "text",

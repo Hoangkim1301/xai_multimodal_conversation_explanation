@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inspectModel, uploadModel, uploadTrainingData } from "../../services/api";
-import { mergeInspectionSuggestions } from "./metadataInspection";
+import {
+  getImageModeTransitionReset,
+  mergeInspectionSuggestions,
+  shouldAutoEnableImageMode,
+} from "./metadataInspection";
 
 const DTYPES = ["float", "int", "category", "bool"];
 
@@ -118,9 +122,14 @@ export default function MetadataForm({
   const editedFieldsRef = useRef(new Set());
   const formValuesRef = useRef({});
   const inspectionRequestRef = useRef(0);
-  const imageModeTouchedRef = useRef(false);
-  const suppressImageModeResetRef = useRef(false);
+  const manualImageModeTouchedRef = useRef(false);
+  const imageModeTransitionPendingRef = useRef(false);
+  const previousImageModelRef = useRef(imageModel);
   const imageContextRef = useRef({ imageFile, imageModel, onImageModeChange });
+  const csvRef = useRef(null);
+  const [csvColumns, setCsvColumns] = useState([]);
+  const [csvRows, setCsvRows] = useState([]);
+  const [csvTargetCol, setCsvTargetCol] = useState("");
 
   const setFormValue = useCallback((fieldName, setter, value) => {
     formValuesRef.current[fieldName] = value;
@@ -144,7 +153,8 @@ export default function MetadataForm({
   }
 
   function handleImageModeChange(value) {
-    imageModeTouchedRef.current = true;
+    manualImageModeTouchedRef.current = true;
+    imageModeTransitionPendingRef.current = true;
     onImageModeChange?.(value);
   }
 
@@ -155,7 +165,9 @@ export default function MetadataForm({
   useEffect(() => {
     if (!file) return;
     editedFieldsRef.current = new Set();
-    imageModeTouchedRef.current = false;
+    manualImageModeTouchedRef.current = false;
+    imageModeTransitionPendingRef.current = false;
+    previousImageModelRef.current = imageContextRef.current.imageModel;
     setDetectedFields(new Set());
     setInspectionError(null);
     formValuesRef.current = {
@@ -180,18 +192,53 @@ export default function MetadataForm({
     setDatasetName("");
     setTargetClasses("");
     setFeaturesRaw("");
-    if (imageModel && suppressImageModeResetRef.current) {
-      suppressImageModeResetRef.current = false;
-    } else if (imageModel) {
-      onCsvFileClear?.();
-      setImageHeight("");
-      setImageWidth("");
-      setImageColorMode("rgb");
-      setImagePadValue("0");
-      setImageMean("");
-      setImageStd("");
+    setImageHeight("");
+    setImageWidth("");
+    setImageColorMode("rgb");
+    setImagePadValue("0");
+    setImageMean("");
+    setImageStd("");
+    if (imageContextRef.current.imageModel) {
+      imageContextRef.current.onCsvFileClear?.();
     }
-  }, [file, imageModel, onCsvFileClear]);
+  }, [file]);
+
+  useEffect(() => {
+    const reset = getImageModeTransitionReset({
+      previousImageModel: previousImageModelRef.current,
+      nextImageModel: imageModel,
+      imageModeTouched: imageModeTransitionPendingRef.current,
+    });
+    previousImageModelRef.current = imageModel;
+    imageModeTransitionPendingRef.current = false;
+    if (reset.clearCsv) onCsvFileClear?.();
+    if (reset.clearTabularFields) {
+      editedFieldsRef.current.add("featuresRaw");
+      setDetectedFields((current) => {
+        const next = new Set(current);
+        next.delete("featuresRaw");
+        return next;
+      });
+      setFormValue("featuresRaw", setFeaturesRaw, "");
+      setCsvColumns([]);
+      setCsvRows([]);
+      setCsvTargetCol("");
+    }
+    if (reset.clearImagePreprocessing) {
+      editedFieldsRef.current.add("imagePreprocessing");
+      setDetectedFields((current) => {
+        const next = new Set(current);
+        next.delete("imagePreprocessing");
+        return next;
+      });
+      setFormValue("imageHeight", setImageHeight, "");
+      setFormValue("imageWidth", setImageWidth, "");
+      setFormValue("imageColorMode", setImageColorMode, "rgb");
+      setFormValue("imagePadValue", setImagePadValue, "0");
+      setFormValue("imageMean", setImageMean, "");
+      setFormValue("imageStd", setImageStd, "");
+    }
+  }, [imageModel, onCsvFileClear, setFormValue]);
 
   useEffect(() => {
     if (!file) return undefined;
@@ -250,13 +297,12 @@ export default function MetadataForm({
         }
         setDetectedFields(merged.detectedFields);
         const imageContext = imageContextRef.current;
-        if (
-          result.modality === "image" &&
-          !imageContext.imageFile &&
-          !imageModeTouchedRef.current &&
-          !imageContext.imageModel
-        ) {
-          suppressImageModeResetRef.current = true;
+        if (shouldAutoEnableImageMode({
+          modality: result.modality,
+          hasImageFile: imageContext.imageFile,
+          imageModel: imageContext.imageModel,
+          manualModeTouched: manualImageModeTouchedRef.current,
+        })) {
           imageContext.onImageModeChange?.(true);
         }
       })
@@ -271,11 +317,6 @@ export default function MetadataForm({
       inspectionRequestRef.current += 1;
     };
   }, [file, setFormValue]);
-
-  const csvRef = useRef(null);
-  const [csvColumns, setCsvColumns] = useState([]);
-  const [csvRows, setCsvRows] = useState([]);
-  const [csvTargetCol, setCsvTargetCol] = useState("");
 
   const applyTarget = useCallback((headers, rows, targetCol) => {
     const { featureStr, targetClasses: tc } = deriveFromTarget(headers, rows, targetCol);
