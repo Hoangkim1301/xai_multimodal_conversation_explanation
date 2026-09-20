@@ -163,7 +163,7 @@ async def test_upload_invalid_type(client):
     assert response.status_code == 422
 
 
-async def test_upload_oversized(client, monkeypatch):
+async def test_upload_oversized(client, monkeypatch, tmp_path):
     """Mock max_instance_mb to 0, upload a file, expect 413."""
     monkeypatch.setattr("src.config.settings.settings.max_instance_mb", 0)
     response = await client.post(
@@ -172,6 +172,7 @@ async def test_upload_oversized(client, monkeypatch):
         data={"instance_type": "text"},
     )
     assert response.status_code == 413
+    assert not list((tmp_path / "instances").glob("*"))
 
 
 async def test_upload_jpg(client):

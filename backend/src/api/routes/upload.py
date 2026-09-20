@@ -1,10 +1,10 @@
-import io
 import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from src.api.schemas import TrainingDataUploadResponse, UploadInspectionResponse, UploadResponse
+from src.api.upload_helpers import copy_upload_file
 from src.config.settings import settings
 from src.models import loader
 from src.models import metadata as meta_module
@@ -28,14 +28,7 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
     if not safe_name or safe_name != Path(safe_name).name or ".." in safe_name:
         raise HTTPException(status_code=422, detail="Invalid filename")
 
-    content = await file.read()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
-        )
-
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
     temp_path: Path | None = None
@@ -47,8 +40,13 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
             dir=upload_dir,
             delete=False,
         ) as handle:
-            handle.write(content)
             temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            max_bytes,
+            f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
 
         inspection = inspect_model(temp_path)
         return UploadInspectionResponse(
@@ -98,15 +96,7 @@ async def upload_model(
     if not safe_name or safe_name != Path(safe_name).name or ".." in safe_name:
         raise HTTPException(status_code=422, detail="Invalid filename")
 
-    # --- Read and check size ---
-    content = await file.read()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
-        )
-
     # --- Parse metadata ---
     try:
         model_metadata = ModelMetadata.model_validate_json(metadata)
@@ -117,17 +107,34 @@ async def upload_model(
     if not model_metadata.name:
         model_metadata.name = Path(safe_name).stem
 
-    # --- Persist to disk ---
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
     dest = upload_dir / safe_name
-    dest.write_bytes(content)
-
-    # --- Load and register ---
     try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            prefix=".upload-",
+            suffix=suffix,
+            dir=upload_dir,
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            max_bytes,
+            f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+        temp_path.replace(dest)
+        temp_path = None
         record = loader.load_model(dest)
     except Exception as exc:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
         dest.unlink(missing_ok=True)
+        if isinstance(exc, HTTPException):
+            raise
         raise HTTPException(
             status_code=422, detail=f"Failed to load model: {exc}"
         ) from exc
@@ -186,28 +193,34 @@ async def upload_training_data(
     if suffix not in _ALLOWED_CSV_EXTENSIONS:
         raise HTTPException(status_code=422, detail="Only CSV files are accepted")
 
-    # --- Read and check size ---
-    content = await file.read()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
-        )
-
-    # --- Persist to disk ---
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
     dest = upload_dir / f"{model_id}_training.csv"
-    dest.write_bytes(content)
-
-    # --- Parse CSV and compute feature stats ---
     import pandas as pd
 
     try:
-        df = pd.read_csv(io.BytesIO(content))
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            prefix=".training-",
+            suffix=suffix,
+            dir=upload_dir,
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+        await copy_upload_file(
+            file,
+            temp_path,
+            max_bytes,
+            f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+        df = pd.read_csv(temp_path)
     except Exception as exc:
-        dest.unlink(missing_ok=True)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        if isinstance(exc, HTTPException):
+            raise
         raise HTTPException(
             status_code=422, detail=f"Failed to parse CSV: {exc}"
         ) from exc
@@ -221,6 +234,9 @@ async def upload_training_data(
             "mean": round(float(df[col].mean()), 4),
             "std": round(float(df[col].std()), 4),
         }
+
+    temp_path.replace(dest)
+    temp_path = None
 
     # Update metadata with feature_mean/feature_std
     model_meta = meta_module.get(model_id)

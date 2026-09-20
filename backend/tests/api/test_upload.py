@@ -258,6 +258,29 @@ async def test_upload_oversized_file(client, iris_pkl_bytes, tmp_path, monkeypat
         data={"metadata": METADATA_JSON},
     )
     assert response.status_code == 413
+    assert not (tmp_path / "iris.pkl").exists()
+
+
+async def test_training_data_upload_oversized_file_is_not_persisted(
+    client, iris_pkl_bytes, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    model_response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes, "application/octet-stream")},
+        data={"metadata": METADATA_JSON},
+    )
+    assert model_response.status_code == 200
+
+    monkeypatch.setattr("src.config.settings.settings.max_upload_size_mb", 0)
+    response = await client.post(
+        "/upload/training-data",
+        files={"file": ("training.csv", b"feature,target\n1,yes\n", "text/csv")},
+        data={"model_id": model_response.json()["model_id"]},
+    )
+
+    assert response.status_code == 413
+    assert not list(tmp_path.glob("*_training.csv"))
 
 
 async def test_upload_invalid_metadata(client, iris_pkl_bytes, tmp_path, monkeypatch):

@@ -55,6 +55,17 @@ def get_model_performance(metric: str = "all", model_id: str | None = None) -> d
                 output = output[0]
             if not isinstance(output, torch.Tensor) or output.ndim != 2:
                 return {"error": "Image classifier must return a 2-D logits tensor"}
+            output_width = int(output.shape[1])
+            if output_width < 2:
+                return {"error": "Image classifier logits must contain at least two class columns"}
+            expected_width = len(record.classes) if record.classes else record.n_classes
+            if expected_width is not None and output_width != expected_width:
+                return {
+                    "error": (
+                        "Image classifier logits class width does not match the declared "
+                        f"class count ({output_width} vs {expected_width})"
+                    )
+                }
             predictions = torch.argmax(output, dim=1).cpu().numpy()
             probabilities = torch.softmax(output, dim=1).cpu().numpy()
             return compute_performance_from_predictions(
