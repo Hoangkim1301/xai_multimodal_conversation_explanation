@@ -183,7 +183,7 @@ The following rules apply in addition to each case's specific expectations:
 
 **Conversation:** T0: “For age 58, blood pressure 145, cholesterol 245, smoker 1, what changes would keep the same prediction?” T1: “Now run a what-if analysis if blood pressure becomes 130.”
 
-**Expected behavior:** T0 → `explain_how_to_still_be_this` with the original row. T1 → `explain_what_if` with `{age: 58, blood_pressure: 130, cholesterol: 245, smoker: 1}`. Each response must use its own tool payload and preserve the model context.
+**Expected behavior:** T0 → `explain_how_to_still_be_this` with the original row. T1 → `get_prediction` with the modified row `{age: 58, blood_pressure: 130, cholesterol: 245, smoker: 1}`. Each response must use its own tool payload and preserve the model context.
 
 **Failure conditions:** Calling the wrong explanation tool, using the original blood pressure in T1, inventing perturbation results, or treating an unsupported what-if as successful.
 

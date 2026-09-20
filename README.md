@@ -29,7 +29,7 @@ The application uses a six-step conversational loop:
 
 ## Features
 
-- Natural-language access to 11 XAI and model-analysis functions.
+- Natural-language access to 10 XAI and model-analysis functions. What-if requests use `get_prediction` with a modified instance.
 - Tabular, image, and text model support.
 - SHAP and LIME feature explanations with interactive Plotly visualizations.
 - Grad-CAM or occlusion-sensitivity image explanations.
@@ -289,10 +289,10 @@ evaluation. Before release, reconcile that branch with the newer deployment
 work on `main`; do not merge a branch that removes the canonical `evaluation/`
 directory.
 
-Known release blockers:
+Current product decisions and release requirements:
 
-- `explain_what_if` is still missing from the discoverable backend tools and
-  frontend tool cards.
+- What-if behavior is intentionally represented by `get_prediction` with a
+  modified instance; there is no separate `explain_what_if` tool.
 - A live release evaluation still requires the normal services, the exact
   scenario model catalog, and a reachable configured LLM endpoint.
 - The Docker deployment is limited to one node and one agent container. It is

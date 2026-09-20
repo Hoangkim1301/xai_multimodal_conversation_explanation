@@ -49,6 +49,10 @@ not included in the `smoke`, `release`, or `nightly` suite definitions, so they 
 The live evaluator is observer-only and did not create, upload, replace, activate, or delete models
 or datasets.
 
+This is a historical report. The current product decision intentionally uses `get_prediction` with
+a modified instance for what-if requests; the old `explain_what_if` expectation in the case-009
+failure above is retained only to describe the original run.
+
 ## Evidence
 
 - [Evaluation report](../evaluation/results/runs/run-20260904T180427Z-smoke-9d05d24d/evaluation.md)
