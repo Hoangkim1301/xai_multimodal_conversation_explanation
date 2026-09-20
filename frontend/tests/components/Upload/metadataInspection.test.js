@@ -167,3 +167,49 @@ test("automatic image-mode detection preserves form state while manual transitio
     { clearCsv: false, clearTabularFields: false, clearImagePreprocessing: true },
   );
 });
+
+test("delayed inspection cannot auto-enable image mode after manual selection", () => {
+  assert.equal(
+    metadataInspection.shouldAutoEnableImageMode({
+      modality: "image",
+      hasImageFile: false,
+      imageModel: false,
+      manualModeTouched: true,
+    }),
+    false,
+  );
+  assert.equal(
+    metadataInspection.shouldAutoEnableImageMode({
+      modality: "image",
+      hasImageFile: false,
+      imageModel: false,
+      manualModeTouched: false,
+    }),
+    true,
+  );
+});
+
+test("inspection does not repopulate fields cleared by a mode transition", () => {
+  const result = mergeInspectionSuggestions(
+    { featuresRaw: "", imageColorMode: "rgb", imagePadValue: "0" },
+    {
+      fields: {
+        feature_specs: {
+          value: [{ name: "model_feature", dtype: "float" }],
+          confidence: "high",
+        },
+        image_preprocessing: {
+          value: { size: [28, 28], color_mode: "grayscale", pad_value: 0.5 },
+          confidence: "high",
+        },
+      },
+    },
+    new Set(["featuresRaw", "imagePreprocessing"]),
+  );
+
+  assert.equal(result.values.featuresRaw, "");
+  assert.equal(result.values.imageColorMode, "rgb");
+  assert.equal(result.values.imagePadValue, "0");
+  assert.equal(result.detectedFields.has("featuresRaw"), false);
+  assert.equal(result.detectedFields.has("imagePreprocessing"), false);
+});

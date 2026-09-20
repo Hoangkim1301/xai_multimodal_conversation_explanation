@@ -3,6 +3,7 @@ import { inspectModel, uploadModel, uploadTrainingData } from "../../services/ap
 import {
   getImageModeTransitionReset,
   mergeInspectionSuggestions,
+  shouldAutoEnableImageMode,
 } from "./metadataInspection";
 
 const DTYPES = ["float", "int", "category", "bool"];
@@ -121,7 +122,8 @@ export default function MetadataForm({
   const editedFieldsRef = useRef(new Set());
   const formValuesRef = useRef({});
   const inspectionRequestRef = useRef(0);
-  const imageModeTouchedRef = useRef(false);
+  const manualImageModeTouchedRef = useRef(false);
+  const imageModeTransitionPendingRef = useRef(false);
   const previousImageModelRef = useRef(imageModel);
   const imageContextRef = useRef({ imageFile, imageModel, onImageModeChange });
   const csvRef = useRef(null);
@@ -151,7 +153,8 @@ export default function MetadataForm({
   }
 
   function handleImageModeChange(value) {
-    imageModeTouchedRef.current = true;
+    manualImageModeTouchedRef.current = true;
+    imageModeTransitionPendingRef.current = true;
     onImageModeChange?.(value);
   }
 
@@ -162,7 +165,8 @@ export default function MetadataForm({
   useEffect(() => {
     if (!file) return;
     editedFieldsRef.current = new Set();
-    imageModeTouchedRef.current = false;
+    manualImageModeTouchedRef.current = false;
+    imageModeTransitionPendingRef.current = false;
     previousImageModelRef.current = imageContextRef.current.imageModel;
     setDetectedFields(new Set());
     setInspectionError(null);
@@ -203,18 +207,30 @@ export default function MetadataForm({
     const reset = getImageModeTransitionReset({
       previousImageModel: previousImageModelRef.current,
       nextImageModel: imageModel,
-      imageModeTouched: imageModeTouchedRef.current,
+      imageModeTouched: imageModeTransitionPendingRef.current,
     });
     previousImageModelRef.current = imageModel;
-    imageModeTouchedRef.current = false;
+    imageModeTransitionPendingRef.current = false;
     if (reset.clearCsv) onCsvFileClear?.();
     if (reset.clearTabularFields) {
+      editedFieldsRef.current.add("featuresRaw");
+      setDetectedFields((current) => {
+        const next = new Set(current);
+        next.delete("featuresRaw");
+        return next;
+      });
       setFormValue("featuresRaw", setFeaturesRaw, "");
       setCsvColumns([]);
       setCsvRows([]);
       setCsvTargetCol("");
     }
     if (reset.clearImagePreprocessing) {
+      editedFieldsRef.current.add("imagePreprocessing");
+      setDetectedFields((current) => {
+        const next = new Set(current);
+        next.delete("imagePreprocessing");
+        return next;
+      });
       setFormValue("imageHeight", setImageHeight, "");
       setFormValue("imageWidth", setImageWidth, "");
       setFormValue("imageColorMode", setImageColorMode, "rgb");
@@ -281,12 +297,12 @@ export default function MetadataForm({
         }
         setDetectedFields(merged.detectedFields);
         const imageContext = imageContextRef.current;
-        if (
-          result.modality === "image" &&
-          !imageContext.imageFile &&
-          !imageModeTouchedRef.current &&
-          !imageContext.imageModel
-        ) {
+        if (shouldAutoEnableImageMode({
+          modality: result.modality,
+          hasImageFile: imageContext.imageFile,
+          imageModel: imageContext.imageModel,
+          manualModeTouched: manualImageModeTouchedRef.current,
+        })) {
           imageContext.onImageModeChange?.(true);
         }
       })
@@ -307,7 +323,7 @@ export default function MetadataForm({
     updateField("featuresRaw", setFeaturesRaw, featureStr);
     updateField("targetClasses", setTargetClasses, tc);
     setCsvTargetCol(targetCol);
-  }, [setCsvTargetCol, updateField]);
+  }, [updateField]);
 
   useEffect(() => {
     if (!csvFile || imageModel) return;

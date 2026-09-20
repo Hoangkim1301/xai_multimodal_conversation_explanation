@@ -56,6 +56,15 @@ export function getImageModeTransitionReset({
   return { clearCsv: false, clearTabularFields: false, clearImagePreprocessing: true };
 }
 
+export function shouldAutoEnableImageMode({
+  modality,
+  hasImageFile,
+  imageModel,
+  manualModeTouched,
+}) {
+  return modality === "image" && !hasImageFile && !imageModel && !manualModeTouched;
+}
+
 function shouldPreserveImageValue(fieldName, value, editedFields) {
   if (editedFields.has("imagePreprocessing")) return true;
   const current = String(value ?? "").trim();
