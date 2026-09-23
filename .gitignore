@@ -3,6 +3,8 @@
 # =============================================================================
 
 # Environment variable files (any variant, any directory)
+simxai.env
+simxai.local.env
 .env
 .env.*
 /docs/superpowers
