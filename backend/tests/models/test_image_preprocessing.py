@@ -54,6 +54,21 @@ def test_portrait_image_is_resized_and_padded_to_32x32(monkeypatch, tmp_path):
     assert info.padding == {"left": 4, "top": 0, "right": 4, "bottom": 0}
 
 
+def test_undersized_square_image_is_upscaled_to_model_size(monkeypatch, tmp_path):
+    instance_id = _store_image(monkeypatch, tmp_path, size=(16, 16))
+
+    tensor, info = instance_store.load_tensor_with_info(
+        instance_id,
+        {"size": [32, 32], "color_mode": "rgb", "resize_mode": "letterbox"},
+    )
+
+    assert tuple(tensor.shape) == (1, 3, 32, 32)
+    assert info.original_size == {"width": 16, "height": 16}
+    assert info.resized_content_size == {"width": 32, "height": 32}
+    assert info.padding == {"left": 0, "top": 0, "right": 0, "bottom": 0}
+    assert info.resize_applied is True
+
+
 def test_load_tensor_keeps_legacy_tensor_only_return_type(monkeypatch, tmp_path):
     instance_id = _store_image(monkeypatch, tmp_path, size=(32, 32))
 
