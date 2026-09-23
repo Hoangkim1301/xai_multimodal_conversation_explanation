@@ -1,0 +1,260 @@
+name: Deploy and Verify
+
+on:
+  workflow_run:
+    workflows:
+      - Container Images
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Immutable image tag to promote, for example sha-75a0d5e
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+  MANUAL_IMAGE_TAG: ${{ inputs.image_tag }}
+
+jobs:
+  deploy-staging:
+    name: Deploy and smoke-test staging
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    outputs:
+      image_tag: ${{ steps.resolve-image.outputs.image_tag }}
+      backend_image_ref: ${{ steps.resolve-digests.outputs.backend_image_ref }}
+      frontend_image_ref: ${{ steps.resolve-digests.outputs.frontend_image_ref }}
+    steps:
+      - name: Check out deployed revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Resolve immutable image tag
+        id: resolve-image
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${MANUAL_IMAGE_TAG}" ]]; then
+            image_tag="${MANUAL_IMAGE_TAG}"
+          else
+            image_tag="sha-${DEPLOY_SHA:0:7}"
+          fi
+          echo "Promoting image tag: ${image_tag}"
+          echo "image_tag=${image_tag}" >> "${GITHUB_OUTPUT}"
+
+      - name: Resolve published image digests
+        id: resolve-digests
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ steps.resolve-image.outputs.image_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          backend_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG}"
+          frontend_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG}"
+          backend_digest=$(docker buildx imagetools inspect "${backend_ref}" --format '{{.Manifest.Digest}}')
+          frontend_digest=$(docker buildx imagetools inspect "${frontend_ref}" --format '{{.Manifest.Digest}}')
+          test -n "${backend_digest}"
+          test -n "${frontend_digest}"
+          backend_image_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-backend@${backend_digest}"
+          frontend_image_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-frontend@${frontend_digest}"
+          echo "backend_image_ref=${backend_image_ref}" >> "${GITHUB_OUTPUT}"
+          echo "frontend_image_ref=${frontend_image_ref}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "Resolved backend digest: ${backend_digest}"
+            echo "Resolved frontend digest: ${frontend_digest}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Configure SSH trust
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DEPLOY_SSH_PRIVATE_KEY}"
+          test -n "${DEPLOY_KNOWN_HOSTS}"
+          install -m 700 -d "${HOME}/.ssh"
+          printf '%s\n' "${DEPLOY_SSH_PRIVATE_KEY}" > "${HOME}/.ssh/id_ed25519"
+          printf '%s\n' "${DEPLOY_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 600 "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/known_hosts"
+
+      - name: Deploy staging images
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          IMAGE_TAG: ${{ steps.resolve-image.outputs.image_tag }}
+          BACKEND_IMAGE_REF: ${{ steps.resolve-digests.outputs.backend_image_ref }}
+          FRONTEND_IMAGE_REF: ${{ steps.resolve-digests.outputs.frontend_image_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DEPLOY_HOST}"
+          test -n "${DEPLOY_USER}"
+          ssh_args=(-i "${HOME}/.ssh/id_ed25519" -p "${DEPLOY_PORT}")
+          scp_args=(-i "${HOME}/.ssh/id_ed25519" -P "${DEPLOY_PORT}")
+          remote="${DEPLOY_USER}@${DEPLOY_HOST}"
+          root=/opt/simxai-staging
+
+          ssh "${ssh_args[@]}" "${remote}" "mkdir -p '${root}'"
+          scp "${scp_args[@]}" deploy/compose.yaml scripts/staging-smoke.sh \
+            "${remote}:${root}/"
+          ssh "${ssh_args[@]}" "${remote}" bash -s -- "${root}" "${IMAGE_TAG}" "${BACKEND_IMAGE_REF}" "${FRONTEND_IMAGE_REF}" <<'REMOTE'
+          set -Eeuo pipefail
+          root=$1
+          image_tag=$2
+          backend_image_ref=$3
+          frontend_image_ref=$4
+          compose=(docker compose --env-file "${root}/simxai.env" -f "${root}/compose.yaml")
+
+          test -f "${root}/simxai.env"
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" config --quiet
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" pull
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" up -d --no-build
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" bash "${root}/staging-smoke.sh" \
+            "${root}/compose.yaml" "${root}/simxai.env" \
+            "http://127.0.0.1:5174" "http://127.0.0.1:8101" "http://127.0.0.1:8124"
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" ps
+          REMOTE
+
+      - name: Record staging deployment report
+        shell: bash
+        run: |
+          {
+            echo "## Staging deployment"
+            echo
+            echo "- Image tag: \\`${{ steps.resolve-image.outputs.image_tag }}\\`"
+            echo "- Backend image: \\`${{ steps.resolve-digests.outputs.backend_image_ref }}\\`"
+            echo "- Frontend image: \\`${{ steps.resolve-digests.outputs.frontend_image_ref }}\\`"
+            echo "- Source revision: \\`${DEPLOY_SHA}\\`"
+            echo "- Health, service-state, and in-container LLM model checks passed."
+            echo "- Full browser/SSE/XAI evaluation is enabled separately after the staging model catalog is provisioned."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Set up Python for canonical staging evaluation
+        if: vars.STAGING_EVALUATION_ENABLED == 'true'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Run canonical staging evaluation through the proxy
+        if: vars.STAGING_EVALUATION_ENABLED == 'true'
+        env:
+          STAGING_LANGGRAPH_URL: ${{ vars.STAGING_LANGGRAPH_URL }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${STAGING_LANGGRAPH_URL}"
+          test -n "${STAGING_API_URL}"
+          python -m pip install --upgrade "./evaluation[dev]"
+          simxai-eval validate --suite smoke
+          simxai-eval run --suite smoke --profile live_server \
+            --langgraph-url "${STAGING_LANGGRAPH_URL}" \
+            --api-url "${STAGING_API_URL}" 2>&1 | tee staging-evaluation-run.log
+          run_id=$(sed -n 's/^Created evaluation run: //p' staging-evaluation-run.log | tail -n 1)
+          test -n "${run_id}"
+          simxai-eval score --run-id "${run_id}"
+          simxai-eval report --run-id "${run_id}"
+          {
+            echo "## Canonical staging evaluation"
+            echo
+            echo "- Evaluation run ID: \\`${run_id}\\`"
+            echo "- LangGraph URL: \\`${STAGING_LANGGRAPH_URL}\\`"
+            echo "- API URL: \\`${STAGING_API_URL}\\`"
+            echo "- The evaluation used the real frontend proxy paths."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  deploy-production:
+    name: Promote the verified image to production
+    needs: deploy-staging
+    if: needs.deploy-staging.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Check out deployed revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Configure SSH trust
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DEPLOY_SSH_PRIVATE_KEY}"
+          test -n "${DEPLOY_KNOWN_HOSTS}"
+          install -m 700 -d "${HOME}/.ssh"
+          printf '%s\n' "${DEPLOY_SSH_PRIVATE_KEY}" > "${HOME}/.ssh/id_ed25519"
+          printf '%s\n' "${DEPLOY_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 600 "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/known_hosts"
+
+      - name: Promote the same image tag after approval
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          IMAGE_TAG: ${{ needs.deploy-staging.outputs.image_tag }}
+          BACKEND_IMAGE_REF: ${{ needs.deploy-staging.outputs.backend_image_ref }}
+          FRONTEND_IMAGE_REF: ${{ needs.deploy-staging.outputs.frontend_image_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DEPLOY_HOST}"
+          test -n "${DEPLOY_USER}"
+          ssh_args=(-i "${HOME}/.ssh/id_ed25519" -p "${DEPLOY_PORT}")
+          scp_args=(-i "${HOME}/.ssh/id_ed25519" -P "${DEPLOY_PORT}")
+          remote="${DEPLOY_USER}@${DEPLOY_HOST}"
+          root=/opt/simxai
+
+          ssh "${ssh_args[@]}" "${remote}" "mkdir -p '${root}'"
+          scp "${scp_args[@]}" deploy/compose.yaml scripts/staging-smoke.sh \
+            "${remote}:${root}/"
+          ssh "${ssh_args[@]}" "${remote}" bash -s -- "${root}" "${IMAGE_TAG}" "${BACKEND_IMAGE_REF}" "${FRONTEND_IMAGE_REF}" <<'REMOTE'
+          set -Eeuo pipefail
+          root=$1
+          image_tag=$2
+          backend_image_ref=$3
+          frontend_image_ref=$4
+          compose=(docker compose --env-file "${root}/simxai.env" -f "${root}/compose.yaml")
+
+          test -f "${root}/simxai.env"
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" config --quiet
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" pull
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" up -d --no-build
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" bash "${root}/staging-smoke.sh" \
+            "${root}/compose.yaml" "${root}/simxai.env" \
+            "http://127.0.0.1:5173" "http://127.0.0.1:8001" "http://127.0.0.1:8123"
+          IMAGE_TAG="${image_tag}" BACKEND_IMAGE_REF="${backend_image_ref}" FRONTEND_IMAGE_REF="${frontend_image_ref}" "${compose[@]}" ps
+          REMOTE
+
+      - name: Record production deployment report
+        shell: bash
+        run: |
+          {
+            echo "## Production deployment"
+            echo
+            echo "- Image tag: \\`${{ needs.deploy-staging.outputs.image_tag }}\\`"
+            echo "- Backend image: \\`${{ needs.deploy-staging.outputs.backend_image_ref }}\\`"
+            echo "- Frontend image: \\`${{ needs.deploy-staging.outputs.frontend_image_ref }}\\`"
+            echo "- Source revision: \\`${DEPLOY_SHA}\\`"
+            echo "- Production approval was granted through the protected GitHub environment."
+            echo "- Post-deploy health, service-state, and in-container LLM model checks passed."
+          } >> "${GITHUB_STEP_SUMMARY}"

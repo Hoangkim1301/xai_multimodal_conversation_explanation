@@ -22,6 +22,61 @@ in [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_expla
 The normal user entrypoint is `http://SERVER_HOST:5173`. Nginx proxies `/api/`
 to FastAPI and `/langgraph/` to the agent, including streaming responses.
 
+## Automatic Staging And Production Promotion
+
+The repository includes `.github/workflows/deploy-staging.yml` for the agreed
+release path:
+
+```text
+main merge -> Container Images -> staging deploy and smoke test
+           -> protected production approval -> production deploy and smoke test
+```
+
+The workflow resolves the published `sha-<short-commit-sha>` tags to registry
+digests, then deploys those immutable backend and frontend image references.
+It copies only the deployment manifest and smoke-test script to the server; it
+does not copy source code or the server-side environment file. A failed
+staging job prevents the production job from becoming eligible.
+
+Staging must be a separate Compose stack. Start with
+`deploy/simxai.staging.env.example`, copy it to
+`/opt/simxai-staging/simxai.env`, and replace the LLM placeholders. The example
+uses ports `5174`, `8101`, and `8124`, plus separate upload and LangGraph
+volumes. Do not point staging at the production volume names.
+
+Configure the GitHub `staging` and `production` environments with these secrets:
+
+- `DEPLOY_HOST`, `DEPLOY_USER`, and `DEPLOY_PORT` (optional; defaults to `22`)
+- `DEPLOY_SSH_PRIVATE_KEY`
+- `DEPLOY_KNOWN_HOSTS` containing the verified SSH host key
+
+The server must already have Docker Compose, the server-side `.env` file, and a
+read-only GHCR login. The LLM endpoint must be reachable from the `agent`
+container. RDP access is not used by the workflow; unattended deployment needs
+SSH access from GitHub Actions or a university self-hosted runner.
+
+The staging smoke test checks frontend `/healthz`, FastAPI `/health`,
+FastAPI through `/api/health`, LangGraph through `/langgraph/ok`, all three
+running services, and the exact configured LLM model from inside the agent
+container. Health-only success is therefore not treated as application
+readiness. After the staging model catalog and test fixtures are provisioned,
+set these `staging` environment variables to `true` and the externally
+reachable proxy URLs to enable the canonical SSE/XAI evaluation:
+
+- `STAGING_EVALUATION_ENABLED=true`
+- `STAGING_LANGGRAPH_URL=https://staging.example/langgraph`
+- `STAGING_API_URL=https://staging.example/api`
+
+The browser-specific authenticated checks still coordinate with the separate
+authentication and browser-test issues; do not expose an unauthenticated
+staging endpoint to the public internet.
+
+The production environment must have required reviewers configured in GitHub
+repository settings. This is what makes the production step a manual approval
+after staging, rather than an automatic deployment. A rollback is a manual
+`workflow_dispatch` run with a previously verified immutable `image_tag`; the
+workflow then applies that tag through the same protected production gate.
+
 Persistent data is stored in named Docker volumes:
 
 - `simxai_uploads`: uploaded models, datasets, registry metadata, and instances.

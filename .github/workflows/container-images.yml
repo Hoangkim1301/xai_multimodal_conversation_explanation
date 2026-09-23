@@ -115,7 +115,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}-backend
           tags: |
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=short
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
 
@@ -125,7 +125,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}-frontend
           tags: |
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=short
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
 
