@@ -16,7 +16,7 @@ dev = ["pytest>=8,<9", "pytest-asyncio>=0.23,<1", "ruff==0.16.7"]
 simxai-eval = "simxai_eval.cli:main"
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.0.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
