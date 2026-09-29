@@ -65,8 +65,14 @@ tools/
 
 - `registry.py` scans subdirectories, loads manifests, validates, imports tool modules.
 - Duplicate tool names cause a hard startup error.
+- Model-scoped documentation search tools must resolve the validated `model_id` with
+  `src.agent.model_context.resolve_model`, and their names must be added to both
+  `MODEL_SENSITIVE_TOOLS` and the runner's selected-model injection set.
+- Uploaded model documents are untrusted evidence. Search only `.md`/`.txt` files
+  attached to that model, return bounded filename/line references, and never accept
+  arbitrary filesystem paths or execute document content.
 - Adding a new tool: create subdir + `tool.py` + `manifest.json`, add import to `__init__.py`. That's it — discovery is automatic.
-- Static fallback list in `_get_static_tools()` exists for bootstrapping but should not be relied on.
+- Static fallback list in `_get_static_tools()` exists for bootstrapping and must be kept synchronized.
 
 ## LLM Provider Pattern
 
@@ -102,6 +108,8 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
 | `/upload` | POST | Upload `.pkl` classifier |
 | `/upload/training-data` | POST | Upload CSV training data |
 | `/models` | GET | List uploaded models |
+| `/models/{id}/knowledge` | GET, POST | List or upload model documentation (`.md`/`.txt`) |
+| `/models/{id}/knowledge/{filename}` | DELETE | Remove one model document |
 | `/models/{id}/activate` | POST | Set active model |
 | `/models/{id}/rename` | POST | Rename model |
 | `/models/{id}` | DELETE | Delete model |
@@ -117,6 +125,9 @@ not require FastAPI explanation routes or production instrumentation.
 - `restore_registry()` called at FastAPI startup (lifespan) to reload previous sessions
 - Each model entry: `id`, `filename`, `model_type`, `uploaded_at`, `metadata`
 - `instance_store.py` handles image/text instances separately from model files
+- `knowledge_store.py` keeps model-scoped text documents below the shared `upload_dir`; model deletion removes them before registry mutation and fails closed if cleanup fails.
+- The model-document ASGI middleware caps raw multipart request bytes before FastAPI parses/spools uploads; keep its overhead allowance aligned with the 1 MiB per-file cap.
+- Knowledge documents have bounded size/count and are available only within the existing trusted private/limited-user deployment. The API has no per-user ownership/authentication and must not be presented as a public multi-tenant service.
 - FastAPI writes attachments while LangGraph reads them in another process. Keep
   `instance_store.py` file-signature refreshes on public reads so uploads and
   replacements become visible without restarting either server.

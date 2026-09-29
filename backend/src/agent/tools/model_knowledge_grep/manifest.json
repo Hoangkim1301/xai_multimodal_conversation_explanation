@@ -1,0 +1,6 @@
+{
+  "name": "grep_model_knowledge",
+  "description": "Search selected-model Markdown or text documents for literal terms and return bounded filename and line references.",
+  "enabled": true,
+  "manifest_version": "1"
+}

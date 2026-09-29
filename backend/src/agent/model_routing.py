@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from langchain_core.messages import AIMessage
+from pydantic import BaseModel, Field
 
 from src.models import loader
 from src.models.catalog import build_model_catalog
@@ -14,10 +15,8 @@ MODEL_SENSITIVE_TOOLS = {
     "get_data_information", "get_output_information", "get_model_performance",
     "get_local_explanation", "get_global_explanation", "explain_why_not",
     "explain_how_to_be_that", "explain_how_to_still_be_this",
+    "glob_model_knowledge", "grep_model_knowledge",
 }
-
-from pydantic import BaseModel, Field
-from typing import Literal
 
 class RoutingCandidate(BaseModel):
     model_id: str

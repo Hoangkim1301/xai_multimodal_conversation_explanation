@@ -148,9 +148,14 @@ def delete_model(model_id: str) -> bool:
     """Remove a model from the registry and delete its file from disk."""
     global _ACTIVE_MODEL_ID
 
-    record = _REGISTRY.pop(model_id, None)
+    record = _REGISTRY.get(model_id)
     if record is None:
         return False
+
+    from src.models.knowledge_store import delete_model_documents
+
+    delete_model_documents(model_id)
+    _REGISTRY.pop(model_id)
 
     from src.models import metadata as meta_module
 
@@ -237,7 +242,7 @@ def restore_registry(upload_dir: Path) -> int:
 
         try:
             model = _deserialize_model(model_path)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - model deserializers raise framework-specific errors
             logger.warning("Skipping model %s because loading failed: %s", model_id, exc)
             continue
 
@@ -260,7 +265,7 @@ def restore_registry(upload_dir: Path) -> int:
             try:
                 meta = ModelMetadata.model_validate(entry["metadata"])
                 meta_module.store(model_id, meta)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - ignore malformed per-model metadata on restore
                 logger.warning(
                     "Could not restore metadata for model %s: %s", model_id, exc
                 )
@@ -315,7 +320,7 @@ def _deserialize_model(path: Path) -> Any:
         logger.info("pickle.load failed for %s; retrying with joblib.load", path)
         try:
             return joblib.load(path)
-        except Exception:
+        except Exception:  # noqa: BLE001 - preserve the original pickle error after fallback
             raise pickle_exc
 
 
@@ -356,7 +361,7 @@ def _detect_framework(model: Any) -> str:
         pass
     if module.startswith("torch"):
         return "torch"
-    if module.startswith("tensorflow") or module.startswith("keras"):
+    if module.startswith(("tensorflow", "keras")):
         return "tensorflow"
     if hasattr(model, "layers"):
         return "tensorflow"
@@ -407,7 +412,7 @@ def _detect_modality(model: Any) -> str:
             return "tabular"
     except ImportError:
         logger.debug("sklearn is not available; skipping sklearn modality detection")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - model libraries vary in introspection errors
         logger.warning("sklearn modality detection failed for model %s: %s", type(model).__name__, exc)
 
     return "unknown"
