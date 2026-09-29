@@ -1,8 +1,8 @@
-name: simxai
+name: ${COMPOSE_PROJECT_NAME:-simxai}
 
 services:
   backend:
-    image: ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG:-latest}
+    image: ${BACKEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG:-latest}}
     environment:
       AGENT_MODEL: ${AGENT_MODEL}
       LLM_PROVIDER: ${LLM_PROVIDER}
@@ -34,7 +34,7 @@ services:
       start_period: 30s
 
   agent:
-    image: ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG:-latest}
+    image: ${BACKEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG:-latest}}
     working_dir: /app
     command:
       - python
@@ -81,7 +81,7 @@ services:
       start_period: 45s
 
   frontend:
-    image: ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG:-latest}
+    image: ${FRONTEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG:-latest}}
     depends_on:
       backend:
         condition: service_healthy
@@ -110,6 +110,6 @@ services:
 
 volumes:
   simxai_uploads:
-    name: simxai_uploads
+    name: ${UPLOAD_VOLUME_NAME:-simxai_uploads}
   simxai_langgraph:
-    name: simxai_langgraph
+    name: ${LANGGRAPH_VOLUME_NAME:-simxai_langgraph}

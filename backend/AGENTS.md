@@ -233,6 +233,10 @@ not require FastAPI explanation routes or production instrumentation.
     `CounterfactualExplainer` for text models. They branch early into
     token-level LIME heuristics, because the numeric counterfactual engine
     builds numpy feature arrays and will break on sklearn text pipelines.
+27. Text counterfactual generation also depends on spaCy's separately
+    installed `en_core_web_sm` pipeline. Keep it installed and load-verified
+    in `Dockerfile.backend`; installing the `spacy` Python package alone is
+    not sufficient for the default NER configuration.
 
 - Automatic model routing is per-turn: `selected_model_id` is injected into tool calls before `ToolNode` execution. Tool implementations must resolve that ID and must not use `loader.get_active()` for automatic execution.
 
@@ -248,6 +252,7 @@ not require FastAPI explanation routes or production instrumentation.
 - Image tools must return `preprocessing_applied` and pass the original display image separately from the normalized model tensor when generating overlays. If no reliable target size is known, image-model upload must fail rather than guessing.
 - `MAX_IMAGE_PIXELS` limits decoded image area. This protects the image loader independently of the model upload byte limit.
 - Image training CSVs may be label-first (Kaggle MNIST) or label-last (the generic upload convention). `src.xai.image_training.load_image_training_data()` is the single adapter that validates pixel count, reshapes to NCHW, applies declared normalization, and supplies tensors to global explanations and image metrics.
+- `get_model_performance()` evaluates against the uploaded training data itself, not a held-out validation/test set. Its metrics describe in-sample fit and are not enough by themselves to judge generalization or label a model good/bad; that needs held-out data and task-specific criteria.
 - TorchScript image models cannot provide Grad-CAM hooks. `ImageExplainer.global_explain()` must fall back to occlusion aggregation for those models; eager CNNs should continue to use Grad-CAM.
 
 ## Limited-User Docker Deployment
