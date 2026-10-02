@@ -69,23 +69,6 @@ class DeleteResponse(BaseModel):
     deleted: bool
 
 
-class ModelKnowledgeListResponse(BaseModel):
-    model_id: str
-    documents: list[str]
-
-
-class ModelKnowledgeUploadResponse(BaseModel):
-    model_id: str
-    filename: str
-    uploaded: bool
-
-
-class ModelKnowledgeDeleteResponse(BaseModel):
-    model_id: str
-    filename: str
-    deleted: bool
-
-
 class RenameRequest(BaseModel):
     name: str
 

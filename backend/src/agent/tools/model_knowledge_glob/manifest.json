@@ -1,6 +1,0 @@
-{
-  "name": "glob_model_knowledge",
-  "description": "List uploaded documentation filenames attached to the selected model.",
-  "enabled": true,
-  "manifest_version": "1"
-}

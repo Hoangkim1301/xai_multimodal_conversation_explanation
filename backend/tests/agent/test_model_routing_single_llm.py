@@ -1,10 +1,9 @@
 ﻿from types import SimpleNamespace
 
-import pytest
+
 from langchain_core.messages import AIMessage
 
 from src.agent import model_routing
-from src.agent.tools.runner import _inject_selected_model
 from src.models import loader
 
 
@@ -100,21 +99,3 @@ def test_unknown_model_id_is_rejected(monkeypatch):
 
     assert result["routing_ok"] is False
     assert result["selected_model_id"] is None
-
-
-@pytest.mark.parametrize("tool_name", ["glob_model_knowledge", "grep_model_knowledge"])
-def test_knowledge_tools_receive_the_validated_selected_model(tool_name, monkeypatch):
-    catalog = [
-        {"model_id": "tabular-1", "name": "Tabular", "modality": "tabular"},
-        {"model_id": "text-1", "name": "Text", "modality": "text"},
-    ]
-    monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda: catalog)
-    monkeypatch.setattr(loader, "get_active", lambda: SimpleNamespace(model_id="tabular-1"))
-
-    route = model_routing.resolve_model_for_state(_state(tool_name, model_id="text-1"))
-    tool_state = {**_state(tool_name), "selected_model_id": route["selected_model_id"]}
-    injected = _inject_selected_model(tool_state)
-
-    assert tool_name in model_routing.MODEL_SENSITIVE_TOOLS
-    assert route["selected_model_id"] == "text-1"
-    assert injected["messages"][-1].tool_calls[0]["args"]["model_id"] == "text-1"

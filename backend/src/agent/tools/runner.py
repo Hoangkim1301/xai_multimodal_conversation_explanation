@@ -69,9 +69,6 @@ def _attach_model_used(result: dict, state: AgentState) -> dict:
         if not isinstance(message, ToolMessage):
             enriched_messages.append(message)
             continue
-        if message.name in {"glob_model_knowledge", "grep_model_knowledge"}:
-            enriched_messages.append(message)
-            continue
 
         try:
             content = json.loads(message.content)
@@ -109,7 +106,6 @@ def _inject_selected_model(state: AgentState) -> AgentState:
             "get_data_information", "get_output_information", "get_model_performance",
             "get_local_explanation", "get_global_explanation", "explain_why_not",
             "explain_how_to_be_that", "explain_how_to_still_be_this",
-            "glob_model_knowledge", "grep_model_knowledge",
         }:
             tool_calls.append(call)
             continue

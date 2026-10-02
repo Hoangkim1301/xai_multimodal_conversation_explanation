@@ -73,44 +73,6 @@ export async function deleteModel(modelId) {
   return response.json();
 }
 
-export async function listModelKnowledge(modelId) {
-  const response = await fetch(
-    `${API_BASE}/models/${encodeURIComponent(modelId)}/knowledge`,
-  );
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail ?? `Failed to list model documents: ${response.status}`);
-  }
-  return response.json();
-}
-
-export async function uploadModelKnowledge(modelId, file) {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await fetch(
-    `${API_BASE}/models/${encodeURIComponent(modelId)}/knowledge`,
-    { method: "POST", body: formData },
-  );
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail ?? `Document upload failed: ${response.status}`);
-  }
-  return response.json();
-}
-
-export async function deleteModelKnowledge(modelId, filename) {
-  const response = await fetch(
-    `${API_BASE}/models/${encodeURIComponent(modelId)}/knowledge/${encodeURIComponent(filename)}`,
-    { method: "DELETE" },
-  );
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail ?? `Document delete failed: ${response.status}`);
-  }
-  return response.json();
-}
-
 export async function renameModel(modelId, name) {
   const response = await fetch(`${API_BASE}/models/${encodeURIComponent(modelId)}/rename`, {
     method: "POST",
