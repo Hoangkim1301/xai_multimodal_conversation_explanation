@@ -151,6 +151,13 @@ All direct API calls go through `services/api.js`:
 - Uses standard `fetch()` — NOT through the LangGraph runtime
 - Vite proxy: `/api/*` → `http://localhost:8001/*`
 
+### Model Knowledge Documents
+
+The model list's collapsed per-model document manager uses `services/api.js` to
+list, upload, and delete `.md`/`.txt` knowledge files. Keep operation errors
+visible with an accessible alert. Frontend tests use Node's built-in runner and
+source-level component checks; there is no DOM testing dependency.
+
 ### Training-Data Upload Flow
 
 The model upload modal supports optional CSV training-data upload:

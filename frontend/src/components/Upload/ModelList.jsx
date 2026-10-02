@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { activateModel, deleteModel, listModels, renameModel } from "../../services/api";
+import ModelKnowledgeManager from "./ModelKnowledgeManager";
 
 function EditableName({ modelId, name, onRenamed }) {
   const [editing, setEditing] = useState(false);
@@ -71,6 +72,8 @@ export default function ModelList({ refreshTrigger }) {
   const [data, setData] = useState({ models: [] });
   const [activating, setActivating] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [knowledgeModelId, setKnowledgeModelId] = useState(null);
 
   async function fetchModels() {
     try {
@@ -98,27 +101,33 @@ export default function ModelList({ refreshTrigger }) {
   }
 
   async function handleDelete(modelId, modelName) {
-    if (!window.confirm(`Delete "${modelName}"? This also removes the .pkl file from disk.`)) return;
+    if (!window.confirm(`Delete "${modelName}" and its model file and documents?`)) return;
     setDeleting(modelId);
+    setDeleteError("");
     try {
       await deleteModel(modelId);
       await fetchModels();
     } catch (err) {
       console.error("Delete failed:", err);
+      setDeleteError(err.message || "Could not delete the model.");
+      await fetchModels();
     } finally {
       setDeleting(null);
     }
   }
 
-  if (data.models.length === 0) {
-    return (
-      <p className="text-xs italic text-gray-400 dark:text-gray-500">No models uploaded yet.</p>
-    );
-  }
-
   return (
     <div className="space-y-2">
-      {data.models.map((model) => (
+      {deleteError && (
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+          {deleteError}
+        </p>
+      )}
+      {data.models.length === 0 ? (
+        <p className="text-xs italic text-gray-400 dark:text-gray-500">
+          No models uploaded yet.
+        </p>
+      ) : data.models.map((model) => (
         <div
           key={model.model_id}
           className="rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors dark:border-gray-700 dark:bg-gray-900"
@@ -145,6 +154,16 @@ export default function ModelList({ refreshTrigger }) {
             </div>
             <div className="shrink-0 flex items-center gap-1">
               <button
+                type="button"
+                aria-expanded={knowledgeModelId === model.model_id}
+                onClick={() => setKnowledgeModelId(
+                  knowledgeModelId === model.model_id ? null : model.model_id,
+                )}
+                className="rounded border border-gray-200 px-1.5 py-0.5 text-gray-500 hover:border-blue-300 hover:text-blue-600 dark:border-gray-700 dark:text-gray-400"
+              >
+                Docs
+              </button>
+              <button
                 onClick={() => handleDelete(model.model_id, model.name)}
                 disabled={deleting === model.model_id}
                 title="Delete model"
@@ -154,6 +173,9 @@ export default function ModelList({ refreshTrigger }) {
               </button>
             </div>
           </div>
+          {knowledgeModelId === model.model_id && (
+            <ModelKnowledgeManager modelId={model.model_id} />
+          )}
         </div>
       ))}
     </div>
