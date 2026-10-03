@@ -1,5 +1,4 @@
 from langgraph.graph import MessagesState
-from typing import Annotated, Optional
 
 
 class AgentState(MessagesState):
@@ -9,28 +8,28 @@ class AgentState(MessagesState):
     list-append reducer — correct for multi-turn dialogue history.
     """
 
-    validation_ok: Optional[bool] = None
+    validation_ok: bool | None = None
     """Set by validate node: True if all tool call args are valid,
     False if any clarification is needed."""
 
-    missing_args_info: Optional[list[dict]] = None
+    missing_args_info: list[dict] | None = None
     """List of {tool_name, missing_args, suggestion} for the clarify node."""
     # not using Annotated reducers because these are overwritten per-turn
 
-    routing_ok: Optional[bool] = None
+    routing_ok: bool | None = None
     """Set by the routing node: True when a suitable model is selected automatically."""
 
-    selected_model_id: Optional[str] = None
+    selected_model_id: str | None = None
     """The model selected by metadata-first routing for the current turn."""
 
-    routing_reason: Optional[str] = None
+    routing_reason: str | None = None
     """Short explanation describing why the selected model was chosen."""
 
-    routing_confidence: Optional[str] = None
+    routing_confidence: str | None = None
     """Confidence label from the routing helper: none | low | ambiguous | high."""
 
-    routing_candidates: Optional[list[dict]] = None
+    routing_candidates: list[dict] | None = None
     """Top candidate models shown to the user when clarification is needed."""
 
-    model_catalog: Optional[list[dict]] = None
+    model_catalog: list[dict] | None = None
     """Compact catalog of registered models injected into the LLM context each turn."""

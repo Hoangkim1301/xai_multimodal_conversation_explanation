@@ -15,6 +15,4 @@ def test_ollama_cloud_api_key_is_sent_as_bearer_header(monkeypatch):
 
     llm_factory.create_llm()
 
-    assert captured["client_kwargs"]["headers"] == {
-        "Authorization": "Bearer cloud-test-key"
-    }
+    assert captured["client_kwargs"]["headers"] == {"Authorization": "Bearer cloud-test-key"}

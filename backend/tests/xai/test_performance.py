@@ -3,13 +3,12 @@
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.xai.performance import compute_performance
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def iris_data():
@@ -23,8 +22,8 @@ def iris_data():
 # compute_performance
 # ---------------------------------------------------------------------------
 
-class TestComputePerformance:
 
+class TestComputePerformance:
     def test_returns_accuracy(self, iris_data):
         model, X, y = iris_data
         result = compute_performance(model, X, y, metric="accuracy")

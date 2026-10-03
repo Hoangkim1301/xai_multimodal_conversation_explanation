@@ -1,9 +1,8 @@
 """explain_why_not tool — contrastive analysis across modalities."""
 
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
-from src.models import loader, metadata as meta_module
+from src.models import metadata as meta_module
 from src.xai.tabular import TabularExplainer
 
 
@@ -86,7 +85,9 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
     expected_idx = _resolve_label_index(expected_label, record)
     if expected_idx is None:
         return {
-            "error": f"Expected label '{expected_label}' not found in model classes: {record.classes}"
+            "error": (
+                f"Expected label '{expected_label}' not found in model classes: {record.classes}"
+            )
         }
 
     try:
@@ -144,7 +145,9 @@ def _why_not_text(record, instance: dict, expected_label: str) -> dict:
     expected_idx = _resolve_label_index(expected_label, record)
     if expected_idx is None:
         return {
-            "error": f"Expected label '{expected_label}' not found in model classes: {record.classes}"
+            "error": (
+                f"Expected label '{expected_label}' not found in model classes: {record.classes}"
+            )
         }
 
     explainer = TextExplainer()
@@ -176,12 +179,12 @@ def _why_not_text(record, instance: dict, expected_label: str) -> dict:
 
     opposing_tokens = [
         {"token": tok, "weight": float(w)}
-        for tok, w in zip(tokens, weights)
+        for tok, w in zip(tokens, weights, strict=False)
         if float(w) < 0
     ]
     supporting_tokens = [
         {"token": tok, "weight": float(w)}
-        for tok, w in zip(tokens, weights)
+        for tok, w in zip(tokens, weights, strict=False)
         if float(w) > 0
     ]
     opposing_tokens.sort(key=lambda x: x["weight"])

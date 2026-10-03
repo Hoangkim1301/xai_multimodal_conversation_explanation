@@ -28,4 +28,3 @@ def test_text_classification_pipeline_loads_as_text_classifier(tmp_path):
     assert record.model_type == "classifier"
     assert record.modality == "text"
     assert record.classes == ["ham", "spam"]
-

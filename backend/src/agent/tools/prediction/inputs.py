@@ -1,7 +1,8 @@
 """Shared input preparation helpers for prediction-oriented tools."""
 
-from src.models import metadata as meta_module
+from contextlib import suppress
 
+from src.models import metadata as meta_module
 
 _LABEL_COLUMNS = {"target", "label", "labels", "class", "classes", "outcome", "y"}
 
@@ -11,11 +12,7 @@ def normalize_tabular_instance(instance: dict, record) -> dict:
     if not isinstance(instance, dict):
         return instance
 
-    cleaned = {
-        key: value
-        for key, value in instance.items()
-        if key.lower() not in _LABEL_COLUMNS
-    }
+    cleaned = {key: value for key, value in instance.items() if key.lower() not in _LABEL_COLUMNS}
 
     model_meta = meta_module.get(record.model_id)
     if model_meta and model_meta.dataset.feature_specs:
@@ -57,14 +54,10 @@ def coerce_tabular_instance(instance: dict, record) -> dict:
             continue
 
         if spec.dtype == "float":
-            try:
+            with suppress(TypeError, ValueError):
                 coerced[feature_name] = float(stripped)
-            except (TypeError, ValueError):
-                pass
         elif spec.dtype == "int":
-            try:
+            with suppress(TypeError, ValueError):
                 coerced[feature_name] = int(float(stripped))
-            except (TypeError, ValueError):
-                pass
 
     return coerced

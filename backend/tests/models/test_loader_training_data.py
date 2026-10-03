@@ -1,18 +1,16 @@
 """Unit tests for training_data_path persistence in loader."""
 
 import pickle
-from pathlib import Path
 
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.models import loader
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def reset_state():
@@ -36,8 +34,8 @@ def iris_record(tmp_path):
 # set_training_data
 # ---------------------------------------------------------------------------
 
-class TestSetTrainingData:
 
+class TestSetTrainingData:
     def test_set_training_data_persists(self, iris_record, tmp_path):
         tdp = tmp_path / "iris_training.csv"
         tdp.write_text("a,b\n1,2\n")
@@ -70,8 +68,8 @@ class TestSetTrainingData:
 # get_by_id
 # ---------------------------------------------------------------------------
 
-class TestGetById:
 
+class TestGetById:
     def test_get_by_id_returns_record(self, iris_record):
         found = loader.get_by_id(iris_record.model_id)
         assert found is not None

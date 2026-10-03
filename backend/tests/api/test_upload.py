@@ -7,9 +7,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.api.app import app
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 
 METADATA_JSON = json.dumps(
     {
@@ -165,9 +165,7 @@ async def test_invalid_image_replacement_preserves_existing_destination(
 
     replacement = await client.post(
         "/upload",
-        files={
-            "file": ("generic-image.pt", mnist_pt_bytes, "application/octet-stream")
-        },
+        files={"file": ("generic-image.pt", mnist_pt_bytes, "application/octet-stream")},
         data={"metadata": UNSPECIFIED_IMAGE_METADATA_JSON},
     )
 
@@ -176,9 +174,7 @@ async def test_invalid_image_replacement_preserves_existing_destination(
     assert not list(tmp_path.glob(".upload-*"))
 
 
-async def test_upload_persists_metadata_to_registry(
-    client, iris_pkl_bytes, tmp_path, monkeypatch
-):
+async def test_upload_persists_metadata_to_registry(client, iris_pkl_bytes, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
     response = await client.post(

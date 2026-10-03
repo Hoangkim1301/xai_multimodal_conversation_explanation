@@ -1,9 +1,8 @@
 """get_model_performance tool — wraps xai.performance.compute_performance."""
 
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
-from src.models import loader, metadata as meta_module
+from src.models import metadata as meta_module
 
 
 @tool

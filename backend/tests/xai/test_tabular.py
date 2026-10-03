@@ -1,10 +1,8 @@
 """Unit tests for src.xai.tabular — SHAP + LIME dispatch."""
 
-import pickle
-
+import numpy as np
 import pandas as pd
 import pytest
-import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
@@ -12,13 +10,12 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
-
 from src.xai.tabular import TabularExplainer
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def iris_model():
@@ -36,7 +33,7 @@ def iris_features():
 
 @pytest.fixture
 def iris_instance(iris_features):
-    return {f: v for f, v in zip(iris_features, [5.1, 3.5, 1.4, 0.2])}
+    return {f: v for f, v in zip(iris_features, [5.1, 3.5, 1.4, 0.2], strict=False)}
 
 
 @pytest.fixture
@@ -52,15 +49,13 @@ def iris_model_string_labels():
 # SHAP local explanation
 # ---------------------------------------------------------------------------
 
-class TestTabularExplainerLocal:
 
+class TestTabularExplainerLocal:
     def test_shap_tree_explainer_returns_contributions(
         self, iris_model, iris_instance, iris_features
     ):
         explainer = TabularExplainer()
-        result = explainer.explain(
-            iris_model, iris_instance, feature_names=iris_features
-        )
+        result = explainer.explain(iris_model, iris_instance, feature_names=iris_features)
 
         assert "error" not in result, f"Got error: {result.get('error')}"
         assert result["method"] == "shap"
@@ -70,13 +65,9 @@ class TestTabularExplainerLocal:
         abs_vals = [abs(v) for v in result["feature_importances"].values()]
         assert abs_vals == sorted(abs_vals, reverse=True)
 
-    def test_shap_returns_predicted_label(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_shap_returns_predicted_label(self, iris_model, iris_instance, iris_features):
         explainer = TabularExplainer()
-        result = explainer.explain(
-            iris_model, iris_instance, feature_names=iris_features
-        )
+        result = explainer.explain(iris_model, iris_instance, feature_names=iris_features)
 
         assert result["predicted_label"] in {"0", "1", "2"}
 
@@ -95,27 +86,19 @@ class TestTabularExplainerLocal:
         assert "error" not in result, f"Got error: {result.get('error')}"
         assert result["predicted_label"] in {"setosa", "versicolor", "virginica"}
 
-    def test_shap_returns_plot_json(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_shap_returns_plot_json(self, iris_model, iris_instance, iris_features):
         import json
 
         explainer = TabularExplainer()
-        result = explainer.explain(
-            iris_model, iris_instance, feature_names=iris_features
-        )
+        result = explainer.explain(iris_model, iris_instance, feature_names=iris_features)
 
         assert "plot_json" in result
         # Must be JSON-serializable
         json.dumps(result["plot_json"])
 
-    def test_shap_returns_top_positive_and_negative(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_shap_returns_top_positive_and_negative(self, iris_model, iris_instance, iris_features):
         explainer = TabularExplainer()
-        result = explainer.explain(
-            iris_model, iris_instance, feature_names=iris_features
-        )
+        result = explainer.explain(iris_model, iris_instance, feature_names=iris_features)
 
         assert "top_positive" in result
         assert "top_negative" in result
@@ -125,11 +108,9 @@ class TestTabularExplainerLocal:
 # LIME fallback
 # ---------------------------------------------------------------------------
 
-class TestTabularExplainerLIME:
 
-    def test_lime_works_without_training_data(
-        self, iris_model, iris_instance, iris_features
-    ):
+class TestTabularExplainerLIME:
+    def test_lime_works_without_training_data(self, iris_model, iris_instance, iris_features):
         explainer = TabularExplainer()
         result = explainer.explain(
             iris_model,
@@ -166,7 +147,6 @@ class TestTabularExplainerLIME:
 
 
 class TestTabularExplainerMixedCategorical:
-
     def test_pipeline_with_raw_categorical_strings_works(
         self,
     ):
@@ -221,43 +201,31 @@ class TestTabularExplainerMixedCategorical:
 # Global explanation
 # ---------------------------------------------------------------------------
 
-class TestTabularExplainerGlobal:
 
-    def test_global_explanation_with_training_data(
-        self, iris_model, iris_features
-    ):
+class TestTabularExplainerGlobal:
+    def test_global_explanation_with_training_data(self, iris_model, iris_features):
         X, _ = load_iris(return_X_y=True)
         explainer = TabularExplainer()
-        result = explainer.global_explain(
-            iris_model, X, feature_names=iris_features
-        )
+        result = explainer.global_explain(iris_model, X, feature_names=iris_features)
 
         assert "error" not in result, f"Got error: {result.get('error')}"
         assert "top_features" in result
         assert len(result["top_features"]) == 4
 
-    def test_global_explanation_without_training_data_falls_back(
-        self, iris_model, iris_features
-    ):
+    def test_global_explanation_without_training_data_falls_back(self, iris_model, iris_features):
         explainer = TabularExplainer()
-        result = explainer.global_explain(
-            iris_model, None, feature_names=iris_features
-        )
+        result = explainer.global_explain(iris_model, None, feature_names=iris_features)
 
         # Should use feature_importances_ fallback
         assert "error" not in result, f"Got error: {result.get('error')}"
         assert result["method"] == "feature_importances_"
         assert "top_features" in result
 
-    def test_global_plot_json_serializable(
-        self, iris_model, iris_features
-    ):
+    def test_global_plot_json_serializable(self, iris_model, iris_features):
         import json
 
         X, _ = load_iris(return_X_y=True)
         explainer = TabularExplainer()
-        result = explainer.global_explain(
-            iris_model, X, feature_names=iris_features
-        )
+        result = explainer.global_explain(iris_model, X, feature_names=iris_features)
 
         json.dumps(result["plot_json"])

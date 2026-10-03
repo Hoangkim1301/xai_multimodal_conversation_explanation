@@ -27,23 +27,21 @@ instance: dict  # Mapping of feature names to values
 
 ```python
 {
-    "predicted_label": "setosa",          # str — the predicted class
-    "confidence": 0.95,                   # float | None — probability of predicted class
-    "all_probabilities": {                # dict[str, float] | None — per-class probabilities
+    "predicted_label": "setosa",  # str — the predicted class
+    "confidence": 0.95,  # float | None — probability of predicted class
+    "all_probabilities": {  # dict[str, float] | None — per-class probabilities
         "setosa": 0.95,
         "versicolor": 0.04,
-        "virginica": 0.01
+        "virginica": 0.01,
     },
-    "model_id": "iris_model_001"          # str — which model made prediction
+    "model_id": "iris_model_001",  # str — which model made prediction
 }
 ```
 
 Or on error:
 
 ```python
-{
-    "error": "No model loaded. Please upload a .pkl classifier first."
-}
+{"error": "No model loaded. Please upload a .pkl classifier first."}
 ```
 
 ## Error Cases

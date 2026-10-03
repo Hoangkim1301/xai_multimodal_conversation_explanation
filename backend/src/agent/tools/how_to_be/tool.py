@@ -6,7 +6,6 @@ import string
 import numpy as np
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
-
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import message_content_to_text
 from src.agent.model_context import resolve_model
@@ -24,9 +23,7 @@ def _extract_target_vocabulary(
 ) -> list[dict]:
     """Return high-weight unigram features for a linear text classifier."""
     steps = getattr(model, "steps", [])
-    vectorizer = next(
-        (step for _, step in steps if hasattr(step, "get_feature_names_out")), None
-    )
+    vectorizer = next((step for _, step in steps if hasattr(step, "get_feature_names_out")), None)
     classifier = steps[-1][1] if steps else model
     coefficient_model = classifier if hasattr(classifier, "coef_") else None
     if coefficient_model is None:
@@ -96,9 +93,7 @@ def _ask_llm(system_prompt: str, payload: dict) -> dict:
 
 
 @tool
-def explain_how_to_be_that(
-    instance: dict, target_label: str, model_id: str | None = None
-) -> dict:
+def explain_how_to_be_that(instance: dict, target_label: str, model_id: str | None = None) -> dict:
     """Suggest verified changes that make the model predict a target label.
 
     Text uses LIME-guided Polyjuice generation with exact named-entity
@@ -114,8 +109,7 @@ def explain_how_to_be_that(
     if record.modality != "tabular":
         return {
             "error": (
-                "Counterfactual generation is currently supported for tabular "
-                "and text models."
+                "Counterfactual generation is currently supported for tabular and text models."
             )
         }
 
@@ -132,9 +126,7 @@ def explain_how_to_be_that(
 
         try:
             frame = pd.read_csv(record.training_data_path)
-            training_data = (
-                frame[feature_names].values if feature_names else frame.values
-            )
+            training_data = frame[feature_names].values if feature_names else frame.values
         except Exception:
             training_data = None
 

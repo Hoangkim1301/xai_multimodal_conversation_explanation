@@ -37,11 +37,7 @@ def validate_args(
         )
 
     # Check required params
-    missing = [
-        arg.name
-        for arg in spec.args
-        if arg.required and arg.name not in provided_args
-    ]
+    missing = [arg.name for arg in spec.args if arg.required and arg.name not in provided_args]
     if missing:
         return ValidationResult(
             valid=False,

@@ -1,9 +1,8 @@
 """get_global_explanation tool — modality-aware dispatch."""
 
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
-from src.models import loader, metadata as meta_module
+from src.models import metadata as meta_module
 from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
 from src.xai.text import TextExplainer
@@ -107,10 +106,7 @@ def get_global_explanation(model_id: str | None = None) -> dict:
     try:
         df = pd.read_csv(record.training_data_path)
 
-        if feature_names:
-            X = df[feature_names]  # keep DataFrame, do NOT use .values
-        else:
-            X = df  # keep DataFrame
+        X = df[feature_names] if feature_names else df  # keep DataFrame, do NOT use .values
     except Exception as exc:
         return {"error": f"Failed to read training data CSV: {exc}"}
 

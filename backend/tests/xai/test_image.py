@@ -4,13 +4,11 @@ import base64
 
 import numpy as np
 import pytest
+import src.xai.image as image_module
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
 from src.xai.image import ImageExplainer
-import src.xai.image as image_module
-
 
 # ---------------------------------------------------------------------------
 # Fixtures

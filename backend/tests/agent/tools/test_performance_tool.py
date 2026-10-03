@@ -6,9 +6,9 @@ import torch
 import torch.nn as nn
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.performance.tool import get_model_performance
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 
@@ -196,7 +196,9 @@ def _configure_image_performance_record(record, model, tmp_path):
     record.modality = "image"
     record.preprocessing = IMAGE_PREPROCESSING
     record.classes = [str(i) for i in range(10)]
-    loader.set_training_data(record.model_id, write_image_training_csv(tmp_path / "image_training.csv"))
+    loader.set_training_data(
+        record.model_id, write_image_training_csv(tmp_path / "image_training.csv")
+    )
 
 
 def test_image_performance_rejects_one_logit_output(iris_record, iris_metadata, tmp_path):
@@ -209,10 +211,10 @@ def test_image_performance_rejects_one_logit_output(iris_record, iris_metadata, 
 
 
 @pytest.mark.parametrize("width", [3, 12])
-def test_image_performance_rejects_class_width_mismatch(iris_record, iris_metadata, tmp_path, width):
-    _configure_image_performance_record(
-        iris_record, WidthMismatchImageClassifier(width), tmp_path
-    )
+def test_image_performance_rejects_class_width_mismatch(
+    iris_record, iris_metadata, tmp_path, width
+):
+    _configure_image_performance_record(iris_record, WidthMismatchImageClassifier(width), tmp_path)
 
     result = get_model_performance.invoke({"model_id": iris_record.model_id, "metric": "accuracy"})
 

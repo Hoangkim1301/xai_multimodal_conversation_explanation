@@ -1,5 +1,5 @@
-import uuid
 import tempfile
+import uuid
 from pathlib import Path
 from uuid import UUID
 
@@ -31,9 +31,7 @@ def _validate_thread_id(thread_id: str | None) -> str | None:
     return str(parsed)
 
 
-def _thread_instance_response(
-    thread_id: str, record: InstanceRecord
-) -> ThreadInstanceResponse:
+def _thread_instance_response(thread_id: str, record: InstanceRecord) -> ThreadInstanceResponse:
     return ThreadInstanceResponse(
         instance_id=record.instance_id,
         type=record.instance_type,
@@ -45,7 +43,7 @@ def _thread_instance_response(
 
 @router.post("/upload/instance", response_model=InstanceUploadResponse)
 async def upload_instance(
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008 — FastAPI request-field declaration.
     instance_type: str = Form("auto"),
     thread_id: str | None = Form(None),
 ) -> InstanceUploadResponse:
@@ -69,7 +67,9 @@ async def upload_instance(
                 ),
             )
     elif instance_type not in ("image", "text"):
-        raise HTTPException(status_code=422, detail="instance_type must be 'image', 'text', or 'auto'")
+        raise HTTPException(
+            status_code=422, detail="instance_type must be 'image', 'text', or 'auto'"
+        )
 
     from src.config.settings import settings
 

@@ -3,7 +3,6 @@ from typing import Any
 
 from langchain_core.messages import AIMessage
 
-
 _THINK_PATTERN = re.compile(r"<think>([\s\S]*?)</think>", re.IGNORECASE)
 
 

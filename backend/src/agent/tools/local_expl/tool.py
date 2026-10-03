@@ -1,9 +1,8 @@
 """get_local_explanation tool — modality-aware dispatch."""
 
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
-from src.models import loader, metadata as meta_module
+from src.models import metadata as meta_module
 from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
 from src.xai.text import TextExplainer
@@ -36,6 +35,7 @@ def get_local_explanation(
 
     if record.modality == "image":
         from src.models.instance_store import load_image, load_tensor_with_info
+
         instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
         if not instance_id:
             return {"error": "Attach an image in this chat before requesting an explanation."}
@@ -58,15 +58,15 @@ def get_local_explanation(
         if "predicted_label" not in result:
             try:
                 import torch
+
                 with torch.no_grad():
                     raw_pred = record.model(tensor)
                     pred_idx = int(torch.argmax(raw_pred, dim=1).item())
                     if record.classes:
-                        result["predicted_label"] = str(
-                            record.classes[pred_idx])
+                        result["predicted_label"] = str(record.classes[pred_idx])
                     else:
                         result["predicted_label"] = str(pred_idx)
-            except Exception:
+            except Exception:  # noqa: S110 — optional predicted-label enrichment must not fail explanation.
                 pass
 
         if "error" not in result:
@@ -76,8 +76,7 @@ def get_local_explanation(
 
     if record.modality == "text":
         explainer = TextExplainer()
-        text_input = instance.get("text", str(instance)) if isinstance(
-            instance, dict) else instance
+        text_input = instance.get("text", str(instance)) if isinstance(instance, dict) else instance
         return explainer.explain(record.model, text_input)
 
     # tabular / unknown — existing logic
@@ -131,7 +130,7 @@ def get_local_explanation(
             result["predicted_label"] = str(record.classes[int(raw_pred)])
         else:
             result["predicted_label"] = str(raw_pred)
-    except Exception:
+    except Exception:  # noqa: S110 — optional predicted-label enrichment must not fail explanation.
         pass
 
     return result

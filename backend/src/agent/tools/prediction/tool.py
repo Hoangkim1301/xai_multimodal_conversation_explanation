@@ -3,12 +3,13 @@
 import pandas as pd
 from langchain_core.tools import tool
 
+from src.agent.model_context import resolve_model
 from src.agent.tools.prediction.inputs import (
     coerce_tabular_instance,
     normalize_tabular_instance,
 )
-from src.agent.model_context import resolve_model
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 
 
 @tool
@@ -62,7 +63,6 @@ def get_prediction(instance: dict, model_id: str | None = None) -> dict:
     return {"error": f"Unsupported model modality: '{record.modality}'."}
 
 
-
 def _predict_image(record, instance: dict) -> dict:
     from src.models.instance_store import load_tensor_with_info
 
@@ -76,6 +76,7 @@ def _predict_image(record, instance: dict) -> dict:
             return {"error": f"Instance '{instance_id}' not found or is not an image."}
         tensor, transform_info = loaded
         import torch
+
         with torch.no_grad():
             output = record.model(tensor)
         pred_idx = int(torch.argmax(output, dim=1).item())
@@ -134,9 +135,8 @@ def _predict_tabular(record, instance: dict) -> dict:
 
     try:
         df = pd.DataFrame([instance])
-        if (
-            not _is_pipeline_model(record.model)
-            and (_contains_unencoded_categories(instance, record) or _contains_raw_strings(df))
+        if not _is_pipeline_model(record.model) and (
+            _contains_unencoded_categories(instance, record) or _contains_raw_strings(df)
         ):
             return {
                 "error": (
@@ -158,10 +158,7 @@ def _predict_tabular(record, instance: dict) -> dict:
             proba = record.model.predict_proba(df)[0]
             idx = _probability_index(record, raw_prediction, proba)
             confidence = float(proba[idx])
-            all_proba = {
-                _probability_label(record, i): float(p)
-                for i, p in enumerate(proba)
-            }
+            all_proba = {_probability_label(record, i): float(p) for i, p in enumerate(proba)}
 
         return {
             "predicted_label": label,
@@ -190,9 +187,8 @@ def _predict_tabular_regression(record, instance: dict) -> dict:
 
     try:
         df = pd.DataFrame([instance])
-        if (
-            not _is_pipeline_model(record.model)
-            and (_contains_unencoded_categories(instance, record) or _contains_raw_strings(df))
+        if not _is_pipeline_model(record.model) and (
+            _contains_unencoded_categories(instance, record) or _contains_raw_strings(df)
         ):
             return {
                 "error": (
@@ -231,10 +227,7 @@ def _coerce_tabular_instance(instance: dict, record) -> dict:
 
 
 def _contains_raw_strings(df: pd.DataFrame) -> bool:
-    for dtype in df.dtypes:
-        if dtype == "object" or str(dtype).startswith("string"):
-            return True
-    return False
+    return any(dtype == "object" or str(dtype).startswith("string") for dtype in df.dtypes)
 
 
 def _contains_unencoded_categories(instance: dict, record) -> bool:

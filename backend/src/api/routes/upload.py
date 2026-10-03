@@ -30,7 +30,7 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
 
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
     upload_dir = Path(settings.upload_dir)
-    upload_dir.mkdir(parents=True, exist_ok=True)
+    upload_dir.mkdir(parents=True, exist_ok=True)  # noqa: ASYNC240 — bounded request-scoped setup; async storage is separate.
     temp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -75,7 +75,7 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
 @router.post("/upload", response_model=UploadResponse)
 async def upload_model(
     file: UploadFile = File(...),  # noqa: B008
-    metadata: str = Form(...),          # JSON string from MetadataForm
+    metadata: str = Form(...),  # JSON string from MetadataForm
 ) -> UploadResponse:
     """Upload a model artifact and its dataset/model metadata.
 
@@ -108,7 +108,7 @@ async def upload_model(
         model_metadata.name = Path(safe_name).stem
 
     upload_dir = Path(settings.upload_dir)
-    upload_dir.mkdir(parents=True, exist_ok=True)
+    upload_dir.mkdir(parents=True, exist_ok=True)  # noqa: ASYNC240 — bounded request-scoped setup; async storage is separate.
     temp_path: Path | None = None
     dest = upload_dir / safe_name
     promoted = False
@@ -150,9 +150,7 @@ async def upload_model(
             dest.unlink(missing_ok=True)
         if isinstance(exc, HTTPException):
             raise
-        raise HTTPException(
-            status_code=422, detail=f"Failed to load model: {exc}"
-        ) from exc
+        raise HTTPException(status_code=422, detail=f"Failed to load model: {exc}") from exc
 
     meta_module.store(record.model_id, model_metadata)
     loader.register(record)
@@ -198,7 +196,7 @@ async def upload_training_data(
 
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
     upload_dir = Path(settings.upload_dir)
-    upload_dir.mkdir(parents=True, exist_ok=True)
+    upload_dir.mkdir(parents=True, exist_ok=True)  # noqa: ASYNC240 — bounded request-scoped setup; async storage is separate.
     temp_path: Path | None = None
     dest = upload_dir / f"{model_id}_training.csv"
     import pandas as pd
@@ -224,9 +222,7 @@ async def upload_training_data(
             temp_path.unlink(missing_ok=True)
         if isinstance(exc, HTTPException):
             raise
-        raise HTTPException(
-            status_code=422, detail=f"Failed to parse CSV: {exc}"
-        ) from exc
+        raise HTTPException(status_code=422, detail=f"Failed to parse CSV: {exc}") from exc
 
     try:
         n_samples = len(df)

@@ -2,26 +2,33 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from langchain_core.messages import AIMessage
+from pydantic import BaseModel, Field
 
 from src.models import loader
 from src.models.catalog import build_model_catalog
 
 MODEL_SENSITIVE_TOOLS = {
-    "get_prediction", "get_llm_opinion", "get_model_information",
-    "get_data_information", "get_output_information", "get_model_performance",
-    "get_local_explanation", "get_global_explanation", "explain_why_not",
-    "explain_how_to_be_that", "explain_how_to_still_be_this",
+    "get_prediction",
+    "get_llm_opinion",
+    "get_model_information",
+    "get_data_information",
+    "get_output_information",
+    "get_model_performance",
+    "get_local_explanation",
+    "get_global_explanation",
+    "explain_why_not",
+    "explain_how_to_be_that",
+    "explain_how_to_still_be_this",
 }
 
-from pydantic import BaseModel, Field
-from typing import Literal
 
 class RoutingCandidate(BaseModel):
     model_id: str
     reason: str = ""
+
 
 class RoutingDecision(BaseModel):
     decision: Literal["select", "clarify", "stay"]
@@ -29,8 +36,6 @@ class RoutingDecision(BaseModel):
     confidence: Literal["low", "medium", "high"] = "medium"
     reason: str = ""
     candidate_models: list[RoutingCandidate] = Field(default_factory=list)
-
-
 
 
 def build_runtime_model_catalog() -> list[dict[str, Any]]:
@@ -56,7 +61,11 @@ def resolve_model_for_state(state) -> dict[str, Any]:
         "model_catalog": catalog,
     }
     if not catalog:
-        return {**base, "selected_model_id": None, "routing_reason": "No uploaded models are available."}
+        return {
+            **base,
+            "selected_model_id": None,
+            "routing_reason": "No uploaded models are available.",
+        }
     if len(catalog) == 1:
         only = catalog[0]
         return {
@@ -81,36 +90,55 @@ def resolve_model_for_state(state) -> dict[str, Any]:
     }
     unknown_ids = sorted(model_id for model_id in requested_ids if model_id not in catalog_by_id)
     if unknown_ids:
-        return {**base, "routing_ok": False, "selected_model_id": None,
-                "routing_reason": f"Unknown model ID: {unknown_ids[0]}."}
+        return {
+            **base,
+            "routing_ok": False,
+            "selected_model_id": None,
+            "routing_reason": f"Unknown model ID: {unknown_ids[0]}.",
+        }
     if len(requested_ids) > 1:
-        return {**base, "routing_ok": False, "selected_model_id": None,
-                "routing_reason": "The same turn requested multiple models.",
-                "routing_candidates": _candidate_payloads(requested_ids, catalog_by_id)}
+        return {
+            **base,
+            "routing_ok": False,
+            "selected_model_id": None,
+            "routing_reason": "The same turn requested multiple models.",
+            "routing_candidates": _candidate_payloads(requested_ids, catalog_by_id),
+        }
 
     selected_id = next(iter(requested_ids), fallback_model_id)
     if selected_id is None:
-        return {**base, "routing_ok": False, "selected_model_id": None,
-                "routing_reason": "Choose an uploaded model before using this tool."}
+        return {
+            **base,
+            "routing_ok": False,
+            "selected_model_id": None,
+            "routing_reason": "Choose an uploaded model before using this tool.",
+        }
 
     selected = catalog_by_id[selected_id]
     explicit = bool(requested_ids)
     return {
         **base,
         "selected_model_id": selected_id,
-        "routing_reason": (f"Selected by the main model: {selected.get('name', selected_id)}."
-                           if explicit else f"Using manually active model: {selected.get('name', selected_id)}."),
+        "routing_reason": (
+            f"Selected by the main model: {selected.get('name', selected_id)}."
+            if explicit
+            else f"Using manually active model: {selected.get('name', selected_id)}."
+        ),
         "routing_confidence": "high" if explicit else "medium",
     }
 
 
 def _candidate_payloads(model_ids, catalog_by_id):
     return [
-        {"model_id": model_id, "name": catalog_by_id[model_id].get("name", model_id),
-         "modality": catalog_by_id[model_id].get("modality"),
-         "dataset_name": catalog_by_id[model_id].get("dataset_name"),
-         "reason": "Selected by the main model in this turn."}
-        for model_id in model_ids if model_id in catalog_by_id
+        {
+            "model_id": model_id,
+            "name": catalog_by_id[model_id].get("name", model_id),
+            "modality": catalog_by_id[model_id].get("modality"),
+            "dataset_name": catalog_by_id[model_id].get("dataset_name"),
+            "reason": "Selected by the main model in this turn.",
+        }
+        for model_id in model_ids
+        if model_id in catalog_by_id
     ]
 
 

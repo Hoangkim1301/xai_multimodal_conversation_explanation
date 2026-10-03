@@ -2,7 +2,6 @@ import math
 
 import pytest
 from pydantic import ValidationError
-
 from src.models.metadata import ModelMetadata
 
 

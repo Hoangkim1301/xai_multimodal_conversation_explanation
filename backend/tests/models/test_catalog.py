@@ -3,8 +3,8 @@ import pickle
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.catalog import build_model_catalog
 from src.models.loader import ModelRecord
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata

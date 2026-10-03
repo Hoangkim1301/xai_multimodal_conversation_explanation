@@ -5,11 +5,10 @@ import pandas as pd
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.global_expl.tool import get_global_explanation
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
-
 
 IMAGE_PREPROCESSING = {
     "size": [28, 28],

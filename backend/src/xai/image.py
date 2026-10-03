@@ -159,8 +159,6 @@ class ImageExplainer(ExplainerBase):
             return err
 
         try:
-            import torch
-
             model.eval()
             accumulated = None
             count = 0
@@ -218,7 +216,7 @@ class ImageExplainer(ExplainerBase):
     ) -> dict:
         """Generate a Grad-CAM heatmap for one image."""
         try:
-            import torch
+            import torch  # noqa: F401 - verify optional dependency for Grad-CAM.
 
             tensor = self._ensure_tensor(instance)
             if tensor is None:
@@ -333,7 +331,9 @@ class ImageExplainer(ExplainerBase):
                 with torch.no_grad():
                     masked_output = model(batch)
                 score_drops = baseline_score - masked_output[:, used_target].detach().cpu().numpy()
-                for score_drop, (top, bottom, left, right) in zip(score_drops, windows):
+                for score_drop, (top, bottom, left, right) in zip(
+                    score_drops, windows, strict=False
+                ):
                     heatmap[top:bottom, left:right] += max(float(score_drop), 0.0)
                     coverage[top:bottom, left:right] += 1
                 masked_batches.clear()
@@ -587,10 +587,7 @@ class ImageExplainer(ExplainerBase):
         if not display_image and arr.ndim == 3 and arr.shape[0] in (1, 3, 4):
             arr = arr.transpose(1, 2, 0)
 
-        if arr.max() <= 1.0:
-            arr = (arr * 255).astype(np.uint8)
-        else:
-            arr = arr.astype(np.uint8)
+            arr = (arr * 255).astype(np.uint8) if arr.max() <= 1.0 else arr.astype(np.uint8)
 
         if arr.ndim == 2:
             arr = np.stack([arr] * 3, axis=-1)

@@ -1,5 +1,6 @@
 """Text explainer: LIME for text and attention-weight extraction."""
 
+from contextlib import suppress
 from typing import Any
 
 import numpy as np
@@ -53,15 +54,12 @@ class TextExplainer(ExplainerBase):
             if method == "lime":
                 return self._lime_explain(model, instance, target_class, n_samples)
 
-            if method in ("attention", "auto"):
-                if self._is_transformer_model(model):
-                    result = self._attention_explain(
-                        model, instance, target_class, tokenizer
-                    )
-                    if "error" not in result:
-                        return result
-                    if method == "attention":
-                        return result
+            if method in ("attention", "auto") and self._is_transformer_model(model):
+                result = self._attention_explain(model, instance, target_class, tokenizer)
+                if "error" not in result:
+                    return result
+                if method == "attention":
+                    return result
 
             return self._lime_explain(model, instance, target_class, n_samples)
 
@@ -118,10 +116,12 @@ class TextExplainer(ExplainerBase):
                     continue
 
                 target_class = str(result.get("predicted_label", "unknown"))
-                for token, weight in zip(result.get("tokens", []), result.get("weights", [])):
-                    token_weights.setdefault(token, {}).setdefault(
-                        target_class, []
-                    ).append(float(weight))
+                for token, weight in zip(
+                    result.get("tokens", []), result.get("weights", []), strict=False
+                ):
+                    token_weights.setdefault(token, {}).setdefault(target_class, []).append(
+                        float(weight)
+                    )
                 count += 1
 
             if count == 0:
@@ -134,17 +134,13 @@ class TextExplainer(ExplainerBase):
                     key=lambda label: float(np.mean(weights_by_class[label])),
                 )
                 all_weights = [
-                    weight
-                    for weights in weights_by_class.values()
-                    for weight in weights
+                    weight for weights in weights_by_class.values() for weight in weights
                 ]
                 aggregated.append(
                     {
                         "token": token,
                         "target_class": target_class,
-                        "mean_abs_weight": round(
-                            float(np.mean(np.abs(all_weights))), 4
-                        ),
+                        "mean_abs_weight": round(float(np.mean(np.abs(all_weights))), 4),
                     }
                 )
             aggregated.sort(key=lambda x: x["mean_abs_weight"], reverse=True)
@@ -185,14 +181,15 @@ class TextExplainer(ExplainerBase):
             predict_fn = self._build_predict_fn(model)
             if predict_fn is None:
                 return {
-                    "error": "Model is not callable for LIME — provide a sklearn pipeline or HF pipeline.",
+                    "error": (
+                        "Model is not callable for LIME — provide a sklearn pipeline "
+                        "or HF pipeline."
+                    ),
                     "method": "lime",
                 }
 
             class_selection = (
-                {"top_labels": 1}
-                if target_class is None
-                else {"labels": (target_class,)}
+                {"top_labels": 1} if target_class is None else {"labels": (target_class,)}
             )
             explanation = explainer.explain_instance(
                 text,
@@ -300,7 +297,7 @@ class TextExplainer(ExplainerBase):
                             **{k: v for k, v in encoded.items() if k in input_keys}
                         ).logits
                     target_class = int(torch.argmax(logits, dim=-1).item())
-                except Exception:
+                except Exception:  # noqa: S110 — restore is best-effort after attention inference.
                     target_class = 0
 
             predicted_label = self._format_label(model, target_class)
@@ -318,7 +315,9 @@ class TextExplainer(ExplainerBase):
         except Exception as exc:
             return {"error": f"Attention extraction failed: {exc}", "method": "attention"}
 
-    def _forward_with_attentions(self, model: Any, encoded: dict, input_keys: list[str], torch) -> Any:
+    def _forward_with_attentions(
+        self, model: Any, encoded: dict, input_keys: list[str], torch
+    ) -> Any:
         """Run a transformer forward pass, retrying with eager attention if needed."""
         model_inputs = {k: v for k, v in encoded.items() if k in input_keys}
 
@@ -349,10 +348,8 @@ class TextExplainer(ExplainerBase):
                 )
         finally:
             if original_impl and original_impl != "eager":
-                try:
+                with suppress(Exception):
                     model.set_attn_implementation(original_impl)
-                except Exception:
-                    pass
 
         return eager_outputs
 
@@ -361,9 +358,8 @@ class TextExplainer(ExplainerBase):
         config = getattr(model, "config", None)
         if config is None:
             return None
-        return (
-            getattr(config, "_attn_implementation", None)
-            or getattr(config, "attn_implementation", None)
+        return getattr(config, "_attn_implementation", None) or getattr(
+            config, "attn_implementation", None
         )
 
     def _build_predict_fn(self, model: Any):
@@ -372,6 +368,7 @@ class TextExplainer(ExplainerBase):
             from transformers import Pipeline
 
             if isinstance(model, Pipeline):
+
                 def predict_fn(texts: list[str]) -> np.ndarray:
                     outputs = model(texts, top_k=None)
                     return self._align_hf_outputs(outputs, model.model.config.num_labels)
@@ -397,6 +394,7 @@ class TextExplainer(ExplainerBase):
             return predict_fn
 
         if callable(model):
+
             def predict_fn(texts: list[str]) -> np.ndarray:
                 raw = model(texts)
                 return np.asarray(self._coerce_to_2d(raw))
@@ -504,15 +502,13 @@ class TextExplainer(ExplainerBase):
                 weights.append(float(entry[1]))
         return tokens, weights
 
-    def _build_highlighted_text(
-        self, text: str, tokens: list[str], weights: list[float]
-    ) -> str:
+    def _build_highlighted_text(self, text: str, tokens: list[str], weights: list[float]) -> str:
         """Build a sentence with token weights appended for LIME output."""
         if not tokens:
             return text
 
         lookup = {}
-        for token, weight in zip(tokens, weights):
+        for token, weight in zip(tokens, weights, strict=False):
             lookup.setdefault(token, []).append(weight)
         for token in lookup:
             lookup[token] = float(np.mean(lookup[token]))
@@ -530,7 +526,7 @@ class TextExplainer(ExplainerBase):
         """Build a human-readable token+weight string for attention output."""
         if len(tokens) != len(weights):
             return " ".join(tokens)
-        return " ".join(f"{tok}[{w:.3f}]" for tok, w in zip(tokens, weights))
+        return " ".join(f"{tok}[{w:.3f}]" for tok, w in zip(tokens, weights, strict=False))
 
     def _normalize_corpus(self, training_data: Any) -> list[str]:
         """Coerce training data into a list of strings."""
@@ -541,7 +537,7 @@ class TextExplainer(ExplainerBase):
         try:
             if hasattr(training_data, "tolist"):
                 return [str(t) for t in training_data.tolist()]
-        except Exception:
+        except Exception:  # noqa: S110 — data conversion is optional; use the fallback iterator.
             pass
         try:
             return [str(t) for t in training_data]
