@@ -92,9 +92,7 @@ def test_extract_trace_can_project_only_new_messages_from_cumulative_state() -> 
                 {
                     "type": "ai",
                     "content": "",
-                    "tool_calls": [
-                        {"id": "call-1", "name": "get_prediction", "args": {}}
-                    ],
+                    "tool_calls": [{"id": "call-1", "name": "get_prediction", "args": {}}],
                 }
             ]
         }
@@ -107,7 +105,7 @@ def test_extract_trace_can_project_only_new_messages_from_cumulative_state() -> 
                     "type": "tool",
                     "name": "get_prediction",
                     "tool_call_id": "call-1",
-                    "content": "{\"predicted_label\":\"high\"}",
+                    "content": '{"predicted_label":"high"}',
                 },
                 {
                     "type": "ai",
@@ -184,13 +182,15 @@ def test_canonical_trace_preserves_observable_conversation_without_catalog() -> 
         custom_steps=[{"step": "analyzing"}],
         final_answer="The prediction is low.",
     )
-    trace = build_canonical_trace(
-        [{"text": "Predict age 52", "attachments": []}], observed, []
-    )
+    trace = build_canonical_trace([{"text": "Predict age 52", "attachments": []}], observed, [])
 
     assert [event.kind for event in trace] == [
-        "user_message", "agent_step", "tool_call", "tool_result",
-        "assistant_message", "turn_complete",
+        "user_message",
+        "agent_step",
+        "tool_call",
+        "tool_result",
+        "assistant_message",
+        "turn_complete",
     ]
     assert "model_catalog" not in str([event.payload for event in trace])
     assert load_observed_trace(trace).tool_results == observed.tool_results

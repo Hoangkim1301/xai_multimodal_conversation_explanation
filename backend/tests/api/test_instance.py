@@ -1,5 +1,4 @@
 import json
-import pickle
 import struct
 import uuid
 import zlib
@@ -8,12 +7,9 @@ from pathlib import Path
 import pytest
 import torch
 from httpx import ASGITransport, AsyncClient
-from sklearn.datasets import load_iris
-from sklearn.tree import DecisionTreeClassifier
-
 from src.api.app import app
-from src.models import instance_store, loader, metadata as meta_module
-
+from src.models import instance_store, loader
+from src.models import metadata as meta_module
 
 MNIST_METADATA_JSON = json.dumps(
     {
@@ -30,17 +26,18 @@ MNIST_METADATA_JSON = json.dumps(
 
 def _make_test_png() -> bytes:
     """Create a minimal valid 2x2 RGB PNG."""
+
     def _chunk(ctype: bytes, data: bytes) -> bytes:
         c = ctype + data
         return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c) & 0xFFFFFFFF)
 
-    sig = b'\x89PNG\r\n\x1a\n'
-    ihdr = _chunk(b'IHDR', struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0))
-    raw = b''
-    for y in range(2):
-        raw += b'\x00' + bytes([255, 0, 0]) * 2  # filter byte + red pixels
-    idat = _chunk(b'IDAT', zlib.compress(raw))
-    iend = _chunk(b'IEND', b'')
+    sig = b"\x89PNG\r\n\x1a\n"
+    ihdr = _chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0))
+    raw = b""
+    for _ in range(2):
+        raw += b"\x00" + bytes([255, 0, 0]) * 2  # filter byte + red pixels
+    idat = _chunk(b"IDAT", zlib.compress(raw))
+    iend = _chunk(b"IEND", b"")
     return sig + ihdr + idat + iend
 
 
@@ -49,7 +46,9 @@ def reset_state(tmp_path, monkeypatch):
     loader.clear_registry()
     meta_module.clear()
     instance_store.clear()
-    monkeypatch.setattr("src.config.settings.settings.instance_upload_dir", str(tmp_path / "instances"))
+    monkeypatch.setattr(
+        "src.config.settings.settings.instance_upload_dir", str(tmp_path / "instances")
+    )
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     yield
     loader.clear_registry()
@@ -76,10 +75,7 @@ def mnist_model_bytes():
 @pytest.fixture
 def mnist_png_bytes():
     path = (
-        Path(__file__).resolve().parents[3]
-        / "uploads_temp"
-        / "picture_model"
-        / "mnist_digit_5.png"
+        Path(__file__).resolve().parents[3] / "uploads_temp" / "picture_model" / "mnist_digit_5.png"
     )
     return path.read_bytes()
 
@@ -271,11 +267,13 @@ async def test_load_instance_text(client):
 
 class _MockImageCnn(torch.nn.Module):
     """Minimal CNN for image integration tests (module-level for pickle)."""
+
     def __init__(self):
         super().__init__()
         self.conv = torch.nn.Conv2d(3, 8, kernel_size=1)
         self.pool = torch.nn.AdaptiveAvgPool2d(1)
         self.fc = torch.nn.Linear(8, 3)
+
     def forward(self, x):
         x = self.conv(x)
         x = self.pool(x)
@@ -285,6 +283,7 @@ class _MockImageCnn(torch.nn.Module):
 async def test_upload_and_predict_image(client, tmp_path, monkeypatch):
     """Upload image → get_prediction with instance_id → returns predicted_label."""
     from src.models.loader import ModelRecord
+
     model = _MockImageCnn()
     model.eval()
     record = ModelRecord(
@@ -310,6 +309,7 @@ async def test_upload_and_predict_image(client, tmp_path, monkeypatch):
     instance_id = response.json()["instance_id"]
 
     from src.agent.tools.prediction.tool import get_prediction
+
     result = get_prediction.invoke({"instance": {"instance_id": instance_id}})
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "image"
@@ -319,6 +319,7 @@ async def test_upload_and_predict_image(client, tmp_path, monkeypatch):
 async def test_upload_and_local_expl_image(client, tmp_path, monkeypatch):
     """Upload image → get_local_explanation → returns heatmap_b64."""
     from src.models.loader import ModelRecord
+
     model = _MockImageCnn()
     model.eval()
     record = ModelRecord(
@@ -344,6 +345,7 @@ async def test_upload_and_local_expl_image(client, tmp_path, monkeypatch):
     instance_id = response.json()["instance_id"]
 
     from src.agent.tools.local_expl.tool import get_local_explanation
+
     result = get_local_explanation.invoke({"instance": {"instance_id": instance_id}})
     assert "error" not in result, f"Error: {result.get('error')}"
 
@@ -446,13 +448,15 @@ async def test_thread_attachments_are_isolated_and_failed_replace_keeps_previous
         data={"thread_id": first_thread},
     )
     assert failed.status_code == 422
-    assert (await client.get(f"/threads/{first_thread}/instance")).json()["instance_id"] == first.json()["instance_id"]
-    assert (await client.get(f"/threads/{second_thread}/instance")).json()["instance_id"] == second.json()["instance_id"]
+    assert (await client.get(f"/threads/{first_thread}/instance")).json()[
+        "instance_id"
+    ] == first.json()["instance_id"]
+    assert (await client.get(f"/threads/{second_thread}/instance")).json()[
+        "instance_id"
+    ] == second.json()["instance_id"]
 
 
-async def test_thread_attachment_replace_does_not_rollback_after_promotion(
-    client, monkeypatch
-):
+async def test_thread_attachment_replace_does_not_rollback_after_promotion(client, monkeypatch):
     thread_id = str(uuid.uuid4())
     first = await client.post(
         "/upload/instance",

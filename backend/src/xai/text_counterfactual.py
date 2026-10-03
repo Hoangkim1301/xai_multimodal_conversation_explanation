@@ -7,7 +7,7 @@ import threading
 from collections import Counter
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
@@ -202,9 +202,7 @@ def _lime_guided_prompts(
                 continue
             prompt = text[:start] + "[BLANK]" + text[end:]
             prompts.append(prompt)
-            editable.append(
-                {"position": index, "word": word, "weight": float(item["weight"])}
-            )
+            editable.append({"position": index, "word": word, "weight": float(item["weight"])})
             used.add(index)
             break
         if len(prompts) >= limit:
@@ -238,17 +236,13 @@ def preserves_entities(
     candidate_folded = candidate.casefold()
     for entity in original_entities:
         if candidate_folded.count(entity.text.casefold()) < sum(
-            1
-            for item in original_entities
-            if item.text.casefold() == entity.text.casefold()
+            1 for item in original_entities if item.text.casefold() == entity.text.casefold()
         ):
             return False, candidate_entities
     return True, candidate_entities
 
 
-def changes_protected_entity_token(
-    original: str, candidate: str, entities: list[Entity]
-) -> bool:
+def changes_protected_entity_token(original: str, candidate: str, entities: list[Entity]) -> bool:
     """Reject any edit operation that touches a source token containing an entity."""
     source_spans = _word_spans(original)
     protected_positions = {
@@ -260,9 +254,7 @@ def changes_protected_entity_token(
         return False
     left = [word for word, _, _ in source_spans]
     right = candidate.split()
-    for operation, i1, i2, _, _ in SequenceMatcher(
-        None, left, right, autojunk=False
-    ).get_opcodes():
+    for operation, i1, i2, _, _ in SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
         if operation != "equal" and protected_positions.intersection(range(i1, i2)):
             return True
     return False
@@ -343,14 +335,14 @@ class TextCounterfactualExplainer:
 
             recognizer = get_entity_recognizer(self.ner_model)
             original_entities = recognizer.recognize(text)
-            lime = text_explainer.explain(
-                model, text, target_class=target_index, method="lime"
-            )
+            lime = text_explainer.explain(model, text, target_class=target_index, method="lime")
             if "error" in lime:
                 raise TextCounterfactualError(str(lime["error"]))
             weights = [
                 {"token": str(token), "weight": float(weight)}
-                for token, weight in zip(lime.get("tokens", []), lime.get("weights", []))
+                for token, weight in zip(
+                    lime.get("tokens", []), lime.get("weights", []), strict=False
+                )
             ]
             prompts, editable = _lime_guided_prompts(text, weights, original_entities)
             if not prompts:
@@ -384,7 +376,9 @@ class TextCounterfactualExplainer:
                 scores = np.asarray(
                     predict([candidate for candidate, _ in protected_candidates]), dtype=float
                 )
-                for (candidate, candidate_entities), row in zip(protected_candidates, scores):
+                for (candidate, candidate_entities), row in zip(
+                    protected_candidates, scores, strict=False
+                ):
                     predicted_index = int(row.argmax())
                     if predicted_index != target_index:
                         continue
@@ -412,7 +406,8 @@ class TextCounterfactualExplainer:
             selected = verified[: self.config.return_limit]
             supporting = sorted(
                 (item for item in weights if item["weight"] > 0),
-                key=lambda item: item["weight"], reverse=True,
+                key=lambda item: item["weight"],
+                reverse=True,
             )
             opposing = sorted(
                 (item for item in weights if item["weight"] < 0),
@@ -420,9 +415,7 @@ class TextCounterfactualExplainer:
             )
             return {
                 **base,
-                "counterfactual_status": (
-                    "candidates_found" if selected else "no_candidate_found"
-                ),
+                "counterfactual_status": ("candidates_found" if selected else "no_candidate_found"),
                 "counterfactuals": selected,
                 "new_sentences": [item["text"] for item in selected],
                 "protected_entities": [entity.public() for entity in original_entities],
@@ -436,9 +429,9 @@ class TextCounterfactualExplainer:
                     "classifier_verified": len(verified),
                     "returned": len(selected),
                 },
-                "note": None if selected else (
-                    "No entity-preserving Polyjuice candidate reached the target class."
-                ),
+                "note": None
+                if selected
+                else ("No entity-preserving Polyjuice candidate reached the target class."),
             }
         except Exception as exc:
             return {

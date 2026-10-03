@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 class FeatureSpec(BaseModel):
     name: str
-    dtype: str                          # "float", "int", "category"
+    dtype: str  # "float", "int", "category"
     description: str = ""
     min_value: float | None = None
     max_value: float | None = None
@@ -62,7 +62,7 @@ class ImagePreprocessingMetadata(BaseModel):
 class ModelMetadata(BaseModel):
     name: str
     description: str = ""
-    algorithm: str = ""                 # "RandomForest", "DecisionTree", …
+    algorithm: str = ""  # "RandomForest", "DecisionTree", …
     training_notes: str = ""
     dataset: DatasetMetadata
     image_preprocessing: ImagePreprocessingMetadata | None = None

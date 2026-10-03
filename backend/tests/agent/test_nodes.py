@@ -1,7 +1,6 @@
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-
 import src.agent.nodes as nodes
+from langchain_core.messages import AIMessage, HumanMessage
 from src.agent.nodes import (
     _serialize_message_for_openai,
     call_model,
@@ -13,7 +12,6 @@ from src.config.prompts import build_system_prompt
 
 
 class TestValidateToolArgs:
-
     def test_sets_ok_true_when_valid(self):
         state: AgentState = {
             "messages": [
@@ -56,7 +54,6 @@ class TestValidateToolArgs:
 
 
 class TestClarifyMissingArgs:
-
     def test_returns_ai_message(self, monkeypatch):
         def mock_llm(*args, **kwargs):
             return AIMessage(content="Could you provide the instance values?")
@@ -90,19 +87,23 @@ class TestClarifyMissingArgs:
 
 
 def test_serialize_openai_message_preserves_multimodal_content():
-    message = HumanMessage(content=[
-        {"type": "text", "text": "Read this"},
-        {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
-    ])
+    message = HumanMessage(
+        content=[
+            {"type": "text", "text": "Read this"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
+        ]
+    )
 
     assert _serialize_message_for_openai(message)["content"] == message.content
 
 
 def test_serialize_openai_message_flattens_assistant_content_blocks():
-    message = AIMessage(content=[
-        {"type": "thinking", "thinking": "Private reasoning"},
-        {"type": "text", "text": "Visible answer"},
-    ])
+    message = AIMessage(
+        content=[
+            {"type": "thinking", "thinking": "Private reasoning"},
+            {"type": "text", "text": "Visible answer"},
+        ]
+    )
 
     assert _serialize_message_for_openai(message)["content"] == "Visible answer"
 
@@ -110,7 +111,10 @@ def test_serialize_openai_message_flattens_assistant_content_blocks():
 def test_system_prompt_separates_image_xai_from_attachment_context():
     prompt = build_system_prompt([])
 
-    assert "only when the user explicitly asks to predict, classify, or explain the attached image" in prompt
+    assert (
+        "only when the user explicitly asks to predict, classify, or explain the attached image"
+        in prompt
+    )
     assert "Do not select an image XAI model solely because an attachment exists" in prompt
     assert "cannot inspect a supporting attachment" in prompt
 

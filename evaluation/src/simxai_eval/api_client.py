@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
-from collections.abc import AsyncIterator
 import mimetypes
-from pathlib import Path
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -100,9 +100,7 @@ class EvalApiClient:
         for thread_id in reversed(list(dict.fromkeys(ownership.thread_ids))):
             response = await self._client.delete(f"/threads/{thread_id}/instance")
             if response.status_code not in {200, 404}:
-                failures.append(
-                    f"thread {thread_id}: HTTP {response.status_code} {response.text}"
-                )
+                failures.append(f"thread {thread_id}: HTTP {response.status_code} {response.text}")
         if failures:
             raise RuntimeError("Evaluation cleanup failed: " + "; ".join(failures))
 

@@ -4,7 +4,6 @@ from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
-
 _UPLOAD_CHUNK_SIZE = 1024 * 1024
 
 
@@ -31,6 +30,6 @@ async def copy_upload_file(
                     raise HTTPException(status_code=413, detail=detail)
                 output.write(chunk)
     except Exception:
-        destination.unlink(missing_ok=True)
+        destination.unlink(missing_ok=True)  # noqa: ASYNC240 — exceptional request cleanup; async storage is separate.
         raise
     return total

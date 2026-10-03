@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from argparse import Namespace
 import json
+from argparse import Namespace
 from pathlib import Path
 
 import pytest
-
 import simxai_eval.cli as cli
 from simxai_eval.artifacts import ArtifactWriter, sha256_path
 from simxai_eval.cli import main
@@ -26,13 +25,7 @@ def test_find_repository_root_uses_checkout_for_installed_package(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     package_file = (
-        tmp_path
-        / "venv"
-        / "lib"
-        / "python3.11"
-        / "site-packages"
-        / "simxai_eval"
-        / "cli.py"
+        tmp_path / "venv" / "lib" / "python3.11" / "site-packages" / "simxai_eval" / "cli.py"
     )
     package_file.parent.mkdir(parents=True)
     (tmp_path / "evaluation" / "scenarios").mkdir(parents=True)

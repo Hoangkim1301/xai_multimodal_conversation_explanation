@@ -4,7 +4,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.api.app import app
 from src.models import loader
 from src.models import metadata as meta_module
@@ -65,9 +64,7 @@ async def test_inspect_model_rejects_wrong_extension(client, tmp_path, monkeypat
     assert list(tmp_path.iterdir()) == []
 
 
-async def test_inspect_model_rejects_oversized_file(
-    client, iris_pkl_bytes, tmp_path, monkeypatch
-):
+async def test_inspect_model_rejects_oversized_file(client, iris_pkl_bytes, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     monkeypatch.setattr("src.config.settings.settings.max_upload_size_mb", 0)
 

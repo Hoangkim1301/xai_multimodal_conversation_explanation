@@ -9,9 +9,9 @@ from pydantic import BaseModel
 
 class UploadResponse(BaseModel):
     model_id: str
-    name: str                   # from ModelMetadata.name
-    model_type: str             # "classifier" | "regressor" | "unknown"
-    framework: str              # "sklearn" | "xgboost" | "lightgbm" | "unknown"
+    name: str  # from ModelMetadata.name
+    model_type: str  # "classifier" | "regressor" | "unknown"
+    framework: str  # "sklearn" | "xgboost" | "lightgbm" | "unknown"
     n_classes: int | None
     classes: list[str] | None
     feature_names: list[str]
@@ -38,7 +38,7 @@ class UploadInspectionResponse(BaseModel):
 
 class ModelSummary(BaseModel):
     model_id: str
-    name: str                   # from ModelMetadata.name, or fallback
+    name: str  # from ModelMetadata.name, or fallback
     modality: str
     framework: str
     model_type: str

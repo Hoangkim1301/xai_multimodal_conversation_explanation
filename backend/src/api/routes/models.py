@@ -1,7 +1,15 @@
 from fastapi import APIRouter, HTTPException
 
-from src.api.schemas import ActivateResponse, DeleteResponse, ModelListResponse, ModelSummary, RenameRequest, RenameResponse
-from src.models import loader, metadata as meta_module
+from src.api.schemas import (
+    ActivateResponse,
+    DeleteResponse,
+    ModelListResponse,
+    ModelSummary,
+    RenameRequest,
+    RenameResponse,
+)
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.catalog import build_model_catalog
 
 router = APIRouter(prefix="/models", tags=["models"])
@@ -10,10 +18,7 @@ router = APIRouter(prefix="/models", tags=["models"])
 @router.get("", response_model=ModelListResponse)
 async def list_models() -> ModelListResponse:
     """List all uploaded models with their metadata and active status."""
-    summaries = [
-        ModelSummary(**entry)
-        for entry in build_model_catalog()
-    ]
+    summaries = [ModelSummary(**entry) for entry in build_model_catalog()]
 
     return ModelListResponse(models=summaries)
 
@@ -34,6 +39,7 @@ async def activate_model(model_id: str) -> ActivateResponse:
 async def rename_model(model_id: str, body: RenameRequest) -> RenameResponse:
     """Rename an uploaded model."""
     from pathlib import Path
+
     from src.config.settings import settings
 
     name = body.name.strip()

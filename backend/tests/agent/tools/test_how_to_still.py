@@ -5,9 +5,9 @@ from sklearn.datasets import load_iris
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.how_to_still.tool import explain_how_to_still_be_this
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 from src.models.text import TextClassificationPipeline
 
@@ -206,9 +206,7 @@ def test_how_to_still_text_returns_stability_guidance(
         assert result["closest_to_boundary_cases"] == []
     else:
         assert result["borderline_cases"] == []
-        assert result["closest_to_boundary_cases"][0]["text"] == (
-            "okay movie wonderful acting"
-        )
+        assert result["closest_to_boundary_cases"][0]["text"] == ("okay movie wonderful acting")
         assert result["closest_to_boundary_cases"][0]["prediction_margin"] == 0.3
 
 

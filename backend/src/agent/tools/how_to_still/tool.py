@@ -5,14 +5,13 @@ from difflib import SequenceMatcher
 
 import numpy as np
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
 from src.agent.tools.how_to_be.tool import (
     _ask_llm,
     _extract_target_vocabulary,
     _normalize_word,
 )
-from src.models import loader, metadata as meta_module
+from src.models import metadata as meta_module
 from src.xai.counterfactual import CounterfactualExplainer
 from src.xai.text import TextExplainer
 
@@ -38,12 +37,7 @@ def explain_how_to_still_be_this(instance: dict, model_id: str | None = None) ->
     if record.modality == "text":
         return _how_to_still_text(record, instance)
     if record.modality != "tabular":
-        return {
-            "error": (
-                "Stability analysis is currently supported for tabular and "
-                "text models."
-            )
-        }
+        return {"error": ("Stability analysis is currently supported for tabular and text models.")}
 
     model_meta = meta_module.get(record.model_id)
     feature_names = (
@@ -123,6 +117,7 @@ def _how_to_still_text(record, instance: dict) -> dict:
         for token, weight in zip(
             explanation.get("tokens", []),
             explanation.get("weights", []),
+            strict=False,
         )
     ]
     if not token_weights:
@@ -235,8 +230,8 @@ def _how_to_still_text(record, instance: dict) -> dict:
                 "should still plausibly retain the current class. Every sentence "
                 "must contain between min_word_count and max_word_count words. Avoid "
                 "keyword stuffing and preserve a natural standalone meaning. Return "
-                "JSON as {\"candidates\": [{\"text\": \"...\", "
-                "\"case\": \"stable\"}]}. Do not claim predictions."
+                'JSON as {"candidates": [{"text": "...", '
+                '"case": "stable"}]}. Do not claim predictions.'
             ),
             {
                 "original_text": text,
@@ -252,9 +247,7 @@ def _how_to_still_text(record, instance: dict) -> dict:
         return {"error": f"Text stability candidate generation failed: {exc}"}
 
     sensitive_indices = {item["position"] for item in sensitive_positions}
-    sensitive_words = {
-        _normalize_word(original_words[index]) for index in sensitive_indices
-    }
+    sensitive_words = {_normalize_word(original_words[index]) for index in sensitive_indices}
     original_probability = float(probabilities[0, current_index])
     original_runner_up = max(
         (float(value) for index, value in enumerate(probabilities[0]) if index != current_index),
@@ -305,16 +298,15 @@ def _how_to_still_text(record, instance: dict) -> dict:
             _normalize_word(word) in sensitive_words for word in candidate_words
         ):
             continue
-        if intended_case == "borderline":
-            if not changed_original_positions.intersection(sensitive_indices):
-                continue
+        if intended_case == "borderline" and not changed_original_positions.intersection(
+            sensitive_indices
+        ):
+            continue
 
         try:
-            candidate_probabilities = np.asarray(
-                predict_fn([candidate_text]), dtype=float
-            )
+            candidate_probabilities = np.asarray(predict_fn([candidate_text]), dtype=float)
             predicted_index = int(candidate_probabilities[0].argmax())
-        except Exception:
+        except Exception:  # noqa: S112 — skip candidates the model cannot score.
             continue
         if predicted_index != current_index:
             continue
@@ -340,9 +332,7 @@ def _how_to_still_text(record, instance: dict) -> dict:
                 "runner_up_label": _label_for_index(runner_up_index, record),
                 "runner_up_probability": round(runner_up_probability, 4),
                 "prediction_margin": round(margin, 4),
-                "confidence_change": round(
-                    current_probability - original_probability, 4
-                ),
+                "confidence_change": round(current_probability - original_probability, 4),
                 "changed_token_count": changed_token_count,
                 "word_count_change": len(candidate_words) - len(original_words),
                 "replacements": changes,
@@ -369,12 +359,8 @@ def _how_to_still_text(record, instance: dict) -> dict:
                     ],
                 },
             )
-            accepted_ids = [
-                int(value) for value in review.get("accepted_candidate_ids", [])
-            ]
-            coherence_rank = {
-                candidate_id: rank for rank, candidate_id in enumerate(accepted_ids)
-            }
+            accepted_ids = [int(value) for value in review.get("accepted_candidate_ids", [])]
+            coherence_rank = {candidate_id: rank for rank, candidate_id in enumerate(accepted_ids)}
             verified = [
                 {**item, "coherence_rank": coherence_rank[item["candidate_id"]]}
                 for item in verified
@@ -391,25 +377,16 @@ def _how_to_still_text(record, instance: dict) -> dict:
     borderline_cases = [
         item
         for item in verified
-        if item["intended_case"] == "borderline"
-        and item["prediction_margin"] <= 0.15
+        if item["intended_case"] == "borderline" and item["prediction_margin"] <= 0.15
     ]
-    stable_cases.sort(
-        key=lambda item: (item["coherence_rank"], -item["prediction_margin"])
-    )
-    borderline_cases.sort(
-        key=lambda item: (item["coherence_rank"], item["prediction_margin"])
-    )
+    stable_cases.sort(key=lambda item: (item["coherence_rank"], -item["prediction_margin"]))
+    borderline_cases.sort(key=lambda item: (item["coherence_rank"], item["prediction_margin"]))
     stable_cases = stable_cases[:3]
     borderline_cases = borderline_cases[:3]
     closest_to_boundary_cases = []
     if not borderline_cases:
         closest_to_boundary_cases = sorted(
-            (
-                item
-                for item in verified
-                if item["intended_case"] == "borderline"
-            ),
+            (item for item in verified if item["intended_case"] == "borderline"),
             key=lambda item: (item["prediction_margin"], item["coherence_rank"]),
         )[:3]
 

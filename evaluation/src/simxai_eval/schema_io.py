@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
 import yaml
+from pydantic import BaseModel, ValidationError
 
 from simxai_eval.contracts import (
     CaseArtifact,
@@ -16,7 +16,6 @@ from simxai_eval.contracts import (
     SuiteManifest,
     TraceEvent,
 )
-
 
 SCHEMA_MODELS: dict[str, type[BaseModel]] = {
     "case-artifact.schema.json": CaseArtifact,

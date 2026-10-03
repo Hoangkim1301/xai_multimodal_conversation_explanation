@@ -292,9 +292,7 @@ class SemanticEvaluation(StrictModel):
     @property
     def total_points(self) -> float:
         return (
-            self.faithful_synthesis_points
-            + self.contextual_coherence_points
-            + self.clarity_points
+            self.faithful_synthesis_points + self.contextual_coherence_points + self.clarity_points
         )
 
 

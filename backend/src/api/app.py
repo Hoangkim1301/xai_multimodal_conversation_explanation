@@ -4,12 +4,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.config.settings import settings
 from src.api.routes.health import router as health_router
-from src.api.routes.upload import router as upload_router
-from src.api.routes.models import router as models_router
 from src.api.routes.instance import router as instance_router
+from src.api.routes.models import router as models_router
 from src.api.routes.title import router as title_router
+from src.api.routes.upload import router as upload_router
+from src.config.settings import settings
 
 
 @asynccontextmanager

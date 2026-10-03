@@ -29,14 +29,16 @@ def run_tools(state: AgentState, config: RunnableConfig, writer: StreamWriter) -
             tool_names = [tc["name"] for tc in last.tool_calls]
 
     name = tool_names[0] if tool_names else "tool"
-    writer({
-        "ns": "step",
-        "data": {
-            "step": "running_tool",
-            "label": f"Running: {name}",
-            "tool": name,
-        },
-    })
+    writer(
+        {
+            "ns": "step",
+            "data": {
+                "step": "running_tool",
+                "label": f"Running: {name}",
+                "tool": name,
+            },
+        }
+    )
 
     tool_state = inject_active_image_instance(state, config)
     tool_state = _inject_selected_model(tool_state)
@@ -81,9 +83,7 @@ def _attach_model_used(result: dict, state: AgentState) -> dict:
             continue
 
         content["model_used"] = model_used
-        enriched_messages.append(
-            message.model_copy(update={"content": json.dumps(content)})
-        )
+        enriched_messages.append(message.model_copy(update={"content": json.dumps(content)}))
 
     return {**result, "messages": enriched_messages}
 
@@ -102,10 +102,17 @@ def _inject_selected_model(state: AgentState) -> AgentState:
     changed = False
     for call in last_message.tool_calls:
         if call.get("name") not in {
-            "get_prediction", "get_llm_opinion", "get_model_information",
-            "get_data_information", "get_output_information", "get_model_performance",
-            "get_local_explanation", "get_global_explanation", "explain_why_not",
-            "explain_how_to_be_that", "explain_how_to_still_be_this",
+            "get_prediction",
+            "get_llm_opinion",
+            "get_model_information",
+            "get_data_information",
+            "get_output_information",
+            "get_model_performance",
+            "get_local_explanation",
+            "get_global_explanation",
+            "explain_why_not",
+            "explain_how_to_be_that",
+            "explain_how_to_still_be_this",
         }:
             tool_calls.append(call)
             continue

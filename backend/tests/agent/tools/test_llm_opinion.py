@@ -1,14 +1,14 @@
 import json
 import pickle
 
-import pytest
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
-
 from src.agent.tools.llm_opinion.tool import get_llm_opinion
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 

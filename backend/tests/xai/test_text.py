@@ -8,9 +8,7 @@ import pytest
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
-
 from src.xai.text import TextExplainer
-
 
 # ---------------------------------------------------------------------------
 # Module-level skip flag
@@ -29,7 +27,8 @@ def _ensure_hf_loaded():
     global _hf_pipe, _hf_tok, _hf_usable
     if _hf_usable is None:
         try:
-            from transformers import AutoTokenizer, pipeline as hf_pipeline_fn
+            from transformers import AutoTokenizer
+            from transformers import pipeline as hf_pipeline_fn
 
             _hf_pipe = hf_pipeline_fn(
                 "text-classification",
@@ -42,6 +41,7 @@ def _ensure_hf_loaded():
         except Exception:
             _hf_usable = False
     return _hf_usable
+
 
 @pytest.fixture
 def synthetic_texts():
@@ -101,7 +101,6 @@ def hf_tokenizer():
 
 
 class TestLimeExplain:
-
     def test_lime_returns_required_keys(self, explainer, pipeline_clf):
         """LIME explain returns tokens, weights, highlighted_text, predicted_label."""
         text = "this movie was great wonderful"
@@ -146,9 +145,7 @@ class TestLimeExplain:
     def test_lime_with_target_class(self, explainer, pipeline_clf):
         """Passing target_class uses that class for explanation."""
         text = "this movie was great wonderful"
-        result = explainer.explain(
-            pipeline_clf, text, method="lime", target_class=1, n_samples=50
-        )
+        result = explainer.explain(pipeline_clf, text, method="lime", target_class=1, n_samples=50)
 
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["predicted_class_index"] == 1
@@ -156,9 +153,7 @@ class TestLimeExplain:
     def test_lime_with_target_class_1(self, explainer, pipeline_clf):
         """Passing target_class=1 uses class 1."""
         text = "this movie was great wonderful"
-        result = explainer.explain(
-            pipeline_clf, text, method="lime", target_class=1, n_samples=50
-        )
+        result = explainer.explain(pipeline_clf, text, method="lime", target_class=1, n_samples=50)
 
         assert "error" not in result, f"Error: {result.get('error')}"
         assert result["predicted_class_index"] == 1
@@ -174,9 +169,7 @@ class TestLimeExplain:
     def test_lime_with_small_n_samples(self, explainer, pipeline_clf):
         """LIME works with a small number of samples."""
         text = "this movie was great"
-        result = explainer.explain(
-            pipeline_clf, text, method="lime", n_samples=50
-        )
+        result = explainer.explain(pipeline_clf, text, method="lime", n_samples=50)
 
         assert "error" not in result
         assert "tokens" in result
@@ -210,7 +203,6 @@ class TestLimeExplain:
 
 
 class TestExplainErrors:
-
     def test_empty_string(self, explainer, pipeline_clf):
         """Empty string returns error dict."""
         result = explainer.explain(pipeline_clf, "", method="lime")
@@ -256,13 +248,10 @@ class TestExplainErrors:
 
 
 class TestGlobalExplain:
-
     def test_global_explain_returns_top_tokens(self, explainer, pipeline_clf, synthetic_texts):
         """global_explain returns aggregated top_tokens and sample_count."""
         texts, _ = synthetic_texts
-        result = explainer.global_explain(
-            pipeline_clf, texts, method="lime", n_samples=10
-        )
+        result = explainer.global_explain(pipeline_clf, texts, method="lime", n_samples=10)
 
         assert "error" not in result, f"Error: {result.get('error')}"
         assert "top_tokens" in result
@@ -275,14 +264,10 @@ class TestGlobalExplain:
     def test_global_explain_top_tokens_structure(self, explainer, pipeline_clf, synthetic_texts):
         """Each top_token entry identifies its token, target class, and weight."""
         texts, _ = synthetic_texts
-        result = explainer.global_explain(
-            pipeline_clf, texts, method="lime", n_samples=5
-        )
+        result = explainer.global_explain(pipeline_clf, texts, method="lime", n_samples=5)
 
         assert "error" not in result
-        assert len({entry["token"] for entry in result["top_tokens"]}) == len(
-            result["top_tokens"]
-        )
+        assert len({entry["token"] for entry in result["top_tokens"]}) == len(result["top_tokens"])
         for entry in result["top_tokens"]:
             assert "token" in entry
             assert "target_class" in entry
@@ -294,9 +279,7 @@ class TestGlobalExplain:
     def test_global_explain_sorted_by_weight(self, explainer, pipeline_clf, synthetic_texts):
         """top_tokens are sorted by mean_abs_weight descending."""
         texts, _ = synthetic_texts
-        result = explainer.global_explain(
-            pipeline_clf, texts, method="lime", n_samples=5
-        )
+        result = explainer.global_explain(pipeline_clf, texts, method="lime", n_samples=5)
 
         assert "error" not in result
         weights = [e["mean_abs_weight"] for e in result["top_tokens"]]
@@ -331,15 +314,12 @@ class TestGlobalExplain:
 
 @pytest.mark.skipif(not transformers_available, reason="transformers not installed")
 class TestAttentionExplain:
-
     def test_attention_returns_required_keys(self, explainer, hf_pipeline, hf_tokenizer):
         """Attention explain returns tokens, weights, highlighted_text."""
         if not _ensure_hf_loaded():
             pytest.skip("HF models not available (network)")
         text = "this movie was great wonderful"
-        result = explainer.explain(
-            hf_pipeline, text, method="attention", tokenizer=hf_tokenizer
-        )
+        result = explainer.explain(hf_pipeline, text, method="attention", tokenizer=hf_tokenizer)
 
         assert "error" not in result, f"Error: {result.get('error')}"
         assert result["method"] == "attention"
@@ -353,9 +333,7 @@ class TestAttentionExplain:
         if not _ensure_hf_loaded():
             pytest.skip("HF models not available (network)")
         text = "this movie was great"
-        result = explainer.explain(
-            hf_pipeline, text, method="attention", tokenizer=hf_tokenizer
-        )
+        result = explainer.explain(hf_pipeline, text, method="attention", tokenizer=hf_tokenizer)
 
         assert "error" not in result
         weight_sum = sum(result["weights"])
@@ -367,9 +345,7 @@ class TestAttentionExplain:
         if not _ensure_hf_loaded():
             pytest.skip("HF models not available (network)")
         text = "this movie was great"
-        result = explainer.explain(
-            hf_pipeline, text, method="auto", tokenizer=hf_tokenizer
-        )
+        result = explainer.explain(hf_pipeline, text, method="auto", tokenizer=hf_tokenizer)
 
         assert result["method"] == "attention"
 
@@ -378,7 +354,10 @@ class TestAttentionExplain:
         if not _ensure_hf_loaded():
             pytest.skip("HF models not available (network)")
         result = explainer.explain(
-            hf_pipeline, "this movie is absolutely wonderful", method="attention", tokenizer=hf_tokenizer
+            hf_pipeline,
+            "this movie is absolutely wonderful",
+            method="attention",
+            tokenizer=hf_tokenizer,
         )
 
         assert "error" not in result
@@ -399,7 +378,6 @@ class TestAttentionExplain:
 
 @pytest.mark.skipif(not transformers_available, reason="transformers not installed")
 class TestAttentionErrors:
-
     def test_attention_missing_tokenizer(self, explainer):
         """Attention without tokenizer returns descriptive error."""
         result = explainer._attention_explain(
@@ -416,7 +394,6 @@ class TestAttentionErrors:
 
 
 class TestBuildPredictFn:
-
     def test_sklearn_pipeline_returns_callable(self, explainer, pipeline_clf):
         """_build_predict_fn with sklearn Pipeline returns callable."""
         fn = explainer._build_predict_fn(pipeline_clf)
@@ -428,6 +405,7 @@ class TestBuildPredictFn:
 
     def test_callable_returns_wrapped_fn(self, explainer):
         """_build_predict_fn with raw callable returns wrapped function."""
+
         def model(texts):
             return [[0.9, 0.1], [0.2, 0.8]]
 
@@ -438,6 +416,7 @@ class TestBuildPredictFn:
 
     def test_callable_numpy_output(self, explainer):
         """_build_predict_fn handles numpy array output from callable."""
+
         def model(texts):
             return np.array([[0.7, 0.3]])
 
@@ -452,7 +431,6 @@ class TestBuildPredictFn:
 
 
 class TestIsTransformerModel:
-
     def test_sklearn_pipeline_not_transformer(self, explainer, pipeline_clf):
         """_is_transformer_model returns False for sklearn Pipeline."""
         assert explainer._is_transformer_model(pipeline_clf) is False
@@ -471,7 +449,6 @@ class TestIsTransformerModel:
 
 
 class TestParseLimeWeights:
-
     def test_basic_parse(self, explainer):
         """_parse_lime_weights splits tuples into aligned lists."""
         raw = [("great", 0.5), ("movie", 0.3), ("bad", -0.4)]
@@ -501,7 +478,6 @@ class TestParseLimeWeights:
 
 
 class TestNormalizeCorpus:
-
     def test_list_of_strings(self, explainer):
         """List of strings returned as-is (filtered)."""
         result = explainer._normalize_corpus(["a", "b", "c"])
@@ -533,7 +509,6 @@ class TestNormalizeCorpus:
 
 
 class TestFormatLabel:
-
     def test_model_with_classes(self, explainer):
         """_format_label resolves index to class name."""
         mock_model = MagicMock()
@@ -563,13 +538,10 @@ class TestFormatLabel:
 
 
 class TestBuildHighlightedText:
-
     def test_basic_highlighting(self, explainer):
         """Tokens with weights get bracketed annotations."""
         text = "great movie"
-        result = explainer._build_highlighted_text(
-            text, ["great", "movie"], [0.5, 0.3]
-        )
+        result = explainer._build_highlighted_text(text, ["great", "movie"], [0.5, 0.3])
         assert "great" in result
         assert "[" in result
 
@@ -582,9 +554,7 @@ class TestBuildHighlightedText:
     def test_partial_token_match(self, explainer):
         """Only matched tokens get annotated."""
         text = "great movie not matched"
-        result = explainer._build_highlighted_text(
-            text, ["great"], [0.5]
-        )
+        result = explainer._build_highlighted_text(text, ["great"], [0.5])
         assert "great[0.500]" in result
         assert "movie" in result  # unannotated
 
@@ -596,25 +566,19 @@ class TestBuildHighlightedText:
 
 
 class TestBuildHighlightedTokens:
-
     def test_aligned_tokens_weights(self, explainer):
         """Aligned tokens and weights produce bracketed output."""
-        result = explainer._build_highlighted_tokens(
-            ["great", "[UNK]"], np.array([0.5, 0.3])
-        )
+        result = explainer._build_highlighted_tokens(["great", "[UNK]"], np.array([0.5, 0.3]))
         assert "great[0.500]" in result
         assert "[UNK][0.300]" in result
 
     def test_mismatched_length(self, explainer):
         """Mismatched lengths return plain tokens."""
-        result = explainer._build_highlighted_tokens(
-            ["a", "b"], np.array([0.5])
-        )
+        result = explainer._build_highlighted_tokens(["a", "b"], np.array([0.5]))
         assert result == "a b"
 
 
 class TestCoerceTo2D:
-
     def test_1d_numpy_array(self, explainer):
         """1D numpy array converted to column-vector list."""
         result = explainer._coerce_to_2d(np.array([0.9, 0.1]))
@@ -644,14 +608,17 @@ class TestCoerceTo2D:
 
 
 class TestAlignHfOutputs:
-
     def test_basic_alignment(self, explainer):
         """HF outputs converted to 2D probability matrix."""
         outputs = [
-            [{"label": "LABEL_0", "score": 0.2, "index": 0},
-             {"label": "LABEL_1", "score": 0.8, "index": 1}],
-            [{"label": "LABEL_0", "score": 0.7, "score": 0.7, "index": 0},
-             {"label": "LABEL_1", "score": 0.3, "index": 1}],
+            [
+                {"label": "LABEL_0", "score": 0.2, "index": 0},
+                {"label": "LABEL_1", "score": 0.8, "index": 1},
+            ],
+            [
+                {"label": "LABEL_0", "score": 0.7, "index": 0},
+                {"label": "LABEL_1", "score": 0.3, "index": 1},
+            ],
         ]
         result = explainer._align_hf_outputs(outputs, 2)
         assert result.shape == (2, 2)
@@ -668,7 +635,6 @@ class TestAlignHfOutputs:
 
 
 class TestResolveClassNames:
-
     def test_sklearn_classes(self, explainer, pipeline_clf):
         """_resolve_class_names works for sklearn pipeline."""
         names = explainer._resolve_class_names(pipeline_clf)

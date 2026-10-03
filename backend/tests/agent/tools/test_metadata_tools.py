@@ -3,11 +3,11 @@ import pickle
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.data_info.tool import get_data_information
 from src.agent.tools.model_info.tool import get_model_information
 from src.agent.tools.output_info.tool import get_output_information
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 
@@ -100,9 +100,7 @@ def test_data_info_no_metadata_returns_error(iris_record):
     assert "metadata" in result["error"].lower()
 
 
-def test_data_info_refreshes_metadata_from_disk(
-    iris_record, iris_metadata, tmp_path, monkeypatch
-):
+def test_data_info_refreshes_metadata_from_disk(iris_record, iris_metadata, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     loader.save_registry(tmp_path)
     meta_module.clear()

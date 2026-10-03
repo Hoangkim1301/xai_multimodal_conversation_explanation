@@ -1,9 +1,7 @@
-import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from simxai_eval.evaluators.command import CommandEvaluator, EvaluatorSpec
-
 
 FAKE_EVALUATOR = Path(__file__).parent / "fixtures" / "fake_evaluator.py"
 SCHEMA = Path("evaluation/schemas/semantic-evaluation.schema.json")

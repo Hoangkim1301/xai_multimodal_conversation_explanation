@@ -156,7 +156,7 @@ def delete_model(model_id: str) -> bool:
 
     meta_module.remove(model_id)
 
-    if _ACTIVE_MODEL_ID == model_id:
+    if model_id == _ACTIVE_MODEL_ID:
         _ACTIVE_MODEL_ID = next(iter(_REGISTRY), None)
 
     if _DISK_SYNC_ENABLED:
@@ -261,9 +261,7 @@ def restore_registry(upload_dir: Path) -> int:
                 meta = ModelMetadata.model_validate(entry["metadata"])
                 meta_module.store(model_id, meta)
             except Exception as exc:
-                logger.warning(
-                    "Could not restore metadata for model %s: %s", model_id, exc
-                )
+                logger.warning("Could not restore metadata for model %s: %s", model_id, exc)
 
         before_preprocessing = record.preprocessing
         _ensure_known_image_preprocessing(record)
@@ -305,18 +303,18 @@ def _deserialize_model(path: Path) -> Any:
 
     try:
         with open(path, "rb") as f:
-            return pickle.load(f)
+            return pickle.load(f)  # noqa: S301 — trusted artifacts only; unsafe for untrusted files.
     except pickle.UnpicklingError as pickle_exc:
         try:
             import joblib
-        except ImportError:
-            raise pickle_exc
+        except ImportError as import_exc:
+            raise pickle_exc from import_exc
 
         logger.info("pickle.load failed for %s; retrying with joblib.load", path)
         try:
             return joblib.load(path)
-        except Exception:
-            raise pickle_exc
+        except Exception as joblib_exc:
+            raise pickle_exc from joblib_exc
 
 
 def _detect_model_type(model: Any) -> str:
@@ -408,7 +406,9 @@ def _detect_modality(model: Any) -> str:
     except ImportError:
         logger.debug("sklearn is not available; skipping sklearn modality detection")
     except Exception as exc:
-        logger.warning("sklearn modality detection failed for model %s: %s", type(model).__name__, exc)
+        logger.warning(
+            "sklearn modality detection failed for model %s: %s", type(model).__name__, exc
+        )
 
     return "unknown"
 
@@ -417,17 +417,13 @@ def _get_classes(model: Any) -> list | None:
     return getattr(model, "classes_", None)
 
 
-def apply_metadata_hints(
-    record: ModelRecord, model_metadata: Any, source_name: str = ""
-) -> None:
+def apply_metadata_hints(record: ModelRecord, model_metadata: Any, source_name: str = "") -> None:
     """Fill gaps in a loaded record using user-provided metadata."""
     if model_metadata is None:
         return
 
     target_classes = [
-        str(label)
-        for label in model_metadata.dataset.target_classes
-        if str(label).strip()
+        str(label) for label in model_metadata.dataset.target_classes if str(label).strip()
     ]
     if target_classes and not record.classes:
         record.classes = target_classes

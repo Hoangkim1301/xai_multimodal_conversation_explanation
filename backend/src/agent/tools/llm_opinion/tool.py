@@ -7,13 +7,12 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
 from src.agent.llm_factory import create_llm
+from src.agent.model_context import resolve_model
 from src.agent.tools.prediction.inputs import (
     coerce_tabular_instance,
     normalize_tabular_instance,
 )
-from src.agent.model_context import resolve_model
-from src.models import loader, metadata as meta_module
-
+from src.models import metadata as meta_module
 
 _SUPPORTED_MODALITIES = {"tabular", "text"}
 _CONFIDENCE_LEVELS = {"low", "medium", "high", "unknown"}
@@ -35,14 +34,10 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
         }
 
     if record.modality not in _SUPPORTED_MODALITIES:
-        return {
-            "error": "LLM opinion is only supported for tabular and text models."
-        }
+        return {"error": "LLM opinion is only supported for tabular and text models."}
 
     if record.modality == "tabular" and record.model_type not in {"classifier", "regressor"}:
-        return {
-            "error": f"Unsupported tabular model type for LLM opinion: '{record.model_type}'."
-        }
+        return {"error": f"Unsupported tabular model type for LLM opinion: '{record.model_type}'."}
 
     model_meta = meta_module.get(record.model_id)
     if record.modality == "tabular":
@@ -65,9 +60,7 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
 
     try:
         llm = create_llm().with_config({"tags": ["nostream"]})
-        response = llm.invoke(
-            _build_messages(record, instance, model_meta, text_input)
-        )
+        response = llm.invoke(_build_messages(record, instance, model_meta, text_input))
         payload = _parse_json_payload(getattr(response, "content", response))
     except Exception as exc:
         return {"error": f"LLM opinion failed: {exc}"}
@@ -82,9 +75,7 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
         "confidence_level": payload["confidence_level"],
         "rationale": payload["rationale"],
         "alternatives": payload.get("alternatives", []),
-        "warning": (
-            "LLM opinion only. This is not the uploaded model's prediction."
-        ),
+        "warning": ("LLM opinion only. This is not the uploaded model's prediction."),
         "model_id": record.model_id,
         "modality": record.modality,
         "model_type": record.model_type,
@@ -96,10 +87,7 @@ def _build_messages(record, instance: dict, model_meta, text_input: str | None):
     classes = ", ".join(record.classes or [])
     feature_specs = []
     if model_meta and model_meta.dataset.feature_specs:
-        feature_specs = [
-            f"{spec.name} ({spec.dtype})"
-            for spec in model_meta.dataset.feature_specs
-        ]
+        feature_specs = [f"{spec.name} ({spec.dtype})" for spec in model_meta.dataset.feature_specs]
 
     instance_summary = (
         json.dumps(instance, ensure_ascii=True, sort_keys=True)
@@ -126,9 +114,7 @@ def _build_messages(record, instance: dict, model_meta, text_input: str | None):
         "modality": record.modality,
         "instance": instance_summary,
         "available_classes": record.classes or [],
-        "dataset_name": getattr(model_meta.dataset, "name", None)
-        if model_meta
-        else None,
+        "dataset_name": getattr(model_meta.dataset, "name", None) if model_meta else None,
     }
     return [
         SystemMessage(content=system),
@@ -175,21 +161,15 @@ def _validate_payload(payload: dict, record) -> str | None:
 
     confidence = str(payload["confidence_level"]).strip().lower()
     if confidence not in _CONFIDENCE_LEVELS:
-        return (
-            "LLM response confidence_level must be one of low, medium, high, unknown."
-        )
+        return "LLM response confidence_level must be one of low, medium, high, unknown."
 
     if record.classes:
         allowed = {str(cls) for cls in record.classes}
         if str(payload["opinion_label"]) not in allowed:
-            return (
-                "LLM response opinion_label must be one of the uploaded model classes."
-            )
+            return "LLM response opinion_label must be one of the uploaded model classes."
     elif record.model_type == "regressor":
         if "opinion_value" not in payload:
-            return (
-                "LLM response for a regressor must include a numeric opinion_value."
-            )
+            return "LLM response for a regressor must include a numeric opinion_value."
         try:
             payload["opinion_value"] = float(payload["opinion_value"])
         except (TypeError, ValueError):

@@ -3,7 +3,6 @@ from pathlib import Path
 from simxai_eval.contracts import CaseStatus, RunSummary
 from simxai_eval.reports import render_case_markdown, write_case_report, write_run_report
 from simxai_eval.scoring.aggregate import aggregate_case
-
 from test_aggregate import deterministic_score, semantic_score
 
 

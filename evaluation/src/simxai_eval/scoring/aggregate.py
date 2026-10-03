@@ -13,7 +13,6 @@ from simxai_eval.contracts import (
     SemanticEvaluation,
 )
 
-
 NORMAL_PASS_POINTS = 80.0
 CRITICAL_PASS_POINTS = 90.0
 SEMANTIC_PASS_POINTS = 21.0
@@ -54,14 +53,10 @@ def aggregate_case(
         status = CaseStatus.FAILED
 
     evidence = [
-        reference
-        for component in deterministic.components
-        for reference in component.evidence
+        reference for component in deterministic.components for reference in component.evidence
     ]
     evidence.extend(
-        reference
-        for failure in deterministic.hard_failures
-        for reference in failure.evidence
+        reference for failure in deterministic.hard_failures for reference in failure.evidence
     )
     evidence.extend(
         reference
@@ -133,8 +128,7 @@ def aggregate_run(
         "any_pass_rate": any_pass / denominator,
         "all_pass_rate": all_pass / denominator,
         "status_counts": {
-            status.value: sum(case.status is status for case in cases)
-            for status in CaseStatus
+            status.value: sum(case.status is status for case in cases) for status in CaseStatus
         },
     }
     return RunSummary(

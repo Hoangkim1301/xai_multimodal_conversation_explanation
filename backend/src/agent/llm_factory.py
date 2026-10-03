@@ -5,7 +5,6 @@ from langchain_openai import ChatOpenAI
 
 from src.config.settings import settings
 
-
 _OPENAI_COMPATIBLE_PROVIDERS = {"openai", "openai-compatible", "openai_compatible"}
 
 
@@ -15,9 +14,7 @@ def create_llm(**kwargs):
 
     if provider in _OPENAI_COMPATIBLE_PROVIDERS:
         if not settings.llm_api_key:
-            raise ValueError(
-                "LLM_API_KEY is required when LLM_PROVIDER is openai-compatible"
-            )
+            raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
 
         return ChatOpenAI(
             model=settings.agent_model,

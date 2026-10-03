@@ -1,12 +1,10 @@
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
 from langgraph_sdk import get_client
-
 from simxai_eval.langgraph_observer import LangGraphObserver
-
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("SIMXAI_EVAL_LIVE") != "1",
@@ -15,8 +13,8 @@ pytestmark = pytest.mark.skipif(
 
 
 def _production_diff(repo_root: Path) -> str:
-    result = subprocess.run(
-        ["git", "diff", "--name-only", "--", "backend/src", "frontend/src"],
+    result = subprocess.run(  # noqa: S607 — test invokes the trusted git binary from PATH.
+        ["git", "diff", "--name-only", "--", "backend/src", "frontend/src"],  # noqa: S607 — trusted local test binary.
         cwd=repo_root,
         check=True,
         capture_output=True,

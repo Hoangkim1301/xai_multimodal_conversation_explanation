@@ -1,10 +1,9 @@
 """Unit tests for src.conv.validator — argument validation."""
 
-from src.conv.validator import validate_args, ValidationResult
+from src.conv.validator import ValidationResult, validate_args
 
 
 class TestValidateArgs:
-
     def test_valid_get_prediction_args(self):
         result = validate_args({"instance": {"a": 1}}, "get_prediction")
         assert result.valid is True
@@ -47,8 +46,12 @@ class TestValidateArgs:
         assert result.valid is True
 
     def test_no_param_functions_always_valid(self):
-        for name in ["get_model_information", "get_data_information",
-                      "get_output_information", "get_global_explanation"]:
+        for name in [
+            "get_model_information",
+            "get_data_information",
+            "get_output_information",
+            "get_global_explanation",
+        ]:
             result = validate_args({}, name)
             assert result.valid is True, f"{name} should be valid with no args"
 
@@ -64,7 +67,6 @@ class TestValidateArgs:
 
 
 class TestValidationResult:
-
     def test_model_instantiation(self):
         r = ValidationResult(valid=True)
         assert r.valid is True

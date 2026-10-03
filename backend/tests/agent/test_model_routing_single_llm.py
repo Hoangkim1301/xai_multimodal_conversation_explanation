@@ -1,8 +1,6 @@
-﻿from types import SimpleNamespace
-
+from types import SimpleNamespace
 
 from langchain_core.messages import AIMessage
-
 from src.agent import model_routing
 from src.models import loader
 

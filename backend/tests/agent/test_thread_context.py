@@ -1,6 +1,5 @@
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-
 from src.agent import thread_context
 from src.agent.nodes import clarify_missing_args, validate_tool_args
 from src.agent.state import AgentState
@@ -103,9 +102,7 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
         "text": "What does this chart show?",
     }
     assert result[-1].content[1]["type"] == "image_url"
-    assert result[-1].content[1]["image_url"]["url"].startswith(
-        "data:image/png;base64,"
-    )
+    assert result[-1].content[1]["image_url"]["url"].startswith("data:image/png;base64,")
 
 
 def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkeypatch):

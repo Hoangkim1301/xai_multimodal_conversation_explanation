@@ -1,10 +1,8 @@
-from pathlib import Path
 import math
+from pathlib import Path
 
 import pytest
-
 from PIL import Image
-
 from src.config.settings import settings
 from src.models import instance_store
 

@@ -2,7 +2,6 @@ from src.conv.algorithm import find_missing_arguments
 
 
 class TestFindMissingArguments:
-
     def test_returns_missing_keys(self):
         result = find_missing_arguments({}, "get_prediction")
         assert "instance" in result

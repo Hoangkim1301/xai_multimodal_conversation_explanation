@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import base64
+import json
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from enum import Enum
-import json
 from pathlib import Path
 from typing import Any
 
@@ -78,9 +78,7 @@ def build_canonical_trace(
             )
         )
 
-    observations = (
-        [observed] if isinstance(observed, ObservedTrace) else list(observed)
-    )
+    observations = [observed] if isinstance(observed, ObservedTrace) else list(observed)
     for index in range(max(len(public_inputs), len(observations))):
         if index < len(public_inputs):
             add("user_message", public_inputs[index])
@@ -301,7 +299,7 @@ def extract_trace(
     all_messages = _state_messages(final_state)
     previous_messages = _state_messages(previous_state) if previous_state else []
     if previous_messages and all_messages[: len(previous_messages)] == previous_messages:
-        messages = all_messages[len(previous_messages):]
+        messages = all_messages[len(previous_messages) :]
     else:
         messages = all_messages
 
@@ -327,9 +325,7 @@ def extract_trace(
                     name=name,
                     arguments=arguments,
                     tool_call_id=str(call_id) if call_id is not None else None,
-                    selected_model_id=(
-                        str(selected_model) if selected_model is not None else None
-                    ),
+                    selected_model_id=(str(selected_model) if selected_model is not None else None),
                 )
                 tool_calls.append(observed)
             if not calls:

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -60,23 +60,14 @@ async def _resolve_model_setup(
     catalog = await api.list_models()
     model_ids: dict[str, str] = {}
     for fixture in scenario.setup.models:
-        matches = [
-            model for model in catalog
-            if model.get("name") == fixture.catalog_name
-        ]
+        matches = [model for model in catalog if model.get("name") == fixture.catalog_name]
         if not matches:
-            raise ValueError(
-                f"Required uploaded model is missing: {fixture.catalog_name!r}"
-            )
+            raise ValueError(f"Required uploaded model is missing: {fixture.catalog_name!r}")
         if len(matches) > 1:
-            raise ValueError(
-                f"Uploaded model name is ambiguous: {fixture.catalog_name!r}"
-            )
+            raise ValueError(f"Uploaded model name is ambiguous: {fixture.catalog_name!r}")
         model_id = matches[0].get("model_id")
         if not isinstance(model_id, str) or not model_id:
-            raise ValueError(
-                f"Uploaded model has no model_id: {fixture.catalog_name!r}"
-            )
+            raise ValueError(f"Uploaded model has no model_id: {fixture.catalog_name!r}")
         model_ids[fixture.alias] = model_id
     return model_ids
 
@@ -232,9 +223,7 @@ async def run_scenario(
     if repetition < 1 or repetition > scenario.repetitions:
         raise ValueError("repetition is outside the scenario repetition range")
     case_run_id = build_run_id(scenario.id, repetition)
-    writer = ArtifactWriter(
-        results_root / case_run_id / scenario.id / str(repetition)
-    )
+    writer = ArtifactWriter(results_root / case_run_id / scenario.id / str(repetition))
 
     started_at = datetime.now(timezone.utc)
     public_inputs: list[dict[str, object]] = []
@@ -249,9 +238,7 @@ async def run_scenario(
     try:
         async with api.owned_setup(case_run_id) as ownership:
             try:
-                thread_id = await observer.create_thread(
-                    metadata={"eval_run_id": case_run_id}
-                )
+                thread_id = await observer.create_thread(metadata={"eval_run_id": case_run_id})
                 if thread_id not in ownership.thread_ids:
                     ownership.thread_ids.append(thread_id)
                 model_ids = await _resolve_model_setup(scenario, api)

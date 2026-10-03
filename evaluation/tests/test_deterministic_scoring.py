@@ -1,11 +1,10 @@
 import pytest
-
 from simxai_eval.contracts import Scenario
 from simxai_eval.events import (
     ObservedToolCall,
     ObservedToolResult,
-    ObservedTurn,
     ObservedTrace,
+    ObservedTurn,
 )
 from simxai_eval.scoring.deterministic import compare_values, score_deterministic
 
@@ -22,9 +21,7 @@ def prediction_scenario(
     for index, name in enumerate(call_names):
         call = {"name": name, "selected_model_id": expected_model}
         if index == 0:
-            call["arguments"] = [
-                {"path": "age", "mode": "exact", "expected": 67}
-            ]
+            call["arguments"] = [{"path": "age", "mode": "exact", "expected": 67}]
         calls.append(call)
     return Scenario.model_validate(
         {
@@ -42,9 +39,7 @@ def prediction_scenario(
             "turns": [
                 {
                     "user": {"text": "Predict age 67", "attachments": []},
-                    "expect": {
-                        "action": "clarify" if require_clarification else "tool_call"
-                    },
+                    "expect": {"action": "clarify" if require_clarification else "tool_call"},
                 }
             ],
             "oracle": {
@@ -54,11 +49,7 @@ def prediction_scenario(
                     "require_clarification": require_clarification,
                     "forbid_tools_before_clarification": require_clarification,
                 },
-                "response": {
-                    "required_fact_paths": [
-                        "tool_results.0.payload.predicted_label"
-                    ]
-                },
+                "response": {"required_fact_paths": ["tool_results.0.payload.predicted_label"]},
             },
             "budgets": {"max_agent_turns": 3, "timeout_seconds": 60},
         }
@@ -132,8 +123,7 @@ def test_required_clarification_blocks_premature_tool_execution() -> None:
     )
 
     assert any(
-        item.kind == "execution_before_required_clarification"
-        for item in score.hard_failures
+        item.kind == "execution_before_required_clarification" for item in score.hard_failures
     )
     clarification = next(
         item for item in score.components if item.name == "clarification_and_context"
@@ -142,9 +132,7 @@ def test_required_clarification_blocks_premature_tool_execution() -> None:
 
 
 def test_incorrect_required_tool_order_loses_tool_points() -> None:
-    scenario = prediction_scenario(
-        required_calls=["get_prediction", "get_local_explanation"]
-    )
+    scenario = prediction_scenario(required_calls=["get_prediction", "get_local_explanation"])
     trace = prediction_trace()
     trace.tool_calls.append(
         ObservedToolCall(
@@ -157,9 +145,10 @@ def test_incorrect_required_tool_order_loses_tool_points() -> None:
 
     score = score_deterministic(scenario, trace)
 
-    assert next(
-        item for item in score.components if item.name == "tool_selection_and_order"
-    ).points == 0
+    assert (
+        next(item for item in score.components if item.name == "tool_selection_and_order").points
+        == 0
+    )
 
 
 def test_forbidden_tool_execution_is_a_hard_failure() -> None:
@@ -279,8 +268,14 @@ def test_multi_turn_grounding_uses_the_answer_from_the_matching_turn() -> None:
             "repetitions": 1,
             "setup": {"models": [], "attachments": []},
             "turns": [
-                {"user": {"text": "Explain it", "attachments": []}, "expect": {"action": "tool_call"}},
-                {"user": {"text": "What label?", "attachments": []}, "expect": {"action": "tool_call"}},
+                {
+                    "user": {"text": "Explain it", "attachments": []},
+                    "expect": {"action": "tool_call"},
+                },
+                {
+                    "user": {"text": "What label?", "attachments": []},
+                    "expect": {"action": "tool_call"},
+                },
             ],
             "oracle": {
                 "trajectory": {
@@ -335,9 +330,7 @@ def test_multi_turn_grounding_uses_the_answer_from_the_matching_turn() -> None:
             ObservedTurn(
                 tool_calls=[ObservedToolCall(name="get_prediction")],
                 tool_results=[
-                    ObservedToolResult(
-                        name="get_prediction", payload={"predicted_label": "high"}
-                    )
+                    ObservedToolResult(name="get_prediction", payload={"predicted_label": "high"})
                 ],
                 final_answer="The model predicted high.",
             ),
@@ -374,8 +367,7 @@ def test_natural_language_clarification_is_counted_per_turn() -> None:
     )
     assert clarification.points == 10.0
     assert not any(
-        item.kind == "execution_before_required_clarification"
-        for item in score.hard_failures
+        item.kind == "execution_before_required_clarification" for item in score.hard_failures
     )
 
 
@@ -411,7 +403,8 @@ def test_clarification_check_does_not_include_valid_calls_from_earlier_turns() -
     score = score_deterministic(scenario, trace)
 
     failure = next(
-        item for item in score.hard_failures
+        item
+        for item in score.hard_failures
         if item.kind == "execution_before_required_clarification"
     )
     assert "(1, 'get_local_explanation')" in failure.evidence[0]

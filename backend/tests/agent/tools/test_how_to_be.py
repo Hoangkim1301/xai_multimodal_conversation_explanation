@@ -5,9 +5,9 @@ from sklearn.datasets import load_iris
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.how_to_be.tool import explain_how_to_be_that
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 from src.models.text import TextClassificationPipeline
 
@@ -125,16 +125,12 @@ def test_how_to_be_includes_original_and_target(iris_record, iris_metadata):
 
 
 def test_how_to_be_no_model_loaded_returns_error():
-    result = explain_how_to_be_that.invoke(
-        {"instance": {"x": 1}, "target_label": "positive"}
-    )
+    result = explain_how_to_be_that.invoke({"instance": {"x": 1}, "target_label": "positive"})
     assert "error" in result
     assert "upload" in result["error"].lower()
 
 
-def test_how_to_be_text_returns_counterfactual_guidance(
-    text_record, text_metadata, monkeypatch
-):
+def test_how_to_be_text_returns_counterfactual_guidance(text_record, text_metadata, monkeypatch):
     # Display labels can differ from the classifier's internal class values.
     text_record.classes = ["World", "Sports"]
 
@@ -174,9 +170,7 @@ def test_how_to_be_text_returns_counterfactual_guidance(
     assert result["counterfactuals"]
     assert result["method"] == "lime_polyjuice_ner"
     candidate = result["counterfactuals"][0]
-    assert candidate["text"] == (
-        "great wonderful service today for customers in local area now"
-    )
+    assert candidate["text"] == ("great wonderful service today for customers in local area now")
     assert result["new_sentences"] == [candidate["text"]]
     assert candidate["predicted_label"] == "Sports"
     assert candidate["changed_token_count"] == 3
@@ -198,9 +192,7 @@ def test_how_to_be_text_returns_counterfactual_guidance(
     ]
 
 
-def test_how_to_be_text_rejects_changed_named_entity(
-    text_record, text_metadata, monkeypatch
-):
+def test_how_to_be_text_rejects_changed_named_entity(text_record, text_metadata, monkeypatch):
     from src.xai.text_counterfactual import Entity
 
     class Countries:

@@ -1,18 +1,18 @@
 import json
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
-from langchain_core.utils.function_calling import convert_to_openai_tool
-from openai import OpenAI
 from langchain_core.runnables import RunnableConfig
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.types import StreamWriter
+from openai import OpenAI
 
+from src.agent.llm_factory import create_llm
 from src.agent.message_utils import (
     add_llm_name_metadata,
     build_ai_message_from_openai_payload,
     message_content_to_text,
     normalize_ai_message_content,
 )
-from src.agent.llm_factory import create_llm
 from src.agent.model_routing import (
     build_runtime_model_catalog,
     resolve_model_for_state,
@@ -161,14 +161,16 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
     if response.tool_calls:
         tool_names = [tc["name"] for tc in response.tool_calls]
         first_tool = tool_names[0]
-        writer({
-            "ns": "step",
-            "data": {
-                "step": "tool_selected",
-                "label": f"Using: {first_tool}",
-                "tool": first_tool,
+        writer(
+            {
+                "ns": "step",
+                "data": {
+                    "step": "tool_selected",
+                    "label": f"Using: {first_tool}",
+                    "tool": first_tool,
+                },
             }
-        })
+        )
         response = normalize_ai_message_content(response)
     else:
         response = normalize_ai_message_content(response)
@@ -185,9 +187,8 @@ def route_model_selection(state: AgentState, config: RunnableConfig, writer: Str
     """Compatibility wrapper for deterministic model resolution."""
     return resolve_model_for_state(state)
 
-def validate_tool_args(
-    state: AgentState, config: RunnableConfig | None = None
-) -> dict:
+
+def validate_tool_args(state: AgentState, config: RunnableConfig | None = None) -> dict:
     """Validate tool calls and require a chat attachment for image-model requests."""
     from src.conv.function_spec import FUNCTION_SPECS
     from src.conv.validator import validate_args
@@ -224,16 +225,16 @@ def validate_tool_args(
         if active_image_model and tool_name in IMAGE_INSTANCE_TOOL_NAMES:
             if active_image_id is None:
                 result = validate_args(provided_args, tool_name)
-                missing_args = [
-                    name for name in result.missing_args if name != "instance"
-                ]
+                missing_args = [name for name in result.missing_args if name != "instance"]
                 missing_args.append("chat_image")
                 missing_info.append(
                     {
                         "tool_name": tool_name,
                         "missing_args": missing_args,
                         "missing_attachment": True,
-                        "suggestion": "Attach an image in the chat input before asking for image XAI.",
+                        "suggestion": (
+                            "Attach an image in the chat input before asking for image XAI."
+                        ),
                     }
                 )
                 all_valid = False
@@ -272,6 +273,7 @@ def validate_tool_args(
         "missing_args_info": missing_info if missing_info else None,
     }
 
+
 def clarify_missing_args(state: AgentState) -> dict:
     """Generate a clarification question for missing tool arguments.
 
@@ -291,21 +293,41 @@ def clarify_missing_args(state: AgentState) -> dict:
                     f"{index}. {name} ({modality}, dataset: {dataset_name}) Ã¢â‚¬â€ {reason}"
                 )
             lines.append("Which one should I use?")
-            return {"messages": [add_llm_name_metadata(
-                AIMessage(content="\n".join(lines)), settings.agent_model
-            )]}
+            return {
+                "messages": [
+                    add_llm_name_metadata(AIMessage(content="\n".join(lines)), settings.agent_model)
+                ]
+            }
 
     missing_info = state.get("missing_args_info") or []
     if any(item.get("missing_attachment") for item in missing_info):
-        return {"messages": [add_llm_name_metadata(AIMessage(content=(
-            "Attach an image in the chat input, then ask your image XAI question again."
-        )), settings.agent_model)]}
+        return {
+            "messages": [
+                add_llm_name_metadata(
+                    AIMessage(
+                        content=(
+                            "Attach an image in the chat input, then ask your image XAI "
+                            "question again."
+                        )
+                    ),
+                    settings.agent_model,
+                )
+            ]
+        }
     if not missing_info:
-        return {"messages": [
-            add_llm_name_metadata(AIMessage(
-                content="I need some additional information to answer your question. Could you please provide more details?"
-            ), settings.agent_model)
-        ]}
+        return {
+            "messages": [
+                add_llm_name_metadata(
+                    AIMessage(
+                        content=(
+                            "I need some additional information to answer your question. "
+                            "Could you please provide more details?"
+                        )
+                    ),
+                    settings.agent_model,
+                )
+            ]
+        }
 
     # Build a prompt for the LLM to generate the clarification question
     details = []
@@ -323,20 +345,34 @@ def clarify_missing_args(state: AgentState) -> dict:
     # Use LLM to generate a natural question
     try:
         llm = _create_llm()
-        response = llm.invoke([
-            SystemMessage(content="You are a helpful AI assistant. The user asked a question but "
-                                   "some required information is missing. Generate a concise, "
-                                   "natural question asking the user to provide the missing "
-                                   "information. Do NOT include any tool calls Ã¢â‚¬â€ just ask clearly."),
-            HumanMessage(content=f"The following information is needed:\n{details_text}\n\n"
-                                 f"Ask the user nicely to provide the missing values."),
-        ]) if hasattr(llm, "invoke") else llm
+        response = (
+            llm.invoke(
+                [
+                    SystemMessage(
+                        content="You are a helpful AI assistant. The user asked a question but "
+                        "some required information is missing. Generate a concise, "
+                        "natural question asking the user to provide the missing "
+                        "information. Do NOT include any tool calls Ã¢â‚¬â€ just ask clearly."
+                    ),
+                    HumanMessage(
+                        content=f"The following information is needed:\n{details_text}\n\n"
+                        f"Ask the user nicely to provide the missing values."
+                    ),
+                ]
+            )
+            if hasattr(llm, "invoke")
+            else llm
+        )
         return {"messages": [add_llm_name_metadata(response, settings.agent_model)]}
     except Exception:
         # Fallback: generate a simple question without LLM
-        return {"messages": [
-            add_llm_name_metadata(
-                AIMessage(content=f"I need a bit more information to answer that:\n\n{details_text}"),
-                settings.agent_model,
-            )
-        ]}
+        return {
+            "messages": [
+                add_llm_name_metadata(
+                    AIMessage(
+                        content=f"I need a bit more information to answer that:\n\n{details_text}"
+                    ),
+                    settings.agent_model,
+                )
+            ]
+        }

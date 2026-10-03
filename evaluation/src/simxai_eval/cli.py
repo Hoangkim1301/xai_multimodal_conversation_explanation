@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections import Counter
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import sys
-from typing import Sequence
 import uuid
+from collections import Counter
+from collections.abc import Sequence
+from datetime import datetime, timezone
+from pathlib import Path
 
 from simxai_eval.api_client import EvalApiClient
 from simxai_eval.artifacts import ArtifactWriter, sha256_path
@@ -31,7 +31,6 @@ from simxai_eval.runner import run_suite
 from simxai_eval.schema_io import load_scenario, load_suite
 from simxai_eval.scoring.aggregate import aggregate_case, aggregate_run
 from simxai_eval.scoring.deterministic import score_deterministic
-
 
 
 def _find_repository_root() -> Path:
@@ -80,9 +79,7 @@ def _validate_suite(name: str) -> tuple[object, list[Scenario]]:
     if manifest.required_difficulty_counts and actual != Counter(
         manifest.required_difficulty_counts
     ):
-        raise ValueError(
-            f"Suite {name!r} difficulty coverage differs from its manifest"
-        )
+        raise ValueError(f"Suite {name!r} difficulty coverage differs from its manifest")
     return manifest, scenarios
 
 
@@ -113,8 +110,8 @@ async def _execute_run(args: argparse.Namespace, scenarios: list[Scenario]) -> s
     root = run_root.resolve()
     entries = []
     for artifact in artifacts:
-        artifact_dir = Path(artifact.artifact_dir).resolve()
-        case_path = Path(artifact.case_path).resolve()
+        artifact_dir = Path(artifact.artifact_dir).resolve()  # noqa: ASYNC240 — local artifact metadata.
+        case_path = Path(artifact.case_path).resolve()  # noqa: ASYNC240 — local artifact metadata.
         if root not in artifact_dir.parents or root not in case_path.parents:
             raise ValueError("Case artifact path escapes the run root")
         entries.append(
@@ -143,10 +140,7 @@ async def _execute_run(args: argparse.Namespace, scenarios: list[Scenario]) -> s
 def _run_command(args: argparse.Namespace) -> int:
     _, scenarios = _validate_suite(args.suite)
     if args.dry_run:
-        print(
-            f"Dry run: {len(scenarios)} scenarios for {args.suite}; "
-            f"{_coverage_text(scenarios)}"
-        )
+        print(f"Dry run: {len(scenarios)} scenarios for {args.suite}; {_coverage_text(scenarios)}")
         return 0
     run_id = asyncio.run(_execute_run(args, scenarios))
     print(f"Created evaluation run: {run_id}")
@@ -159,9 +153,7 @@ def _read_run_index(run_id: str) -> tuple[Path, RunIndex]:
     payload = json.loads(index_path.read_text(encoding="utf-8"))
     version = payload.get("schema_version")
     if version != 2:
-        raise ValueError(
-            f"Unsupported run index schema version {version}; expected version 2"
-        )
+        raise ValueError(f"Unsupported run index schema version {version}; expected version 2")
     index = RunIndex.model_validate(payload)
     if index.run_id != run_id:
         raise ValueError("Run index ID does not match the requested run ID")
@@ -208,11 +200,7 @@ def _score_command(args: argparse.Namespace) -> int:
     run_root, index = _read_run_index(args.run_id)
     manifest, scenarios = _validate_suite(index.suite)
     scenarios_by_id = {scenario.id: scenario for scenario in scenarios}
-    expected = Counter(
-        scenario.id
-        for scenario in scenarios
-        for _ in range(scenario.repetitions)
-    )
+    expected = Counter(scenario.id for scenario in scenarios for _ in range(scenario.repetitions))
     observed = Counter(case.scenario_id for case in index.cases)
     complete = expected == observed and set(manifest.scenario_ids) == set(expected)
 
@@ -339,10 +327,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "validate":
             _, scenarios = _validate_suite(args.suite)
-            print(
-                f"{len(scenarios)} valid scenarios for {args.suite}; "
-                f"{_coverage_text(scenarios)}"
-            )
+            print(f"{len(scenarios)} valid scenarios for {args.suite}; {_coverage_text(scenarios)}")
             return 0
         if args.command == "run":
             return _run_command(args)

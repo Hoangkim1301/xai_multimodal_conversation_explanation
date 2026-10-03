@@ -5,10 +5,10 @@ No LangGraph graph node needed — a standalone FastAPI endpoint.
 """
 
 from fastapi import APIRouter
-from pydantic import BaseModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
 
 from src.config.settings import settings
 
@@ -35,9 +35,7 @@ def _create_llm():
         )
     client_kwargs = {}
     if settings.llm_api_key:
-        client_kwargs["headers"] = {
-            "Authorization": f"Bearer {settings.llm_api_key}"
-        }
+        client_kwargs["headers"] = {"Authorization": f"Bearer {settings.llm_api_key}"}
     return ChatOllama(
         model=settings.agent_model,
         base_url=settings.llm_base_url,
@@ -85,12 +83,16 @@ async def generate_title(req: TitleRequest) -> TitleResponse:
 
     try:
         llm = _create_llm()
-        title = str(llm.invoke([
-            SystemMessage(content=_TITLE_PROMPT),
-            HumanMessage(content=user_text),
-        ]).content).strip()
+        title = str(
+            llm.invoke(
+                [
+                    SystemMessage(content=_TITLE_PROMPT),
+                    HumanMessage(content=user_text),
+                ]
+            ).content
+        ).strip()
         if title:
             return TitleResponse(title=title)
-    except Exception:
+    except Exception:  # noqa: S110 — title generation is best-effort; fall back to user text.
         pass
     return TitleResponse(title=user_text[:50])

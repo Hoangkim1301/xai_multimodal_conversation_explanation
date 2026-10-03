@@ -2,10 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-
 from simxai_eval.contracts import Difficulty
 from simxai_eval.schema_io import export_schemas, load_scenario, load_suite
-
 
 FIXTURE = Path(__file__).parent / "fixtures" / "valid_scenario.yaml"
 
@@ -31,11 +29,7 @@ def test_load_scenario_rejects_unknown_keys(tmp_path: Path) -> None:
 def test_load_suite_rejects_duplicate_scenario_ids(tmp_path: Path) -> None:
     path = tmp_path / "duplicate-suite.yaml"
     path.write_text(
-        "schema_version: 1\n"
-        "name: smoke\n"
-        "scenario_ids:\n"
-        "  - case-1\n"
-        "  - case-1\n",
+        "schema_version: 1\nname: smoke\nscenario_ids:\n  - case-1\n  - case-1\n",
         encoding="utf-8",
     )
 

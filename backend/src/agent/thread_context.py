@@ -43,7 +43,9 @@ def active_model_is_image(model_id: str | None = None) -> bool:
 def inject_active_image_instance(state: AgentState, config: RunnableConfig) -> AgentState:
     """Copy the latest image id into image-tool calls without mutating graph state."""
     selected_model_id = state.get("selected_model_id")
-    if not (active_model_is_image(selected_model_id) if selected_model_id else active_model_is_image()):
+    if not (
+        active_model_is_image(selected_model_id) if selected_model_id else active_model_is_image()
+    ):
         return state
 
     instance_id = get_active_image_instance_id(config)
@@ -74,9 +76,7 @@ def inject_active_image_instance(state: AgentState, config: RunnableConfig) -> A
     return {**state, "messages": [*messages[:-1], updated_message]}
 
 
-def with_thread_image(
-    messages: list[BaseMessage], config: RunnableConfig
-) -> list[BaseMessage]:
+def with_thread_image(messages: list[BaseMessage], config: RunnableConfig) -> list[BaseMessage]:
     """Append the current chat image to the latest user message."""
     instance_id = get_active_image_instance_id(config)
     if instance_id is None:
@@ -114,7 +114,7 @@ def with_thread_image(
             ]
         }
     )
-    return [*messages[:last_human_index], enriched_message, *messages[last_human_index + 1:]]
+    return [*messages[:last_human_index], enriched_message, *messages[last_human_index + 1 :]]
 
 
 def with_attachment_unavailable_notice(
@@ -144,7 +144,7 @@ def with_attachment_unavailable_notice(
         "image XAI tool.]"
     )
     updated_message = message.model_copy(update={"content": f"{text}{notice}"})
-    return [*messages[:last_human_index], updated_message, *messages[last_human_index + 1:]]
+    return [*messages[:last_human_index], updated_message, *messages[last_human_index + 1 :]]
 
 
 def is_unsupported_multimodal_error(exc: Exception) -> bool:

@@ -3,9 +3,9 @@ import pickle
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.why_not.tool import explain_why_not
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 
@@ -103,9 +103,7 @@ def test_why_not_unknown_label_returns_error(iris_record, iris_metadata):
 
 
 def test_why_not_no_model_loaded_returns_error():
-    result = explain_why_not.invoke(
-        {"instance": {"x": 1}, "expected_label": "positive"}
-    )
+    result = explain_why_not.invoke({"instance": {"x": 1}, "expected_label": "positive"})
     assert "error" in result
     assert "upload" in result["error"].lower()
 
@@ -161,9 +159,7 @@ def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
 
     monkeypatch.setattr("src.xai.image.ImageExplainer", MockImageExplainer)
 
-    result = explain_why_not.invoke(
-        {"instance": {"instance_id": "i1"}, "expected_label": "dog"}
-    )
+    result = explain_why_not.invoke({"instance": {"instance_id": "i1"}, "expected_label": "dog"})
 
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "image"
@@ -178,9 +174,7 @@ def test_why_not_image_routes_to_gradcam(iris_record, monkeypatch):
 
 def test_why_not_image_missing_instance_id(iris_record):
     iris_record.modality = "image"
-    result = explain_why_not.invoke(
-        {"instance": {}, "expected_label": "dog"}
-    )
+    result = explain_why_not.invoke({"instance": {}, "expected_label": "dog"})
     assert "error" in result
     assert "instance_id" in result["error"]
 
@@ -208,9 +202,7 @@ def test_why_not_text_routes_to_lime(iris_record, monkeypatch):
 
     monkeypatch.setattr("src.xai.text.TextExplainer", MockTextExplainer)
 
-    result = explain_why_not.invoke(
-        {"instance": {"text": "good bad"}, "expected_label": "pos"}
-    )
+    result = explain_why_not.invoke({"instance": {"text": "good bad"}, "expected_label": "pos"})
 
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "text"
@@ -223,7 +215,5 @@ def test_why_not_text_routes_to_lime(iris_record, monkeypatch):
 
 def test_why_not_text_empty_returns_error(iris_record):
     iris_record.modality = "text"
-    result = explain_why_not.invoke(
-        {"instance": {"text": ""}, "expected_label": "pos"}
-    )
+    result = explain_why_not.invoke({"instance": {"text": ""}, "expected_label": "pos"})
     assert "error" in result

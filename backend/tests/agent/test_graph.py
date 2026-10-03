@@ -9,6 +9,7 @@ These tests verify that:
 A deterministic mock is used for the LLM node so the tests run without a live
 Ollama/OpenAI endpoint.
 """
+
 import json
 import pickle
 
@@ -18,14 +19,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
-from src.agent.nodes import clarify_missing_args, route_model_selection, validate_tool_args
 from src.agent.model_routing import RoutingCandidate, RoutingDecision, build_runtime_model_catalog
+from src.agent.nodes import clarify_missing_args, route_model_selection, validate_tool_args
 from src.agent.state import AgentState
 from src.agent.tools.registry import TOOLS
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -80,7 +80,7 @@ def _build_simple_test_graph(mock_call_model):
 
 def _build_full_test_graph(mock_call_model):
     """Build an isolated test graph that mirrors the full production topology:
-      START → agent → (route_from_agent) → validate → (tools | clarify) → ...
+    START → agent → (route_from_agent) → validate → (tools | clarify) → ...
     """
     builder = StateGraph(AgentState)
     builder.add_node("agent", mock_call_model)
@@ -197,9 +197,7 @@ def test_tool_result_contains_predicted_label(iris_record):
         return {"messages": [summary_msg]}
 
     graph = _build_simple_test_graph(mock_call_model)
-    result = graph.invoke(
-        {"messages": [HumanMessage(content="Predict for this instance.")]}
-    )
+    result = graph.invoke({"messages": [HumanMessage(content="Predict for this instance.")]})
 
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) == 1
@@ -236,9 +234,7 @@ def test_tool_returns_error_when_no_model_loaded():
         return {"messages": [summary_msg]}
 
     graph = _build_simple_test_graph(mock_call_model)
-    result = graph.invoke(
-        {"messages": [HumanMessage(content="Predict something.")]}
-    )
+    result = graph.invoke({"messages": [HumanMessage(content="Predict something.")]})
 
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) == 1
@@ -288,9 +284,7 @@ def test_graph_routes_to_clarify_when_instance_missing():
     builder.add_edge("tools", "agent")
     graph = builder.compile()
 
-    result = graph.invoke(
-        {"messages": [HumanMessage(content="Why did it predict that?")]}
-    )
+    result = graph.invoke({"messages": [HumanMessage(content="Why did it predict that?")]})
 
     assert result.get("validation_ok") is False
     assert result.get("missing_args_info") is not None
@@ -330,9 +324,7 @@ def test_graph_routes_to_tools_when_args_valid(iris_record):
         return {"messages": [summary_msg]}
 
     graph = _build_full_test_graph(mock_call_model)
-    result = graph.invoke(
-        {"messages": [HumanMessage(content="Predict for sepal_length=5.1")]}
-    )
+    result = graph.invoke({"messages": [HumanMessage(content="Predict for sepal_length=5.1")]})
 
     assert result.get("validation_ok") is True
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
@@ -390,9 +382,7 @@ def test_run_tools_executes_tools(iris_record):
     builder.add_edge("tools", "agent")
     graph = builder.compile()
 
-    result = graph.invoke(
-        {"messages": [HumanMessage(content="Predict.")]}
-    )
+    result = graph.invoke({"messages": [HumanMessage(content="Predict.")]})
 
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]
     assert len(tool_messages) >= 1
@@ -515,8 +505,12 @@ def test_route_model_selection_requests_clarification_for_ambiguous_models(tmp_p
             confidence="medium",
             reason="Both credit risk models look equally relevant.",
             candidate_models=[
-                RoutingCandidate(model_id=first.model_id, reason="Matches credit-risk performance intent."),
-                RoutingCandidate(model_id=second.model_id, reason="Also matches credit-risk performance intent."),
+                RoutingCandidate(
+                    model_id=first.model_id, reason="Matches credit-risk performance intent."
+                ),
+                RoutingCandidate(
+                    model_id=second.model_id, reason="Also matches credit-risk performance intent."
+                ),
             ],
         ),
     )
@@ -700,7 +694,7 @@ def test_graph_can_loop_through_prediction_then_llm_opinion(iris_record, monkeyp
 
     graph = _build_simple_test_graph(mock_call_model)
     result = graph.invoke(
-        {"messages": [HumanMessage(content="Give me the model prediction and a second opinion.")] }
+        {"messages": [HumanMessage(content="Give me the model prediction and a second opinion.")]}
     )
 
     tool_messages = [m for m in result["messages"] if isinstance(m, ToolMessage)]

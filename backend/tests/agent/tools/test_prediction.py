@@ -1,17 +1,17 @@
 import pickle
 
-import pytest
-import pandas as pd
 import numpy as np
-from sklearn.datasets import load_iris
+import pandas as pd
+import pytest
 from sklearn.compose import ColumnTransformer
+from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
-
 from src.agent.tools.prediction.tool import get_prediction
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 
@@ -204,7 +204,7 @@ def test_prediction_all_probabilities_sum_to_one(iris_record):
 
 def test_prediction_missing_features_returns_error(iris_record, iris_metadata):
     result = get_prediction.invoke(
-        {"instance": {"sepal_length": 5.1}}   # missing 3 features
+        {"instance": {"sepal_length": 5.1}}  # missing 3 features
     )
     assert "error" in result
     assert "missing" in result["error"].lower()
@@ -302,14 +302,14 @@ def test_predict_text_empty_string(iris_record, monkeypatch):
 def test_predict_text_returns_label(iris_record, monkeypatch):
     iris_record.modality = "text"
     import numpy as np
+
     def mock_predict_fn(self, m):
         def fn(texts):
             return np.array([[0.8, 0.1, 0.1]])
+
         return fn
-    monkeypatch.setattr(
-        "src.xai.text.TextExplainer._build_predict_fn",
-        mock_predict_fn
-    )
+
+    monkeypatch.setattr("src.xai.text.TextExplainer._build_predict_fn", mock_predict_fn)
     result = get_prediction.invoke({"instance": {"text": "good movie"}})
     assert "error" not in result, f"Error: {result.get('error')}"
     assert result["modality"] == "text"
@@ -385,8 +385,6 @@ def test_predict_tabular_rejects_raw_text_without_pipeline(iris_record, iris_met
     )
     meta_module.store(iris_record.model_id, meta)
 
-    result = get_prediction.invoke(
-        {"instance": {"feature_a": "red", "feature_b": "1.2"}}
-    )
+    result = get_prediction.invoke({"instance": {"feature_a": "red", "feature_b": "1.2"}})
     assert "error" in result
     assert "pipeline" in result["error"].lower()

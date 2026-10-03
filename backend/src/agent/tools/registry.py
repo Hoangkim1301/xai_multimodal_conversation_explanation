@@ -1,10 +1,8 @@
 """Tool registry with manifest-driven discovery and static fallback."""
 
 import importlib
-import json
 import logging
 from pathlib import Path
-from typing import Optional
 
 from src.agent.tools.manifests import ToolManifest, load_manifest_from_file
 
@@ -101,11 +99,10 @@ def discover_tools(tools_dir: Path | str = "src/agent/tools") -> tuple[list, Too
         # Check for duplicate names
         if manifest.name in {name for name, _ in result.loaded}:
             result.duplicate_names.add(manifest.name)
-            result.failed.append(
-                (folder_name, f"duplicate tool name: '{manifest.name}'")
-            )
+            result.failed.append((folder_name, f"duplicate tool name: '{manifest.name}'"))
             logger.error(
-                f"Tool '{manifest.name}' already loaded; duplicate in '{folder_name}' will be skipped"
+                f"Tool '{manifest.name}' already loaded; duplicate in "
+                f"'{folder_name}' will be skipped"
             )
             continue
 
@@ -124,12 +121,8 @@ def discover_tools(tools_dir: Path | str = "src/agent/tools") -> tuple[list, Too
                 tool_obj = getattr(module, manifest.name, None)
 
             if tool_obj is None:
-                result.failed.append(
-                    (folder_name, f"no callable found in {module_name}")
-                )
-                logger.warning(
-                    f"Tool '{manifest.name}': no callable found in {module_name}"
-                )
+                result.failed.append((folder_name, f"no callable found in {module_name}"))
+                logger.warning(f"Tool '{manifest.name}': no callable found in {module_name}")
                 continue
 
             tools.append(tool_obj)
@@ -168,14 +161,13 @@ def get_langchain_tools(tools_dir: Path | str = "src/agent/tools") -> list:
     # Hard fail on duplicates
     if result.duplicate_names:
         raise ValueError(
-            f"Tool registry error: duplicate enabled tool names detected: {sorted(result.duplicate_names)}"
+            "Tool registry error: duplicate enabled tool names detected: "
+            f"{sorted(result.duplicate_names)}"
         )
 
     # Use discovered tools if any, otherwise fallback to static list
     if not tools:
-        logger.info(
-            f"No tools discovered ({result.summary()}); using fallback static list"
-        )
+        logger.info(f"No tools discovered ({result.summary()}); using fallback static list")
         tools = _get_static_tools()
 
     return tools
@@ -187,17 +179,17 @@ def _get_static_tools() -> list:
     This is used only when discovery finds no valid tools.
     It ensures the system can boot even if manifests are misconfigured.
     """
-    from src.agent.tools.prediction.tool import get_prediction
-    from src.agent.tools.llm_opinion.tool import get_llm_opinion
-    from src.agent.tools.global_expl.tool import get_global_explanation
-    from src.agent.tools.local_expl.tool import get_local_explanation
-    from src.agent.tools.performance.tool import get_model_performance
     from src.agent.tools.data_info.tool import get_data_information
-    from src.agent.tools.model_info.tool import get_model_information
-    from src.agent.tools.output_info.tool import get_output_information
-    from src.agent.tools.why_not.tool import explain_why_not
+    from src.agent.tools.global_expl.tool import get_global_explanation
     from src.agent.tools.how_to_be.tool import explain_how_to_be_that
     from src.agent.tools.how_to_still.tool import explain_how_to_still_be_this
+    from src.agent.tools.llm_opinion.tool import get_llm_opinion
+    from src.agent.tools.local_expl.tool import get_local_explanation
+    from src.agent.tools.model_info.tool import get_model_information
+    from src.agent.tools.output_info.tool import get_output_information
+    from src.agent.tools.performance.tool import get_model_performance
+    from src.agent.tools.prediction.tool import get_prediction
+    from src.agent.tools.why_not.tool import explain_why_not
 
     return [
         get_prediction,

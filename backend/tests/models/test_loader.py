@@ -10,7 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
-
+from src.models import metadata as meta_module
 from src.models.loader import (
     ModelRecord,
     _detect_framework,
@@ -24,7 +24,6 @@ from src.models.loader import (
     restore_registry,
     save_registry,
 )
-from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, ImagePreprocessingMetadata, ModelMetadata
 
 
@@ -79,7 +78,7 @@ def test_load_model_assigns_unique_id(iris_pkl):
 def test_load_model_invalid_pkl_raises(tmp_path):
     bad = tmp_path / "bad.pkl"
     bad.write_bytes(b"not a valid pickle")
-    with pytest.raises(Exception):
+    with pytest.raises(pickle.UnpicklingError):
         load_model(bad)
 
 

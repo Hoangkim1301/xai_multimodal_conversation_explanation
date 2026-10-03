@@ -65,11 +65,13 @@ class CounterfactualExplainer(ExplainerBase):
 
         try:
             import numpy as np
-            import pandas as pd
 
-            instance_arr = np.array([[
-                inst.get(fn, 0) for fn in feature_names
-            ] for inst in ([instance] if isinstance(instance, dict) else instance)])
+            instance_arr = np.array(
+                [
+                    [inst.get(fn, 0) for fn in feature_names]
+                    for inst in ([instance] if isinstance(instance, dict) else instance)
+                ]
+            )
 
             current_pred = model.predict(instance_arr)[0]
             current_label = _prediction_label(model, current_pred)
@@ -86,16 +88,26 @@ class CounterfactualExplainer(ExplainerBase):
             # Try DiCE with real data first
             if training_data is not None:
                 result = self._dice_counterfactual(
-                    model, instance, target_class, training_data,
-                    feature_names, total_steps, n_cf, current_label,
+                    model,
+                    instance,
+                    target_class,
+                    training_data,
+                    feature_names,
+                    total_steps,
+                    n_cf,
+                    current_label,
                 )
                 if result is not None:
                     return result
 
             # Synthetic fallback — always available
             return self._synthetic_counterfactual(
-                model, instance, target_class, feature_names,
-                current_label, n_cf,
+                model,
+                instance,
+                target_class,
+                feature_names,
+                current_label,
+                n_cf,
             )
 
         except Exception as exc:
@@ -118,9 +130,9 @@ class CounterfactualExplainer(ExplainerBase):
     ) -> dict | None:
         """Run DiCE with real training data. Returns None on failure."""
         try:
-            import numpy as np
-            import pandas as pd
             import dice_ml
+            import numpy as np  # noqa: F401 - verify optional dependency before DiCE path.
+            import pandas as pd
 
             # Build DataFrame from training data
             if isinstance(training_data, pd.DataFrame):
@@ -136,7 +148,8 @@ class CounterfactualExplainer(ExplainerBase):
 
             # Determine continuous features
             continuous_features = [
-                col for col in df.columns
+                col
+                for col in df.columns
                 if col != "target" and pd.api.types.is_numeric_dtype(df[col])
             ]
 
@@ -176,9 +189,7 @@ class CounterfactualExplainer(ExplainerBase):
                             }
                 if changes:
                     pred = str(row.get("target", ""))
-                    counterfactuals.append(
-                        {"feature_changes": changes, "predicted_label": pred}
-                    )
+                    counterfactuals.append({"feature_changes": changes, "predicted_label": pred})
 
             return {
                 "original_prediction": current_label,
@@ -219,9 +230,7 @@ class CounterfactualExplainer(ExplainerBase):
         if isinstance(instance, dict):
             instance = [instance]
 
-        instance_arr = np.array([[
-            inst.get(fn, 0) for fn in feature_names
-        ] for inst in instance])
+        instance_arr = np.array([[inst.get(fn, 0) for fn in feature_names] for inst in instance])
 
         # Find target class index
         if hasattr(model, "classes_") and model.classes_ is not None:
@@ -237,8 +246,7 @@ class CounterfactualExplainer(ExplainerBase):
                     "method": "synthetic",
                     "data_source": "synthetic",
                     "warning": (
-                        f"Target class '{target_class}' not found. "
-                        f"Available: {classes_list}"
+                        f"Target class '{target_class}' not found. Available: {classes_list}"
                     ),
                 }
         else:
@@ -273,9 +281,7 @@ class CounterfactualExplainer(ExplainerBase):
                         }
 
                 pred_label = _prediction_label(model, pred)
-                results.append(
-                    {"feature_changes": changes, "predicted_label": pred_label}
-                )
+                results.append({"feature_changes": changes, "predicted_label": pred_label})
 
         if not results:
             return {
@@ -340,9 +346,7 @@ class CounterfactualExplainer(ExplainerBase):
             instance = [instance]
 
         fnames = feature_names or list(instance[0].keys())
-        instance_arr = np.array([[
-            inst.get(fn, 0) for fn in fnames
-        ] for inst in instance])
+        instance_arr = np.array([[inst.get(fn, 0) for fn in fnames] for inst in instance])
 
         current_pred = model.predict(instance_arr)[0]
         current_label = _prediction_label(model, current_pred)

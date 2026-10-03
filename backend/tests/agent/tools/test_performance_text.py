@@ -2,7 +2,8 @@ import pickle
 
 import pandas as pd
 from src.agent.tools.performance.tool import get_model_performance
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 from src.models.text import TextClassificationPipeline
 

@@ -16,7 +16,6 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolNode
-
 from src.agent import model_routing, nodes
 from src.agent.graph import graph
 from src.agent.tools import runner
@@ -64,16 +63,18 @@ def test_prediction_then_why_uses_context_and_fixture_results(monkeypatch):
 
 def run_agent_only_scenario(monkeypatch):
     """Run two production graph turns with real LLM decisions and fixed tool results."""
-    catalog = [{
-        "model_id": "fixture-heart-risk",
-        "name": "Heart risk classifier",
-        "modality": "tabular",
-        "model_type": "classifier",
-        "dataset_name": "Heart risk example",
-        "classes": ["low risk", "high risk"],
-        "feature_summary": "age, bmi, exercise_hours",
-        "routing_hints": ["heart risk"],
-    }]
+    catalog = [
+        {
+            "model_id": "fixture-heart-risk",
+            "name": "Heart risk classifier",
+            "modality": "tabular",
+            "model_type": "classifier",
+            "dataset_name": "Heart risk example",
+            "classes": ["low risk", "high risk"],
+            "feature_summary": "age, bmi, exercise_hours",
+            "routing_hints": ["heart risk"],
+        }
+    ]
     prediction_result = {
         "predicted_label": "high risk",
         "confidence": 0.82,
@@ -111,27 +112,31 @@ def run_agent_only_scenario(monkeypatch):
     monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: catalog)
     monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda: catalog)
 
-    first = graph.invoke({
-        "messages": [HumanMessage(content=(
-            "Predict heart risk for age 47, bmi 31.2, and exercise_hours 2."
-        ))]
-    })
+    first = graph.invoke(
+        {
+            "messages": [
+                HumanMessage(
+                    content=("Predict heart risk for age 47, bmi 31.2, and exercise_hours 2.")
+                )
+            ]
+        }
+    )
     first_messages = first["messages"]
-    second = graph.invoke({
-        "messages": [
-            *first_messages,
-            HumanMessage(content="Why did it predict that?"),
-        ]
-    })
+    second = graph.invoke(
+        {
+            "messages": [
+                *first_messages,
+                HumanMessage(content="Why did it predict that?"),
+            ]
+        }
+    )
 
     tool_messages = [message for message in second["messages"] if isinstance(message, ToolMessage)]
     assistant_messages = [
         message for message in second["messages"] if isinstance(message, AIMessage)
     ]
     prediction = next(
-        json.loads(message.content)
-        for message in tool_messages
-        if message.name == "get_prediction"
+        json.loads(message.content) for message in tool_messages if message.name == "get_prediction"
     )
     explanation = next(
         json.loads(message.content)

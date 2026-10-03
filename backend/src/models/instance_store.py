@@ -1,11 +1,11 @@
 """Durable uploaded-instance storage with optional LangGraph thread ownership."""
 
-from dataclasses import dataclass
 import json
 import math
+from contextlib import suppress
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
 
 _INSTANCES: dict[str, "InstanceRecord"] = {}
 _THREAD_INSTANCES: dict[str, str] = {}
@@ -42,11 +42,7 @@ class ImageTransformInfo:
 
     @property
     def transformed(self) -> bool:
-        return (
-            self.resize_applied
-            or self.normalization_applied
-            or self.color_conversion_applied
-        )
+        return self.resize_applied or self.normalization_applied or self.color_conversion_applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -135,7 +131,6 @@ def _purge_legacy_records(data: dict[str, Any]) -> None:
             path.unlink(missing_ok=True)
 
 
-
 def _load_from_disk() -> None:
     global _LOADED_FROM_DISK, _REGISTRY_SIGNATURE
 
@@ -207,10 +202,7 @@ def replace_for_thread(record: InstanceRecord) -> None:
     _load_from_disk()
     previous_id = _THREAD_INSTANCES.get(record.thread_id)
     previous_record = _INSTANCES.get(previous_id) if previous_id else None
-    replacing = (
-        previous_record is not None
-        and previous_record.instance_id != record.instance_id
-    )
+    replacing = previous_record is not None and previous_record.instance_id != record.instance_id
 
     _INSTANCES[record.instance_id] = record
     if replacing:
@@ -228,10 +220,8 @@ def replace_for_thread(record: InstanceRecord) -> None:
         raise
 
     if replacing:
-        try:
+        with suppress(OSError):
             _delete_record_file(previous_record)
-        except OSError:
-            pass
 
 
 def get(instance_id: str) -> InstanceRecord | None:
@@ -365,10 +355,7 @@ def load_tensor_with_info(
         resized_content_size = {"width": original_width, "height": original_height}
 
     arr = np.array(img, dtype=np.float32) / 255.0
-    if arr.ndim == 2:
-        arr = arr[None, :, :]
-    else:
-        arr = arr.transpose(2, 0, 1)
+    arr = arr[None, :, :] if arr.ndim == 2 else arr.transpose(2, 0, 1)
 
     tensor = torch.from_numpy(arr)
 
@@ -387,10 +374,7 @@ def load_tensor_with_info(
             numeric_std = [float(value) for value in std]
         except (TypeError, ValueError):
             raise ValueError("Image normalization statistics must be numeric") from None
-        if any(
-            not math.isfinite(value)
-            for value in [*numeric_mean, *numeric_std]
-        ):
+        if any(not math.isfinite(value) for value in [*numeric_mean, *numeric_std]):
             raise ValueError("Image normalization statistics must be finite")
         if any(value <= 0 for value in numeric_std):
             raise ValueError("Image normalization standard deviations must be non-zero")

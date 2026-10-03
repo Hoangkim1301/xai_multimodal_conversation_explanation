@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
-
 from src.api.upload_helpers import copy_upload_file
 
 

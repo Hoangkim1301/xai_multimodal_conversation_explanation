@@ -2,9 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
-
 from src.xai.image_training import load_image_training_data
-
 
 MNIST_PREPROCESSING = {
     "size": [28, 28],

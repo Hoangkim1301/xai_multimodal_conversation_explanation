@@ -69,6 +69,5 @@ def test_extreme_suite_is_standalone_and_not_release_gated() -> None:
     for suite_name in ("smoke", "nightly", "release"):
         normal_manifest, _ = load_named_suite(suite_name)
         assert not any(
-            scenario_id.startswith("extreme-")
-            for scenario_id in normal_manifest.scenario_ids
+            scenario_id.startswith("extreme-") for scenario_id in normal_manifest.scenario_ids
         )

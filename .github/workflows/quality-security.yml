@@ -44,25 +44,11 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q backend evaluation
 
-      - name: Lint changed Python files
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          base_sha="$BASE_SHA"
-          if [[ -z "$base_sha" || "$base_sha" == 0000000000000000000000000000000000000000 ]]; then
-            base_sha="$(git rev-parse "$HEAD_SHA^")"
-          fi
-          mapfile -t python_files < <(
-            git diff --name-only --diff-filter=ACMRT "$base_sha" "$HEAD_SHA" -- '*.py'
-          )
-          if ((${#python_files[@]} == 0)); then
-            echo "No changed Python files; repository-wide compilation was checked above."
-            exit 0
-          fi
-          python -m ruff check --select E4,E7,E9 "${python_files[@]}"
+      - name: Lint maintained Python code
+        run: python -m ruff check --config backend/pyproject.toml backend evaluation scripts
+
+      - name: Check Python formatting
+        run: python -m ruff format --check --config backend/pyproject.toml backend evaluation scripts
 
   frontend-quality:
     name: Frontend quality
@@ -74,7 +60,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 

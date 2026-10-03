@@ -3,17 +3,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
-from typing import Any, Literal
 import uuid
+from pathlib import Path
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
 import yaml
+from pydantic import BaseModel, ConfigDict, Field
 
 from simxai_eval.contracts import SemanticEvaluation
-
 
 ALLOWED_ARTIFACTS = {
     "case.json",
@@ -167,7 +166,7 @@ class CommandEvaluator:
             prompt = self._build_prompt(workspace)
             command = self._render_command(workspace, schema, output, prompt)
             try:
-                completed = subprocess.run(
+                completed = subprocess.run(  # noqa: S603 — trusted local specs; shell=False, timeout, sanitized env.
                     command,
                     cwd=workspace,
                     input=prompt if self.spec.prompt_via == "stdin" else None,
@@ -230,8 +229,7 @@ class CommandEvaluator:
         if not self.schema_path.is_file():
             return f"Semantic schema not found: {self.schema_path}"
         for name in sorted(
-            ALLOWED_ARTIFACTS
-            - {"semantic-rubric.md", "semantic-evaluation.schema.json"}
+            ALLOWED_ARTIFACTS - {"semantic-rubric.md", "semantic-evaluation.schema.json"}
         ):
             source = artifact_dir / name
             if not source.is_file():

@@ -2,9 +2,8 @@
 
 import json
 from pathlib import Path
-from typing import Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ToolManifest(BaseModel):
@@ -15,12 +14,14 @@ class ToolManifest(BaseModel):
     enabled: bool = Field(default=True, description="Whether this tool is enabled")
     class_name: str = Field(default="Tool", description="Python class name in tool.py")
     manifest_version: str = Field(default="1", description="Schema version for future migration")
-    input_schema: Optional[dict] = Field(default=None, description="Optional JSON schema for tool inputs")
+    input_schema: dict | None = Field(
+        default=None, description="Optional JSON schema for tool inputs"
+    )
 
     model_config = ConfigDict(extra="forbid")  # Reject unknown fields
 
 
-def load_manifest_from_file(manifest_path: Path) -> Optional[ToolManifest]:
+def load_manifest_from_file(manifest_path: Path) -> ToolManifest | None:
     """Load and validate a manifest from a JSON file.
 
     Args:
@@ -36,10 +37,10 @@ def load_manifest_from_file(manifest_path: Path) -> Optional[ToolManifest]:
         return None
 
     try:
-        with open(manifest_path, "r", encoding="utf-8") as f:
+        with open(manifest_path, encoding="utf-8") as f:
             data = json.load(f)
         return ToolManifest(**data)
     except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON in {manifest_path}: {e}")
+        raise ValueError(f"Invalid JSON in {manifest_path}: {e}") from e
     except TypeError as e:
-        raise ValueError(f"Schema validation failed for {manifest_path}: {e}")
+        raise ValueError(f"Schema validation failed for {manifest_path}: {e}") from e

@@ -1,7 +1,6 @@
 import os
 
 import pytest
-
 from src.xai.text_counterfactual import (
     Entity,
     PolyjuiceConfig,
@@ -39,12 +38,14 @@ def test_lime_prompts_never_mask_named_entity():
 
 
 def test_polyjuice_answer_spans_are_reconstructed_as_complete_text():
-    assert decode_polyjuice_blanks(
-        "india [BLANK] worldcup.", "wins the [ANSWER]"
-    ) == "india wins the worldcup."
-    assert decode_polyjuice_blanks(
-        "india [BLANK] [BLANK]", "EMPTY [ANSWER] tournament [ANSWER]"
-    ) == "india tournament"
+    assert (
+        decode_polyjuice_blanks("india [BLANK] worldcup.", "wins the [ANSWER]")
+        == "india wins the worldcup."
+    )
+    assert (
+        decode_polyjuice_blanks("india [BLANK] [BLANK]", "EMPTY [ANSWER] tournament [ANSWER]")
+        == "india tournament"
+    )
 
 
 def test_lime_prompts_include_cumulative_multiword_mask():
@@ -109,9 +110,7 @@ def test_installed_spacy_model_recognizes_country():
     if not spacy.util.is_package("en_core_web_sm"):
         pytest.skip("en_core_web_sm is not installed")
 
-    entities = SpacyEntityRecognizer("en_core_web_sm").recognize(
-        "India played well today."
-    )
+    entities = SpacyEntityRecognizer("en_core_web_sm").recognize("India played well today.")
 
     assert any(entity.text == "India" and entity.label == "GPE" for entity in entities)
 
@@ -121,13 +120,9 @@ def test_installed_spacy_model_recognizes_country():
     reason="Set RUN_POLYJUICE_SMOKE=1 to load the real checkpoint.",
 )
 def test_official_polyjuice_checkpoint_generates_text():
-    generator = PolyjuiceGenerator(
-        PolyjuiceConfig(candidates_per_prompt=1, local_files_only=False)
-    )
+    generator = PolyjuiceGenerator(PolyjuiceConfig(candidates_per_prompt=1, local_files_only=False))
 
-    candidates = generator.generate(
-        "The movie was boring.", ["The movie was [BLANK]."]
-    )
+    candidates = generator.generate("The movie was boring.", ["The movie was [BLANK]."])
 
     assert candidates
     assert all("[BLANK]" not in candidate for candidate in candidates)

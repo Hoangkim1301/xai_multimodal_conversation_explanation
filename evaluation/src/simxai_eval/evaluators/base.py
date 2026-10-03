@@ -13,5 +13,4 @@ class CodingAgentEvaluator(Protocol):
         self,
         artifact_dir: Path,
         rubric_path: Path | None = None,
-    ) -> SemanticEvaluation:
-        ...
+    ) -> SemanticEvaluation: ...

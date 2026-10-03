@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.local_expl.tool import get_local_explanation
-from src.models import loader, metadata as meta_module
+from src.models import loader
+from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 
@@ -69,9 +69,7 @@ def test_local_explanation_returns_shap_values(iris_record, iris_metadata):
         json.dumps(result["plot_json"])
 
 
-def test_local_explanation_accepts_null_prediction_label(
-    iris_record, iris_metadata
-):
+def test_local_explanation_accepts_null_prediction_label(iris_record, iris_metadata):
     result = get_local_explanation.invoke(
         {
             "instance": {
@@ -89,9 +87,7 @@ def test_local_explanation_accepts_null_prediction_label(
 
 
 def test_local_explanation_no_model_returns_error():
-    result = get_local_explanation.invoke(
-        {"instance": {"sepal_length": 5.1, "sepal_width": 3.5}}
-    )
+    result = get_local_explanation.invoke({"instance": {"sepal_length": 5.1, "sepal_width": 3.5}})
     assert "error" in result
     assert "upload" in result["error"].lower()
 
@@ -120,9 +116,7 @@ def test_local_explanation_image_modality_routes_to_image_explainer(
                 "top_regions": [],
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer)
 
     import torch
     from src.models.instance_store import ImageTransformInfo
@@ -177,9 +171,7 @@ def test_local_explanation_text_modality_routes_to_text_explainer(
                 "highlighted_text": "hello[0.500] world[0.300]",
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.local_expl.tool.TextExplainer", MockTextExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.local_expl.tool.TextExplainer", MockTextExplainer)
 
     result = get_local_explanation.invoke({"instance": {"text": "hello world"}})
 
@@ -203,6 +195,7 @@ def test_local_expl_image_with_instance_id(iris_record, monkeypatch):
     iris_record.modality = "image"
 
     explain_calls = []
+
     class MockImageExplainer:
         def explain(self, model, instance, **kwargs):
             explain_calls.append(("image", instance))
@@ -213,9 +206,7 @@ def test_local_expl_image_with_instance_id(iris_record, monkeypatch):
                 "top_regions": [],
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.local_expl.tool.ImageExplainer", MockImageExplainer)
     import torch
     from src.models.instance_store import ImageTransformInfo
 
@@ -246,6 +237,7 @@ def test_local_expl_text_with_text_key(iris_record, monkeypatch):
     iris_record.modality = "text"
 
     explain_calls = []
+
     class MockTextExplainer:
         def explain(self, model, instance, **kwargs):
             explain_calls.append(("text", instance))
@@ -257,9 +249,7 @@ def test_local_expl_text_with_text_key(iris_record, monkeypatch):
                 "highlighted_text": "hello[0.500]",
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.local_expl.tool.TextExplainer", MockTextExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.local_expl.tool.TextExplainer", MockTextExplainer)
 
     result = get_local_explanation.invoke({"instance": {"text": "hello world"}})
     assert len(explain_calls) == 1
@@ -283,9 +273,7 @@ def test_local_explanation_unknown_modality_falls_back_to_tabular(
                 "top_negative": [],
             }
 
-    monkeypatch.setattr(
-        "src.agent.tools.local_expl.tool.TabularExplainer", MockTabularExplainer
-    )
+    monkeypatch.setattr("src.agent.tools.local_expl.tool.TabularExplainer", MockTabularExplainer)
 
     result = get_local_explanation.invoke({"instance": {"a": 1.0}})
 

@@ -1,5 +1,4 @@
 from langchain_core.messages import AIMessage
-
 from src.agent.message_utils import (
     add_llm_name_metadata,
     build_ai_message_from_openai_payload,

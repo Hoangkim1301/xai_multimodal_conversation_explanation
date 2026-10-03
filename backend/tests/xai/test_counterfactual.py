@@ -3,13 +3,12 @@
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.xai.counterfactual import CounterfactualExplainer
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def iris_model():
@@ -26,15 +25,15 @@ def iris_features():
 
 @pytest.fixture
 def iris_instance(iris_features):
-    return {f: v for f, v in zip(iris_features, [5.1, 3.5, 1.4, 0.2])}
+    return {f: v for f, v in zip(iris_features, [5.1, 3.5, 1.4, 0.2], strict=False)}
 
 
 # ---------------------------------------------------------------------------
 # Synthetic fallback (no training data, no DiCE)
 # ---------------------------------------------------------------------------
 
-class TestCounterfactualSynthetic:
 
+class TestCounterfactualSynthetic:
     def test_synthetic_fallback_produces_counterfactuals(
         self, iris_model, iris_instance, iris_features
     ):
@@ -52,9 +51,7 @@ class TestCounterfactualSynthetic:
         assert result["data_source"] == "synthetic"
         assert len(result["counterfactuals"]) >= 1
 
-    def test_synthetic_counterfactual_has_changes(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_synthetic_counterfactual_has_changes(self, iris_model, iris_instance, iris_features):
         explainer = CounterfactualExplainer()
         result = explainer.explain(
             iris_model,
@@ -68,14 +65,12 @@ class TestCounterfactualSynthetic:
         assert "feature_changes" in cf
         assert len(cf["feature_changes"]) > 0
         # Each change should have original, counterfactual, difference
-        for fname, change in cf["feature_changes"].items():
+        for change in cf["feature_changes"].values():
             assert "original" in change
             assert "counterfactual" in change
             assert "difference" in change
 
-    def test_synthetic_returns_original_and_target(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_synthetic_returns_original_and_target(self, iris_model, iris_instance, iris_features):
         explainer = CounterfactualExplainer()
         result = explainer.explain(
             iris_model,
@@ -93,8 +88,8 @@ class TestCounterfactualSynthetic:
 # Edge cases
 # ---------------------------------------------------------------------------
 
-class TestCounterfactualEdgeCases:
 
+class TestCounterfactualEdgeCases:
     def test_stability_search_supports_string_class_labels(self):
         model = DecisionTreeClassifier(max_depth=2, random_state=42)
         model.fit([[0], [1], [2], [3]], ["low", "low", "high", "high"])
@@ -108,9 +103,7 @@ class TestCounterfactualEdgeCases:
 
         assert result["current_prediction"] == "high"
 
-    def test_empty_result_when_budget_exhausted(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_empty_result_when_budget_exhausted(self, iris_model, iris_instance, iris_features):
         """Target class that's very hard to reach should return empty with note."""
         explainer = CounterfactualExplainer()
         result = explainer.explain(
@@ -126,9 +119,7 @@ class TestCounterfactualEdgeCases:
         if result["n_found"] == 0:
             assert "warning" in result
 
-    def test_error_on_unknown_target_class(
-        self, iris_model, iris_instance, iris_features
-    ):
+    def test_error_on_unknown_target_class(self, iris_model, iris_instance, iris_features):
         explainer = CounterfactualExplainer()
         result = explainer.explain(
             iris_model,
