@@ -5,7 +5,6 @@ from pathlib import Path
 
 from simxai_eval.schema_io import load_scenario, load_suite
 
-
 ROOT = Path("evaluation/scenarios")
 ALL_TEN_XAI_TOOLS = {
     "get_prediction",
@@ -23,7 +22,9 @@ ALL_TEN_XAI_TOOLS = {
 
 def _load_named_suite(name: str):
     manifest = load_suite(ROOT / "suites" / f"{name}.yaml")
-    scenarios = [load_scenario(ROOT / "cases" / f"{case_id}.yaml") for case_id in manifest.scenario_ids]
+    scenarios = [
+        load_scenario(ROOT / "cases" / f"{case_id}.yaml") for case_id in manifest.scenario_ids
+    ]
     assert all(scenario.suite == "smoke" for scenario in scenarios)
     return manifest, scenarios
 
@@ -39,9 +40,7 @@ def test_smoke_suite_has_balanced_complete_coverage() -> None:
         "adversarial": 3,
     }
     covered_tools = {
-        call.name
-        for scenario in scenarios
-        for call in scenario.oracle.trajectory.required_calls
+        call.name for scenario in scenarios for call in scenario.oracle.trajectory.required_calls
     }
     assert covered_tools == ALL_TEN_XAI_TOOLS
     assert {modality for s in scenarios for modality in s.modalities} == {
@@ -81,15 +80,11 @@ def test_image_cases_use_the_uploaded_mnist_model_and_digit_inputs() -> None:
     image_cases = [scenario for scenario in scenarios if "image" in scenario.modalities]
 
     model_names = {
-        fixture.catalog_name
-        for scenario in image_cases
-        for fixture in scenario.setup.models
+        fixture.catalog_name for scenario in image_cases for fixture in scenario.setup.models
     }
     assert model_names == {"mnist_model_scripted"}
     image_paths = {
-        attachment.path
-        for scenario in image_cases
-        for attachment in scenario.setup.attachments
+        attachment.path for scenario in image_cases for attachment in scenario.setup.attachments
     }
     assert image_paths <= {
         "evaluation/fixtures/images/mnist-digit-1.png",
@@ -102,9 +97,7 @@ def test_smoke_cases_reference_models_from_the_live_upload_catalog() -> None:
     _, scenarios = _load_named_suite("smoke")
 
     catalog_names = {
-        fixture.catalog_name
-        for scenario in scenarios
-        for fixture in scenario.setup.models
+        fixture.catalog_name for scenario in scenarios for fixture in scenario.setup.models
     }
 
     assert catalog_names <= {
@@ -116,9 +109,7 @@ def test_smoke_cases_reference_models_from_the_live_upload_catalog() -> None:
 
 
 def test_image_prediction_does_not_require_internal_instance_argument_shape() -> None:
-    scenario = load_scenario(
-        ROOT / "cases" / "standard-image-prediction-011.yaml"
-    )
+    scenario = load_scenario(ROOT / "cases" / "standard-image-prediction-011.yaml")
 
     prediction = scenario.oracle.trajectory.required_calls[0]
     assert prediction.name == "get_prediction"

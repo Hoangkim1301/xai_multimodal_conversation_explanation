@@ -4,7 +4,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-
 from simxai_eval.langgraph_observer import LangGraphObserver
 
 
@@ -81,9 +80,7 @@ async def test_observer_requests_existing_stream_modes() -> None:
 
     assert fake.runs.last_stream_mode == ["messages", "updates", "custom"]
     assert fake.runs.last_config == {"configurable": {"xai_thread_id": "thread-1"}}
-    assert fake.runs.last_input == {
-        "messages": [{"role": "human", "content": "Explain this"}]
-    }
+    assert fake.runs.last_input == {"messages": [{"role": "human", "content": "Explain this"}]}
     assert fake.threads.get_state_calls == ["thread-1"]
     assert observation.failure is None
     assert observation.events[0].event_type == "updates"

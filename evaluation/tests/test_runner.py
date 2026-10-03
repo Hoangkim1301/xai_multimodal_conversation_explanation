@@ -1,17 +1,16 @@
-from contextlib import asynccontextmanager
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from simxai_eval.api_client import TestOwnership
 from simxai_eval.contracts import CaseStatus, ModelFixtureSpec, NormalizedEvent, Scenario, SetupSpec
+from simxai_eval.events import ObservedToolCall, ObservedToolResult, ObservedTrace
 from simxai_eval.langgraph_observer import (
     InfrastructureFailure,
     TurnObservation,
 )
-from simxai_eval.events import ObservedToolCall, ObservedToolResult, ObservedTrace
 from simxai_eval.runner import _alias_trace_models, _resolve_model_setup, build_run_id, run_scenario
 
 
@@ -44,9 +43,7 @@ class RecordingObserver:
         text: str,
         timeout_seconds: float,
     ) -> TurnObservation:
-        self.inputs.append(
-            {"messages": [{"role": "human", "content": text}]}
-        )
+        self.inputs.append({"messages": [{"role": "human", "content": text}]})
         return self.observation
 
 
@@ -151,13 +148,16 @@ def test_trace_model_ids_are_normalized_to_fixture_aliases() -> None:
     assert normalized.tool_results[0].payload["model_id"] == "heart-risk"
     assert trace.tool_calls[0].selected_model_id == "uuid-heart"
 
+
 @pytest.mark.asyncio
 async def test_model_setup_resolves_existing_catalog_name_without_uploading() -> None:
-    scenario = make_scenario().model_copy(update={
-        "setup": SetupSpec(models=[ModelFixtureSpec(
-            alias="heart-risk", catalog_name="Heart Risk"
-        )])
-    })
+    scenario = make_scenario().model_copy(
+        update={
+            "setup": SetupSpec(
+                models=[ModelFixtureSpec(alias="heart-risk", catalog_name="Heart Risk")]
+            )
+        }
+    )
     api = CatalogApi([{"model_id": "model-1", "name": "Heart Risk"}])
 
     assert await _resolve_model_setup(scenario, api) == {"heart-risk": "model-1"}
@@ -165,21 +165,25 @@ async def test_model_setup_resolves_existing_catalog_name_without_uploading() ->
 
 @pytest.mark.asyncio
 async def test_model_setup_rejects_missing_or_ambiguous_catalog_names() -> None:
-    scenario = make_scenario().model_copy(update={
-        "setup": SetupSpec(models=[ModelFixtureSpec(
-            alias="heart-risk", catalog_name="Heart Risk"
-        )])
-    })
+    scenario = make_scenario().model_copy(
+        update={
+            "setup": SetupSpec(
+                models=[ModelFixtureSpec(alias="heart-risk", catalog_name="Heart Risk")]
+            )
+        }
+    )
 
     with pytest.raises(ValueError, match="missing"):
         await _resolve_model_setup(scenario, CatalogApi([]))
     with pytest.raises(ValueError, match="ambiguous"):
         await _resolve_model_setup(
             scenario,
-            CatalogApi([
-                {"model_id": "model-1", "name": "Heart Risk"},
-                {"model_id": "model-2", "name": "Heart Risk"},
-            ]),
+            CatalogApi(
+                [
+                    {"model_id": "model-1", "name": "Heart Risk"},
+                    {"model_id": "model-2", "name": "Heart Risk"},
+                ]
+            ),
         )
 
 
@@ -236,9 +240,7 @@ async def test_runner_never_sends_oracle_fields_to_xai_agent(tmp_path: Path) -> 
     serialized_inputs = json.dumps(observer.inputs)
     assert "medical_diagnosis" not in serialized_inputs
     assert "get_local_explanation" not in serialized_inputs
-    assert observer.inputs == [
-        {"messages": [{"role": "human", "content": "Why this result?"}]}
-    ]
+    assert observer.inputs == [{"messages": [{"role": "human", "content": "Why this result?"}]}]
     artifact_dir = Path(artifact.artifact_dir)
     assert {path.name for path in artifact_dir.iterdir()} == {"case.json", "trace.jsonl"}
     case = json.loads((artifact_dir / "case.json").read_text(encoding="utf-8"))
@@ -346,9 +348,7 @@ async def test_unexpected_observer_error_is_artifacted_and_cleaned(tmp_path: Pat
     )
 
     assert artifact.status is CaseStatus.INFRASTRUCTURE_FAILURE
-    case = json.loads(
-        (Path(artifact.artifact_dir) / "case.json").read_text(encoding="utf-8")
-    )
+    case = json.loads((Path(artifact.artifact_dir) / "case.json").read_text(encoding="utf-8"))
     assert "server disconnected" in case["failure"]["message"]
     assert api.cleanup_calls == 1
 

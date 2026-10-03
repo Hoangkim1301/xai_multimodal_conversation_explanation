@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from datetime import date, datetime
-from enum import Enum
 import hashlib
 import json
 import os
-from pathlib import Path
 import tempfile
+from collections.abc import Iterable, Mapping
+from datetime import date, datetime
+from enum import Enum
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
-
 
 REDACTED = "[REDACTED]"
 SECRET_KEY_SUFFIXES = ("authorization", "api_key", "apikey", "token", "secret", "password")
@@ -75,23 +74,29 @@ class ArtifactWriter:
 
     def write_json(self, name: str, payload: Any) -> Path:
         target = self._resolve_new_target(name)
-        serialized = json.dumps(
-            redact_secrets(payload),
-            indent=2,
-            sort_keys=True,
-            default=to_jsonable,
-        ) + "\n"
+        serialized = (
+            json.dumps(
+                redact_secrets(payload),
+                indent=2,
+                sort_keys=True,
+                default=to_jsonable,
+            )
+            + "\n"
+        )
         return self._publish(target, serialized.encode("utf-8"))
 
     def replace_json(self, name: str, payload: Any) -> Path:
         """Atomically replace an existing JSON artifact while retaining redaction."""
         target = self._resolve_existing_target(name)
-        serialized = json.dumps(
-            redact_secrets(payload),
-            indent=2,
-            sort_keys=True,
-            default=to_jsonable,
-        ) + "\n"
+        serialized = (
+            json.dumps(
+                redact_secrets(payload),
+                indent=2,
+                sort_keys=True,
+                default=to_jsonable,
+            )
+            + "\n"
+        )
         return self._publish_replace(target, serialized.encode("utf-8"))
 
     def write_text(self, name: str, content: str) -> Path:

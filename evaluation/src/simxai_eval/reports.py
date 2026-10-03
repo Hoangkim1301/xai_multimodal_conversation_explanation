@@ -26,19 +26,14 @@ def render_case_markdown(
     if result.deterministic.hard_failures:
         for failure in result.deterministic.hard_failures:
             evidence = ", ".join(f"`{item}`" for item in failure.evidence) or "none"
-            lines.append(
-                f"- `{failure.kind}`: {failure.description} (evidence: {evidence})"
-            )
+            lines.append(f"- `{failure.kind}`: {failure.description} (evidence: {evidence})")
     else:
         lines.append("- None")
 
     lines.extend(["", "## Deterministic breakdown", ""])
     for component in result.deterministic.components:
-        lines.append(
-            f"- `{component.name}`: {component.points:.2f}/{component.max_points:.2f}"
-        )
-        for evidence in component.evidence:
-            lines.append(f"  - Evidence: `{evidence}`")
+        lines.append(f"- `{component.name}`: {component.points:.2f}/{component.max_points:.2f}")
+        lines.extend(f"  - Evidence: `{evidence}`" for evidence in component.evidence)
 
     lines.extend(["", "## Semantic evaluators", ""])
     if result.semantic:

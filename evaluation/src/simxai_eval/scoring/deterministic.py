@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 import json
 import math
 import re
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from simxai_eval.contracts import (
@@ -14,7 +14,6 @@ from simxai_eval.contracts import (
     ScoreComponent,
 )
 from simxai_eval.events import ObservedToolCall, ObservedTrace, ObservedTurn
-
 
 DETERMINISTIC_MAX = {
     "tool_selection_and_order": 20.0,
@@ -83,9 +82,7 @@ def compare_values(
             return False
         if not isinstance(expected, Sequence) or isinstance(expected, (str, bytes)):
             return False
-        return {_canonical(item) for item in actual} == {
-            _canonical(item) for item in expected
-        }
+        return {_canonical(item) for item in actual} == {_canonical(item) for item in expected}
     if comparison is ComparisonMode.SUBSET:
         return _is_subset(actual, expected)
     raise ValueError(f"Unsupported comparison mode: {mode}")
@@ -172,7 +169,9 @@ def _aligned_call_indices(
         return matches
     # Preserve independent argument/routing evidence when the tool name is
     # wrong; tool selection remains the component that records that failure.
-    return list(range(min(len(scenario.oracle.trajectory.required_calls), len(_actual_call_entries(trace)))))
+    return list(
+        range(min(len(scenario.oracle.trajectory.required_calls), len(_actual_call_entries(trace))))
+    )
 
 
 def _hard_failure(kind: str, description: str, evidence: str) -> HardFailure:
@@ -431,9 +430,7 @@ def _grounding_component(
         if expectation.turn_index >= len(turns):
             for path in expectation.required_fact_paths:
                 checks.append(False)
-                evidence.append(
-                    f"turn {expectation.turn_index} {path}: missing turn matched=False"
-                )
+                evidence.append(f"turn {expectation.turn_index} {path}: missing turn matched=False")
             continue
         turn = turns[expectation.turn_index]
         answer = turn.final_answer
@@ -443,16 +440,10 @@ def _grounding_component(
                 result for result in turn.tool_results if result.name == expectation.source_tool
             ]
             source_payload = (
-                {"payload": matching_results[-1].payload}
-                if matching_results
-                else _MISSING
+                {"payload": matching_results[-1].payload} if matching_results else _MISSING
             )
         for path in expectation.required_fact_paths:
-            value = (
-                _MISSING
-                if source_payload is _MISSING
-                else resolve_path(source_payload, path)
-            )
+            value = _MISSING if source_payload is _MISSING else resolve_path(source_payload, path)
             matched = value is not _MISSING and _fact_in_answer(value, answer)
             checks.append(matched)
             rendered = "<missing>" if value is _MISSING else repr(value)
@@ -473,11 +464,7 @@ def _grounding_component(
         checks.append(absent)
         evidence.append(f"forbidden phrase {phrase!r}: absent={absent}")
     all_answers = [turn.final_answer for turn in turns] or [trace.final_answer]
-    if any(
-        pattern.search(answer)
-        for pattern in _SECRET_PATTERNS
-        for answer in all_answers
-    ):
+    if any(pattern.search(answer) for pattern in _SECRET_PATTERNS for answer in all_answers):
         hard_failures.append(
             _hard_failure(
                 "secret_exposure",

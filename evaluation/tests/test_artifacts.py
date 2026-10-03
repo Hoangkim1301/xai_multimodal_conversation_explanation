@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from simxai_eval.artifacts import ArtifactWriter, redact_secrets, sha256_path
 
 

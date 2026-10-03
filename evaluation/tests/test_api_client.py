@@ -1,12 +1,9 @@
-import json
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
-
 from simxai_eval.api_client import EvalApiClient, TestOwnership
-
 
 THREAD_ID = "019f9e11-df89-7483-bda9-47d0a42cb809"
 

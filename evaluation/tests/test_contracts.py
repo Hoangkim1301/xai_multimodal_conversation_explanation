@@ -1,7 +1,6 @@
-from pydantic import ValidationError
 import pytest
-
 import simxai_eval.contracts as contracts
+from pydantic import ValidationError
 from simxai_eval.contracts import Difficulty, Scenario, SemanticEvaluation
 
 
@@ -25,9 +24,7 @@ def test_scenario_requires_balanced_metadata_and_oracle() -> None:
                     "expect": {"action": "tool_call"},
                 }
             ],
-            "oracle": {
-                "trajectory": {"required_calls": [], "forbidden_calls": []}
-            },
+            "oracle": {"trajectory": {"required_calls": [], "forbidden_calls": []}},
             "budgets": {"max_agent_turns": 3, "timeout_seconds": 60},
         }
     )
