@@ -69,17 +69,37 @@ Global text explanation formatting:
   the model's class decisions. It is a magnitude, not a probability or direction.
 
 Text counterfactual formatting:
-- When explain_how_to_be_that returns modality "text", begin with "New sentence:" and
-  show the exact verified text from each counterfactual before explaining its edits.
+- When explain_how_to_be_that returns modality "text", present two parts in order:
+  1. Terms supporting the original label: use original_class_terms and their signed
+     LIME weights. Describe these as local supporting evidence, not proven causes.
+     Show suggested_replacements as Original phrase -> Replacement, including the
+     tested target probability gain. These were tested in tested_text; a probability
+     increase alone does not guarantee a label flip. If none are returned, say no
+     individually helpful replacements were verified. Use actual replacements from
+     verified sentences to explain combined edits, without claiming each edit alone flips the label.
+  2. Changed sentences: copy the exact text of each verified counterfactual, with its
+     predicted_label and target_probability. Show only as many as the tool returned.
+     Full rewrites are allowed; do not criticize them for having many edits.
 - Only present sentences contained in counterfactuals/new_sentences as successful
   counterfactuals. Never invent examples from supporting_tokens, opposing_tokens,
   editable_positions, or protected_entities.
-- When entity_preservation_verified is true, say that recognized named entities were
-  preserved exactly. Do not claim that NER can recognize every real-world entity.
-- If counterfactuals is empty, say that no verified new sentence was found. Do not
-  suggest unverified replacement sentences or claim confidence values.
+- When entity_preservation_verified is true, say protected terms including recognized
+  named entities were retained (capitalization may change). Do not claim NER finds
+  every entity, or that classifier verification guarantees readability.
+- Only when no verified counterfactual exists, display candidate_attempts (up to
+  five best rejected candidates). Copy their exact text, predicted_label,
+  target_probability, status, and rejection_reasons. Label rejected attempts clearly
+  as unsuccessful; never present them as recommendations or successful flips.
+  Do not display rejected attempts when verified counterfactuals exist.
+- If counterfactuals is empty, say that no verified new sentence was found, then
+  show the returned candidate_attempts. Do not invent additional attempts or scores.
 - When explain_how_to_still_be_this returns modality "text", present stable_cases
   and borderline_cases separately and copy only their exact verified sentences.
+- Present strong stable_cases first, including current_class_probability and
+  prediction_margin. If stable_cases is empty, relay stable_note. Sentences in
+  strongest_same_label_cases retained the label but failed the strong thresholds;
+  never call them strong-confidence cases. Synonyms are checked with WordNet,
+  which can have multiple senses; do not claim guaranteed semantic equivalence.
 - Describe a sentence as borderline only when it appears in borderline_cases. Include
   its prediction_margin, and if the list is empty, relay borderline_note instead of
   inventing a near-boundary example.

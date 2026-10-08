@@ -126,91 +126,72 @@ def test_how_to_still_no_model_loaded_returns_error():
     assert "upload" in result["error"].lower()
 
 
-@pytest.mark.parametrize(
-    ("borderline_probabilities", "is_true_borderline"),
-    [([0.49, 0.51], True), ([0.35, 0.65], False)],
-)
-def test_how_to_still_text_returns_stability_guidance(
-    text_record,
-    text_metadata,
-    monkeypatch,
-    borderline_probabilities,
-    is_true_borderline,
-):
-    def predict_fn(texts):
-        probabilities = {
-            "great movie wonderful acting": [0.1, 0.9],
-            "great movie wonderful performance": [0.1, 0.9],
-            "okay movie wonderful acting": borderline_probabilities,
-        }
-        return [probabilities[text] for text in texts]
-
-    monkeypatch.setattr(
-        "src.agent.tools.how_to_still.tool.TextExplainer._build_predict_fn",
-        lambda self, model: predict_fn,
-    )
-    monkeypatch.setattr(
-        "src.agent.tools.how_to_still.tool.TextExplainer.explain",
-        lambda self, *args, **kwargs: {
-            "tokens": ["great", "movie", "wonderful", "acting"],
-            "weights": [0.8, 0.2, 0.4, 0.05],
-        },
-    )
-    monkeypatch.setattr(
-        "src.agent.tools.how_to_still.tool._extract_target_vocabulary",
-        lambda *args, **kwargs: [{"word": "okay", "weight": 0.01}],
-    )
-
-    responses = iter(
-        [
-            {
-                "candidates": [
-                    {
-                        "text": "great movie wonderful performance",
-                        "case": "stable",
-                    },
-                    {"text": "okay movie wonderful acting", "case": "borderline"},
-                ]
-            },
-            {"accepted_candidate_ids": [0, 1]},
-        ]
-    )
-
-    class FakeLLM:
-        def invoke(self, messages, config=None):
-            return type(
-                "Response",
-                (),
-                {"content": __import__("json").dumps(next(responses))},
-            )()
-
-    monkeypatch.setattr(
-        "src.agent.tools.how_to_be.tool.create_llm",
-        lambda **kwargs: FakeLLM(),
-    )
-
-    result = explain_how_to_still_be_this.invoke(
-        {"instance": {"text": "great movie wonderful acting"}}
-    )
-    assert "error" not in result, f"Error: {result.get('error')}"
-    assert result["modality"] == "text"
-    assert result["current_prediction"] == "pos"
-    assert result["method"] == "verified_text_stability"
-    assert isinstance(result["stable_features"], list)
-    assert isinstance(result["sensitive_features"], list)
-    assert result["stable_cases"][0]["text"] == "great movie wonderful performance"
-    assert result["stable_cases"][0]["prediction_margin"] == 0.8
-    if is_true_borderline:
-        assert result["borderline_cases"][0]["text"] == "okay movie wonderful acting"
-        assert result["borderline_cases"][0]["prediction_margin"] == 0.02
-        assert result["closest_to_boundary_cases"] == []
-    else:
-        assert result["borderline_cases"] == []
-        assert result["closest_to_boundary_cases"][0]["text"] == ("okay movie wonderful acting")
-        assert result["closest_to_boundary_cases"][0]["prediction_margin"] == 0.3
-
-
 def test_how_to_still_text_empty_returns_error(text_record, text_metadata):
     result = explain_how_to_still_be_this.invoke({"instance": {"text": ""}})
     assert "error" in result
     assert "provide text" in result["error"].lower()
+
+
+@pytest.mark.parametrize("include_borderline", [True, False])
+@pytest.mark.parametrize("boundary_positives", [51, 65])
+def test_synonym_stability_with_real_classifier(
+    text_record, monkeypatch, include_borderline, boundary_positives
+):
+    from sklearn.feature_extraction.text import CountVectorizer
+    from sklearn.pipeline import Pipeline
+    from src.xai.text_stability import synonym_edits
+    from nltk.corpus import wordnet
+
+    original = "great movie wonderful acting"
+    strong = "great movie marvelous acting"
+    borderline = "great movie wondrous acting"
+    text_record.model = Pipeline([
+        ("vec", CountVectorizer(vocabulary=["wonderful", "marvelous", "wondrous"])),
+        ("clf", DecisionTreeClassifier(random_state=0)),
+    ])
+    texts, labels = [], []
+    for sentence, positives in [
+        (original, 90), (strong, 90), (borderline, boundary_positives),
+        ("bad movie awful acting", 10),
+    ]:
+        texts.extend([sentence] * 100)
+        labels.extend(["pos"] * positives + ["neg"] * (100 - positives))
+    text_record.model.fit(texts, labels)
+    assert synonym_edits(original, strong, {2}, wordnet)
+    assert synonym_edits(original, borderline, {2}, wordnet)
+    calls = []
+
+    class Generator:
+        def generate(self, text, prompts, control_codes=None):
+            assert control_codes == ("lexical",)
+            calls.append(prompts)
+            return [strong, borderline, "great movie awful acting",
+                    "great movie fantastic acting", original]
+
+    def get_generator(config):
+        assert config.control_codes == ("lexical",)
+        return Generator()
+
+    monkeypatch.setattr("src.xai.text_stability.get_generator", get_generator)
+    result = explain_how_to_still_be_this.invoke({
+        "instance": {"text": original}, "include_borderline": include_borderline,
+    })
+    assert "error" not in result, result
+    assert result["method"] == "lime_polyjuice_synonym_stability"
+    assert result["stable_cases"][0]["text"] == strong
+    assert result["stable_cases"][0]["current_class_probability"] == 0.9
+    assert result["stable_cases"][0]["prediction_margin"] == 0.8
+    assert result["stable_cases"][0]["same_label_verified"]
+    assert all(item["text"] != original for item in result["stable_cases"])
+    assert all(item["text"] != "great movie fantastic acting" for item in result["stable_cases"])
+    if include_borderline and boundary_positives == 51:
+        assert result["borderline_cases"][0]["text"] == borderline
+        assert result["borderline_cases"][0]["prediction_margin"] == 0.02
+    elif include_borderline:
+        assert result["borderline_cases"] == []
+        assert result["closest_to_boundary_cases"][0]["text"] == borderline
+        assert result["closest_to_boundary_cases"][0]["prediction_margin"] == 0.3
+    else:
+        assert result["borderline_cases"] == []
+        assert result["closest_to_boundary_cases"] == []
+        assert len(calls) == 1

@@ -1,6 +1,6 @@
 {
   "name": "explain_how_to_still_be_this",
-  "description": "Identify changes that would preserve the current prediction using stability perturbation analysis.",
+  "description": "Preserve the prediction; text uses verified Polyjuice synonyms of supporting words, prioritizing strong confidence with optional borderline examples.",
   "enabled": true,
   "class_name": "ExplainHowToStillBeThis",
   "manifest_version": "1"
