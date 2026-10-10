@@ -28,24 +28,23 @@ The current workflow does not yet provide all of the following:
 
 ### Current implementation step
 
-The separate `.github/workflows/quality-security.yml` workflow now adds the
-first incremental PR gate without changing image publishing behavior:
+The separate `.github/workflows/quality-security.yml` workflow adds PR checks
+without changing image publishing behavior:
 
 - backend and evaluation dependency installation, `pip check`, compilation,
-  and changed-file Ruff syntax checks;
+  and repository-wide Ruff lint and formatting checks for `backend/`,
+  `evaluation/`, and `scripts/`;
 - repository-wide frontend ESLint, tests, build, and a production dependency
   audit with `npm audit --omit=dev --audit-level=high`;
-- pull-request dependency review, CodeQL for Python and JavaScript, and full
-  history Gitleaks scanning;
-- weekly Dependabot updates for Python, npm, and GitHub Actions;
-- immutable SHA pinning for the third-party actions used by the new workflow.
+- full-history Gitleaks scanning and immutable SHA-pinned actions.
 
-The Python lint gate is intentionally incremental because the existing
-repository-wide baseline is not clean. `compileall` and `pip check` remain
-global gates, while changed Python files must pass Ruff lint. Ruff formatting
-is currently advisory rather than a CI gate. The current frontend
-production audit is clean; remaining development-only Vite/esbuild findings
-require a separately tested Vite major upgrade and are tracked by Dependabot.
+Python and frontend type checks, full Python/npm dependency audits, CodeQL,
+and pull-request dependency review are not yet wired into CI. A full npm audit
+currently reports high-severity advisories in the development dependency tree;
+the proposed fixes require major Vite/Tailwind upgrades and must be compatibility
+tested before that broader audit becomes a merge gate. Automatic Dependabot
+update PRs are intentionally out of scope; this does not remove the need for
+vulnerability scanning.
 
 GitHub repository settings still need to require the relevant checks on
 `main`, enable code-owner/review and conversation-resolution rules, and enable
@@ -87,11 +86,12 @@ nightly
 
 ### A. PR quality and security gates
 
-- Keep changed-file Python Ruff lint checks; add formatting and type checks
-  only after the repository baseline is ready.
+- Keep repository-wide Python Ruff lint and formatting checks; add strict type
+  checks after existing typing debt is resolved without behavior changes.
 - Add JavaScript linting and dependency checks.
 - Keep backend, frontend, evaluation, and contract tests as required checks.
-- Enable CodeQL, secret scanning, dependency review, and Dependabot.
+- Enable CodeQL, secret scanning, dependency review, and vulnerability audits.
+  Automatic dependency-update PRs are not configured.
 - Pin third-party GitHub Actions to reviewed immutable references where practical.
 - Configure `main` branch protection, code-owner review, conversation resolution, and no direct bypass.
 
