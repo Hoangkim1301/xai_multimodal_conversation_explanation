@@ -70,11 +70,13 @@ class CounterfactualExplainer(ExplainerBase):
             import numpy as np
             import pandas as pd
 
-            instance_arr = np.array([[
-                inst.get(fn, 0) for fn in feature_names
-            ] for inst in ([instance] if isinstance(instance, dict) else instance)])
+            instance_df = pd.DataFrame(
+                [instance] if isinstance(instance, dict) else instance,
+                columns=feature_names,
+            )
 
-            current_pred = model.predict(instance_arr)[0]
+            current_pred = model.predict(instance_df)[0]
+            current_label = loader.prediction_label(model, current_pred)
             current_label = _prediction_label(model, current_pred)
 
             current_pred = model.predict(instance_df)[0]
@@ -145,8 +147,7 @@ class CounterfactualExplainer(ExplainerBase):
 
             # Ensure target column exists
             if "target" not in df.columns:
-                # Use last column as target
-                df = df.rename(columns={df.columns[-1]: "target"})
+                df["target"] = model.predict(df[feature_names])
 
             # Determine continuous features
             continuous_features = [
@@ -171,29 +172,52 @@ class CounterfactualExplainer(ExplainerBase):
                 num_local_d_step=total_steps,
             )
 
-            cf_df = cf.counterfactuals[0] if cf.counterfactuals else pd.DataFrame(
-            )
+            cf_df = cf.cf_examples_list[0].final_cfs_df
+
+            if cf_df is None:
+                cf_df = pd.DataFrame()
 
             counterfactuals = []
             feature_cols = [c for c in cf_df.columns if c not in ("target",)]
             for _, row in cf_df.iterrows():
                 changes = {}
-                for fname in feature_cols:
-                    if fname in instance:
-                        orig = float(instance[fname])
-                        new_val = float(row[fname])
-                        diff = round(new_val - orig, 4)
-                        if abs(diff) > 1e-6:
-                            changes[fname] = {
-                                "original": orig,
-                                "counterfactual": new_val,
-                                "difference": diff,
-                            }
+                for fname in feature_names:
+                    if fname not in row.index:
+                        continue
+
+                    orig = instance[fname]
+                    new_val = row[fname]
+
+                    if str(orig) != str(new_val):
+                        if isinstance(orig, (int, float, np.number)) and \
+                                isinstance(new_val, (int, float, np.number)):
+                            diff = round(float(new_val) - float(orig), 4)
+                        else:
+                            diff = None
+
+                        changes[fname] = {
+                            "original": orig.item() if isinstance(orig, np.generic) else orig,
+                            "counterfactual": (
+                                new_val.item()
+                                if isinstance(new_val, np.generic)
+                                else new_val
+                            ),
+                            "difference": diff,
+                        }
                 if changes:
-                    pred = str(row.get("target", ""))
-                    counterfactuals.append(
-                        {"feature_changes": changes, "predicted_label": pred}
+                    candidate_df = pd.DataFrame(
+                        [{name: row[name] for name in feature_names}],
+                        columns=feature_names,
                     )
+
+                    raw_pred = model.predict(candidate_df)[0]
+                    pred = loader.prediction_label(model, raw_pred)
+
+                    if pred == str(target_class):
+                        counterfactuals.append({
+                            "feature_changes": changes,
+                            "predicted_label": pred,
+                        })
 
             return {
                 "original_prediction": current_label,
@@ -205,9 +229,14 @@ class CounterfactualExplainer(ExplainerBase):
                 "warning": None,
             }
 
-        except ImportError:
+        except ImportError as exc:
+            print(f"DiCE import failed: {exc}")
             return None
-        except Exception:
+
+        except Exception as exc:
+            import traceback
+            print(f"DiCE failed: {exc}")
+            traceback.print_exc()
             return None
 
     # ------------------------------------------------------------------
@@ -237,6 +266,44 @@ class CounterfactualExplainer(ExplainerBase):
             instance = instanc[0]
 
         instance_df = pd.DataFrame([instance], columns=feature_names)
+
+        candidate_values = {}
+
+        if training_data is not None:
+            if isinstance(training_data, pd.DataFrame):
+                train_df = training_data.copy()
+            else:
+                train_df = pd.DataFrame(
+                    training_data,
+                    columns=feature_names,
+                )
+
+            train_df = train_df.loc[
+                :, [f for f in feature_names if f in train_df.columns]
+            ]
+
+            for fname in feature_names:
+                if fname in train_df.columns:
+                    values = [
+                        value
+                        for value in train_df[fname].dropna().unique().tolist()
+                        if str(value) != str(instance.get(fname))
+                    ]
+                    if values:
+                        candidate_values[fname] = values[:20]
+
+        # Fallback when training data is unavailable
+        if not candidate_values:
+            for fname in feature_names:
+                value = instance.get(fname)
+
+                if isinstance(value, (int, float)):
+                    candidate_values[fname] = [
+                        value * 0.5,
+                        value * 1.5,
+                        value + 1,
+                        max(0, value - 1),
+                    ]
 
         # Find target class index
         if hasattr(model, "classes_") and model.classes_ is not None:
@@ -277,23 +344,38 @@ class CounterfactualExplainer(ExplainerBase):
                 pred = model.predict(candidate_df)[0]
                 pred_label = loader.prediction_label(model, pred)
 
-            if pred == target_value:
-                changes = {}
-                for i, fname in enumerate(feature_names):
-                    orig = float(instance_arr[0][i])
-                    new_val = float(perturbed[i])
-                    diff = round(new_val - orig, 4)
-                    if abs(diff) > 0.01:
-                        changes[fname] = {
-                            "original": orig,
-                            "counterfactual": new_val,
-                            "difference": diff,
-                        }
+                if pred_label == str(target_class):
+                    results.append({
+                        "feature_changes": {
+                            fname: {
+                                "original": instance.get(fname),
+                                "counterfactual": new_value,
+                                "difference": (
+                                    round(float(new_value) -
+                                          float(instance[fname]), 4)
+                                    if isinstance(new_value, (int, float))
+                                    and isinstance(instance[fname], (int, float))
+                                    else None
+                                ),
+                            }
+                        },
+                        "predicted_label": pred_label,
+                    })
 
-                pred_label = _prediction_label(model, pred)
-                results.append(
-                    {"feature_changes": changes, "predicted_label": pred_label}
-                )
+                if len(results) >= n_cf:
+                    return {
+                        "original_prediction": current_label,
+                        "target_label": target_class,
+                        "counterfactuals": results,
+                        "n_found": len(results),
+                        "method": "synthetic",
+                        "data_source": (
+                            "training_data_values"
+                            if training_data is not None
+                            else "synthetic"
+                        ),
+                        "warning": None,
+                    }
 
         if not results:
             return {
@@ -330,7 +412,7 @@ class CounterfactualExplainer(ExplainerBase):
         training_data: Any,
         threshold: float = 0.95,
     ) -> dict:
-        """Use Anchor rules to explain classifier prediction stability."""
+        """Find Anchor rules with a bounded model-prediction budget."""
         import numpy as np
         import pandas as pd
 
@@ -341,19 +423,34 @@ class CounterfactualExplainer(ExplainerBase):
             }
 
         try:
-            instance_df = pd.DataFrame(
-                [{name: instance[name] for name in feature_names}],
-                columns=feature_names,
+            frame = (
+                training_data
+                if isinstance(training_data, pd.DataFrame)
+                else pd.DataFrame(training_data, columns=feature_names)
             )
 
-            # Reuse our existing mixed categorical/numeric encoding logic.
-            tabular_helper = TabularExplainer()
+            frame = frame.loc[:, feature_names].copy()
 
-            prepared = tabular_helper._prepare_tabular_explanation_inputs(
-                model,
-                instance_df,
-                training_data,
-                feature_names,
+            if frame.empty:
+                return {"error": "Training data is empty.", "method": "anchor"}
+
+            # Use only 50 training rows for Anchor
+            max_training_rows = 200
+
+            if len(frame) > max_training_rows:
+                frame = frame.sample(
+                    n=max_training_rows,
+                    random_state=42,
+                ).reset_index(drop=True)
+
+            instance_df = pd.DataFrame([instance], columns=feature_names)
+
+            current_prediction = loader.prediction_label(
+                model, model.predict(instance_df)[0]
+            )
+
+            prepared = TabularExplainer()._prepare_tabular_explanation_inputs(
+                model, instance_df, frame, feature_names
             )
 
             encoded_instance = prepared["instance"]
@@ -361,15 +458,26 @@ class CounterfactualExplainer(ExplainerBase):
             categorical_names = prepared["categorical_names"]
             predict_fn = prepared["predict_fn"]
 
+            class_names = [str(value) for value in model.classes_]
+
             if encoded_training is None:
                 return {
-                    "error": "Training data is required for Anchor stability analysis.",
+                    "error": "Encoded training data is unavailable.",
                     "method": "anchor",
                 }
 
-            # Anchor needs class predictions, while our shared predict_fn
-            # returns class probabilities for classifiers.
-            def anchor_predict_fn(rows):
+            prediction_budget = 8000
+            predictions_used = 0
+
+            def bounded_predict_fn(rows):
+                nonlocal predictions_used
+
+                rows = np.asarray(rows)
+                predictions_used += len(rows)
+
+                if predictions_used > prediction_budget:
+                    raise RuntimeError("Anchor prediction budget exceeded")
+
                 output = np.asarray(predict_fn(rows))
 
                 if output.ndim == 2:
@@ -377,74 +485,222 @@ class CounterfactualExplainer(ExplainerBase):
 
                 return output.reshape(-1)
 
-            class_names = [
-                str(value)
-                for value in getattr(model, "classes_", [])
-            ]
+            try:
+                explainer = AnchorTabularExplainer(
+                    class_names=class_names,
+                    feature_names=feature_names,
+                    train_data=encoded_training,
+                    categorical_names=categorical_names,
+                )
 
-            explainer = AnchorTabularExplainer(
-                class_names=class_names,
-                feature_names=feature_names,
-                train_data=encoded_training,
-                categorical_names=categorical_names,
-            )
+                explanation = explainer.explain_instance(
+                    encoded_instance[0],
+                    bounded_predict_fn,
+                    threshold=threshold,
+                    max_anchor_size=5,
+                    batch_size=20,
+                    beam_size=2,
+                    tau=0.2,
+                    delta=0.2,
+                    coverage_samples=300,
+                    stop_on_first=True,
+                    min_samples_start=100,
+                    max_lucb_iterations=20,
+                    max_precision_samples=600
+                )
 
-            explanation = explainer.explain_instance(
-                encoded_instance[0],
-                anchor_predict_fn,
-                threshold=threshold,
-            )
+                rules = [
+                    str(rule) for rule in explanation.get("names", [])
+                ]
 
-            raw_prediction = model.predict(instance_df)[0]
-            current_prediction = loader.prediction_label(
-                model,
-                raw_prediction,
-            )
+                precisions = explanation.get("precision", [])
+                coverages = explanation.get("coverage", [])
 
-            rules = [str(rule) for rule in explanation.get("names", [])]
+                precision = (
+                    float(precisions[-1])
+                    if len(precisions)
+                    else float(explanation.get("all_precision", 0.0))
+                )
 
-            precision_values = explanation.get("precision", [])
-            coverage_values = explanation.get("coverage", [])
+                coverage = (
+                    float(coverages[-1])
+                    if len(coverages)
+                    else 1.0
+                )
 
-            precision = (
-                float(precision_values[-1])
-                if precision_values
-                else float(explanation.get("all_precision", 0.0))
-            )
+                anchor_features = list(
+                    dict.fromkeys(
+                        feature_names[int(idx)]
+                        for idx in explanation.get("feature", [])
+                        if 0 <= int(idx) < len(feature_names)
+                    )
+                )
 
-            coverage = (
-                float(coverage_values[-1])
-                if coverage_values
-                else 1.0
-            )
+                meets_threshold = bool(rules) and precision >= threshold
 
-            anchor_features = explanation.get("feature", [])
+                return {
+                    "current_prediction": current_prediction,
+                    "model_type": "classifier",
+                    "method": "anchor",
+                    "search_mode": "bounded",
+                    "meets_threshold": meets_threshold,
+                    "anchor_rules": rules if meets_threshold else [],
+                    "candidate_rules": [] if meets_threshold else rules,
+                    "precision": round(precision, 4),
+                    "coverage": round(coverage, 4),
+                    "stable_features": (
+                        [
+                            {
+                                "feature": name,
+                                "status": "anchor_condition",
+                            }
+                            for name in anchor_features
+                        ]
+                        if meets_threshold
+                        else []
+                    ),
+                    "sensitive_features": [],
+                    "threshold": threshold,
+                    "prediction_evaluations": predictions_used,
+                    "warning": (
+                        None
+                        if meets_threshold
+                        else "Bounded Anchor search completed, but no rule "
+                             "met the requested precision threshold."
+                    ),
+                }
 
-            stable_features = []
-            for feature_index in anchor_features:
-                if 0 <= int(feature_index) < len(feature_names):
-                    stable_features.append({
-                        "feature": feature_names[int(feature_index)],
-                        "status": "anchor_condition",
-                    })
+            except Exception as anchor_error:
+                result = self._bounded_stability_fallback(
+                    model, instance, feature_names, frame, threshold
+                )
 
-            return {
-                "current_prediction": current_prediction,
-                "model_type": "classifier",
-                "method": "anchor",
-                "anchor_rules": rules,
-                "precision": round(precision, 4),
-                "coverage": round(coverage, 4),
-                "stable_features": stable_features,
-                "sensitive_features": [],
-                "threshold": threshold,
-            }
+                result["warning"] = (
+                    f"Anchor search unavailable "
+                    f"({type(anchor_error).__name__}: {anchor_error}); "
+                    "used bounded empirical rule search."
+                )
+
+                return result
 
         except Exception as exc:
             return {
                 "error": f"Anchor stability analysis failed: {exc}",
                 "method": "anchor",
             }
+
+    def _bounded_stability_fallback(
+        self,
+        model: Any,
+        instance: dict,
+        feature_names: list[str],
+        training_df: Any,
+        threshold: float = 0.85,
+    ) -> dict:
+        """Finite empirical search for prediction-preserving conditions."""
+        import numpy as np
+        import pandas as pd
+
+        sample = training_df[feature_names].sample(
+            n=min(400, len(training_df)),
+            random_state=42,
+        ).copy()
+
+        original = model.predict(
+            pd.DataFrame([instance], columns=feature_names)
+        )[0]
+
+        prediction = loader.prediction_label(model, original)
+
+        matches = np.asarray(
+            model.predict(sample) == original,
+            dtype=bool,
+        )
+
+        active = np.ones(len(sample), dtype=bool)
+        remaining = list(feature_names)
+        chosen = []
+
+        for _ in range(min(3, len(feature_names))):
+            if active.any() and float(matches[active].mean()) >= threshold:
+                break
+
+            best = None
+
+            for name in remaining:
+                column = sample[name]
+                value = instance[name]
+
+                if pd.api.types.is_numeric_dtype(column):
+                    numeric = pd.to_numeric(column, errors="coerce")
+                    center = float(value)
+
+                    distance = float(
+                        max(
+                            numeric.quantile(0.75)
+                            - numeric.quantile(0.25),
+                            1e-6,
+                        )
+                    )
+
+                    mask = (
+                        (numeric - center).abs() <= distance * 0.5
+                    ).to_numpy()
+
+                    description = f"{name} near {value}"
+
+                else:
+                    mask = (
+                        column.astype(str) == str(value)
+                    ).to_numpy()
+
+                    description = f"{name} = {value}"
+
+                selected = active & mask
+
+                if selected.sum() < 5:
+                    continue
+
+                precision = float(matches[selected].mean())
+                score = (precision, int(selected.sum()))
+
+                if best is None or score > best[0]:
+                    best = (score, name, mask, description)
+
+            if best is None:
+                break
+
+            _, name, mask, description = best
+
+            active &= mask
+            chosen.append((name, description))
+            remaining.remove(name)
+
+        tested = int(active.sum())
+
+        return {
+            "current_prediction": prediction,
+            "model_type": "classifier",
+            "method": "empirical_anchor_fallback",
+            "anchor_rules": [rule for _, rule in chosen],
+            "precision": (
+                round(float(matches[active].mean()), 4)
+                if tested
+                else 0.0
+            ),
+            "coverage": round(float(active.mean()), 4),
+            "stable_features": [
+                {
+                    "feature": name,
+                    "status": "empirical_condition",
+                }
+                for name, _ in chosen
+            ],
+            "sensitive_features": [],
+            "threshold": threshold,
+            "n_evaluated": len(sample),
+            "n_rule_matches": tested,
+        }
 
     def stability_search(
         self,
@@ -456,308 +712,27 @@ class CounterfactualExplainer(ExplainerBase):
         feature_names: list[str] | None = None,
         training_data: Any = None,
     ) -> dict:
-        """Find features that can vary without changing the prediction.
+        """Use Anchor for tabular classifier stability analysis."""
 
-        Perturbs each feature independently (within ±tolerance) and checks
-        whether the prediction stays the same.
-
-        Args:
-            model: Sklearn classifier.
-            instance: Feature name -> value dict.
-            tolerance: Fractional perturbation range (e.g. 0.3 = ±30%).
-            n_samples: Perturbation attempts per feature.
-            feature_names: Ordered feature names.
-
-        Returns:
-            Dict with current_prediction, stable_features (features whose
-            perturbation never flips the prediction), and
-            sensitive_features (features that flip the prediction).
-        """
-        import numpy as np
-        import pandas as pd
-
-        is_classifier = hasattr(model, "classes_")
-
-        if tolerance < 0:
-            return {"error": "Tolerance must be zero or greater."}
-
-        current_pred = model.predict(instance_arr)[0]
-        current_label = _prediction_label(model, current_pred)
-
-        current_pred = model.predict(instance_df)[0]
-
-        current_prediction = float(current_pred)
-
-        # Keep training data as a DataFrame so we can obtain valid
-        # categorical alternatives and observed numeric ranges.
-        train_df = None
-
-        if training_data is not None:
-            if isinstance(training_data, pd.DataFrame):
-                train_df = training_data.copy()
-            else:
-                train_df = pd.DataFrame(
-                    training_data,
-                    columns=fnames,
+        if not hasattr(model, "classes_"):
+            return {
+                "error": (
+                    "explain_how_to_still_be_this supports "
+                    "classification models only."
                 )
+            }
 
-            # Keep only actual input features and preserve their order.
-            available_features = [
-                name for name in fnames
-                if name in train_df.columns
-            ]
+        if training_data is None:
+            return {
+                "error": "Training data is required for Anchor stability analysis.",
+                "method": "anchor",
+            }
 
-            train_df = train_df.loc[:, available_features]
+        feature_names = feature_names or list(instance.keys())
 
-        stable = []
-        sensitive = []
-        untested = []
-
-        for i, fname in enumerate(fnames):
-            flipped = 0
-            for _ in range(n_samples):
-                perturbed = instance_arr[0].copy()
-                delta = abs(
-                    perturbed[i]) * tolerance if abs(perturbed[i]) > 0 else tolerance
-                perturbed[i] += np.random.uniform(-delta, delta)
-                pred = model.predict(perturbed.reshape(1, -1))[0]
-                if pred != current_pred:
-                    flipped += 1
-
-            training_series = (
-                train_df[fname]
-                if train_df is not None and fname in train_df.columns
-                else None
-            )
-
-            # Determine whether this feature is numeric or categorical.
-            if training_series is not None:
-                is_numeric = pd.api.types.is_numeric_dtype(training_series)
-            else:
-                is_numeric = (
-                    isinstance(
-                        original_value,
-                        (int, float, np.integer, np.floating),
-                    )
-                    and not isinstance(original_value, bool)
-                )
-
-            flipping_values = []
-
-            # --------------------------------------------------------------
-            # Numeric feature
-            # --------------------------------------------------------------
-            if is_numeric:
-                original_numeric = float(original_value)
-
-                delta = (
-                    abs(original_numeric) * tolerance
-                    if original_numeric != 0
-                    else tolerance
-                )
-
-                tested_min = original_numeric - delta
-                tested_max = original_numeric + delta
-
-                # Keep the tested range inside the observed training-data range.
-                if training_series is not None:
-                    observed_values = pd.to_numeric(
-                        training_series,
-                        errors="coerce",
-                    ).dropna()
-
-                    if not observed_values.empty:
-                        tested_min = max(
-                            tested_min,
-                            float(observed_values.min()),
-                        )
-                        tested_max = min(
-                            tested_max,
-                            float(observed_values.max()),
-                        )
-
-                if tested_min > tested_max:
-                    tested_min = original_numeric
-                    tested_max = original_numeric
-
-                sampled_values = np.random.uniform(
-                    tested_min,
-                    tested_max,
-                    size=n_samples,
-                )
-
-                # Preserve integer features such as age and duration.
-                is_integer_feature = (
-                    isinstance(original_value, (int, np.integer))
-                    and not isinstance(original_value, bool)
-                )
-
-                if is_integer_feature:
-                    sampled_values = np.rint(sampled_values).astype(int)
-
-                tested_values = []
-                seen_values = set()
-
-                for sampled_value in sampled_values:
-                    value = (
-                        sampled_value.item()
-                        if hasattr(sampled_value, "item")
-                        else sampled_value
-                    )
-
-                    value_key = str(value)
-
-                    # Do not test the unchanged original value or duplicates.
-                    if (
-                        value_key == str(original_value)
-                        or value_key in seen_values
-                    ):
-                        continue
-
-                    seen_values.add(value_key)
-                    tested_values.append(value)
-
-                for value in tested_values:
-                    candidate = dict(instance)
-                    candidate[fname] = value
-
-                    candidate_df = pd.DataFrame(
-                        [candidate],
-                        columns=fnames,
-                    )
-
-                    raw_prediction = model.predict(candidate_df)[0]
-                    new_prediction = float(raw_prediction)
-
-                    relative_change = abs(
-                        new_prediction - current_prediction
-                    ) / max(abs(current_prediction), 1e-9)
-
-                    prediction_changed = (
-                        relative_change > prediction_tolerance
-                    )
-
-                    if prediction_changed:
-                        flipping_values.append(value)
-
-                n_tested = len(tested_values)
-                n_flipped = len(flipping_values)
-
-                entry = {
-                    "feature": fname,
-                    "feature_type": "numeric",
-                    "original_value": original_value,
-                    "tested_min": round(float(tested_min), 4),
-                    "tested_max": round(float(tested_max), 4),
-                    "n_tested": n_tested,
-                    "n_flipped": n_flipped,
-                    "flip_rate": (
-                        round(n_flipped / n_tested, 4)
-                        if n_tested > 0
-                        else 0.0
-                    ),
-                    "tolerance": tolerance,
-                    "flipping_values": flipping_values[:10],
-                }
-
-    # --------------------------------------------------------------
-    # Categorical feature
-    # --------------------------------------------------------------
-            else:
-                if training_series is None:
-                    entry = {
-                        "feature": fname,
-                        "feature_type": "categorical",
-                        "original_value": original_value,
-                        "tested_values": [],
-                        "flipping_values": [],
-                        "n_tested": 0,
-                        "n_flipped": 0,
-                        "tolerance": tolerance,
-                        "flip_rate": 0.0,
-                        "note": (
-                            "No training data was available to determine "
-                            "valid categorical alternatives."
-                        ),
-                    }
-                else:
-                    alternative_values = []
-
-                    for observed_value in training_series.dropna().unique().tolist():
-                        value = (
-                            observed_value.item()
-                            if hasattr(observed_value, "item")
-                            else observed_value
-                        )
-
-                        if str(value) == str(original_value):
-                            continue
-
-                        alternative_values.append(value)
-
-                    # Prevent an extremely large categorical search.
-                    alternative_values = alternative_values[:20]
-
-                    for value in alternative_values:
-                        candidate = dict(instance)
-                        candidate[fname] = value
-
-                        candidate_df = pd.DataFrame(
-                            [candidate],
-                            columns=fnames,
-                        )
-
-                        raw_prediction = model.predict(candidate_df)[0]
-                        new_prediction = float(raw_prediction)
-
-                        relative_change = abs(
-                            new_prediction - current_prediction
-                        ) / max(abs(current_prediction), 1e-9)
-
-                        prediction_changed = (
-                            relative_change > prediction_tolerance
-                        )
-
-                        if prediction_changed:
-                            flipping_values.append(value)
-
-                    n_tested = len(alternative_values)
-                    n_flipped = len(flipping_values)
-
-                    entry = {
-                        "feature": fname,
-                        "feature_type": "categorical",
-                        "original_value": original_value,
-                        "tested_values": alternative_values,
-                        "flipping_values": flipping_values,
-                        "n_tested": n_tested,
-                        "tolerance": tolerance,
-                        "n_flipped": n_flipped,
-                        "flip_rate": (
-                            round(n_flipped / n_tested, 4)
-                            if n_tested > 0
-                            else 0.0
-                        ),
-                    }
-
-            # Do not call a feature stable when no alternatives were tested.
-            if entry["n_tested"] == 0:
-                entry["status"] = "not_tested"
-                untested.append(entry)
-            elif entry["n_flipped"] == 0:
-                entry["status"] = "stable_in_tested_range"
-                stable.append(entry)
-            else:
-                entry["status"] = "sensitive_in_tested_range"
-                sensitive.append(entry)
-
-        return {
-            "current_prediction": current_prediction,
-            "model_type": "regressor",
-            "prediction_tolerance": prediction_tolerance,
-            "method": "perturbation_stability_search",
-            "tolerance": tolerance,
-            "n_samples_per_numeric_feature": n_samples,
-            "stable_features": stable,
-            "sensitive_features": sorted(sensitive, key=lambda x: x["flip_rate"], reverse=True),
-        }
+        return self._anchor_stability_search(
+            model=model,
+            instance=instance,
+            feature_names=feature_names,
+            training_data=training_data,
+        )

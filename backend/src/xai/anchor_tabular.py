@@ -178,9 +178,15 @@ class AnchorTabularExplainer(object):
             data_row, classifier_fn, desired_label=desired_label)
         # return sample_fn, mapping
         exp = AnchorBaseBeam.anchor_beam(
-            sample_fn, delta=delta, epsilon=tau, batch_size=batch_size,
-            desired_confidence=threshold, max_anchor_size=max_anchor_size,
-            **kwargs)
+            sample_fn,
+            delta=delta,
+            epsilon=tau,
+            batch_size=batch_size,
+            desired_confidence=threshold,
+            max_anchor_size=max_anchor_size,
+            beam_size=beam_size,
+            **kwargs,
+        )
         self.add_names_to_exp(data_row, exp, mapping)
         exp['instance'] = data_row
         exp['prediction'] = classifier_fn(

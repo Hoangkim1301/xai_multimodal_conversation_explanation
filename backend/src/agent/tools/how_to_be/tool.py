@@ -135,7 +135,7 @@ def explain_how_to_be_that(
         try:
             frame = pd.read_csv(record.training_data_path)
             training_data = (
-                frame[feature_names].values if feature_names else frame.values
+                frame[feature_names].copy() if feature_names else frame.copy()
             )
         except Exception:
             training_data = None

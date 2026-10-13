@@ -56,7 +56,7 @@ class AnchorBaseBeam(object):
 
     @staticmethod
     def lucb(sample_fns, initial_stats, epsilon, delta, batch_size, top_n,
-             verbose=False, verbose_every=1):
+             verbose=False, verbose_every=1, max_iterations=None):
         # initial_stats must have n_samples, positive
         n_features = len(sample_fns)
         n_samples = np.array(initial_stats['n_samples'])
@@ -88,7 +88,9 @@ class AnchorBaseBeam(object):
         ut, lt = update_bounds(t)
         B = ub[ut] - lb[lt]
         verbose_count = 0
-        while B > epsilon:
+        while B > epsilon and (
+            max_iterations is None or verbose_count < max_iterations
+        ):
             verbose_count += 1
             if verbose and verbose_count % verbose_every == 0:
                 print('Best: %d (mean:%.10f, n: %d, lb:%.4f)' %
@@ -256,7 +258,8 @@ class AnchorBaseBeam(object):
                     min_shared_samples=0, desired_confidence=1, beam_size=1,
                     verbose=False, epsilon_stop=0.05, min_samples_start=0,
                     max_anchor_size=None, verbose_every=1,
-                    stop_on_first=False, coverage_samples=10000):
+                    stop_on_first=False, coverage_samples=10000,
+                    max_lucb_iterations=None, max_precision_samples=None):
         anchor = {'feature': [], 'mean': [], 'precision': [],
                   'coverage': [], 'examples': [], 'all_precision': 0}
         _, coverage_data, _ = sample_fn(
@@ -321,7 +324,7 @@ class AnchorBaseBeam(object):
             chosen_tuples = AnchorBaseBeam.lucb(
                 sample_fns, initial_stats, epsilon, delta, batch_size,
                 min(beam_size, len(tuples)),
-                verbose=verbose, verbose_every=verbose_every)
+                verbose=verbose, verbose_every=verbose_every, max_iterations=max_lucb_iterations)
             best_of_size[current_size] = [tuples[x] for x in chosen_tuples]
             if verbose:
                 print('Best of size ', current_size, ':')
@@ -344,10 +347,16 @@ class AnchorBaseBeam(object):
                 coverage = state['t_coverage'][t]
                 if verbose:
                     print(i, mean, lb, ub)
-                while ((mean >= desired_confidence and
-                       lb < desired_confidence - epsilon_stop) or
-                       (mean < desired_confidence and
-                        ub >= desired_confidence + epsilon_stop)):
+                while ((max_precision_samples is None or
+                        state['t_nsamples'][t] < max_precision_samples)
+                       and (
+                    (mean >= desired_confidence and
+                     lb < desired_confidence - epsilon_stop)
+                    or
+                    (mean < desired_confidence and
+                     ub >= desired_confidence + epsilon_stop)
+                )):
+
                     # print mean, lb, state['t_nsamples'][t]
                     sample_fns[i](batch_size)
                     mean = state['t_positives'][t] / state['t_nsamples'][t]
@@ -386,7 +395,7 @@ class AnchorBaseBeam(object):
             # print tuples, beam_size
             chosen_tuples = AnchorBaseBeam.lucb(
                 sample_fns, initial_stats, epsilon, delta, batch_size,
-                1, verbose=verbose)
+                1, verbose=verbose, max_iterations=max_lucb_iterations)
             best_tuple = tuples[chosen_tuples[0]]
         # return best_tuple, state
         return AnchorBaseBeam.get_anchor_from_tuple(best_tuple, state)
