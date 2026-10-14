@@ -1,12 +1,7 @@
 {
   "$defs": {
     "EvaluatorStatus": {
-      "enum": [
-        "completed",
-        "invalid",
-        "failed",
-        "not_run"
-      ],
+      "enum": ["completed", "invalid", "failed", "not_run"],
       "title": "EvaluatorStatus",
       "type": "string"
     },
@@ -34,11 +29,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "criterion",
-        "points",
-        "reason"
-      ],
+      "required": ["criterion", "evidence", "points", "reason"],
       "title": "EvidenceDeduction",
       "type": "object"
     }
@@ -46,14 +37,12 @@
   "additionalProperties": false,
   "properties": {
     "clarity_points": {
-      "default": 0,
       "maximum": 5,
       "minimum": 0,
       "title": "Clarity Points",
       "type": "number"
     },
     "contextual_coherence_points": {
-      "default": 0,
       "maximum": 10,
       "minimum": 0,
       "title": "Contextual Coherence Points",
@@ -75,31 +64,38 @@
           "type": "null"
         }
       ],
-      "default": null,
       "title": "Error"
     },
     "evaluator_id": {
       "title": "Evaluator Id",
-      "type": "string"
+      "type": "string",
+      "enum": ["codex"]
     },
     "faithful_synthesis_points": {
-      "default": 0,
       "maximum": 15,
       "minimum": 0,
       "title": "Faithful Synthesis Points",
       "type": "number"
     },
     "provenance": {
-      "additionalProperties": true,
+      "type": "object",
       "title": "Provenance",
-      "type": "object"
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
     },
     "status": {
       "$ref": "#/$defs/EvaluatorStatus"
     }
   },
   "required": [
+    "clarity_points",
+    "contextual_coherence_points",
+    "deductions",
+    "error",
     "evaluator_id",
+    "faithful_synthesis_points",
+    "provenance",
     "status"
   ],
   "title": "SemanticEvaluation",

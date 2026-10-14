@@ -2,7 +2,9 @@ evaluators:
   codex:
     evaluator_id: codex
     command:
-      - codex
+      - 'C:\Users\hasan\AppData\Roaming\npm\codex.cmd'
+      - -c
+      - 'windows.sandbox="unelevated"'
       - exec
       - --ephemeral
       - --sandbox
