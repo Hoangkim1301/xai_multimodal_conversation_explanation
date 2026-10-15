@@ -63,6 +63,19 @@ class CounterfactualExplainer(ExplainerBase):
             Dict with keys: counterfactuals, method, original_prediction,
             target_label, data_source, warning (str|None), error (str|None).
         """
+
+        # This tool supports classification models only.
+        if not hasattr(model, "classes_") or model.classes_ is None:
+            return {
+                "error": (
+                    "explain_how_to_be_that supports classification "
+                    "models only. Regression models are not supported."
+                ),
+                "method": "unsupported",
+                "counterfactuals": [],
+                "n_found": 0,
+            }
+
         if isinstance(instance, list):
             instance = instance[0] if len(instance) == 1 else instance
 
@@ -92,6 +105,41 @@ class CounterfactualExplainer(ExplainerBase):
                         other_classes[0]) if other_classes else current_label
                 else:
                     target_class = current_label
+
+            # Validate the requested target class.
+            classes = getattr(model, "classes_", None)
+
+            if classes is not None:
+                available_classes = [str(c) for c in classes]
+
+                if str(target_class) not in available_classes:
+                    return {
+                        "original_prediction": current_label,
+                        "target_label": str(target_class),
+                        "counterfactuals": [],
+                        "n_found": 0,
+                        "method": "validation",
+                        "data_source": None,
+                        "error": (
+                            f"Invalid target class '{target_class}'. "
+                            f"Available classes: {available_classes}"
+                        ),
+                    }
+
+            # The requested prediction is already achieved.
+            if current_label == str(target_class):
+                return {
+                    "original_prediction": current_label,
+                    "target_label": str(target_class),
+                    "counterfactuals": [],
+                    "n_found": 0,
+                    "method": "already_satisfied",
+                    "data_source": None,
+                    "warning": (
+                        "The model already predicts the requested "
+                        "target class. No feature changes are necessary."
+                    ),
+                }
 
             # Try DiCE with real data first
             if training_data is not None:
@@ -164,12 +212,41 @@ class CounterfactualExplainer(ExplainerBase):
             model_dice = dice_ml.Model(model=model, backend="sklearn")
             exp = dice_ml.Dice(data_dice, model_dice, method="random")
 
-            query_instance = pd.DataFrame([instance])
+            # Resolve the requested label to the model's class index.
+            classes = getattr(model, "classes_", None)
+
+            if classes is None:
+                raise ValueError(
+                    "DiCE classification requires model.classes_."
+                )
+
+            target_index = next(
+                (
+                    idx
+                    for idx, value in enumerate(classes)
+                    if str(value) == str(target_class)
+                ),
+                None,
+            )
+
+            if target_index is None:
+                raise ValueError(
+                    f"Unknown target class '{target_class}'. "
+                    f"Available classes: {list(classes)}"
+                )
+
+            # Keep the model's expected feature order.
+            feature_names = feature_names or list(instance.keys())
+
+            query_instance = pd.DataFrame(
+                [instance],
+                columns=feature_names,
+            )
+
             cf = exp.generate_counterfactuals(
                 query_instance,
                 total_CFs=n_cf,
-                desired_class=target_class,
-                num_local_d_step=total_steps,
+                desired_class=target_index,
             )
 
             cf_df = cf.cf_examples_list[0].final_cfs_df
