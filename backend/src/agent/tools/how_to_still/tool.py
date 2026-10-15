@@ -18,7 +18,8 @@ from src.xai.text import TextExplainer
 
 
 @tool
-def explain_how_to_still_be_this(instance: dict, model_id: str | None = None) -> dict:
+def explain_how_to_still_be_this(instance: dict, model_id: str | None = None, expected_label: str | None = None
+                                 ) -> dict:
     """Identify changes that would preserve the current prediction.
 
     Perturbs each feature independently to find which ones can vary
@@ -51,6 +52,42 @@ def explain_how_to_still_be_this(instance: dict, model_id: str | None = None) ->
         if model_meta and model_meta.dataset.feature_specs
         else list(instance.keys())
     )
+
+    # Validate the requested class before running Anchor.
+    if expected_label is not None:
+        import pandas as pd
+
+        try:
+            instance_df = pd.DataFrame(
+                [instance],
+                columns=feature_names,
+            )
+
+            current_pred = record.model.predict(instance_df)[0]
+            current_label = loader.prediction_label(
+                record.model, current_pred
+            )
+
+            if str(current_label) != str(expected_label):
+                return {
+                    "current_prediction": current_label,
+                    "expected_label": str(expected_label),
+                    "method": "validation",
+                    "error": (
+                        f"The model currently predicts '{current_label}', "
+                        f"not '{expected_label}'. "
+                        "Cannot preserve a class that is not "
+                        "the current prediction."
+                    ),
+                    "suggested_tool": "explain_how_to_be_that",
+                }
+
+        except Exception as exc:
+            return {
+                "error": f"Prediction validation failed: {exc}"
+            }
+
+    training_data = None
 
     training_data = None
 
