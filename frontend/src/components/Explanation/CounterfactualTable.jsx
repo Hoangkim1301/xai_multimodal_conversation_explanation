@@ -95,14 +95,15 @@ const CounterfactualTableToolUI = makeAssistantToolUI({
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(cf.feature_changes).map(([feat, change]) => (
+                    {Object.entries(cf.feature_changes ?? {}).map(([feat, change]) => (
                       <tr key={feat} className="border-t border-gray-50 dark:border-gray-800">
                         <td className="px-3 py-1.5 font-medium text-gray-600 dark:text-gray-300">{feat}</td>
                         <td className="px-3 py-1.5 text-right text-gray-500 dark:text-gray-400">{change.original}</td>
                         <td className="px-3 py-1.5 text-right text-blue-600 dark:text-blue-400">{change.counterfactual}</td>
                         <td className="px-3 py-1.5 text-right text-gray-500 dark:text-gray-400">
-                          {change.difference > 0 ? "+" : ""}
-                          {change.difference.toFixed(2)}
+                          {typeof change.difference === "number" && Number.isFinite(change.difference)
+                            ? `${change.difference > 0 ? "+" : ""}${change.difference.toFixed(2)}`
+                            : "—"}
                         </td>
                       </tr>
                     ))}
