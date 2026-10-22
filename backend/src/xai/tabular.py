@@ -624,21 +624,31 @@ class TabularExplainer(ExplainerBase):
             explainer = shap.TreeExplainer(model)
             shap_values = explainer.shap_values(instance_for_explainer)
 
-        # Determine expected value
+        # Determine expected value and extract the correct SHAP vector
         expected_value = explainer.expected_value
-        if isinstance(expected_value, (list, np.ndarray)):
-            # Multi-class: pick the class index matching the prediction.
+        is_regression = getattr(model, "classes_", None) is None
+
+        if is_regression:
+            # Regression has one continuous output, not class indices.
+            ev = float(np.asarray(expected_value).reshape(-1)[0])
+            sv_for_class = np.asarray(shap_values).reshape(
+                -1, len(feature_names)
+            )[0]
+
+        elif isinstance(expected_value, (list, np.ndarray)):
             raw_prediction = model.predict(instance_df)[0]
             pred_idx = self._prediction_class_index(model, raw_prediction)
+
             sv_for_class = self._select_shap_feature_values(
                 shap_values,
                 feature_names,
                 pred_idx,
                 model,
             )
-            ev = float(expected_value[pred_idx])
+            ev = float(np.asarray(expected_value).reshape(-1)[pred_idx])
+
         else:
-            sv_for_class = np.array(shap_values)[0]
+            sv_for_class = np.asarray(shap_values)[0]
             ev = float(expected_value)
 
         # Build ordered contributions
@@ -657,7 +667,7 @@ class TabularExplainer(ExplainerBase):
             )
         contributions.sort(key=lambda x: abs(x["shap_value"]), reverse=True)
 
-        top_positive = [c for c in contributions if c["shap_value"] >= 0][:5]
+        top_positive = [c for c in contributions if c["shap_value"] > 0][:5]
         top_negative = [c for c in contributions if c["shap_value"] < 0][:5]
 
         # Build Plotly bar chart
@@ -767,13 +777,13 @@ class TabularExplainer(ExplainerBase):
                 x["shap_value"]), reverse=True)
 
             plot_json = self._build_local_plot_json(
-                contributions, predicted_label)
+                contributions, predicted_label, method="lime")
 
             return {
                 "method": "lime",
                 "predicted_label": predicted_label,
                 "feature_importances": {c["feature"]: c["shap_value"] for c in contributions},
-                "top_positive": [c for c in contributions if c["shap_value"] >= 0][:5],
+                "top_positive": [c for c in contributions if c["shap_value"] > 0][:5],
                 "top_negative": [c for c in contributions if c["shap_value"] < 0][:5],
                 "plot_json": plot_json,
             }
@@ -786,7 +796,7 @@ class TabularExplainer(ExplainerBase):
     # ------------------------------------------------------------------
 
     def _build_local_plot_json(
-        self, contributions: list[dict], predicted_label: str
+        self, contributions: list[dict], predicted_label: str, method: str = "shap"
     ) -> dict:
         """Build Plotly-compatible figure dict for a local SHAP/LIME bar chart."""
         sorted_c = list(reversed(contributions))  # smallest at bottom
@@ -807,7 +817,7 @@ class TabularExplainer(ExplainerBase):
             ],
             "layout": {
                 "title": f"Feature Contributions (predicted: {predicted_label})",
-                "xaxis": {"title": "SHAP value"},
+                "xaxis": {"title": "LIME weight" if method == "lime" else "SHAP value"},
                 "margin": {"l": 120, "r": 20, "t": 40, "b": 40},
                 "height": max(300, len(contributions) * 30),
             },

@@ -36,11 +36,13 @@ def get_local_explanation(
 
     if record.modality == "image":
         from src.models.instance_store import load_image, load_tensor_with_info
-        instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+        instance_id = instance.get("instance_id") if isinstance(
+            instance, dict) else None
         if not instance_id:
             return {"error": "Attach an image in this chat before requesting an explanation."}
         try:
-            loaded = load_tensor_with_info(instance_id, preprocessing=record.preprocessing)
+            loaded = load_tensor_with_info(
+                instance_id, preprocessing=record.preprocessing)
         except Exception as exc:
             return {"error": f"Image preprocessing failed: {exc}"}
         if loaded is None:
@@ -112,6 +114,8 @@ def get_local_explanation(
 
     # SHAP failed → try LIME
     if "error" in result and "method" in result:
+        shap_error = result["error"]
+
         result = explainer.explain(
             record.model,
             instance,
@@ -120,6 +124,10 @@ def get_local_explanation(
             feature_names=feature_names,
             record=record,
         )
+
+        if "error" not in result:
+            result["fallback_from"] = "shap"
+            result["fallback_reason"] = shap_error
 
     # Add prediction info
     import pandas as pd
