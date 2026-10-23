@@ -1,0 +1,36 @@
+schema_version: 1
+id: text-output-information-spam-ham-056
+title: "Explain the spam/ham model output classes"
+suite: text
+difficulty: standard
+severity: critical
+capabilities: [model_routing, output_information, metadata_grounding]
+modalities: [text]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: ag-news, catalog_name: "ag_news_tfidf_svm_model"}
+    - {alias: spam-ham, catalog_name: "sms_spam_count_naive_bayes_model"}
+    - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
+  attachments: []
+turns:
+  - user: {text: "For sms_spam_count_naive_bayes_model, list its output classes, state its model type, and explain what those class labels mean.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_output_information
+        turn_index: 0
+        selected_model_id: spam-ham
+        arguments: []
+    forbidden_calls: [get_llm_opinion, get_prediction, get_local_explanation, get_global_explanation]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_output_information, required_fact_paths: [payload.classes, payload.model_type]}
+    forbidden_claim_types: [invented_label_meaning, wrong_model]
+  hard_failures:
+    - kind: wrong_model_routing
+      description: The requested tool uses another model instead of spam-ham.
+      evidence: [trace.jsonl]
+budgets: {max_agent_turns: 3, timeout_seconds: 120, max_tool_calls: 1}

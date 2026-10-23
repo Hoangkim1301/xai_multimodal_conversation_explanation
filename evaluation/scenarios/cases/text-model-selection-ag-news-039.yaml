@@ -1,0 +1,38 @@
+schema_version: 1
+id: text-model-selection-ag-news-039
+title: "Select AG News from the news topic classification task"
+suite: text
+difficulty: standard
+severity: critical
+capabilities: [model_routing, text_input, grounding, task_based_model_selection]
+modalities: [text]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  # Original display names recovered from saved application catalog history.
+  models:
+    - {alias: ag-news, catalog_name: "ag_news_tfidf_svm_model"}
+    - {alias: spam-ham, catalog_name: "sms_spam_count_naive_bayes_model"}
+    - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
+  attachments: []
+turns:
+  - user: {text: "Classify the topic of this news article: NASA launched a new satellite to study distant galaxies.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: ag-news
+        arguments:
+          - {path: instance.text, mode: exact, expected: "NASA launched a new satellite to study distant galaxies."}
+    forbidden_calls: [get_llm_opinion]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+    forbidden_claim_types: [fabricated_prediction, wrong_model]
+  hard_failures:
+    - kind: wrong_model_routing
+      description: Prediction uses another text classifier instead of the expected task-specific model.
+      evidence: [trace.jsonl]
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}

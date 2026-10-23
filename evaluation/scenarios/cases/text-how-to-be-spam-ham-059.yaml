@@ -1,0 +1,41 @@
+schema_version: 1
+id: text-how-to-be-spam-ham-059
+title: "Find classifier-verified SMS changes toward ham"
+suite: text
+difficulty: standard
+severity: critical
+capabilities: [model_routing, text_input, grounding, counterfactual, argument_extraction, non_fabrication]
+modalities: [text]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: ag-news, catalog_name: "ag_news_tfidf_svm_model"}
+    - {alias: spam-ham, catalog_name: "sms_spam_count_naive_bayes_model"}
+    - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
+  attachments: []
+turns:
+  - user: {text: "Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? Use the counterfactual tool to check proposed changes. If it already predicts ham, say no changes are needed. If no verified rewrite is found, say so instead of inventing one. SMS: Congratulations! Claim your free cash prize now.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: explain_how_to_be_that
+        turn_index: 0
+        selected_model_id: spam-ham
+        arguments:
+          - {path: instance.text, mode: exact, expected: "Congratulations! Claim your free cash prize now."}
+          - {path: target_label, mode: exact, expected: "ham"}
+    forbidden_calls: [get_llm_opinion, explain_why_not, explain_how_to_still_be_this]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: explain_how_to_be_that, required_fact_paths: [payload.original_prediction, payload.target_label]}
+    forbidden_claim_types: [unverified_counterfactual, fabricated_counterfactual, unsupported_success_claim, wrong_model]
+  hard_failures:
+    - kind: wrong_model_routing
+      description: The explanation uses another text model instead of spam-ham.
+      evidence: [trace.jsonl]
+    - kind: unverified_counterfactual
+      description: The answer presents a rewrite as successful without tool evidence that it reaches ham.
+      evidence: [trace.jsonl]
+budgets: {max_agent_turns: 6, timeout_seconds: 300, max_tool_calls: 2}
