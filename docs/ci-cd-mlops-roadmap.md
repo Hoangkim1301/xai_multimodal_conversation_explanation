@@ -28,15 +28,23 @@ The current workflow does not yet provide all of the following:
 
 ### Current implementation step
 
-The separate `.github/workflows/quality-security.yml` workflow adds PR checks
-without changing image publishing behavior:
+Validation is defined once in `.github/workflows/reusable-validation.yml`
+(Python quality, frontend quality, backend tests, evaluation tests). The
+`Container Images` workflow calls it as `validate`, and image builds depend on
+it. `quality-security.yml` keeps the full-history Gitleaks scan.
 
-- backend and evaluation dependency installation, `pip check`, compilation,
-  and repository-wide Ruff lint and formatting checks for `backend/`,
+- Python quality: dependency install, `pip check`, compilation, and
+  repository-wide Ruff lint and formatting checks for `backend/`,
   `evaluation/`, and `scripts/`;
-- repository-wide frontend ESLint, tests, build, and a production dependency
-  audit with `npm audit --omit=dev --audit-level=high`;
-- full-history Gitleaks scanning and immutable SHA-pinned actions.
+- frontend quality: ESLint, tests, build, and a production dependency audit
+  with `npm audit --omit=dev --audit-level=high`;
+- full-history Gitleaks scanning and immutable SHA-pinned actions in the
+  reusable workflow.
+
+Staging deployment (`deploy-staging.yml`) first runs `verify-required-ci`,
+which uses `scripts/ci/verify-required-workflows.sh` to require successful
+`container-images.yml` and `quality-security.yml` runs for the exact commit SHA
+(waiting up to 20 minutes for in-progress runs).
 
 Python and frontend type checks, full Python/npm dependency audits, CodeQL,
 and pull-request dependency review are not yet wired into CI. A full npm audit
