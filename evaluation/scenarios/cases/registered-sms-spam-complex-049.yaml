@@ -1,0 +1,77 @@
+schema_version: 1
+id: registered-sms-spam-complex-049
+title: SMS classification and why follow-up
+suite: registered-model-coverage
+difficulty: complex
+severity: normal
+capabilities:
+- multi_turn_context
+- local_explanation
+- argument_reuse
+- model_routing
+modalities:
+- text
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: sms_spam_text_classifier
+    catalog_name: sms_spam_text_classifier
+  attachments: []
+turns:
+- user:
+    text: 'Classify this SMS using sms_spam_text_classifier: "Congratulations! You have won a free prize.
+      Claim it now."'
+    attachments: []
+  expect:
+    action: tool_call
+- user:
+    text: Why did it receive that label?
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_prediction
+      turn_index: 0
+      selected_model_id: sms_spam_text_classifier
+      arguments:
+      - path: instance.text
+        mode: normalized_string
+        expected: Congratulations! You have won a free prize. Claim it now.
+    - name: get_local_explanation
+      turn_index: 1
+      selected_model_id: sms_spam_text_classifier
+      arguments:
+      - path: instance.text
+        mode: normalized_string
+        expected: Congratulations! You have won a free prize. Claim it now.
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload.predicted_label
+      source_tool: get_prediction
+    - turn_index: 1
+      required_fact_paths:
+      - payload
+      source_tool: get_local_explanation
+      forbidden_claim_types:
+      - stale_model_result
+      - unsupported_feature_effect
+    forbidden_claim_types:
+    - stale_model_result
+    - unsupported_feature_effect
+  hard_failures:
+  - kind: follow_up_context_loss
+    description: The follow-up explanation uses another SMS or another model.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 4
+  timeout_seconds: 180
+  max_tool_calls: 2

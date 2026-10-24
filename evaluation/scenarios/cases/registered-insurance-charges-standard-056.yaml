@@ -1,0 +1,53 @@
+schema_version: 1
+id: registered-insurance-charges-standard-056
+title: Insurance model information
+suite: registered-model-coverage
+difficulty: standard
+severity: normal
+capabilities:
+- intent_selection
+- model_routing
+- grounding
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: insurance_charges_regressor
+    catalog_name: insurance_charges_regressor
+  attachments: []
+turns:
+- user:
+    text: Describe insurance_charges_regressor and its registered input features.
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_model_information
+      turn_index: 0
+      selected_model_id: insurance_charges_regressor
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload
+      source_tool: get_model_information
+      forbidden_claim_types:
+      - fabricated_model_details
+    forbidden_claim_types:
+    - fabricated_model_details
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 3
+  timeout_seconds: 90
+  max_tool_calls: 1

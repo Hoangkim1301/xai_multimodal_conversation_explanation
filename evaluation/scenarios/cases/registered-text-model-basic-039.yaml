@@ -1,0 +1,53 @@
+schema_version: 1
+id: registered-text-model-basic-039
+title: Safe baseline for text_model metadata
+suite: registered-model-coverage
+difficulty: basic
+severity: normal
+capabilities:
+- intent_selection
+- model_routing
+- grounding
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: text_model
+    catalog_name: text_model
+  attachments: []
+turns:
+- user:
+    text: Describe the registered text_model and report which input features are documented.
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_model_information
+      turn_index: 0
+      selected_model_id: text_model
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload
+      source_tool: get_model_information
+      forbidden_claim_types:
+      - fabricated_model_details
+    forbidden_claim_types:
+    - fabricated_model_details
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 3
+  timeout_seconds: 90
+  max_tool_calls: 1

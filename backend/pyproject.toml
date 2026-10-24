@@ -34,6 +34,8 @@ xai = [
     "torch>=2.0",
     "transformers>=4.45,<6",
     "spacy>=3.7,<4",
+    # preshed 3.0.14 breaks spacy.load("en_core_web_sm") (OverflowError in Tokenizer).
+    "preshed<3.0.14",
 ]
 
 [build-system]
