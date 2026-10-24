@@ -1,0 +1,11 @@
+# Trivy vulnerability exceptions for the backend and frontend images.
+#
+# Policy: CRITICAL and HIGH findings that have a fix available fail the
+# "Build container images" job. Unfixed findings are not gated (ignore-unfixed).
+# To accept a finding, add its ID on its own line with a comment that states
+# (1) why it is not exploitable or cannot be fixed yet, (2) the owner, and
+# (3) an expiry date. Remove the entry when the date passes or a fix lands.
+# Exceptions need review in the pull request that adds them.
+#
+# Example:
+# CVE-2099-0000  # not reachable: only affects X, we do not use X. owner: @user, expires 2099-01-01
