@@ -117,3 +117,9 @@ Thumbs.db
 /evaluation/results/*
 !/evaluation/results/.gitkeep
 /evaluation/.evaluator-workspaces/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.out
+paper/*.log
+paper/*.synctex.gz

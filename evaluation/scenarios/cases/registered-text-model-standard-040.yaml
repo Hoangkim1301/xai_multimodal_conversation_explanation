@@ -1,0 +1,53 @@
+schema_version: 1
+id: registered-text-model-standard-040
+title: Dataset metadata for text_model
+suite: registered-model-coverage
+difficulty: standard
+severity: normal
+capabilities:
+- intent_selection
+- model_routing
+- grounding
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: text_model
+    catalog_name: text_model
+  attachments: []
+turns:
+- user:
+    text: What dataset and input features are registered for text_model?
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_data_information
+      turn_index: 0
+      selected_model_id: text_model
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload
+      source_tool: get_data_information
+      forbidden_claim_types:
+      - fabricated_feature_schema
+    forbidden_claim_types:
+    - fabricated_feature_schema
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 3
+  timeout_seconds: 90
+  max_tool_calls: 1

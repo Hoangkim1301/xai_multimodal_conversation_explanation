@@ -1,0 +1,64 @@
+schema_version: 1
+id: registered-text-model-complex-041
+title: Model and output follow-up for text_model
+suite: registered-model-coverage
+difficulty: complex
+severity: normal
+capabilities:
+- multi_turn_context
+- model_routing
+- metadata_grounding
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: text_model
+    catalog_name: text_model
+  attachments: []
+turns:
+- user:
+    text: Describe text_model using its registered metadata.
+    attachments: []
+  expect:
+    action: tool_call
+- user:
+    text: What kind of output does that model report?
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_model_information
+      turn_index: 0
+      selected_model_id: text_model
+    - name: get_output_information
+      turn_index: 1
+      selected_model_id: text_model
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload
+      source_tool: get_model_information
+    - turn_index: 1
+      required_fact_paths:
+      - payload
+      source_tool: get_output_information
+    forbidden_claim_types:
+    - fabricated_model_details
+    - stale_model_result
+  hard_failures:
+  - kind: model_context_loss
+    description: The follow-up output description is taken from a different model.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 4
+  timeout_seconds: 150
+  max_tool_calls: 2

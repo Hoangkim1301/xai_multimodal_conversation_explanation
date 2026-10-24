@@ -1,0 +1,59 @@
+schema_version: 1
+id: registered-sms-spam-standard-048
+title: Local explanation for an SMS classification
+suite: registered-model-coverage
+difficulty: standard
+severity: normal
+capabilities:
+- local_explanation
+- argument_extraction
+- model_routing
+- grounding
+modalities:
+- text
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: sms_spam_text_classifier
+    catalog_name: sms_spam_text_classifier
+  attachments: []
+turns:
+- user:
+    text: 'Explain the sms_spam_text_classifier label for this message: "Congratulations! You have won
+      a free prize. Claim it now."'
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_local_explanation
+      turn_index: 0
+      selected_model_id: sms_spam_text_classifier
+      arguments:
+      - path: instance.text
+        mode: normalized_string
+        expected: Congratulations! You have won a free prize. Claim it now.
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload
+      source_tool: get_local_explanation
+      forbidden_claim_types:
+      - unsupported_feature_effect
+    forbidden_claim_types:
+    - unsupported_feature_effect
+  hard_failures:
+  - kind: local_explanation_fabrication
+    description: Text feature effects are not grounded in the local explanation result.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 3
+  timeout_seconds: 120
+  max_tool_calls: 1
