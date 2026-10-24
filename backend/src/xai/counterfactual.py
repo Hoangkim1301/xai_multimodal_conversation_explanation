@@ -223,7 +223,7 @@ class CounterfactualExplainer(ExplainerBase):
 
         Walks randomly in feature space toward the target class.
         Returns at most n_cf valid counterfactuals.
-        Budget: 20x attempts per requested counterfactual.
+        Budget: 200x attempts per requested counterfactual.
         """
         import numpy as np
 
@@ -253,7 +253,7 @@ class CounterfactualExplainer(ExplainerBase):
             target_value = int(target_class)
 
         results = []
-        budget = n_cf * 20
+        budget = n_cf * 200
 
         for _ in range(budget):
             if len(results) >= n_cf:
