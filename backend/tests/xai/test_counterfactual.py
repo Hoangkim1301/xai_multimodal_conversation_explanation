@@ -1,6 +1,7 @@
 """Unit tests for src.xai.counterfactual — DiCE + synthetic fallback."""
 
 import pytest
+import numpy as np
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 from src.xai.counterfactual import CounterfactualExplainer
@@ -49,6 +50,22 @@ class TestCounterfactualSynthetic:
         assert "error" not in result, f"Got error: {result.get('error')}"
         assert result["method"] == "synthetic"
         assert result["data_source"] == "synthetic"
+        assert len(result["counterfactuals"]) >= 1
+
+    def test_synthetic_fallback_is_resilient_to_previously_failing_seed(
+        self, iris_model, iris_instance, iris_features
+    ):
+        np.random.seed(13)
+        explainer = CounterfactualExplainer()
+        result = explainer.explain(
+            iris_model,
+            iris_instance,
+            target_class="1",
+            training_data=None,
+            feature_names=iris_features,
+        )
+
+        assert "error" not in result, f"Got error: {result.get('error')}"
         assert len(result["counterfactuals"]) >= 1
 
     def test_synthetic_counterfactual_has_changes(self, iris_model, iris_instance, iris_features):
