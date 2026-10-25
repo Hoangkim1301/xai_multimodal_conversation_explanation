@@ -17,3 +17,12 @@
 CVE-2026-69247
 CVE-2026-69249
 GHSA-537c-gmf6-5ccf
+
+# Vendored inside pip 26.2.2 (pip/_vendor: msgpack 1.1.2, setuptools 70.3.0, urllib3). pip is a
+# build-time tool and is not imported by the application; the application's own installed
+# msgpack, setuptools, and urllib3 are upgraded to fixed releases. No newer pip is available.
+# Owner: @Hoangkim1301. Expires: 2026-12-31.
+GHSA-6v7p-g79w-8964
+CVE-2025-47273
+CVE-2026-97687
+CVE-2026-97689
