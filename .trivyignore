@@ -1,0 +1,28 @@
+# Trivy vulnerability exceptions for the backend and frontend images.
+#
+# Policy: CRITICAL and HIGH findings that have a fix available fail the
+# "Build container images" job. Unfixed findings are not gated (ignore-unfixed).
+# To accept a finding, add its ID on its own line with a comment that states
+# (1) why it is not exploitable or cannot be fixed yet, (2) the owner, and
+# (3) an expiry date. Remove the entry when the date passes or a fix lands.
+# Exceptions need review in the pull request that adds them.
+#
+# Example:
+# CVE-2099-0000  # not reachable: only affects X, we do not use X. owner: @user, expires 2099-01-01
+
+# python-cryptography 46.0.7: langgraph-api 0.8.7 (via langgraph-cli 0.4.26) pins
+# cryptography<47, so the fixed versions (48.0.1 / 49.0.0 / 50.0.0) cannot be installed
+# without a larger LangGraph upgrade. Reachability in this app has not been verified.
+# Owner: @Hoangkim1301. Tracking: issue #158. Expires: 2026-12-31.
+CVE-2026-69247
+CVE-2026-69249
+GHSA-537c-gmf6-5ccf
+
+# Vendored inside pip 26.2.2 (pip/_vendor: msgpack 1.1.2, setuptools 70.3.0, urllib3). pip is a
+# build-time tool and is not imported by the application; the application's own installed
+# msgpack, setuptools, and urllib3 are upgraded to fixed releases. No newer pip is available.
+# Owner: @Hoangkim1301. Expires: 2026-12-31.
+GHSA-6v7p-g79w-8964
+CVE-2025-47273
+CVE-2026-97687
+CVE-2026-97689
