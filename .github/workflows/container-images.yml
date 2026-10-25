@@ -31,6 +31,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Free runner disk space
+        shell: bash
+        run: |
+          # The backend image (PyTorch) plus Trivy's image export exceed the default free space.
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
