@@ -81,6 +81,8 @@ jobs:
           output: sbom-backend.spdx.json
 
       - name: Scan backend image for vulnerabilities
+        id: scan-backend
+        continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: scan/backend:${{ github.sha }}
@@ -123,6 +125,8 @@ jobs:
           output: sbom-frontend.spdx.json
 
       - name: Scan frontend image for vulnerabilities
+        id: scan-frontend
+        continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: scan/frontend:${{ github.sha }}
@@ -144,6 +148,20 @@ jobs:
             cat trivy-frontend.txt 2>/dev/null || echo "scan did not produce output"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce vulnerability gate
+        if: always()
+        shell: bash
+        env:
+          BACKEND_SCAN: ${{ steps.scan-backend.outcome }}
+          FRONTEND_SCAN: ${{ steps.scan-frontend.outcome }}
+        run: |
+          echo "backend scan: ${BACKEND_SCAN}"
+          echo "frontend scan: ${FRONTEND_SCAN}"
+          if [[ "${BACKEND_SCAN}" == "failure" || "${FRONTEND_SCAN}" == "failure" ]]; then
+            echo "Fixable CRITICAL/HIGH vulnerabilities found. See the scan summaries or add a documented exception to .trivyignore." >&2
+            exit 1
+          fi
 
       - name: Push backend image with SBOM and provenance
         id: push-backend

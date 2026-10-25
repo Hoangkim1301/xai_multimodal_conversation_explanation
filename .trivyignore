@@ -9,3 +9,11 @@
 #
 # Example:
 # CVE-2099-0000  # not reachable: only affects X, we do not use X. owner: @user, expires 2099-01-01
+
+# python-cryptography 46.0.7: langgraph-api 0.8.7 (via langgraph-cli 0.4.26) pins
+# cryptography<47, so the fixed versions (48.0.1 / 49.0.0 / 50.0.0) cannot be installed
+# without a larger LangGraph upgrade. Reachability in this app has not been verified.
+# Owner: @Hoangkim1301. Tracking: issue #158. Expires: 2026-12-31.
+CVE-2026-69247
+CVE-2026-69249
+GHSA-537c-gmf6-5ccf
