@@ -50,7 +50,7 @@ def test_every_multi_turn_scenario_uses_turn_local_response_expectations() -> No
                 or expectation.source_tool in required_by_turn[expectation.turn_index]
                 for expectation in scenario.oracle.response.turn_expectations
             )
-    assert len(scenario_ids) == 19
+    assert len(scenario_ids) == 22
 
 
 def test_extreme_suite_is_standalone_and_not_release_gated() -> None:
