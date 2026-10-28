@@ -1,6 +1,5 @@
 from nltk.corpus import wordnet
-
-from src.xai.text_stability import synonym_edits, _synonym_candidates
+from src.xai.text_stability import _synonym_candidates, synonym_edits
 
 
 def test_accepts_synonym_but_rejects_antonym_and_structural_changes():
@@ -14,7 +13,9 @@ def test_accepts_synonym_but_rejects_antonym_and_structural_changes():
 
 def test_synonym_fallback_preserves_verb_number():
     candidates = _synonym_candidates(
-        "russia wins worldcup", [{"word": "wins", "position": 1}], wordnet,
+        "russia wins worldcup",
+        [{"word": "wins", "position": 1}],
+        wordnet,
         lexical={1: {"lemma": "win", "pos": "VERB", "tag": "VBZ", "transitive": True}},
     )
     assert "russia gains worldcup" in candidates

@@ -6,15 +6,15 @@ from src.xai.text_counterfactual import (
     PolyjuiceConfig,
     PolyjuiceGenerator,
     SpacyEntityRecognizer,
-    _lime_guided_prompts,
     _edit_budget,
+    _lime_guided_prompts,
+    _preserves_counterfactual_entities,
+    _replacement_guidance,
     _unprotected_prompt,
-    target_vocabulary,
     changes_protected_entity_token,
     decode_polyjuice_blanks,
     preserves_entities,
-    _replacement_guidance,
-    _preserves_counterfactual_entities,
+    target_vocabulary,
 )
 
 
@@ -44,8 +44,14 @@ def test_replacement_guidance_distinguishes_helpful_edit_from_complete_flip():
             return []
 
     suggestions = _replacement_guidance(
-        source, [(changed, [])], [], NoEntities(), model.predict_proba,
-        ["neg", "pos"], 1, model.predict_proba([source])[0],
+        source,
+        [(changed, [])],
+        [],
+        NoEntities(),
+        model.predict_proba,
+        ["neg", "pos"],
+        1,
+        model.predict_proba([source])[0],
     )
     assert model.predict([changed])[0] == "pos"
     assert len(suggestions) == 4
@@ -74,8 +80,12 @@ def test_target_vocabulary_comes_from_classifier_evidence():
     from sklearn.pipeline import make_pipeline
 
     model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(
-        ["computer software technology", "computer software internet",
-         "football team goal", "football team match"],
+        [
+            "computer software technology",
+            "computer software internet",
+            "football team goal",
+            "football team match",
+        ],
         ["tech", "tech", "sports", "sports"],
     )
     assert "computer" in target_vocabulary(model, 1, 0)
@@ -129,14 +139,22 @@ def test_counterfactual_entity_guard_allows_new_entities_and_type_drift():
     # NER type changes cannot invalidate the unchanged source name.
     entities = [Entity("India", "ORG", 0, 5)]
     candidate = "India won on Monday."
-    preserved, recognized = _preserves_counterfactual_entities(source, entities, candidate, recognizer)
+    preserved, recognized = _preserves_counterfactual_entities(
+        source, entities, candidate, recognizer
+    )
     assert preserved
     assert any(entity.text == "Monday" for entity in recognized)
     assert not preserves_entities(entities, candidate, recognizer)[0]
-    assert not _preserves_counterfactual_entities(source, entities, "Iran won on Monday.", recognizer)[0]
-    assert not _preserves_counterfactual_entities(source, entities, "Indian players won.", recognizer)[0]
+    assert not _preserves_counterfactual_entities(
+        source, entities, "Iran won on Monday.", recognizer
+    )[0]
+    assert not _preserves_counterfactual_entities(
+        source, entities, "Indian players won.", recognizer
+    )[0]
     repeated = [Entity("India", "GPE", 0, 5), Entity("India", "GPE", 12, 17)]
-    assert not _preserves_counterfactual_entities("India faced India", repeated, "India won", recognizer)[0]
+    assert not _preserves_counterfactual_entities(
+        "India faced India", repeated, "India won", recognizer
+    )[0]
 
 
 def test_lime_prompts_include_cumulative_multiword_mask():

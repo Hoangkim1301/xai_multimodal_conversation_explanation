@@ -137,21 +137,25 @@ def test_how_to_still_text_empty_returns_error(text_record, text_metadata):
 def test_synonym_stability_with_real_classifier(
     text_record, monkeypatch, include_borderline, boundary_positives
 ):
+    from nltk.corpus import wordnet
     from sklearn.feature_extraction.text import CountVectorizer
     from sklearn.pipeline import Pipeline
     from src.xai.text_stability import synonym_edits
-    from nltk.corpus import wordnet
 
     original = "great movie wonderful acting"
     strong = "great movie marvelous acting"
     borderline = "great movie wondrous acting"
-    text_record.model = Pipeline([
-        ("vec", CountVectorizer(vocabulary=["wonderful", "marvelous", "wondrous"])),
-        ("clf", DecisionTreeClassifier(random_state=0)),
-    ])
+    text_record.model = Pipeline(
+        [
+            ("vec", CountVectorizer(vocabulary=["wonderful", "marvelous", "wondrous"])),
+            ("clf", DecisionTreeClassifier(random_state=0)),
+        ]
+    )
     texts, labels = [], []
     for sentence, positives in [
-        (original, 90), (strong, 90), (borderline, boundary_positives),
+        (original, 90),
+        (strong, 90),
+        (borderline, boundary_positives),
         ("bad movie awful acting", 10),
     ]:
         texts.extend([sentence] * 100)
@@ -165,17 +169,25 @@ def test_synonym_stability_with_real_classifier(
         def generate(self, text, prompts, control_codes=None):
             assert control_codes == ("lexical",)
             calls.append(prompts)
-            return [strong, borderline, "great movie awful acting",
-                    "great movie fantastic acting", original]
+            return [
+                strong,
+                borderline,
+                "great movie awful acting",
+                "great movie fantastic acting",
+                original,
+            ]
 
     def get_generator(config):
         assert config.control_codes == ("lexical",)
         return Generator()
 
     monkeypatch.setattr("src.xai.text_stability.get_generator", get_generator)
-    result = explain_how_to_still_be_this.invoke({
-        "instance": {"text": original}, "include_borderline": include_borderline,
-    })
+    result = explain_how_to_still_be_this.invoke(
+        {
+            "instance": {"text": original},
+            "include_borderline": include_borderline,
+        }
+    )
     assert "error" not in result, result
     assert result["method"] == "lime_polyjuice_synonym_stability"
     assert result["stable_cases"][0]["text"] == strong

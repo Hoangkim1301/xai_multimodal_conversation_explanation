@@ -133,6 +133,7 @@ def test_how_to_be_no_model_loaded_returns_error():
 def test_how_to_be_text_returns_counterfactual_guidance(text_record, text_metadata, monkeypatch):
     # Display labels can differ from the classifier's internal class values.
     text_record.classes = ["World", "Sports"]
+
     def forbid_llm(*args, **kwargs):
         raise AssertionError("Counterfactual generation must not call the conversational LLM")
 
@@ -171,8 +172,11 @@ def test_how_to_be_text_returns_counterfactual_guidance(text_record, text_metada
     assert result["modality"] == "text"
     assert result["original_prediction"] == "World"
     assert result["target_label"] == "Sports"
-    assert any(item["token"] == "awful" and item["weight"] > 0
-               for item in result["original_class_terms"])
+    assert any(
+        item["token"] == "awful"  # noqa: S105 - text token, not a credential
+        and item["weight"] > 0
+        for item in result["original_class_terms"]
+    )
     assert result["suggested_replacements"]
     for suggestion in result["suggested_replacements"]:
         assert suggestion["confidence_gain"] > 0
@@ -283,7 +287,9 @@ def test_text_search_expands_only_after_small_edits_fail(text_record, monkeypatc
             assert "[BLANK]" in prompts
             return [replacement]
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
     result = explain_how_to_be_that.invoke({"instance": {"text": original}, "target_label": "pos"})
 
@@ -309,11 +315,16 @@ def test_short_search_retries_after_no_flip(text_record, monkeypatch):
                 return [text]
             return ["excellent service"]
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
-    result = explain_how_to_be_that.invoke({
-        "instance": {"text": "awful service"}, "target_label": "pos",
-    })
+    result = explain_how_to_be_that.invoke(
+        {
+            "instance": {"text": "awful service"},
+            "target_label": "pos",
+        }
+    )
     assert "error" not in result, result
     assert result["new_sentences"] == ["excellent service"]
     assert result["counterfactuals"][0]["changed_token_count"] == 1
@@ -321,9 +332,7 @@ def test_short_search_retries_after_no_flip(text_record, monkeypatch):
 
 
 def test_short_phrase_retry_is_not_discarded_as_already_tried(text_record, monkeypatch):
-    text_record.model.fit(
-        ["awful terrible boring", "great excellent wonderful"], ["neg", "pos"]
-    )
+    text_record.model.fit(["awful terrible boring", "great excellent wonderful"], ["neg", "pos"])
     calls = []
 
     class NoEntities:
@@ -339,11 +348,16 @@ def test_short_phrase_retry_is_not_discarded_as_already_tried(text_record, monke
             assert "[BLANK] today" in prompts
             return ["great excellent wonderful today"]
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
-    result = explain_how_to_be_that.invoke({
-        "instance": {"text": "awful terrible boring today"}, "target_label": "pos",
-    })
+    result = explain_how_to_be_that.invoke(
+        {
+            "instance": {"text": "awful terrible boring today"},
+            "target_label": "pos",
+        }
+    )
     assert "error" not in result, result
     assert len(calls) == 2
     assert result["new_sentences"] == ["great excellent wonderful today"]
@@ -358,11 +372,16 @@ def test_failed_text_search_returns_five_best_rejected_attempts(text_record, mon
         def generate(self, source, prompts, **kwargs):
             return [f"awful terrible service attempt {index}" for index in range(12)]
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
-    result = explain_how_to_be_that.invoke({
-        "instance": {"text": "awful terrible service"}, "target_label": "pos",
-    })
+    result = explain_how_to_be_that.invoke(
+        {
+            "instance": {"text": "awful terrible service"},
+            "target_label": "pos",
+        }
+    )
     assert "error" not in result, result
     assert result["counterfactuals"] == []
     assert len(result["candidate_attempts"]) == 5
@@ -401,14 +420,19 @@ def test_text_search_refines_classifier_improving_seed(text_record, monkeypatch)
             assert len(prompts) <= 2
             return [target, "great excellent wonderful enjoyable film at another venue tomorrow"]
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
     result = explain_how_to_be_that.invoke({"instance": {"text": original}, "target_label": "pos"})
 
     assert "error" not in result, result
     assert calls == [original, original, seed]
     assert target in result["new_sentences"]
-    assert "great excellent wonderful enjoyable film at another venue tomorrow" in result["new_sentences"]
+    assert (
+        "great excellent wonderful enjoyable film at another venue tomorrow"
+        in result["new_sentences"]
+    )
     target_result = next(item for item in result["counterfactuals"] if item["text"] == target)
     assert target_result["changed_token_count"] == 4
 
@@ -424,12 +448,19 @@ def test_text_rewrites_rank_confidence_without_minimal_edit_preference(text_reco
         def generate(self, source, prompts, **kwargs):
             return candidates
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
-    result = explain_how_to_be_that.invoke({"instance": {"text": "awful service"}, "target_label": "pos"})
+    result = explain_how_to_be_that.invoke(
+        {"instance": {"text": "awful service"}, "target_label": "pos"}
+    )
     assert "error" not in result, result
     assert result["new_sentences"][0] == candidates[1]
-    assert result["counterfactuals"][0]["changed_token_count"] > result["counterfactuals"][1]["changed_token_count"]
+    assert (
+        result["counterfactuals"][0]["changed_token_count"]
+        > result["counterfactuals"][1]["changed_token_count"]
+    )
 
 
 def test_text_search_explores_second_improving_seed(text_record, monkeypatch):
@@ -454,7 +485,9 @@ def test_text_search_explores_second_improving_seed(text_record, monkeypatch):
             # Only the second branch succeeds: greedy refinement misses it.
             return [target] if source == seeds[1] else []
 
-    monkeypatch.setattr("src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities())
+    monkeypatch.setattr(
+        "src.xai.text_counterfactual.get_entity_recognizer", lambda *args: NoEntities()
+    )
     monkeypatch.setattr("src.xai.text_counterfactual.get_generator", lambda *args: Generator())
     result = explain_how_to_be_that.invoke({"instance": {"text": original}, "target_label": "pos"})
     assert "error" not in result, result
