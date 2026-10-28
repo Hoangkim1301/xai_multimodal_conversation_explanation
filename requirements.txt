@@ -14,3 +14,5 @@ plotly>=5.22
 scikit-learn>=1.8.0
 pandas>=2.0
 numpy>=1.26
+nltk>=3.9,<4
+lemminflect>=0.2.3,<0.3
