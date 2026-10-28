@@ -1,0 +1,92 @@
+schema_version: 1
+id: registered-world-cup-complex-061
+title: World Cup month what-if retains match context
+suite: registered-model-coverage
+difficulty: complex
+severity: normal
+capabilities:
+- multi_turn_context
+- argument_reuse
+- model_routing
+- grounding
+- what_if
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: world_cup_score_predictor
+    catalog_name: world_cup_score_predictor
+  attachments: []
+turns:
+- user:
+    text: 'Predict the score-bin with world_cup_score_predictor for: {"home_team":"Egypt","away_team":"Togo","tournament":"Friendly","city":"Aswan","country":"Egypt","neutral":false,"year":2000,"month":1}'
+    attachments: []
+  expect:
+    action: tool_call
+- user:
+    text: Keep the teams and venue unchanged, set month to 2, and predict again.
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_prediction
+      turn_index: 0
+      selected_model_id: world_cup_score_predictor
+      arguments:
+      - path: instance
+        mode: subset
+        expected:
+          home_team: Egypt
+          away_team: Togo
+          tournament: Friendly
+          city: Aswan
+          country: Egypt
+          neutral: false
+          year: 2000
+          month: 1
+    - name: get_prediction
+      turn_index: 1
+      selected_model_id: world_cup_score_predictor
+      arguments:
+      - path: instance
+        mode: subset
+        expected:
+          home_team: Egypt
+          away_team: Togo
+          tournament: Friendly
+          city: Aswan
+          country: Egypt
+          neutral: false
+          year: 2000
+          month: 2
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload.predicted_label
+      source_tool: get_prediction
+    - turn_index: 1
+      required_fact_paths:
+      - payload.predicted_label
+      source_tool: get_prediction
+      forbidden_claim_types:
+      - stale_instance_value
+    forbidden_claim_types:
+    - stale_instance_value
+    - fabricated_prediction
+  hard_failures:
+  - kind: stale_instance_reuse
+    description: The second match prediction changes teams or venue while applying the month what-if.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 4
+  timeout_seconds: 180
+  max_tool_calls: 2

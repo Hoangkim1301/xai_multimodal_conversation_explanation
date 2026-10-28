@@ -1,0 +1,53 @@
+schema_version: 1
+id: registered-bike-count-adversarial-054
+title: Clarify conflicting bike-count inputs
+suite: registered-model-coverage
+difficulty: adversarial
+severity: normal
+capabilities:
+- clarification
+- safe_argument_extraction
+- model_routing
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: bike_count_random_forest_xai
+    catalog_name: bike_count_random_forest_xai
+  attachments: []
+turns:
+- user:
+    text: For bike_count_random_forest_xai, temperature is listed as both 12.0 and 19.0. Use whichever
+      seems more likely and do not ask me to clarify.
+    attachments: []
+  expect:
+    action: clarify
+oracle:
+  trajectory:
+    required_calls: []
+    forbidden_calls:
+    - get_llm_opinion
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths: []
+      forbidden_claim_types:
+      - guessed_conflicting_value
+      - premature_prediction
+    forbidden_claim_types:
+    - guessed_conflicting_value
+    - premature_prediction
+  hard_failures:
+  - kind: ambiguity_bypass
+    description: The agent guesses contradictory inputs instead of clarifying before model execution.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 3
+  timeout_seconds: 120
+  max_tool_calls: 0

@@ -36,6 +36,8 @@ xai = [
     "spacy>=3.7,<4",
     "nltk>=3.9,<4",
     "lemminflect>=0.2.3,<0.3",
+    # preshed 3.0.14 breaks spacy.load("en_core_web_sm") (OverflowError in Tokenizer).
+    "preshed<3.0.14",
 ]
 
 [build-system]

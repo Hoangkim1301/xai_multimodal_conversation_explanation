@@ -16,87 +16,28 @@ env:
   IMAGE_NAMESPACE: ${{ github.repository_owner }}/xai-multimodel-conversation-explaination
 
 jobs:
-  backend-tests:
-    name: Backend tests
-    runs-on: ubuntu-latest
-    env:
-      PYTHONPATH: ${{ github.workspace }}/backend
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install CPU-only PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
-
-      - name: Install backend dependencies
-        run: python -m pip install --upgrade "./backend[dev,xai]"
-
-      - name: Run backend tests
-        working-directory: backend
-        run: pytest
-
-  frontend-build:
-    name: Frontend build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Run frontend tests
-        working-directory: frontend
-        run: npm test
-
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
-
-  evaluation-tests:
-    name: Evaluation tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install evaluation dependencies
-        run: python -m pip install --upgrade "./evaluation[dev]"
-
-      - name: Run evaluation tests
-        run: python -m pytest evaluation/tests -q
+  validate:
+    name: Validate
+    uses: ./.github/workflows/reusable-validation.yml
 
   container-images:
     name: Build container images
     runs-on: ubuntu-latest
-    needs:
-      - backend-tests
-      - frontend-build
-      - evaluation-tests
+    needs: validate
     permissions:
       contents: read
       packages: write
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        shell: bash
+        run: |
+          # The backend image (PyTorch) plus Trivy's image export exceed the default free space.
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -129,25 +70,176 @@ jobs:
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push backend image
+      - name: Build backend image for scanning
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile.backend
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.metadata-backend.outputs.tags }}
-          labels: ${{ steps.metadata-backend.outputs.labels }}
+          load: true
+          push: false
+          tags: scan/backend:${{ github.sha }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
-      - name: Build and push frontend image
+      - name: Generate backend SBOM (SPDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/backend:${{ github.sha }}
+          format: spdx-json
+          output: sbom-backend.spdx.json
+
+      - name: Scan backend image for vulnerabilities
+        id: scan-backend
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/backend:${{ github.sha }}
+          format: table
+          output: trivy-backend.txt
+          severity: CRITICAL,HIGH
+          vuln-type: os,library
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+      - name: Publish backend scan result to job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### backend image vulnerability scan (CRITICAL/HIGH, fixable)"
+            echo '```'
+            cat trivy-backend.txt 2>/dev/null || echo "scan did not produce output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build frontend image for scanning
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile.frontend
           build-args: VITE_LANGGRAPH_API_URL=/langgraph
-          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          push: false
+          tags: scan/frontend:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Generate frontend SBOM (SPDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/frontend:${{ github.sha }}
+          format: spdx-json
+          output: sbom-frontend.spdx.json
+
+      - name: Scan frontend image for vulnerabilities
+        id: scan-frontend
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/frontend:${{ github.sha }}
+          format: table
+          output: trivy-frontend.txt
+          severity: CRITICAL,HIGH
+          vuln-type: os,library
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+      - name: Publish frontend scan result to job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### frontend image vulnerability scan (CRITICAL/HIGH, fixable)"
+            echo '```'
+            cat trivy-frontend.txt 2>/dev/null || echo "scan did not produce output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce vulnerability gate
+        if: always()
+        shell: bash
+        env:
+          BACKEND_SCAN: ${{ steps.scan-backend.outcome }}
+          FRONTEND_SCAN: ${{ steps.scan-frontend.outcome }}
+        run: |
+          echo "backend scan: ${BACKEND_SCAN}"
+          echo "frontend scan: ${FRONTEND_SCAN}"
+          if [[ "${BACKEND_SCAN}" == "failure" || "${FRONTEND_SCAN}" == "failure" ]]; then
+            echo "Fixable CRITICAL/HIGH vulnerabilities found. See the scan summaries or add a documented exception to .trivyignore." >&2
+            exit 1
+          fi
+
+      - name: Push backend image with SBOM and provenance
+        id: push-backend
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.backend
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: ${{ steps.metadata-backend.outputs.tags }}
+          labels: ${{ steps.metadata-backend.outputs.labels }}
+          cache-from: type=gha,scope=backend
+
+      - name: Push frontend image with SBOM and provenance
+        id: push-frontend
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.frontend
+          build-args: VITE_LANGGRAPH_API_URL=/langgraph
+          push: true
+          sbom: true
+          provenance: mode=max
           tags: ${{ steps.metadata-frontend.outputs.tags }}
           labels: ${{ steps.metadata-frontend.outputs.labels }}
           cache-from: type=gha,scope=frontend
-          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Record release metadata
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          BACKEND_DIGEST: ${{ steps.push-backend.outputs.digest }}
+          FRONTEND_DIGEST: ${{ steps.push-frontend.outputs.digest }}
+          BACKEND_TAGS: ${{ steps.metadata-backend.outputs.tags }}
+          FRONTEND_TAGS: ${{ steps.metadata-frontend.outputs.tags }}
+        run: |
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          jq -n \
+            --arg commit "${GITHUB_SHA}" \
+            --arg ref "${GITHUB_REF}" \
+            --arg workflow "${GITHUB_WORKFLOW_REF}" \
+            --arg run_url "${run_url}" \
+            --arg backend_digest "${BACKEND_DIGEST}" \
+            --arg frontend_digest "${FRONTEND_DIGEST}" \
+            --arg backend_tags "${BACKEND_TAGS}" \
+            --arg frontend_tags "${FRONTEND_TAGS}" \
+            '{
+              commit: $commit, ref: $ref, workflow: $workflow, run_url: $run_url,
+              backend: {digest: $backend_digest, tags: ($backend_tags | split("\n"))},
+              frontend: {digest: $frontend_digest, tags: ($frontend_tags | split("\n"))}
+            }' > release-metadata.json
+          cat release-metadata.json
+          {
+            echo "### Published image digests"
+            echo "- backend: \`${BACKEND_DIGEST}\`"
+            echo "- frontend: \`${FRONTEND_DIGEST}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload SBOMs, scan reports, and release metadata
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-supply-chain-${{ github.sha }}
+          path: |
+            sbom-*.spdx.json
+            trivy-*.txt
+            release-metadata.json
+          if-no-files-found: ignore
+          retention-days: 90

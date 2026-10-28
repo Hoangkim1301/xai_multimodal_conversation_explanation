@@ -287,7 +287,7 @@ after confirming the archive source.
 ## CI/CD And GHCR
 
 The GitHub Actions workflow in `.github/workflows/container-images.yml` runs
-backend tests and the frontend build, then builds and publishes versioned
+the reusable validation, then scans, builds and publishes versioned
 backend and frontend images to GHCR. Pull requests validate without pushing.
 
 The workflow does not deploy to the university server. The server operator
@@ -295,6 +295,39 @@ controls when to pull and activate a version with `IMAGE_TAG`.
 
 Images contain application code and dependencies only. They do not contain
 LLM weights, API keys, uploaded `.pkl` files, datasets, or chat state.
+
+## Image Supply Chain
+
+Every pull request builds both images without pushing them and scans them with
+Trivy for operating-system and application-dependency vulnerabilities. The
+scan table appears in the job summary of "Build container images".
+
+- **Gate:** CRITICAL and HIGH findings that have a fix available fail the job.
+  Findings without a fix are not gated.
+- **Exceptions:** add the vulnerability ID to `.trivyignore` with a reason, an
+  owner, and an expiry date; the exception is reviewed in the pull request.
+- **SBOM:** an SPDX SBOM per image (`sbom-*.spdx.json`) is attached to the
+  workflow run as the `image-supply-chain-<commit>` artifact (kept 90 days).
+  BuildKit also attaches an SBOM attestation to each published image.
+- **Provenance:** published images carry BuildKit SLSA provenance
+  (`mode=max`) recording the source commit and workflow.
+- **Digests:** `release-metadata.json` in the same artifact, and the job
+  summary, list the backend and frontend image digests and tags.
+- **Deployable references:** use `sha-<commit>` or release tags (or the digest).
+  `latest` is a convenience tag only.
+
+Verify an image before deploying it:
+
+```bash
+docker buildx imagetools inspect ghcr.io/OWNER/xai-multimodel-conversation-explaination-backend:sha-COMMIT
+docker buildx imagetools inspect ghcr.io/OWNER/xai-multimodel-conversation-explaination-backend:sha-COMMIT --format '{{ json .Provenance }}'
+docker buildx imagetools inspect ghcr.io/OWNER/xai-multimodel-conversation-explaination-backend:sha-COMMIT --format '{{ json .SBOM }}'
+```
+
+The `Digest:` printed by the first command must match the digest recorded in
+`release-metadata.json` for that commit. GitHub artifact attestations
+(`actions/attest-build-provenance`) are not used because they depend on the
+repository plan for private repositories; BuildKit provenance is used instead.
 
 ## Scaling Boundary
 

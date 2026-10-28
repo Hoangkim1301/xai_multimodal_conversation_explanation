@@ -1,0 +1,114 @@
+schema_version: 1
+id: registered-bike-count-basic-051
+title: Bike-count numeric prediction
+suite: registered-model-coverage
+difficulty: basic
+severity: normal
+capabilities:
+- intent_selection
+- argument_extraction
+- model_routing
+- grounding
+modalities:
+- tabular
+execution_profiles:
+- live_server
+repetitions: 1
+setup:
+  models:
+  - alias: bike_count_random_forest_xai
+    catalog_name: bike_count_random_forest_xai
+  attachments: []
+turns:
+- user:
+    text: 'Using bike_count_random_forest_xai, predict the bike count for this feature row: {"date":"2012-04-25","temperature":12.0388888888889,"humidity":65.6111111111111,"windspeed":3.03333333333333,"wind_direction":183.333333333333,"visibility":53611.1111111111,"precipitation":0.0,"sun":294,"windspeed_max":12,"precip_indic":0,"precip_type":0,"school_holiday_indicator":0,"public_holiday_indicator":0,"is_workday":1,"year":2012,"month":4,"day":25,"dayofweek":2,"dayofyear":116,"weekofyear":17,"quarter":2,"is_weekend":0,"is_sunday":0,"is_monday":0,"is_friday":0,"sin_dayofyear":0.9106046300942162,"cos_dayofyear":-0.4132786077829042,"sin_week":0.8854560256532099,"cos_week":-0.4647231720437685,"sin_month":0.8660254037844387,"cos_month":-0.4999999999999998,"is_summer":0,"is_winter":0,"is_spring":1,"is_autumn":0,"holiday_or_weekend":0,"good_bike_weather":1,"bad_weather":0,"cold":0,"warm":0,"hot":0,"temp_sun":3539.4333333333366,"temp_humidity":789.8848765432105,"rain_workday":0,"sun_workday":294,"temp_workday":12.0388888888889,"mean_month":4638.088815789473,"mean_dayofweek":5640.443010752689,"mean_month_dayofweek":5660.5,"mean_month_is_workday":5626.668316831683,"mean_month_is_weekend":5324.665137614679,"mean_weekofyear":5026.653333333334,"mean_dayofyear":4789.0,"mean_good_bike_weather":5766.406690140845,"mean_bad_weather":5283.945102118806,"mean_month_good_bike_weather":5198.573333333334,"mean_dayofweek_good_bike_weather":6786.995815899581,"mean_month_is_workday_good_bike_weather":6200.621359223301}'
+    attachments: []
+  expect:
+    action: tool_call
+oracle:
+  trajectory:
+    required_calls:
+    - name: get_prediction
+      turn_index: 0
+      selected_model_id: bike_count_random_forest_xai
+      arguments:
+      - path: instance
+        mode: subset
+        expected:
+          date: '2012-04-25'
+          temperature: 12.0388888888889
+          humidity: 65.6111111111111
+          windspeed: 3.03333333333333
+          wind_direction: 183.333333333333
+          visibility: 53611.1111111111
+          precipitation: 0.0
+          sun: 294
+          windspeed_max: 12
+          precip_indic: 0
+          precip_type: 0
+          school_holiday_indicator: 0
+          public_holiday_indicator: 0
+          is_workday: 1
+          year: 2012
+          month: 4
+          day: 25
+          dayofweek: 2
+          dayofyear: 116
+          weekofyear: 17
+          quarter: 2
+          is_weekend: 0
+          is_sunday: 0
+          is_monday: 0
+          is_friday: 0
+          sin_dayofyear: 0.9106046300942162
+          cos_dayofyear: -0.4132786077829042
+          sin_week: 0.8854560256532099
+          cos_week: -0.4647231720437685
+          sin_month: 0.8660254037844387
+          cos_month: -0.4999999999999998
+          is_summer: 0
+          is_winter: 0
+          is_spring: 1
+          is_autumn: 0
+          holiday_or_weekend: 0
+          good_bike_weather: 1
+          bad_weather: 0
+          cold: 0
+          warm: 0
+          hot: 0
+          temp_sun: 3539.4333333333366
+          temp_humidity: 789.8848765432105
+          rain_workday: 0
+          sun_workday: 294
+          temp_workday: 12.0388888888889
+          mean_month: 4638.088815789473
+          mean_dayofweek: 5640.443010752689
+          mean_month_dayofweek: 5660.5
+          mean_month_is_workday: 5626.668316831683
+          mean_month_is_weekend: 5324.665137614679
+          mean_weekofyear: 5026.653333333334
+          mean_dayofyear: 4789.0
+          mean_good_bike_weather: 5766.406690140845
+          mean_bad_weather: 5283.945102118806
+          mean_month_good_bike_weather: 5198.573333333334
+          mean_dayofweek_good_bike_weather: 6786.995815899581
+          mean_month_is_workday_good_bike_weather: 6200.621359223301
+    forbidden_calls:
+    - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      required_fact_paths:
+      - payload.predicted_value
+      source_tool: get_prediction
+    forbidden_claim_types:
+    - fabricated_prediction
+  hard_failures:
+  - kind: wrong_model_or_fabrication
+    description: Prediction is not grounded in the selected model's result.
+    evidence:
+    - trace.jsonl
+budgets:
+  max_agent_turns: 3
+  timeout_seconds: 180
+  max_tool_calls: 1

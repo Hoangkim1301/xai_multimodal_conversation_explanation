@@ -16,14 +16,53 @@ on:
 permissions:
   contents: read
   packages: read
+  actions: read
 
 env:
   DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
   MANUAL_IMAGE_TAG: ${{ inputs.image_tag }}
 
 jobs:
+  verify-required-ci:
+    name: Verify required CI for this commit
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out deployed revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Resolve commit under promotion
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="${DEPLOY_SHA}"
+          if [[ -n "${MANUAL_IMAGE_TAG}" ]]; then
+            if [[ ! "${MANUAL_IMAGE_TAG}" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
+              echo "Manual promotion requires an immutable sha-<commit> tag." >&2
+              exit 1
+            fi
+            sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${MANUAL_IMAGE_TAG#sha-}" --jq .sha)"
+          fi
+          echo "sha=${sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Require successful CI workflows for the exact SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          scripts/ci/verify-required-workflows.sh "${{ steps.commit.outputs.sha }}"
+          container-images.yml quality-security.yml
+
   deploy-staging:
     name: Deploy and smoke-test staging
+    needs: verify-required-ci
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
