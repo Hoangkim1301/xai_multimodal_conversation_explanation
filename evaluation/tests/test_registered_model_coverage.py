@@ -38,6 +38,12 @@ def _all_scenarios():
     return [load_scenario(path) for path in sorted(CASES_ROOT.glob("*.yaml"))]
 
 
+def _registered_model_scenarios():
+    # The text suite exercises its own uploaded text classifiers (standard/complex only),
+    # which are outside the registered-model difficulty matrix checked here.
+    return [scenario for scenario in _all_scenarios() if scenario.suite != "text"]
+
+
 def _scenario_catalog_names(scenario) -> set[str]:
     return {fixture.catalog_name for fixture in scenario.setup.models}
 
@@ -50,7 +56,7 @@ def _load_manifest_scenarios(suite_name: str):
 
 
 def test_registered_models_cover_every_difficulty() -> None:
-    scenarios = _all_scenarios()
+    scenarios = _registered_model_scenarios()
     observed_models = set().union(*(_scenario_catalog_names(s) for s in scenarios))
     missing_models = REGISTERED_MODELS - observed_models
     unexpected_models = observed_models - REGISTERED_MODELS
@@ -114,7 +120,7 @@ def test_registered_model_coverage_suite_is_complete() -> None:
 
 
 def test_prediction_oracles_match_model_task_and_complete_inputs() -> None:
-    for scenario in _all_scenarios():
+    for scenario in _registered_model_scenarios():
         aliases = {fixture.alias: fixture.catalog_name for fixture in scenario.setup.models}
         for expected_call in scenario.oracle.trajectory.required_calls:
             if expected_call.name != "get_prediction":
@@ -228,7 +234,7 @@ def test_registered_extreme_cases_are_critical_multiturn_scenarios() -> None:
 
 
 def test_declared_image_attachments_exist_and_match_image_model_profiles() -> None:
-    for scenario in _all_scenarios():
+    for scenario in _registered_model_scenarios():
         image_models = {
             fixture.catalog_name
             for fixture in scenario.setup.models
