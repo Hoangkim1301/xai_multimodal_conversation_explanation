@@ -1,7 +1,7 @@
 """Unit tests for src.xai.counterfactual — DiCE + synthetic fallback."""
 
-import pytest
 import numpy as np
+import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 from src.xai.counterfactual import CounterfactualExplainer

@@ -1,11 +1,23 @@
 import pickle
 
 import pandas as pd
+import pytest
 from src.agent.tools.performance.tool import get_model_performance
 from src.models import loader
 from src.models import metadata as meta_module
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 from src.models.text import TextClassificationPipeline
+
+
+@pytest.fixture(autouse=True)
+def isolate_text_model_registry(monkeypatch, tmp_path):
+    from src.config.settings import settings
+
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+    monkeypatch.setattr(loader, "_REGISTRY", {})
+    monkeypatch.setattr(loader, "_ACTIVE_MODEL_ID", None)
+    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
+    monkeypatch.setattr(meta_module, "_METADATA_STORE", {})
 
 
 def test_get_model_performance_text_uses_text_column(tmp_path):

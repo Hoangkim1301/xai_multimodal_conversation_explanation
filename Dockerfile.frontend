@@ -12,8 +12,8 @@ RUN npm run build
 
 FROM nginx:1.30-alpine
 
-# Pick up the fixed brotli-libs (Trivy gate) until the nginx base image ships it.
-RUN apk upgrade --no-cache brotli-libs
+# Pick up the fixed brotli-libs and curl/libcurl (Trivy gate) until the nginx base image ships them.
+RUN apk upgrade --no-cache brotli-libs curl libcurl
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html

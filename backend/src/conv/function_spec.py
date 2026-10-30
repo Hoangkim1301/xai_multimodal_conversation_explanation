@@ -165,8 +165,14 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
                 required=True,
                 description="Feature name -> value mapping",
             ),
+            ArgSpec(
+                name="include_borderline",
+                dtype="bool",
+                required=False,
+                description="Include optional same-label text examples near the decision boundary; default true",
+            ),
         ],
-        returns="Dict with current_prediction, stable_changes.",
+        returns="Dict with current_prediction; text returns verified stable_cases and optional borderline_cases with classifier probabilities and margins.",
     ),
 }
 

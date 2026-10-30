@@ -18,6 +18,13 @@ CVE-2026-69247
 CVE-2026-69249
 GHSA-537c-gmf6-5ccf
 
+# langgraph-api 0.8.7 (CVE-2026-118668, fixed in 0.15.0): langgraph-cli 0.4.26 pins
+# langgraph-api<0.9.0, so the fix cannot be installed without a larger LangGraph upgrade.
+# The advisory concerns custom authentication of JavaScript graphs; langgraph.json declares
+# only the Python graph and configures no custom auth.
+# Owner: @Hoangkim1301. Tracking: issue #158. Expires: 2026-12-31.
+CVE-2026-118668
+
 # Vendored inside pip 26.2.2 (pip/_vendor: msgpack 1.1.2, setuptools 70.3.0, urllib3). pip is a
 # build-time tool and is not imported by the application; the application's own installed
 # msgpack, setuptools, and urllib3 are upgraded to fixed releases. No newer pip is available.
@@ -26,3 +33,4 @@ GHSA-6v7p-g79w-8964
 CVE-2025-47273
 CVE-2026-97687
 CVE-2026-97689
+CVE-2026-114613

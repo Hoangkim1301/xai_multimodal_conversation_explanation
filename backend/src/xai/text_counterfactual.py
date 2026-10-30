@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import threading
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -42,6 +42,8 @@ class PolyjuiceConfig:
     max_input_tokens: int = 384
     candidates_per_prompt: int = 2
     return_limit: int = 3
+    max_editable_words: int = 6
+    control_codes: tuple[str, ...] = ("lexical", "resemantic", "negation", "insert", "delete")
 
 
 class SpacyEntityRecognizer:
@@ -67,6 +69,28 @@ class SpacyEntityRecognizer:
             Entity(ent.text, ent.label_, ent.start_char, ent.end_char)
             for ent in self._nlp(text).ents
         ]
+
+    def lexical_info(self, text: str) -> dict[int, dict]:
+        """Match grammar tags to the same whitespace positions used for edits."""
+        doc = self._nlp(text)
+        info = {}
+        for position, (_, start, end) in enumerate(_word_spans(text)):
+            token = next(
+                (
+                    token
+                    for token in doc
+                    if token.idx >= start and token.idx < end and token.is_alpha
+                ),
+                None,
+            )
+            if token is not None:
+                info[position] = {
+                    "lemma": token.lemma_,
+                    "pos": token.pos_,
+                    "tag": token.tag_,
+                    "transitive": any(child.dep_ in {"dobj", "obj"} for child in token.children),
+                }
+        return info
 
 
 class PolyjuiceGenerator:
@@ -95,11 +119,16 @@ class PolyjuiceGenerator:
         self.model.eval()
         self._torch = torch
 
-    def generate(self, original: str, blanked_sentences: list[str]) -> list[str]:
+    def generate(
+        self,
+        original: str,
+        blanked_sentences: list[str],
+        control_codes: tuple[str, ...] | None = None,
+    ) -> list[str]:
         generated: list[str] = []
         prompts = blanked_sentences or [original]
         for blanked in prompts:
-            for control in self.CONTROL_CODES:
+            for control in control_codes or self.config.control_codes:
                 prompt = f"{original} <|perturb|> [{control}] {blanked} [SEP]"
                 encoded = self.tokenizer(prompt, return_tensors="pt")
                 if int(encoded["input_ids"].shape[-1]) > self.config.max_input_tokens:
@@ -124,7 +153,9 @@ class PolyjuiceGenerator:
                     ).strip()
                     completion = completion.split("[SEP]", 1)[0].strip()
                     candidate = decode_polyjuice_blanks(blanked, completion)
-                    if candidate:
+                    if candidate and not any(
+                        marker in candidate for marker in ("[ANSWER", "[SEP", "[BLANK", "<|perturb")
+                    ):
                         generated.append(candidate)
         return list(dict.fromkeys(generated))
 
@@ -142,6 +173,8 @@ def get_entity_recognizer(model_name: str) -> SpacyEntityRecognizer:
 
 
 def get_generator(config: PolyjuiceConfig) -> PolyjuiceGenerator:
+    # Control selection is per call, not a reason to load a second checkpoint.
+    config = replace(config, control_codes=PolyjuiceGenerator.CONTROL_CODES)
     with _RESOURCE_LOCK:
         if config not in _GENERATOR_CACHE:
             _GENERATOR_CACHE[config] = PolyjuiceGenerator(config)
@@ -159,8 +192,10 @@ def decode_polyjuice_blanks(blanked: str, completion: str) -> str:
         return completion.strip()
     if "[ANSWER]" not in completion:
         return ""
-    fills = completion.split("[ANSWER]")[:blank_count]
-    if len(fills) < blank_count:
+    # Every fill must end with [ANSWER]. A truncated final fill is not a
+    # complete reconstruction, and extra fills do not match the template.
+    fills = completion.split("[ANSWER]")[:-1]
+    if len(fills) != blank_count:
         return ""
     candidate = blanked
     for fill in fills:
@@ -200,7 +235,9 @@ def _lime_guided_prompts(
             normalized = re.sub(r"^\W+|\W+$", "", word).casefold()
             if index in used or normalized != wanted or _overlaps_entity(start, end, entities):
                 continue
-            prompt = text[:start] + "[BLANK]" + text[end:]
+            suffix = re.search(r"[.,!?;:]+$", word)
+            blank = "[BLANK]" + (suffix.group() if suffix else "")
+            prompt = text[:start] + blank + text[end:]
             prompts.append(prompt)
             editable.append({"position": index, "word": word, "weight": float(item["weight"])})
             used.add(index)
@@ -216,13 +253,25 @@ def _lime_guided_prompts(
             _, start, end = spans[item["position"]]
             selected_spans.append((start, end))
         for start, end in sorted(selected_spans, reverse=True):
-            masked = masked[:start] + "[BLANK]" + masked[end:]
+            suffix = re.search(r"[.,!?;:]+$", text[start:end])
+            blank = "[BLANK]" + (suffix.group() if suffix else "")
+            masked = masked[:start] + blank + masked[end:]
         prompts.append(masked)
     return list(dict.fromkeys(prompts)), editable
 
 
 def _entity_signature(entities: list[Entity]) -> Counter:
     return Counter((entity.text.casefold(), entity.label) for entity in entities)
+
+
+def _unprotected_prompt(text: str, entities: list[Entity]) -> str:
+    """Allow complete phrase rewrites between protected source tokens."""
+    spans = _word_spans(text)
+    masked = text
+    for _, start, end in reversed(spans):
+        if not _overlaps_entity(start, end, entities):
+            masked = masked[:start] + "[BLANK]" + masked[end:]
+    return re.sub(r"\[BLANK\](?:\s+\[BLANK\])+", "[BLANK]", masked)
 
 
 def preserves_entities(
@@ -260,6 +309,27 @@ def changes_protected_entity_token(original: str, candidate: str, entities: list
     return False
 
 
+def _preserves_counterfactual_entities(
+    original: str,
+    entities: list[Entity],
+    candidate: str,
+    recognizer: Any,
+) -> tuple[bool, list[Entity]]:
+    """Keep source entity names; new entities and changed NER types are allowed.
+
+    Rewriting the surrounding topic can change a statistical NER prediction.
+    That is not evidence that a protected name was edited. Same-label stability
+    retains its separate, stricter entity-signature check.
+    """
+    candidate_entities = recognizer.recognize(candidate)
+    required = Counter(entity.text.casefold() for entity in entities)
+    for name, count in required.items():
+        matches = re.findall(r"(?<!\w)" + re.escape(name) + r"(?!\w)", candidate.casefold())
+        if len(matches) < count:
+            return False, candidate_entities
+    return not changes_protected_entity_token(original, candidate, entities), candidate_entities
+
+
 def _changes(original: str, candidate: str) -> tuple[list[dict], int]:
     left, right = original.split(), candidate.split()
     changes: list[dict] = []
@@ -279,6 +349,92 @@ def _changes(original: str, candidate: str) -> tuple[list[dict], int]:
             }
         )
     return changes, count
+
+
+def _edit_budget(text: str, maximum: int) -> int:
+    """Let short inputs change four words while retaining a source anchor."""
+    count = len(text.split())
+    return max(0, min(maximum, count - 1, max(4, count // 2)))
+
+
+def _replacement_guidance(
+    text, candidates, entities, recognizer, predict, labels, target, original_scores
+):
+    """Test generated edits individually; never infer that each edit flips the label."""
+    trials = []
+    seen = set()
+    source = text.split()
+    for candidate, _ in candidates:
+        edits, _ = _changes(text, candidate)
+        for edit in edits:
+            key = (edit["position"], edit["original"], edit["replacement"])
+            if key in seen:
+                continue
+            seen.add(key)
+            position = edit["position"]
+            removed = len(edit["original"].split())
+            changed = " ".join(
+                source[:position] + edit["replacement"].split() + source[position + removed :]
+            )
+            preserved, _ = _preserves_counterfactual_entities(text, entities, changed, recognizer)
+            if preserved:
+                trials.append((edit, changed))
+    if not trials:
+        return []
+    scores = np.asarray(predict([trial for _, trial in trials]), dtype=float)
+    suggestions = []
+    for (edit, trial), row in zip(trials, scores, strict=True):
+        gain = float(row[target] - original_scores[target])
+        if gain <= 0:
+            continue
+        suggestions.append(
+            {
+                **edit,
+                "tested_text": trial,
+                "predicted_label": labels[int(row.argmax())],
+                "target_probability": round(float(row[target]), 4),
+                "confidence_gain": round(gain, 4),
+                "target_class_verified": bool(int(row.argmax()) == target),
+                "evidence": "classifier_tested_probability_increase",
+            }
+        )
+    suggestions.sort(key=lambda item: -item["confidence_gain"])
+    return suggestions[:8]
+
+
+def target_vocabulary(model, target: int, current: int, limit: int = 24) -> list[str]:
+    """Read target-vs-current evidence from a fitted linear text pipeline."""
+    steps = getattr(model, "steps", [])
+    vectorizer = next((step for _, step in steps if hasattr(step, "get_feature_names_out")), None)
+    if vectorizer is None or not steps:
+        return []
+    classifier = steps[-1][1]
+    estimators = [classifier] + [
+        getattr(item, "estimator", None)
+        for item in getattr(classifier, "calibrated_classifiers_", [])
+    ]
+    rows = []
+    for estimator in estimators:
+        raw = getattr(estimator, "coef_", None)
+        if raw is None:
+            continue
+        coefficients = np.asarray(raw.toarray() if hasattr(raw, "toarray") else raw)
+        if coefficients.shape[0] == 1 and len(classifier.classes_) == 2:
+            weights = coefficients[0] * (1 if target == 1 else -1)
+        elif max(target, current) < coefficients.shape[0]:
+            weights = coefficients[target] - coefficients[current]
+        else:
+            continue
+        rows.append(weights)
+    if not rows:
+        return []
+    weights = np.mean(rows, axis=0)
+    names = vectorizer.get_feature_names_out()
+    return [
+        str(names[index])
+        for index in np.argsort(weights)[::-1]
+        if weights[index] > 0 and str(names[index]).isalpha() and len(str(names[index])) > 2
+    ][:limit]
 
 
 class TextCounterfactualExplainer:
@@ -302,6 +458,9 @@ class TextCounterfactualExplainer:
             "method": "lime_polyjuice_ner",
             "counterfactuals": [],
             "new_sentences": [],
+            "candidate_attempts": [],
+            "original_class_terms": [],
+            "suggested_replacements": [],
         }
         try:
             if not isinstance(text, str) or not text.strip():
@@ -335,6 +494,25 @@ class TextCounterfactualExplainer:
 
             recognizer = get_entity_recognizer(self.ner_model)
             original_entities = recognizer.recognize(text)
+            original_lime = text_explainer.explain(
+                model, text, target_class=actual_index, method="lime"
+            )
+            if "error" in original_lime:
+                raise TextCounterfactualError(str(original_lime["error"]))
+            # Explain the actual original class, not negative weights for a different
+            # target class: these differ in multiclass models.
+            base["original_class_terms"] = sorted(
+                [
+                    {"token": str(token), "weight": float(weight)}
+                    for token, weight in zip(
+                        original_lime.get("tokens", []),
+                        original_lime.get("weights", []),
+                        strict=False,
+                    )
+                    if weight > 0
+                ],
+                key=lambda item: -item["weight"],
+            )[:8]
             lime = text_explainer.explain(model, text, target_class=target_index, method="lime")
             if "error" in lime:
                 raise TextCounterfactualError(str(lime["error"]))
@@ -345,40 +523,178 @@ class TextCounterfactualExplainer:
                 )
             ]
             prompts, editable = _lime_guided_prompts(text, weights, original_entities)
+            unrestricted_prompt = _unprotected_prompt(text, original_entities)
             if not prompts:
-                raise TextCounterfactualError(
-                    "LIME found no target-opposing word outside the protected entities."
-                )
+                if "[BLANK]" not in unrestricted_prompt:
+                    raise TextCounterfactualError("All source words contain protected entities.")
+                prompts = [unrestricted_prompt]
 
-            raw_candidates = get_generator(self.config).generate(text, prompts)
-            unique = list(
+            # Expand gradually, then refine the closest classifier-scored seed.
+            # Local masks guide the first retries; they do not cap accepted edits.
+            edit_limit = self.config.max_editable_words
+            expansion_weights = weights
+            if hasattr(recognizer, "lexical_info"):
+                lexical = recognizer.lexical_info(text)
+                content_words = {
+                    re.sub(r"^\W+|\W+$", "", text.split()[position]).casefold()
+                    for position, info in lexical.items()
+                    if info["pos"] in {"NOUN", "VERB", "ADJ", "ADV"}
+                }
+                expansion_weights = [
+                    {**item, "weight": min(item["weight"], -0.000001)}
+                    for item in weights
+                    if item["token"].casefold() in content_words
+                ]
+            expanded_prompts, expanded_editable = _lime_guided_prompts(
+                text, expansion_weights, original_entities, limit=max(3, edit_limit)
+            )
+            # A cumulative mask already used in round one can still provide a
+            # new search when adjacent blanks become one coherent phrase fill.
+            # Compare templates *after* merging, or short phrases get excluded
+            # precisely when all their words were already selected by LIME.
+            retry_prompts = list(
                 dict.fromkeys(
-                    candidate.strip()
-                    for candidate in raw_candidates
-                    if isinstance(candidate, str) and candidate.strip() != text.strip()
+                    re.sub(r"\[BLANK\](?:\s+\[BLANK\])+", "[BLANK]", prompt)
+                    for prompt in expanded_prompts
+                    if 1 < prompt.count("[BLANK]") <= edit_limit
                 )
             )
+            retry_prompts = [prompt for prompt in retry_prompts if prompt not in prompts]
+            if "[BLANK]" in unrestricted_prompt and unrestricted_prompt not in retry_prompts:
+                retry_prompts.append(unrestricted_prompt)
+            if len(retry_prompts) > 2:
+                retry_prompts = retry_prompts[-2:]
+            # Adjacent words form a phrase: one fill can replace the phrase
+            # coherently rather than requiring independent, unrelated fills.
+            generator = get_generator(self.config)
+            unique: list[str] = []
+            seen: set[str] = set()
             entity_rejections = 0
             protected_candidates: list[tuple[str, list[Entity]]] = []
-            for candidate in unique:
-                preserved, candidate_entities = preserves_entities(
-                    original_entities, candidate, recognizer
-                )
-                if not preserved or changes_protected_entity_token(
-                    text, candidate, original_entities
-                ):
-                    entity_rejections += 1
+            search_rounds = 0
+            feedback_seeds: list[str] = []
+            refinement_seed_count = 0
+            generation_calls = 0
+            for stage in range(3):
+                generation_source = text
+                round_prompts = prompts if stage == 0 else retry_prompts
+                requests = [(generation_source, round_prompts)]
+                if stage == 2:
+                    if not feedback_seeds:
+                        continue
+                    requests = []
+                    for seed in feedback_seeds:
+                        # Only source names are protected. Newly introduced
+                        # entities must not freeze the next round's edit spans.
+                        seed_entities = []
+                        source_names = {
+                            entity.text.casefold(): entity for entity in original_entities
+                        }
+                        seed_entities.extend(
+                            Entity(match.group(), entity.label, match.start(), match.end())
+                            for entity in source_names.values()
+                            for match in re.finditer(
+                                re.escape(entity.text), seed, flags=re.IGNORECASE
+                            )
+                        )
+                        seed_lime = text_explainer.explain(
+                            model, seed, target_class=target_index, method="lime"
+                        )
+                        if "error" in seed_lime:
+                            continue
+                        seed_weights = [
+                            {"token": str(token), "weight": float(weight)}
+                            for token, weight in zip(
+                                seed_lime.get("tokens", []),
+                                seed_lime.get("weights", []),
+                                strict=False,
+                            )
+                        ]
+                        seed_prompts, _ = _lime_guided_prompts(
+                            seed, seed_weights, seed_entities, limit=2
+                        )
+                        broad_prompt = _unprotected_prompt(seed, seed_entities)
+                        seed_prompts = list(
+                            dict.fromkeys(
+                                ([seed_prompts[0]] if seed_prompts else [])
+                                + ([broad_prompt] if "[BLANK]" in broad_prompt else [])
+                            )
+                        )
+                        if seed_prompts:
+                            requests.append((seed, seed_prompts))
+                    refinement_seed_count = len(requests)
+                requests = [(source, masks) for source, masks in requests if masks]
+                if not requests:
                     continue
-                protected_candidates.append((candidate, candidate_entities))
+                search_rounds += 1
+                if stage == 1:
+                    editable = expanded_editable
+                round_candidates = []
+                for generation_source, round_prompts in requests:
+                    generation_calls += 1
+                    round_candidates.extend(
+                        generator.generate(
+                            generation_source,
+                            round_prompts,
+                            control_codes=self.config.control_codes,
+                        )
+                    )
+                for candidate in round_candidates:
+                    if not isinstance(candidate, str):
+                        continue
+                    candidate = candidate.strip()
+                    if not candidate or candidate == text.strip() or candidate in seen:
+                        continue
+                    seen.add(candidate)
+                    unique.append(candidate)
+                    if any(
+                        marker in candidate
+                        for marker in ("[BLANK]", "[ANSWER]", "[SEP]", "<|perturb|>")
+                    ):
+                        continue
+                    preserved, candidate_entities = _preserves_counterfactual_entities(
+                        text, original_entities, candidate, recognizer
+                    )
+                    if not preserved:
+                        entity_rejections += 1
+                        continue
+                    protected_candidates.append((candidate, candidate_entities))
+                if protected_candidates:
+                    round_scores = np.asarray(
+                        predict([candidate for candidate, _ in protected_candidates]), dtype=float
+                    )
+                    if np.any(round_scores.argmax(axis=1) == target_index):
+                        break
+                    # Prefer progress toward the decision boundary, with fewer
+                    # original-text edits breaking ties. Do not refine regressions.
+                    original_margin = float(
+                        original_scores[target_index]
+                        - np.max(np.delete(original_scores, target_index))
+                    )
+                    ranked = sorted(
+                        zip(protected_candidates, round_scores, strict=True),
+                        key=lambda entry: (
+                            -float(
+                                entry[1][target_index] - np.max(np.delete(entry[1], target_index))
+                            ),
+                            _changes(text, entry[0][0])[1],
+                        ),
+                    )
+                    if not ranked:
+                        continue
+                    feedback_seeds = [
+                        candidate
+                        for (candidate, _), row in ranked
+                        if float(row[target_index] - np.max(np.delete(row, target_index)))
+                        > original_margin
+                    ][:3]
 
             verified: list[dict] = []
             if protected_candidates:
                 scores = np.asarray(
                     predict([candidate for candidate, _ in protected_candidates]), dtype=float
                 )
-                for (candidate, candidate_entities), row in zip(
-                    protected_candidates, scores, strict=False
-                ):
+                for (candidate, _), row in zip(protected_candidates, scores, strict=False):
                     predicted_index = int(row.argmax())
                     if predicted_index != target_index:
                         continue
@@ -393,17 +709,54 @@ class TextCounterfactualExplainer:
                             ),
                             "changed_token_count": changed_count,
                             "replacements": changes,
-                            "preserved_entities": [
-                                entity.public() for entity in candidate_entities
-                            ],
+                            "preserved_entities": [entity.public() for entity in original_entities],
                             "entity_preservation_verified": True,
                             "target_class_verified": True,
+                            "generation_source": "polyjuice",
                         }
                     )
-            verified.sort(
-                key=lambda item: (item["changed_token_count"], -item["target_probability"])
-            )
+            verified.sort(key=lambda item: -item["target_probability"])
             selected = verified[: self.config.return_limit]
+            # Expose unsuccessful generations for inspection without promoting
+            # them into the verified counterfactual contract.
+            attempts = []
+            if unique and not selected:
+                attempt_scores = np.asarray(predict(unique), dtype=float)
+                for candidate, row in zip(unique, attempt_scores, strict=True):
+                    reasons = []
+                    malformed = any(
+                        marker in candidate
+                        for marker in ("[BLANK]", "[ANSWER]", "[SEP]", "<|perturb|>")
+                    )
+                    entity_ok, _ = _preserves_counterfactual_entities(
+                        text, original_entities, candidate, recognizer
+                    )
+                    target_ok = int(row.argmax()) == target_index
+                    if malformed:
+                        reasons.append("unresolved_generation_markers")
+                    if not entity_ok:
+                        reasons.append("protected_entities_changed")
+                    if not target_ok:
+                        reasons.append("target_label_not_reached")
+                    attempts.append(
+                        {
+                            "text": candidate,
+                            "predicted_label": labels[int(row.argmax())],
+                            "target_probability": round(float(row[target_index]), 4),
+                            "changed_token_count": _changes(text, candidate)[1],
+                            "entity_preservation_verified": bool(entity_ok),
+                            "target_class_verified": bool(target_ok),
+                            "status": "rejected" if reasons else "verified",
+                            "rejection_reasons": reasons,
+                        }
+                    )
+                attempts.sort(
+                    key=lambda item: (
+                        item["status"] != "verified",
+                        -item["target_probability"],
+                        item["changed_token_count"],
+                    )
+                )
             supporting = sorted(
                 (item for item in weights if item["weight"] > 0),
                 key=lambda item: item["weight"],
@@ -418,16 +771,31 @@ class TextCounterfactualExplainer:
                 "counterfactual_status": ("candidates_found" if selected else "no_candidate_found"),
                 "counterfactuals": selected,
                 "new_sentences": [item["text"] for item in selected],
+                "candidate_attempts": attempts[:5],
+                "suggested_replacements": _replacement_guidance(
+                    text,
+                    protected_candidates,
+                    original_entities,
+                    recognizer,
+                    predict,
+                    labels,
+                    target_index,
+                    original_scores,
+                ),
                 "protected_entities": [entity.public() for entity in original_entities],
                 "editable_positions": editable,
                 "supporting_tokens": supporting[:5],
                 "opposing_tokens": opposing[:5],
                 "highlighted_text": lime.get("highlighted_text"),
                 "candidate_generation_summary": {
+                    "search_rounds": search_rounds,
+                    "generation_calls": generation_calls,
+                    "refinement_seeds": refinement_seed_count,
                     "generated": len(unique),
                     "rejected_for_entity_change": entity_rejections,
                     "classifier_verified": len(verified),
                     "returned": len(selected),
+                    "attempts_returned": min(5, len(attempts)),
                 },
                 "note": None
                 if selected
