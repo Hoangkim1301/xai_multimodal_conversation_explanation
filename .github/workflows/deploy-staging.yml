@@ -102,14 +102,17 @@ jobs:
         run: |
           set -euo pipefail
           echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-          backend_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG}"
-          frontend_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG}"
+          # GHCR repository names must be lowercase; GITHUB_REPOSITORY_OWNER keeps the
+          # account's original casing (e.g. Hoangkim1301), so normalise it here.
+          image_owner="${GITHUB_REPOSITORY_OWNER,,}"
+          backend_ref="ghcr.io/${image_owner}/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG}"
+          frontend_ref="ghcr.io/${image_owner}/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG}"
           backend_digest=$(docker buildx imagetools inspect "${backend_ref}" --format '{{.Manifest.Digest}}')
           frontend_digest=$(docker buildx imagetools inspect "${frontend_ref}" --format '{{.Manifest.Digest}}')
           test -n "${backend_digest}"
           test -n "${frontend_digest}"
-          backend_image_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-backend@${backend_digest}"
-          frontend_image_ref="ghcr.io/${GITHUB_REPOSITORY_OWNER}/xai-multimodel-conversation-explaination-frontend@${frontend_digest}"
+          backend_image_ref="ghcr.io/${image_owner}/xai-multimodel-conversation-explaination-backend@${backend_digest}"
+          frontend_image_ref="ghcr.io/${image_owner}/xai-multimodel-conversation-explaination-frontend@${frontend_digest}"
           echo "backend_image_ref=${backend_image_ref}" >> "${GITHUB_OUTPUT}"
           echo "frontend_image_ref=${frontend_image_ref}" >> "${GITHUB_OUTPUT}"
           {
