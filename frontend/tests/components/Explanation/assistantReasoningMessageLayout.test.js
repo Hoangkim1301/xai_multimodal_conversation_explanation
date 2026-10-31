@@ -9,7 +9,9 @@ const source = readFileSync(
 );
 
 test("keeps tool cards without rendering raw tool result JSON", () => {
-  assert.match(source, /\{part\.toolUI\}/);
+  // Registered tool UI first, then the configured ToolFallback for unknown tools.
+  assert.match(source, /\{part\.toolUI \?\?/);
+  assert.match(source, /<ToolFallbackComponent \{\.\.\.part\} \/>/);
   assert.doesNotMatch(source, /const toolResult =/);
   assert.doesNotMatch(source, /\{toolResult\}/);
   assert.doesNotMatch(source, /JSON\.stringify\(part\.args/);

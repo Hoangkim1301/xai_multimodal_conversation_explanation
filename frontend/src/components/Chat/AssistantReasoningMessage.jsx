@@ -33,6 +33,7 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
   const { assistantMessage: { components = {} } = {} } = useThreadConfig();
 
   const Footer = components.Footer;
+  const ToolFallbackComponent = components.ToolFallback;
 
   return (
     <div
@@ -105,7 +106,8 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
                       </div>
                     </div>
                   )}
-                  {part.toolUI}
+                  {part.toolUI ??
+                    (ToolFallbackComponent ? <ToolFallbackComponent {...part} /> : null)}
                 </div>
               );
             }

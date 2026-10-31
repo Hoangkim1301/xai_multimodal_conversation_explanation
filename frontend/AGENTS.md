@@ -81,6 +81,24 @@ export default MyToolUI;
 - `result` arrives after tool execution (may be `undefined` initially)
 - **Always show a loading skeleton when `result` is undefined**
 
+### Built-in Markdown, Tool Fallback, Welcome Suggestions
+
+- `components/Chat/MarkdownText.jsx` uses `makeMarkdownText` from `@assistant-ui/react-ui`
+  (styled `aui-md-*` classes, copy button on code blocks). Its rules live in
+  `@assistant-ui/react-ui/styles/markdown.css`, which `src/index.css` imports. Without
+  that import, markdown renders unstyled.
+- The `table` override wraps tables in an `overflow-x-auto` box. Without it, a wide
+  table widens the whole thread and causes page-level horizontal scroll.
+- `components/Chat/ToolFallback.jsx` is registered via
+  `assistantMessage.components.ToolFallback`. `AssistantReasoningMessage` renders it
+  for tool calls with no registered tool UI (`part.toolUI ?? <ToolFallback/>`). It shows
+  name and status only.
+- Empty-chat prompts are `welcome.suggestions` on `<Thread>` in `App.jsx`. Each prompt
+  should map to an existing tool.
+- Reasoning stays on the custom `reasoning.jsx`. The core `ChainOfThoughtPrimitive`
+  includes tool-call parts in its chain, so it cannot replace the reasoning group while
+  tool cards stay visible. The `Reasoning` element needs the 0.15 line.
+
 ### Custom AssistantMessage
 
 `AssistantReasoningMessage` replaces the default to show:

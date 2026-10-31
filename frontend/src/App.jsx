@@ -3,6 +3,7 @@ import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
 import MarkdownText from "./components/Chat/MarkdownText";
+import ToolFallback from "./components/Chat/ToolFallback";
 import ConversationList from "./components/Chat/ConversationList";
 import ModelUpload from "./components/Upload/ModelUpload";
 import CsvUpload from "./components/Upload/CsvUpload";
@@ -23,6 +24,19 @@ import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 
 const THEME_STORAGE_KEY = "xai-theme";
+
+// Empty-chat prompts. Each maps to a tool the agent already has.
+const WELCOME_SUGGESTIONS = [
+  { text: "What models are available?", prompt: "What models are available?" },
+  {
+    text: "Show a model's performance",
+    prompt: "Show the performance metrics of the sentiment model.",
+  },
+  {
+    text: "What data was a model trained on?",
+    prompt: "What data was the heart-risk model trained on?",
+  },
+];
 
 function getInitialTheme() {
   const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -118,7 +132,8 @@ export default function App() {
         <main className="flex-1 min-w-0">
           <Thread
             components={{ AssistantMessage: AssistantReasoningMessage, Composer: ChatImageComposer }}
-            assistantMessage={{ components: { Text: MarkdownText } }}
+            assistantMessage={{ components: { Text: MarkdownText, ToolFallback } }}
+            welcome={{ suggestions: WELCOME_SUGGESTIONS }}
           />
         </main>
       </div>
