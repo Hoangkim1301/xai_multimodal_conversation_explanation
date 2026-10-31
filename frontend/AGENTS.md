@@ -173,6 +173,20 @@ The model upload modal supports optional CSV training-data upload:
 - Frontend `StepIndicator` shows animated indicator at bottom of chat
 - Consumed by `useLangGraphRuntime.js` stream interceptor
 
+## Agent Run Duration
+
+- The stream wrapper in `useLangGraphRuntime.js` times each run from the send
+  call to the end of the stream (including tool execution) and stores it with
+  `setRunDuration(messageId, ms)` in `lib/runDuration.js`. The ID is the LangGraph
+  message ID of the run's last assistant message.
+- `AssistantMessageActions` renders "Took 4.2 s" next to `LLM: …`. Format with
+  `utils/formatDuration.js`. Values persist in `localStorage` (capped at 500
+  entries), so historical messages keep their time after a refresh.
+- Do not use `useMessageTiming()` from `@assistant-ui/react` for this. Its
+  `metadata.timing` only spans from when the final message first appears, so it
+  leaves out tool execution time and shows a misleadingly short duration on
+  tool-using answers.
+
 ## Common Mistakes to Avoid
 
 1. **Forgetting `!result` guard** — Tool UI renders before result arrives, causing crash

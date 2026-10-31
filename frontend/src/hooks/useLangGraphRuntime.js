@@ -6,12 +6,22 @@ import {
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { setAgentStep } from "../lib/agentStep";
+import { setRunDuration } from "../lib/runDuration";
 import { deleteThreadInstance } from "../services/api";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
 
+/** LangGraph message ID of an assistant message in a `messages*` stream chunk, or null. */
+function getAssistantMessageId(chunk) {
+  if (typeof chunk?.event !== "string" || !chunk.event.startsWith("messages")) return null;
+  const message = Array.isArray(chunk.data) ? chunk.data[0] : null;
+  if (typeof message?.id !== "string") return null;
+  return message.type === "ai" || message.type === "AIMessageChunk" ? message.id : null;
+}
+
 /**
  * Builds the stream callback using the official assistant-ui helper, wrapped
- * to intercept custom `step` events for the StepIndicator component.
+ * to intercept custom `step` events for the StepIndicator component and to
+ * record how long each run took (send -> stream end, including tool execution).
  */
 function createStreamWithStepCapture() {
   const baseStream = unstable_createLangGraphStream({
@@ -21,6 +31,7 @@ function createStreamWithStepCapture() {
   });
 
   return async (messages, config) => {
+    const runStartedAt = performance.now();
     const { externalId } = await config.initialize();
     const existingRunConfig = config.runConfig ?? {};
     const existingConfigurable = existingRunConfig.configurable ?? {};
@@ -38,22 +49,29 @@ function createStreamWithStepCapture() {
     });
 
     return (async function* () {
-      for await (const chunk of response) {
-        if (
-          chunk.event === "custom" &&
-          chunk.data?.ns === "step"
-        ) {
-          const stepData = chunk.data.data;
-          if (stepData) {
-            setAgentStep(stepData);
+      let finalMessageId = null;
+      try {
+        for await (const chunk of response) {
+          if (
+            chunk.event === "custom" &&
+            chunk.data?.ns === "step"
+          ) {
+            const stepData = chunk.data.data;
+            if (stepData) {
+              setAgentStep(stepData);
+            }
+          } else if (isInternalAgentMessage(chunk)) {
+            // Internal LLM calls return structured JSON for agent use only.
+            // Never expose them as assistant messages.
+            continue;
+          } else {
+            // The last assistant message seen is the run's final answer.
+            finalMessageId = getAssistantMessageId(chunk) ?? finalMessageId;
+            yield chunk;
           }
-        } else if (isInternalAgentMessage(chunk)) {
-          // Internal LLM calls return structured JSON for agent use only.
-          // Never expose them as assistant messages.
-          continue;
-        } else {
-          yield chunk;
         }
+      } finally {
+        setRunDuration(finalMessageId, performance.now() - runStartedAt);
       }
     })();
   };

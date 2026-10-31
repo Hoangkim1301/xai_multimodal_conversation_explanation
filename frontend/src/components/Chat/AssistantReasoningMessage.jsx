@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { AuiIf, MessagePrimitive, groupPartByType, useMessage } from "@assistant-ui/react";
 import {
   AssistantActionBar,
@@ -13,6 +14,8 @@ import {
   ReasoningContent,
   ReasoningText,
 } from "../assistant-ui/reasoning";
+import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
+import { formatDuration } from "../../utils/formatDuration";
 import StepIndicator from "./StepIndicator";
 
 function parseToolResult(result) {
@@ -118,6 +121,11 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
 
 function AssistantMessageActions() {
   const llmName = useMessage((state) => state.metadata?.custom?.llm_name);
+  const messageId = useMessage((state) => state.id);
+  const durationMs = useSyncExternalStore(subscribeToRunDuration, () =>
+    getRunDuration(messageId),
+  );
+  const durationLabel = formatDuration(durationMs);
 
   return (
     <div className="flex items-center gap-2">
@@ -128,6 +136,14 @@ function AssistantMessageActions() {
           title={`Language model: ${llmName}`}
         >
           LLM: {llmName}
+        </span>
+      ) : null}
+      {durationLabel ? (
+        <span
+          className="text-xs text-slate-400 dark:text-slate-500"
+          title="Time from sending the question to the final answer"
+        >
+          Took {durationLabel}
         </span>
       ) : null}
     </div>
