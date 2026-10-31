@@ -172,3 +172,22 @@ def test_score_rejects_tampered_canonical_trace(
 
     with pytest.raises(ValueError, match="Canonical trace hash mismatch"):
         cli._score_command(Namespace(run_id=run_id, evaluator="none"))
+
+
+def test_report_writes_human_review_with_question_and_expectation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = "run-human"
+    monkeypatch.setattr(cli, "RESULTS_ROOT", tmp_path)
+    _write_replayable_run(tmp_path, run_id)
+    cli._score_command(Namespace(run_id=run_id, evaluator="none"))
+
+    assert cli._report_command(Namespace(run_id=run_id)) == 0
+
+    review = (tmp_path / "runs" / run_id / "human-review.md").read_text(encoding="utf-8")
+    assert review.startswith("# Human review: run-human")
+    assert "basic-tabular-prediction-001" in review
+    assert "**Question**" in review
+    assert "**Expected**" in review
+    assert "**Generated answer**" in review
