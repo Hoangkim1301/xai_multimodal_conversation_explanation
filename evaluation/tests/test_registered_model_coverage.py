@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-from simxai_eval.schema_io import load_scenario, load_suite
+from simxai_eval.schema_io import find_scenario_path, load_scenario, load_suite
 
 SCENARIOS_ROOT = Path("evaluation/scenarios")
 CASES_ROOT = SCENARIOS_ROOT / "cases"
@@ -51,7 +51,8 @@ def _scenario_catalog_names(scenario) -> set[str]:
 def _load_manifest_scenarios(suite_name: str):
     manifest = load_suite(SUITES_ROOT / f"{suite_name}.yaml")
     return [
-        load_scenario(CASES_ROOT / f"{scenario_id}.yaml") for scenario_id in manifest.scenario_ids
+        load_scenario(find_scenario_path(CASES_ROOT, scenario_id))
+        for scenario_id in manifest.scenario_ids
     ]
 
 
@@ -104,7 +105,8 @@ def test_registered_model_coverage_suite_is_complete() -> None:
 
     manifest = load_suite(suite_path)
     cases = [
-        load_scenario(CASES_ROOT / f"{scenario_id}.yaml") for scenario_id in manifest.scenario_ids
+        load_scenario(find_scenario_path(CASES_ROOT, scenario_id))
+        for scenario_id in manifest.scenario_ids
     ]
     declared_case_ids = {
         scenario.id for scenario in _all_scenarios() if scenario.suite == manifest.name
