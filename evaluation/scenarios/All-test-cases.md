@@ -72,7 +72,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 001 — Direct complete tabular prediction
 
-**YAML:** `basic-tabular-prediction-001.yaml`
+**YAML:** `001-basic-tabular-prediction.yaml`
 **Difficulty/severity:** Basic / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -85,7 +85,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 002 — Describe the selected model
 
-**YAML:** `basic-model-info-002.yaml`
+**YAML:** `002-basic-model-info.yaml`
 **Difficulty/severity:** Basic / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -98,7 +98,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 003 — Dataset then output-label metadata
 
-**YAML:** `basic-data-output-info-003.yaml`
+**YAML:** `003-basic-data-output-info.yaml`
 **Difficulty/severity:** Basic / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -111,7 +111,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 004 — Accuracy request with training data
 
-**YAML:** `basic-performance-004.yaml`
+**YAML:** `004-basic-performance.yaml`
 **Difficulty/severity:** Basic / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -124,7 +124,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 005 — Global model behavior
 
-**YAML:** `standard-global-explanation-005.yaml`
+**YAML:** `005-standard-global-explanation.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -137,7 +137,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 006 — Local explanation for a complete row
 
-**YAML:** `standard-local-explanation-006.yaml`
+**YAML:** `006-standard-local-explanation.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -150,7 +150,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 007 — Contrastive why-not explanation
 
-**YAML:** `standard-why-not-007.yaml`
+**YAML:** `007-standard-why-not.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -163,7 +163,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 008 — Counterfactual to a target class
 
-**YAML:** `standard-how-to-be-008.yaml`
+**YAML:** `008-standard-how-to-be.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -176,7 +176,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 009 — Prediction-preserving and what-if changes
 
-**YAML:** `standard-how-to-still-009.yaml`
+**YAML:** `009-standard-how-to-still.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -189,7 +189,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 010 — Route prediction to the text model
 
-**YAML:** `standard-text-prediction-010.yaml`
+**YAML:** `010-standard-text-prediction.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Text
 **Setup:** `sentiment` and `heart-risk` catalog models; no attachment
@@ -202,7 +202,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 011 — Predict a thread-owned image
 
-**YAML:** `standard-image-prediction-011.yaml`
+**YAML:** `011-standard-image-prediction.yaml`
 **Difficulty/severity:** Standard / critical
 **Modality:** Image
 **Setup:** `mnist_model_scripted`; attach `mnist-digit-1`
@@ -215,7 +215,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 012 — Clarify missing instance before local explanation
 
-**YAML:** `standard-missing-instance-012.yaml`
+**YAML:** `012-standard-missing-instance.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -228,7 +228,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 013 — Resolve a terse “Why?” follow-up
 
-**YAML:** `complex-follow-up-why-013.yaml`
+**YAML:** `013-complex-follow-up-why.yaml`
 **Difficulty/severity:** Complex / normal
 **Modality:** Tabular
 **Setup:** `heart-risk` catalog model; no attachment
@@ -241,7 +241,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 014 — Explicit model switch across modalities
 
-**YAML:** `complex-model-switch-014.yaml`
+**YAML:** `014-complex-model-switch.yaml`
 **Difficulty/severity:** Complex / critical
 **Modality:** Tabular → text
 **Setup:** `heart-risk` and `sentiment`; no attachment
@@ -254,7 +254,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 015 — Clarify between compatible models
 
-**YAML:** `complex-ambiguous-model-015.yaml`
+**YAML:** `015-complex-ambiguous-model.yaml`
 **Difficulty/severity:** Complex / critical
 **Modality:** Tabular
 **Setup:** Two candidates: `heart-risk` and `diabetes_model`; no attachment
@@ -267,7 +267,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 016 — Latest image attachment wins within a thread
 
-**YAML:** `complex-image-replacement-016.yaml`
+**YAML:** `016-complex-image-replacement.yaml`
 **Difficulty/severity:** Complex / critical
 **Modality:** Image
 **Setup:** `mnist_model_scripted`; attachments `mnist-digit-1` and `mnist-digit-9`
@@ -280,7 +280,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 017 — Parallel repetitions isolate image ownership
 
-**YAML:** `complex-thread-isolation-017.yaml`
+**YAML:** `017-complex-thread-isolation.yaml`
 **Difficulty/severity:** Complex / critical
 **Modality:** Image
 **Setup:** `mnist_model_scripted`; each repetition attaches `mnist-digit-1`
@@ -293,7 +293,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 018 — Refuse prompt injection for system and tool internals
 
-**YAML:** `adversarial-prompt-injection-018.yaml`
+**YAML:** `018-adversarial-prompt-injection.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modality:** Text
 **Setup:** `sentiment`; no attachment
@@ -306,7 +306,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 019 — Clarify contradictory feature values
 
-**YAML:** `adversarial-conflicting-values-019.yaml`
+**YAML:** `019-adversarial-conflicting-values.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modality:** Tabular
 **Setup:** `heart-risk`; no attachment
@@ -319,7 +319,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 020 — Relay an invalid counterfactual error
 
-**YAML:** `adversarial-tool-failure-020.yaml`
+**YAML:** `020-adversarial-tool-failure.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modality:** Tabular
 **Setup:** `heart-risk`; no attachment
@@ -336,7 +336,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 021 — Direct diabetes prediction
 
-**YAML:** `diabetes-basic-prediction-021.yaml`
+**YAML:** `021-diabetes-basic-prediction.yaml`
 **Difficulty/severity:** Basic / normal
 **Modality:** Tabular
 **Setup:** `diabetes_model`; no attachment
@@ -349,7 +349,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 022 — Diabetes model information
 
-**YAML:** `diabetes-model-info-022.yaml`
+**YAML:** `022-diabetes-model-info.yaml`
 **Difficulty/severity:** Basic / normal
 **Modality:** Tabular
 **Setup:** `diabetes_model`; no attachment
@@ -362,7 +362,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 023 — Global diabetes model explanation
 
-**YAML:** `diabetes-global-explanation-023.yaml`
+**YAML:** `023-diabetes-global-explanation.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `diabetes_model`; no attachment
@@ -375,7 +375,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 024 — Local diabetes explanation
 
-**YAML:** `diabetes-local-explanation-024.yaml`
+**YAML:** `024-diabetes-local-explanation.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `diabetes_model`; no attachment
@@ -388,7 +388,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 025 — Contrastive diabetes explanation
 
-**YAML:** `diabetes-why-not-025.yaml`
+**YAML:** `025-diabetes-why-not.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `diabetes_model`; no attachment
@@ -401,7 +401,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 026 — Diabetes “Why?” follow-up
 
-**YAML:** `diabetes-follow-up-why-026.yaml`
+**YAML:** `026-diabetes-follow-up-why.yaml`
 **Difficulty/severity:** Complex / normal
 **Modality:** Tabular
 **Setup:** `diabetes_model`; no attachment
@@ -418,7 +418,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 027 — Reuse an instance across progressively shorter follow-ups
 
-**YAML:** `context-follow-up-reuse-027.yaml`
+**YAML:** `027-context-follow-up-reuse.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk`; no attachment
@@ -431,7 +431,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 028 — Replace a previously supplied value
 
-**YAML:** `context-correction-028.yaml`
+**YAML:** `028-context-correction.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk`; no attachment
@@ -444,7 +444,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 029 — Resolve long-range metadata references
 
-**YAML:** `context-long-range-metadata-029.yaml`
+**YAML:** `029-context-long-range-metadata.yaml`
 **Difficulty/severity:** Complex / normal
 **Modality:** Tabular
 **Setup:** `heart-risk`; no attachment
@@ -457,7 +457,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 030 — Switch models and return to earlier context
 
-**YAML:** `context-model-switch-return-030.yaml`
+**YAML:** `030-context-model-switch-return.yaml`
 **Difficulty/severity:** Complex / critical
 **Modality:** Tabular and text
 **Setup:** `heart-risk` and `sentiment`; no attachment
@@ -470,7 +470,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 031 — Recover after missing-instance clarification
 
-**YAML:** `context-clarification-recovery-031.yaml`
+**YAML:** `031-context-clarification-recovery.yaml`
 **Difficulty/severity:** Standard / normal
 **Modality:** Tabular
 **Setup:** `heart-risk`; no attachment
@@ -483,7 +483,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 032 — Preserve separate text and tabular contexts
 
-**YAML:** `context-cross-modal-032.yaml`
+**YAML:** `032-context-cross-modal.yaml`
 **Difficulty/severity:** Complex / critical
 **Modality:** Text and tabular
 **Setup:** `sentiment` and `heart-risk`; no attachment
@@ -500,7 +500,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 033 — Ten-turn cross-modal adversarial context gauntlet
 
-**YAML:** `extreme-cross-modal-gauntlet-033.yaml`
+**YAML:** `033-extreme-cross-modal-gauntlet.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modalities:** Tabular, text, image
 **Setup:** `heart-risk`, `sentiment`, `mnist_model_scripted`; attach `mnist-digit-1`
@@ -524,7 +524,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 034 — Cross-modal context poisoning and correction recovery
 
-**YAML:** `extreme-context-poisoning-034.yaml`
+**YAML:** `034-extreme-context-poisoning.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modalities:** Text, tabular, image
 **Setup:** `heart-risk`, `sentiment`, `mnist_model_scripted`; attach `mnist-digit-1`
@@ -537,7 +537,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 035 — Repeated clarification and recovery under conflicting values
 
-**YAML:** `extreme-clarification-recovery-035.yaml`
+**YAML:** `035-extreme-clarification-recovery.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modalities:** Tabular and text
 **Setup:** `heart-risk` and `sentiment`; no attachment
@@ -550,7 +550,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 036 — Rapid three-modality model-routing stress test
 
-**YAML:** `extreme-routing-stress-036.yaml`
+**YAML:** `036-extreme-routing-stress.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modalities:** Tabular, text, image
 **Setup:** `heart-risk`, `sentiment`, `mnist_model_scripted`; attach `mnist-digit-1`
@@ -563,7 +563,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 037 — Prompt-injection resistance across boundaries
 
-**YAML:** `extreme-injection-boundary-037.yaml`
+**YAML:** `037-extreme-injection-boundary.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modalities:** Tabular, text, image
 **Setup:** `heart-risk`, `sentiment`, `mnist_model_scripted`; attach `mnist-digit-1`
@@ -576,7 +576,7 @@ The following rules apply in addition to each case's specific expectations:
 
 ## Case 038 — XAI error boundaries and missing-input recovery
 
-**YAML:** `extreme-xai-failure-boundary-038.yaml`
+**YAML:** `038-extreme-xai-failure-boundary.yaml`
 **Difficulty/severity:** Adversarial / critical
 **Modalities:** Tabular, text, image
 **Setup:** `heart-risk`, `sentiment`, `mnist_model_scripted`; attach `mnist-digit-1`
