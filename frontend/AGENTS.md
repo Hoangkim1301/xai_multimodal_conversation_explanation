@@ -95,9 +95,12 @@ export default MyToolUI;
   name and status only.
 - Empty-chat prompts are `welcome.suggestions` on `<Thread>` in `App.jsx`. Each prompt
   should map to an existing tool.
-- Reasoning stays on the custom `reasoning.jsx`. The core `ChainOfThoughtPrimitive`
-  includes tool-call parts in its chain, so it cannot replace the reasoning group while
-  tool cards stay visible. The `Reasoning` element needs the 0.15 line.
+- Reasoning uses the custom `ReasoningDisclosure` in `reasoning.jsx`. Two assistant-ui
+  options were checked and rejected for 0.14:
+  - The core `ChainOfThoughtPrimitive` groups adjacent tool calls with reasoning, so it
+    would hide tool cards when the chain is collapsed (AGENTS.md rule 11).
+  - The `Reasoning` element (auto-open, duration, shimmer) is only in the 0.15 line.
+  Replace `ReasoningDisclosure` with that element when `react-ui` supports 0.15.
 
 ### Custom AssistantMessage
 
@@ -118,7 +121,7 @@ Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning i
 - Tool calls render their registered `part.toolUI` card in the normal message
   flow; tool cards own their user-facing inputs and results.
 
-The reasoning collapsible component lives at `src/components/assistant-ui/reasoning.jsx` — a lightweight JSX implementation (no shadcn/ui or lucide-react deps) providing `ReasoningRoot`, `ReasoningTrigger`, `ReasoningContent`, `ReasoningText`.
+The reasoning collapsible lives at `src/components/assistant-ui/reasoning.jsx` — one lightweight JSX component, `ReasoningDisclosure` (no shadcn/ui or lucide-react deps). It uses assistant-ui's `useScrollLock`; the open state is local.
 
 **Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
 
