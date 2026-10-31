@@ -15,6 +15,12 @@
 - React 18.3 + Vite 5 + Tailwind CSS
 - AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-ui`
 - LangGraph SDK: `@langchain/langgraph-sdk`
+
+### AssistantUI version constraint (0.14 line)
+
+- Pinned to the **0.14 line**: `@assistant-ui/react` 0.14.29, `react-langgraph` 0.14.29, `react-markdown` 0.14.1 (0.14.8+ peers `@assistant-ui/react@^0.15`), `langgraph-sdk` ^1.12.9.
+- **Do not move to `@assistant-ui/react` 0.15.x yet.** `@assistant-ui/react-ui` 0.2.1 (the latest published) still imports `useAssistantRuntime`, which 0.15 no longer exports, so `vite build` fails with `"useAssistantRuntime" is not exported`. Upgrade 0.15 only after `react-ui` publishes a release that supports it, or after `Thread`/`ToolFallback` etc. are replaced by primitives.
+- Installs print `ERESOLVE overriding peer dependency` warnings for `react-ui`'s `*` peers. These are expected with the current pins; the build and tests still pass.
 - Charts: `react-plotly.js` (for SHAP/LIME plots)
 - No TypeScript, no Redux, no React Router, no Storybook
 
