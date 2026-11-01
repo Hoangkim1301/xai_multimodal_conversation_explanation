@@ -25,6 +25,8 @@ class Settings(BaseSettings):
         default=False, validation_alias="POLYJUICE_LOCAL_FILES_ONLY"
     )
     text_ner_model: str = Field(default="en_core_web_sm", validation_alias="TEXT_NER_MODEL")
+    # Persistent data volume (standalone image). Holds the LLM setup file at config/llm.json.
+    simxai_data_dir: str = Field(default="", validation_alias="SIMXAI_DATA_DIR")
 
     model_config = SettingsConfigDict(
         env_file=".env",

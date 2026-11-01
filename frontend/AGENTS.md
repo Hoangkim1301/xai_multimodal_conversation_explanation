@@ -214,6 +214,19 @@ The model upload modal supports optional CSV training-data upload:
   leaves out tool execution time and shows a misleadingly short duration on
   tool-using answers.
 
+## First-Run LLM Setup
+
+- `main.jsx` wraps `<App />` in `components/Setup/SetupGate.jsx`. The gate calls
+  `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
+  `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
+  every 3 s while the backend is still starting.
+- `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
+  from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
+  (tested in `tests/utils/llmSetup.test.js`).
+- The form never displays a saved API key. A blank key field keeps the saved one. If the
+  endpoint is unreachable, the save is rejected unless the user picks "Save anyway" (sends
+  `skip_check: true`).
+
 ## Common Mistakes to Avoid
 
 1. **Forgetting `!result` guard** — Tool UI renders before result arrives, causing crash
