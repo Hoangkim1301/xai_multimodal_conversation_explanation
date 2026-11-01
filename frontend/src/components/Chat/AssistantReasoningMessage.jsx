@@ -7,13 +7,7 @@ import {
   MessagePart,
   useThreadConfig,
 } from "@assistant-ui/react-ui";
-import {
-  Reasoning,
-  ReasoningRoot,
-  ReasoningTrigger,
-  ReasoningContent,
-  ReasoningText,
-} from "../assistant-ui/reasoning";
+import { Reasoning, ReasoningDisclosure } from "../assistant-ui/reasoning";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
 import { formatDuration } from "../../utils/formatDuration";
 import StepIndicator from "./StepIndicator";
@@ -33,6 +27,7 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
   const { assistantMessage: { components = {} } = {} } = useThreadConfig();
 
   const Footer = components.Footer;
+  const ToolFallbackComponent = components.ToolFallback;
 
   return (
     <div
@@ -56,20 +51,7 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
           switch (part.type) {
             case "group-chainOfThought": {
               const running = part.status.type === "running";
-              return (
-                <ReasoningRoot streaming={running}>
-                  {({ isOpen, isPreview }) => (
-                    <>
-                      <ReasoningTrigger active={running} />
-                      {isOpen ? (
-                        <ReasoningContent>
-                          <ReasoningText>{children}</ReasoningText>
-                        </ReasoningContent>
-                      ) : null}
-                    </>
-                  )}
-                </ReasoningRoot>
-              );
+              return <ReasoningDisclosure streaming={running}>{children}</ReasoningDisclosure>;
             }
             case "group-reasoning":
               return children;
@@ -105,7 +87,8 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
                       </div>
                     </div>
                   )}
-                  {part.toolUI}
+                  {part.toolUI ??
+                    (ToolFallbackComponent ? <ToolFallbackComponent {...part} /> : null)}
                 </div>
               );
             }

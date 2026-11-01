@@ -1,6 +1,7 @@
 import pytest
-import src.agent.nodes as nodes
 from langchain_core.messages import AIMessage, HumanMessage
+
+import src.agent.nodes as nodes
 from src.agent.nodes import (
     _serialize_message_for_openai,
     call_model,
@@ -9,6 +10,7 @@ from src.agent.nodes import (
 )
 from src.agent.state import AgentState
 from src.config.prompts import build_system_prompt
+from src.config.settings import settings
 
 
 class TestValidateToolArgs:
@@ -59,7 +61,7 @@ class TestClarifyMissingArgs:
             return AIMessage(content="Could you provide the instance values?")
 
         monkeypatch.setattr("src.agent.nodes._create_llm", mock_llm)
-        monkeypatch.setattr(nodes.settings, "agent_model", "clarify-model")
+        monkeypatch.setattr(settings, "agent_model", "clarify-model")
 
         state: AgentState = {
             "messages": [HumanMessage(content="Explain this.")],
@@ -150,14 +152,14 @@ def test_call_model_captures_agent_model_for_each_response(monkeypatch):
     monkeypatch.setattr(nodes, "bind_tools", lambda llm: model)
     monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: messages)
 
-    monkeypatch.setattr(nodes.settings, "agent_model", "gpt-oss:120b")
+    monkeypatch.setattr(settings, "agent_model", "gpt-oss:120b")
     first = call_model(
         {"messages": [HumanMessage(content="First question")]},
         {},
         lambda event: None,
     )["messages"][0]
 
-    monkeypatch.setattr(nodes.settings, "agent_model", "qwen3:32b")
+    monkeypatch.setattr(settings, "agent_model", "qwen3:32b")
     second = call_model(
         {"messages": [HumanMessage(content="Second question")]},
         {},
@@ -181,7 +183,7 @@ def test_call_model_retries_without_image_when_multimodal_is_unsupported(monkeyp
         "with_attachment_unavailable_notice",
         lambda messages, config: fallback,
     )
-    monkeypatch.setattr(nodes.settings, "llm_provider", "ollama")
+    monkeypatch.setattr(settings, "llm_provider", "ollama")
 
     result = call_model(
         {"messages": [HumanMessage(content="Can you see this?")]},
@@ -205,7 +207,7 @@ def test_call_model_does_not_retry_unrelated_provider_errors(monkeypatch):
     monkeypatch.setattr(nodes, "create_llm", lambda: object())
     monkeypatch.setattr(nodes, "bind_tools", lambda llm: FailingModel())
     monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: messages)
-    monkeypatch.setattr(nodes.settings, "llm_provider", "ollama")
+    monkeypatch.setattr(settings, "llm_provider", "ollama")
 
     with pytest.raises(RuntimeError, match="401 unauthorized"):
         call_model(

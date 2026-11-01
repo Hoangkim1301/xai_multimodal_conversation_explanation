@@ -77,6 +77,8 @@ tools/
 
 Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_create_llm()` function is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
 
+**Read LLM settings through `llm_config()` (`src/config/runtime_config.py`), never `settings.llm_*` or `settings.agent_model`.** `llm_config()` returns the setup-window file (`SIMXAI_DATA_DIR/config/llm.json`) when present and otherwise the env/`.env` values. It re-reads the file when its mtime or size changes, so the FastAPI and LangGraph processes both pick up a change without a restart. Tests patch `settings` fields for the fallback path and write a file under `tmp_path` (with `monkeypatch.setattr(settings, "simxai_data_dir", ...)`) for the saved path. `_read_saved_config` and `save_llm_config` are the only writers; the setup routes live in `src/api/routes/setup.py`, and its probe calls the endpoint's model-list route (`/v1/models` or `/api/tags`).
+
 - With `langchain-ollama` 1.1.x, Ollama Cloud reasoning is returned as
   `AIMessage.additional_kwargs["reasoning_content"]` only when `reasoning` is enabled;
   normalize that field into the explicit `thinking` content block before AssistantUI renders it.

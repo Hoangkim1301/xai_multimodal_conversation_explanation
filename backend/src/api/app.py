@@ -7,8 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.routes.health import router as health_router
 from src.api.routes.instance import router as instance_router
 from src.api.routes.models import router as models_router
+from src.api.routes.setup import router as setup_router
 from src.api.routes.title import router as title_router
 from src.api.routes.upload import router as upload_router
+from src.config.runtime_config import llm_config
 from src.config.settings import settings
 
 
@@ -21,7 +23,7 @@ async def lifespan(app: FastAPI):
     upload_dir = Path(settings.upload_dir)
     restored = loader.restore_registry(upload_dir)
     print(
-        f"Starting XAI Agent — LLM: {settings.agent_model} @ {settings.llm_base_url}"
+        f"Starting XAI Agent — LLM: {llm_config().agent_model} @ {llm_config().base_url}"
         f" | Restored {restored} model(s) from {upload_dir / 'registry.json'}"
     )
     yield
@@ -53,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(models_router)
     app.include_router(instance_router, tags=["instance"])
     app.include_router(title_router, tags=["title"])
+    app.include_router(setup_router)
 
     return app
 

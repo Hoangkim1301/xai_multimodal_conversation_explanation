@@ -28,7 +28,7 @@ from src.agent.thread_context import (
 )
 from src.agent.tools.registry import TOOLS, bind_tools
 from src.config.prompts import build_system_prompt
-from src.config.settings import settings
+from src.config.runtime_config import llm_config
 
 _create_llm = create_llm
 
@@ -77,12 +77,12 @@ def _serialize_message_for_openai(message: BaseMessage) -> dict | None:
 
 
 def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
-    if not settings.llm_api_key:
+    if not llm_config().api_key:
         raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
 
     client = OpenAI(
-        base_url=settings.llm_base_url,
-        api_key=settings.llm_api_key,
+        base_url=llm_config().base_url,
+        api_key=llm_config().api_key,
     )
     serialized_messages = [
         payload
@@ -91,7 +91,7 @@ def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
     ]
     openai_tools = [convert_to_openai_tool(t) for t in TOOLS]
     response = client.chat.completions.create(
-        model=settings.agent_model,
+        model=llm_config().agent_model,
         messages=serialized_messages,
         tools=openai_tools,
         tool_choice="auto",
@@ -138,7 +138,7 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
         *state["messages"],
     ]
     messages = with_thread_image(base_messages, config)
-    provider = settings.llm_provider.lower().strip()
+    provider = llm_config().provider.lower().strip()
     llm = None
 
     try:
@@ -157,7 +157,7 @@ def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) 
             response = llm.invoke(fallback_messages)
 
     # After LLM returns Ã¢â‚¬â€ emit tool_selected if the model chose a tool
-    response = add_llm_name_metadata(response, settings.agent_model)
+    response = add_llm_name_metadata(response, llm_config().agent_model)
     if response.tool_calls:
         tool_names = [tc["name"] for tc in response.tool_calls]
         first_tool = tool_names[0]
@@ -295,7 +295,9 @@ def clarify_missing_args(state: AgentState) -> dict:
             lines.append("Which one should I use?")
             return {
                 "messages": [
-                    add_llm_name_metadata(AIMessage(content="\n".join(lines)), settings.agent_model)
+                    add_llm_name_metadata(
+                        AIMessage(content="\n".join(lines)), llm_config().agent_model
+                    )
                 ]
             }
 
@@ -310,7 +312,7 @@ def clarify_missing_args(state: AgentState) -> dict:
                             "question again."
                         )
                     ),
-                    settings.agent_model,
+                    llm_config().agent_model,
                 )
             ]
         }
@@ -324,7 +326,7 @@ def clarify_missing_args(state: AgentState) -> dict:
                             "Could you please provide more details?"
                         )
                     ),
-                    settings.agent_model,
+                    llm_config().agent_model,
                 )
             ]
         }
@@ -363,7 +365,7 @@ def clarify_missing_args(state: AgentState) -> dict:
             if hasattr(llm, "invoke")
             else llm
         )
-        return {"messages": [add_llm_name_metadata(response, settings.agent_model)]}
+        return {"messages": [add_llm_name_metadata(response, llm_config().agent_model)]}
     except Exception:
         # Fallback: generate a simple question without LLM
         return {
@@ -372,7 +374,7 @@ def clarify_missing_args(state: AgentState) -> dict:
                     AIMessage(
                         content=f"I need a bit more information to answer that:\n\n{details_text}"
                     ),
-                    settings.agent_model,
+                    llm_config().agent_model,
                 )
             ]
         }

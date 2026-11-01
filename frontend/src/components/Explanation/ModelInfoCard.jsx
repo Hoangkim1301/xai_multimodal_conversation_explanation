@@ -85,7 +85,7 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
           </div>
               <div>
                 <span className="text-gray-400 dark:text-gray-500">Classes</span>
-                <p className="xai-line-clamp-3 font-medium text-gray-700 dark:text-gray-200">
+                <p className="line-clamp-3 [overflow-wrap:anywhere] font-medium text-gray-700 dark:text-gray-200">
                   {nClasses != null ? `${nClasses} (${formatList(classes)})` : "Unknown"}
                 </p>
           </div>

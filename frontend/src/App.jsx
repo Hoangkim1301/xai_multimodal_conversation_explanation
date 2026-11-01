@@ -3,6 +3,7 @@ import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
 import MarkdownText from "./components/Chat/MarkdownText";
+import ToolFallback from "./components/Chat/ToolFallback";
 import ConversationList from "./components/Chat/ConversationList";
 import ModelUpload from "./components/Upload/ModelUpload";
 import CsvUpload from "./components/Upload/CsvUpload";
@@ -20,9 +21,23 @@ import PerformanceMetricsToolUI from "./components/Explanation/PerformanceMetric
 import ModelInfoCardToolUI from "./components/Explanation/ModelInfoCard";
 import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
 import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
+import LlmSettingsDialog from "./components/Setup/LlmSettingsDialog";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 
 const THEME_STORAGE_KEY = "xai-theme";
+
+// Empty-chat prompts. Each maps to a tool the agent already has.
+const WELCOME_SUGGESTIONS = [
+  { text: "What models are available?", prompt: "What models are available?" },
+  {
+    text: "Show a model's performance",
+    prompt: "Show the performance metrics of the sentiment model.",
+  },
+  {
+    text: "What data was a model trained on?",
+    prompt: "What data was the heart-risk model trained on?",
+  },
+];
 
 function getInitialTheme() {
   const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -37,6 +52,7 @@ export default function App() {
 
   const [theme, setTheme] = useState(getInitialTheme);
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
+  const [llmDialogOpen, setLlmDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [imageModelMode, setImageModelMode] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
@@ -104,12 +120,18 @@ export default function App() {
           </div>
 
           {/* Models button at the bottom */}
-          <div className="border-t border-gray-100 p-3 dark:border-gray-800">
+          <div className="space-y-2 border-t border-gray-100 p-3 dark:border-gray-800">
             <button
               onClick={() => setModelPanelOpen(true)}
               className="w-full rounded-lg bg-gray-100 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
             >
               ⚙ Models
+            </button>
+            <button
+              onClick={() => setLlmDialogOpen(true)}
+              className="w-full rounded-lg bg-gray-100 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+            >
+              ⚙ LLM connection
             </button>
           </div>
         </aside>
@@ -118,10 +140,14 @@ export default function App() {
         <main className="flex-1 min-w-0">
           <Thread
             components={{ AssistantMessage: AssistantReasoningMessage, Composer: ChatImageComposer }}
-            assistantMessage={{ components: { Text: MarkdownText } }}
+            assistantMessage={{ components: { Text: MarkdownText, ToolFallback } }}
+            welcome={{ suggestions: WELCOME_SUGGESTIONS }}
           />
         </main>
       </div>
+
+      {/* ── LLM Connection Dialog ── */}
+      {llmDialogOpen && <LlmSettingsDialog onClose={() => setLlmDialogOpen(false)} />}
 
       {/* ── Models Modal ── */}
       {modelPanelOpen && (

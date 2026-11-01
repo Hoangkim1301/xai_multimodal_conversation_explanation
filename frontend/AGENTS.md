@@ -15,6 +15,12 @@
 - React 18.3 + Vite 5 + Tailwind CSS
 - AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-ui`
 - LangGraph SDK: `@langchain/langgraph-sdk`
+
+### AssistantUI version constraint (0.14 line)
+
+- Pinned to the **0.14 line**: `@assistant-ui/react` 0.14.29, `react-langgraph` 0.14.29, `react-markdown` 0.14.1 (0.14.8+ peers `@assistant-ui/react@^0.15`), `langgraph-sdk` ^1.12.9.
+- **Do not move to `@assistant-ui/react` 0.15.x yet.** `@assistant-ui/react-ui` 0.2.1 (the latest published) still imports `useAssistantRuntime`, which 0.15 no longer exports, so `vite build` fails with `"useAssistantRuntime" is not exported`. Upgrade 0.15 only after `react-ui` publishes a release that supports it, or after `Thread`/`ToolFallback` etc. are replaced by primitives.
+- Installs print `ERESOLVE overriding peer dependency` warnings for `react-ui`'s `*` peers. These are expected with the current pins; the build and tests still pass.
 - Charts: `react-plotly.js` (for SHAP/LIME plots)
 - No TypeScript, no Redux, no React Router, no Storybook
 
@@ -75,6 +81,27 @@ export default MyToolUI;
 - `result` arrives after tool execution (may be `undefined` initially)
 - **Always show a loading skeleton when `result` is undefined**
 
+### Built-in Markdown, Tool Fallback, Welcome Suggestions
+
+- `components/Chat/MarkdownText.jsx` uses `makeMarkdownText` from `@assistant-ui/react-ui`
+  (styled `aui-md-*` classes, copy button on code blocks). Its rules live in
+  `@assistant-ui/react-ui/styles/markdown.css`, which `src/index.css` imports. Without
+  that import, markdown renders unstyled.
+- The `table` override wraps tables in an `overflow-x-auto` box. Without it, a wide
+  table widens the whole thread and causes page-level horizontal scroll.
+- `components/Chat/ToolFallback.jsx` is registered via
+  `assistantMessage.components.ToolFallback`. `AssistantReasoningMessage` renders it
+  for tool calls with no registered tool UI (`part.toolUI ?? <ToolFallback/>`). It shows
+  name and status only.
+- Empty-chat prompts are `welcome.suggestions` on `<Thread>` in `App.jsx`. Each prompt
+  should map to an existing tool.
+- Reasoning uses the custom `ReasoningDisclosure` in `reasoning.jsx`. Two assistant-ui
+  options were checked and rejected for 0.14:
+  - The core `ChainOfThoughtPrimitive` groups adjacent tool calls with reasoning, so it
+    would hide tool cards when the chain is collapsed (AGENTS.md rule 11).
+  - The `Reasoning` element (auto-open, duration, shimmer) is only in the 0.15 line.
+  Replace `ReasoningDisclosure` with that element when `react-ui` supports 0.15.
+
 ### Custom AssistantMessage
 
 `AssistantReasoningMessage` replaces the default to show:
@@ -94,7 +121,7 @@ Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning i
 - Tool calls render their registered `part.toolUI` card in the normal message
   flow; tool cards own their user-facing inputs and results.
 
-The reasoning collapsible component lives at `src/components/assistant-ui/reasoning.jsx` — a lightweight JSX implementation (no shadcn/ui or lucide-react deps) providing `ReasoningRoot`, `ReasoningTrigger`, `ReasoningContent`, `ReasoningText`.
+The reasoning collapsible lives at `src/components/assistant-ui/reasoning.jsx` — one lightweight JSX component, `ReasoningDisclosure` (no shadcn/ui or lucide-react deps). It uses assistant-ui's `useScrollLock`; the open state is local.
 
 **Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
 
@@ -186,6 +213,19 @@ The model upload modal supports optional CSV training-data upload:
   `metadata.timing` only spans from when the final message first appears, so it
   leaves out tool execution time and shows a misleadingly short duration on
   tool-using answers.
+
+## First-Run LLM Setup
+
+- `main.jsx` wraps `<App />` in `components/Setup/SetupGate.jsx`. The gate calls
+  `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
+  `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
+  every 3 s while the backend is still starting.
+- `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
+  from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
+  (tested in `tests/utils/llmSetup.test.js`).
+- The form never displays a saved API key. A blank key field keeps the saved one. If the
+  endpoint is unreachable, the save is rejected unless the user picks "Save anyway" (sends
+  `skip_check: true`).
 
 ## Common Mistakes to Avoid
 
