@@ -1,0 +1,3 @@
+# Changes to the workflows (including the Claude trigger gate) need the owner's approval.
+/.github/workflows/ @Hoangkim1301
+/.github/CODEOWNERS @Hoangkim1301
