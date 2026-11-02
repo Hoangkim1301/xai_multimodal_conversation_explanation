@@ -48,7 +48,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
   }
 
   async function submit(skipCheck) {
-    const errors = validateSetupValues(values, { keyAlreadySaved });
+    const errors = validateSetupValues(values);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       return;
@@ -150,6 +150,12 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
                 container also needs <code>--add-host=host.docker.internal:host-gateway</code>.
               </p>
             )}
+            {!isOllama && (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                vLLM must listen on all interfaces (<code>--host 0.0.0.0</code>). Leave the API key
+                empty unless the server was started with <code>--api-key</code>.
+              </p>
+            )}
           </div>
 
           <div>
@@ -172,9 +178,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
           <div>
             <label htmlFor="llm-api-key" className={LABEL_CLASS}>
               API key{" "}
-              <span className="font-normal text-gray-400">
-                {option.keyRequired ? "(required)" : "(optional)"}
-              </span>
+              <span className="font-normal text-gray-400">(optional)</span>
             </label>
             <input
               id="llm-api-key"

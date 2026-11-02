@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  PROVIDER_OPTIONS,
   emptySetupValues,
+  providerOption,
   trimSetupValues,
   validateSetupValues,
 } from "../../src/utils/llmSetup.js";
@@ -28,19 +30,28 @@ test("requires a model name", () => {
   assert.ok(validateSetupValues({ ...complete, agentModel: "   " }).agentModel);
 });
 
-test("OpenAI-compatible needs a key unless one is already saved", () => {
+test("OpenAI-compatible does not require a key", () => {
   const values = {
     provider: "openai-compatible",
     baseUrl: "http://gpu:8000/v1",
     agentModel: "served",
     apiKey: "",
   };
-  assert.ok(validateSetupValues(values).apiKey);
-  assert.equal(validateSetupValues(values, { keyAlreadySaved: true }).apiKey, undefined);
+  assert.deepEqual(validateSetupValues(values), {});
 });
 
 test("Ollama does not require a key", () => {
   assert.equal(validateSetupValues({ ...complete, apiKey: "" }).apiKey, undefined);
+});
+
+test("example placeholders are kept, but no field is prefilled with a value", () => {
+  for (const option of PROVIDER_OPTIONS) {
+    assert.equal(typeof option.baseUrlPlaceholder, "string");
+    assert.equal("keyRequired" in option, false);
+  }
+  assert.equal(emptySetupValues().baseUrl, "");
+  assert.equal(emptySetupValues().agentModel, "");
+  assert.equal(providerOption("ollama").value, "ollama");
 });
 
 test("trimSetupValues produces the API payload and drops a blank key to null", () => {

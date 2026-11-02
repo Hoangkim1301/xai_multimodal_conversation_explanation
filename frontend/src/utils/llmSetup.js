@@ -5,13 +5,11 @@ export const PROVIDER_OPTIONS = [
     value: "ollama",
     label: "Ollama (Ollama Cloud, or Ollama running on this computer)",
     baseUrlPlaceholder: "https://ollama.com",
-    keyRequired: false,
   },
   {
     value: "openai-compatible",
     label: "OpenAI-compatible (vLLM, LM Studio, or a university server)",
     baseUrlPlaceholder: "http://SERVER-ADDRESS:8000/v1",
-    keyRequired: true,
   },
 ];
 
@@ -30,13 +28,12 @@ export function providerOption(provider) {
 
 /**
  * Returns a map of field name to message. An empty object means the form can be submitted.
- * `keyAlreadySaved` lets a blank key pass when the backend already holds one for this provider.
+ * The API key is optional for every provider; the server decides whether it is needed.
  */
-export function validateSetupValues(values, { keyAlreadySaved = false } = {}) {
+export function validateSetupValues(values) {
   const errors = {};
   const baseUrl = (values.baseUrl ?? "").trim();
   const agentModel = (values.agentModel ?? "").trim();
-  const apiKey = (values.apiKey ?? "").trim();
 
   if (!baseUrl) {
     errors.baseUrl = "Enter the server address.";
@@ -46,11 +43,6 @@ export function validateSetupValues(values, { keyAlreadySaved = false } = {}) {
 
   if (!agentModel) {
     errors.agentModel = "Enter the exact model name the server uses.";
-  }
-
-  const option = providerOption(values.provider);
-  if (option.keyRequired && !apiKey && !keyAlreadySaved) {
-    errors.apiKey = "This provider needs an API key.";
   }
 
   return errors;
