@@ -5,6 +5,7 @@ import pytest
 from src.config import runtime_config
 from src.config.runtime_config import (
     LLMConfig,
+    client_api_key,
     config_source,
     llm_config,
     normalize_provider,
@@ -105,3 +106,24 @@ def test_config_source_reports_environment_when_explicitly_set(data_dir, monkeyp
 
 def test_module_exposes_supported_providers():
     assert runtime_config.SUPPORTED_PROVIDERS == ("ollama", "openai-compatible")
+
+
+def test_client_api_key_uses_placeholder_for_openai_compatible_without_key():
+    assert client_api_key(_config(api_key=None)) == "not-needed"
+
+
+def test_client_api_key_returns_the_real_key_when_present():
+    assert client_api_key(_config(api_key="real-key")) == "real-key"
+
+
+def test_client_api_key_is_none_for_ollama_without_key():
+    assert client_api_key(_config(provider="ollama", api_key=None)) is None
+
+
+def test_corrupt_setup_file_is_ignored(data_dir):
+    path = setup_file_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{not json", encoding="utf-8")
+
+    assert saved_config() is None
+    assert config_source() == "environment"

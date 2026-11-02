@@ -49,6 +49,23 @@ class LLMConfig:
         return self.provider == "openai-compatible"
 
 
+PLACEHOLDER_API_KEY = "not-needed"
+
+
+def client_api_key(config: LLMConfig) -> str | None:
+    """API key to pass to a client library.
+
+    An OpenAI-compatible server without authentication (for example vLLM started without
+    --api-key) still needs a non-empty value for the client, so a placeholder is used.
+    Ollama clients take no key and receive None when none is saved.
+    """
+    if config.api_key:
+        return config.api_key
+    if config.is_openai_compatible:
+        return PLACEHOLDER_API_KEY
+    return None
+
+
 def normalize_provider(value: str) -> str:
     """Return the canonical provider name or raise ``ValueError``."""
     cleaned = (value or "").strip().lower()
