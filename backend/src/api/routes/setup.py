@@ -179,12 +179,6 @@ async def save_setup(request: LLMSetupRequest) -> LLMSetupResponse:
         if previous is not None and previous.provider == provider:
             api_key = previous.api_key
 
-    if provider == "openai-compatible" and not api_key:
-        raise HTTPException(
-            status_code=422,
-            detail="An API key is required for the OpenAI-compatible provider.",
-        )
-
     if setup_file_path() is None:
         raise HTTPException(
             status_code=500,

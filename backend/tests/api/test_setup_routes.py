@@ -113,7 +113,6 @@ def test_skip_check_saves_even_when_endpoint_is_unreachable(client, monkeypatch,
         {"provider": "anthropic", "base_url": "http://x", "agent_model": "m"},
         {"provider": "ollama", "base_url": "ftp://x", "agent_model": "m"},
         {"provider": "ollama", "base_url": "http://x", "agent_model": "  "},
-        {"provider": "openai-compatible", "base_url": "http://x/v1", "agent_model": "m"},
     ],
 )
 def test_invalid_input_is_rejected(client, monkeypatch, payload):
@@ -192,3 +191,46 @@ def test_probe_reports_connection_failure():
 
     assert result.reachable is False
     assert "Could not reach" in result.message
+
+
+def test_openai_compatible_saves_without_a_key(client, monkeypatch):
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+
+    response = client.post(
+        "/setup/llm",
+        json={
+            "provider": "openai-compatible",
+            "base_url": "http://gpu-host:8000/v1",
+            "agent_model": "served-model",
+        },
+    )
+
+    assert response.status_code == 200
+    status = client.get("/setup/status").json()
+    assert status["configured"] is True
+    assert status["api_key_set"] is False
+
+
+def test_switching_provider_does_not_reuse_the_old_key(client, monkeypatch):
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+    client.post(
+        "/setup/llm",
+        json={
+            "provider": "ollama",
+            "base_url": "https://ollama.com",
+            "agent_model": "m",
+            "api_key": "cloud-key",
+        },
+    )
+
+    client.post(
+        "/setup/llm",
+        json={
+            "provider": "openai-compatible",
+            "base_url": "http://gpu-host:8000/v1",
+            "agent_model": "m",
+            "api_key": "",
+        },
+    )
+
+    assert saved_config().api_key is None
