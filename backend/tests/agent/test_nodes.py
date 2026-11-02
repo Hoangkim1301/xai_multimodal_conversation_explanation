@@ -10,6 +10,7 @@ from src.agent.nodes import (
 )
 from src.agent.state import AgentState
 from src.config.prompts import build_system_prompt
+from src.config.runtime_config import LLMConfig
 from src.config.settings import settings
 
 
@@ -217,3 +218,29 @@ def test_call_model_does_not_retry_unrelated_provider_errors(monkeypatch):
         )
 
     assert len(attempts) == 1
+
+
+class _StopAfterClientCreated(Exception):
+    pass
+
+
+def test_openai_compatible_node_client_uses_placeholder_without_key(monkeypatch):
+    captured = {}
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+            raise _StopAfterClientCreated
+
+    monkeypatch.setattr(nodes, "OpenAI", FakeOpenAI)
+    monkeypatch.setattr(
+        nodes,
+        "llm_config",
+        lambda: LLMConfig("openai-compatible", "http://gpu-host:8000/v1", None, "served-model"),
+    )
+
+    with pytest.raises(_StopAfterClientCreated):
+        nodes._invoke_openai_compatible([])
+
+    assert captured["api_key"] == "not-needed"
+    assert captured["base_url"] == "http://gpu-host:8000/v1"

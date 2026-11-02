@@ -10,7 +10,7 @@ from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
-from src.config.runtime_config import llm_config
+from src.config.runtime_config import client_api_key, llm_config
 
 router = APIRouter()
 
@@ -24,21 +24,20 @@ _OPENAI_COMPATIBLE_PROVIDERS = {"openai", "openai-compatible", "openai_compatibl
 
 
 def _create_llm():
-    provider = llm_config().provider.lower().strip()
+    config = llm_config()
+    provider = config.provider.lower().strip()
     if provider in _OPENAI_COMPATIBLE_PROVIDERS:
-        if not llm_config().api_key:
-            raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
         return ChatOpenAI(
-            model=llm_config().agent_model,
-            base_url=llm_config().base_url,
-            api_key=llm_config().api_key,
+            model=config.agent_model,
+            base_url=config.base_url,
+            api_key=client_api_key(config),
         )
     client_kwargs = {}
-    if llm_config().api_key:
-        client_kwargs["headers"] = {"Authorization": f"Bearer {llm_config().api_key}"}
+    if config.api_key:
+        client_kwargs["headers"] = {"Authorization": f"Bearer {config.api_key}"}
     return ChatOllama(
-        model=llm_config().agent_model,
-        base_url=llm_config().base_url,
+        model=config.agent_model,
+        base_url=config.base_url,
         client_kwargs=client_kwargs,
     )
 

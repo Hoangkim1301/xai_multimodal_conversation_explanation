@@ -28,7 +28,7 @@ from src.agent.thread_context import (
 )
 from src.agent.tools.registry import TOOLS, bind_tools
 from src.config.prompts import build_system_prompt
-from src.config.runtime_config import llm_config
+from src.config.runtime_config import client_api_key, llm_config
 
 _create_llm = create_llm
 
@@ -77,12 +77,10 @@ def _serialize_message_for_openai(message: BaseMessage) -> dict | None:
 
 
 def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
-    if not llm_config().api_key:
-        raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
-
+    config = llm_config()
     client = OpenAI(
-        base_url=llm_config().base_url,
-        api_key=llm_config().api_key,
+        base_url=config.base_url,
+        api_key=client_api_key(config),
     )
     serialized_messages = [
         payload
