@@ -225,7 +225,7 @@ not require FastAPI explanation routes or production instrumentation.
     second. `get_global_explanation()` currently uses the first CSV column as
     the text corpus, while `get_model_performance()` expects the remaining
     column to be the label.
-24. `get_prediction()` is no longer globally classifier-only. Keep the
+24. `get_prediction()` is not classifier-only. Keep the
     classifier gate inside the image/text branches, and let tabular regressors
     return a numeric `predicted_value` plus compatibility keys such as
     `predicted_label`.

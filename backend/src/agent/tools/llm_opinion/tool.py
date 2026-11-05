@@ -20,7 +20,13 @@ _CONFIDENCE_LEVELS = {"low", "medium", "high", "unknown"}
 
 @tool
 def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
-    """Return a separate LLM opinion for the current uploaded model's inputs."""
+    """Return a separate LLM opinion for the current uploaded model's inputs.
+
+    Returns:
+        Dict with opinion_label, opinion_value (may be null), confidence_level,
+        rationale, alternatives, plus warning, model_id, modality, model_type,
+        and basis ("llm_only"). This is not the uploaded model's prediction.
+    """
     record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
