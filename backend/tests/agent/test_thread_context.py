@@ -1,7 +1,11 @@
+import json
+
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from src.agent import thread_context
-from src.agent.nodes import clarify_missing_args, validate_tool_args
+from langgraph.prebuilt.tool_node import ToolCallRequest
+
+from src.agent import middleware, thread_context
+from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
 from src.models.instance_store import InstanceRecord
 
@@ -46,20 +50,27 @@ def test_injected_thread_image_overrides_a_stale_tool_argument(monkeypatch):
     }
 
 
-def test_no_thread_attachment_clarifies_even_if_tool_call_has_an_id(monkeypatch):
-    import src.agent.nodes as nodes
+def test_no_thread_attachment_refuses_even_if_tool_call_has_an_id(monkeypatch):
+    monkeypatch.setattr(
+        middleware,
+        "resolve_model_for_state",
+        lambda state: {"routing_ok": True, "selected_model_id": "image-model"},
+    )
+    monkeypatch.setattr(middleware, "active_model_is_image", lambda model_id=None: True)
+    state = _image_tool_state({"instance_id": "untrusted-client-id"})
+    call = state["messages"][-1].tool_calls[0]
+    request = ToolCallRequest(tool_call=call, tool=None, state=state, runtime=None)
+    handler_calls = []
 
-    monkeypatch.setattr(nodes, "active_model_is_image", lambda: True)
-    monkeypatch.setattr(nodes, "get_active_image_instance_id", lambda config: None)
-    result = validate_tool_args(
-        _image_tool_state({"instance_id": "untrusted-client-id"}),
-        {"configurable": {"xai_thread_id": "thread-id"}},
+    result = XAIToolGuard(active_image_id=None).wrap_tool_call(
+        request, lambda req: handler_calls.append(req)
     )
 
-    assert result["validation_ok"] is False
-    assert result["missing_args_info"][0]["missing_attachment"] is True
-    clarification = clarify_missing_args({"messages": [], **result})
-    assert "Attach an image" in clarification["messages"][0].content
+    assert handler_calls == []
+    payload = json.loads(result.content)
+    assert payload["status"] == "not_executed"
+    assert payload["missing_args"] == ["chat_image"]
+    assert "attach an image" in payload["instruction"].lower()
 
 
 def test_non_image_models_leave_tool_calls_unchanged(monkeypatch):

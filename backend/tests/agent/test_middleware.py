@@ -1,0 +1,172 @@
+"""Unit tests for XAIToolGuard: each tool call is checked in code before it runs."""
+
+import json
+
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.prebuilt.tool_node import ToolCallRequest
+
+from src.agent import middleware as mw
+from src.agent.middleware import MAX_REJECTED_TOOL_CALLS, XAIToolGuard
+
+IRIS_INSTANCE = {
+    "sepal_length": 5.1,
+    "sepal_width": 3.5,
+    "petal_length": 1.4,
+    "petal_width": 0.2,
+}
+
+
+def _tc(name: str, args: dict, call_id: str = "c1") -> dict:
+    return {"id": call_id, "name": name, "args": args, "type": "tool_call"}
+
+
+def _request(call: dict, messages: list) -> ToolCallRequest:
+    return ToolCallRequest(tool_call=call, tool=None, state={"messages": messages}, runtime=None)
+
+
+class _Handler:
+    """Stands in for the real tool executor and records what it was asked to run."""
+
+    def __init__(self):
+        self.calls: list[dict] = []
+
+    def __call__(self, request: ToolCallRequest) -> ToolMessage:
+        self.calls.append(request.tool_call)
+        return ToolMessage(
+            content=json.dumps({"ok": True, "args": request.tool_call["args"]}),
+            tool_call_id=request.tool_call["id"],
+            name=request.tool_call["name"],
+        )
+
+
+def _routing(monkeypatch, **routing) -> None:
+    base = {"routing_ok": True, "selected_model_id": None, "routing_reason": ""}
+    monkeypatch.setattr(mw, "resolve_model_for_state", lambda state: {**base, **routing})
+
+
+def _payload(message: ToolMessage) -> dict:
+    return json.loads(message.content)
+
+
+def test_invalid_args_are_not_executed(monkeypatch):
+    _routing(monkeypatch)
+    call = _tc("get_prediction", {})
+    handler = _Handler()
+
+    result = XAIToolGuard().wrap_tool_call(
+        _request(
+            call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
+        ),
+        handler,
+    )
+
+    assert handler.calls == []
+    assert result.tool_call_id == "c1"
+    assert _payload(result)["status"] == "not_executed"
+    assert "instance" in _payload(result)["missing_args"]
+
+
+def test_model_conflict_is_not_executed(monkeypatch):
+    _routing(
+        monkeypatch,
+        routing_ok=False,
+        routing_reason="The same turn requested multiple models.",
+    )
+    call = _tc("get_prediction", {"instance": IRIS_INSTANCE})
+    handler = _Handler()
+
+    result = XAIToolGuard().wrap_tool_call(
+        _request(
+            call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
+        ),
+        handler,
+    )
+
+    assert handler.calls == []
+    payload = _payload(result)
+    assert payload["status"] == "not_executed"
+    assert payload["reason"] == "The same turn requested multiple models."
+
+
+def test_valid_call_gets_model_id_and_model_used(monkeypatch):
+    _routing(monkeypatch, selected_model_id="m1")
+    monkeypatch.setattr(
+        mw,
+        "build_runtime_model_catalog",
+        lambda: [
+            {"model_id": "m1", "name": "Iris", "modality": "tabular", "model_type": "classifier"}
+        ],
+    )
+    call = _tc("get_prediction", {"instance": IRIS_INSTANCE})
+    handler = _Handler()
+
+    result = XAIToolGuard().wrap_tool_call(
+        _request(
+            call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
+        ),
+        handler,
+    )
+
+    assert handler.calls[0]["args"]["model_id"] == "m1"
+    assert _payload(result)["model_used"] == {
+        "name": "Iris",
+        "modality": "tabular",
+        "model_type": "classifier",
+    }
+
+
+def test_image_tool_without_attachment_is_not_executed(monkeypatch):
+    _routing(monkeypatch, selected_model_id="img-model")
+    monkeypatch.setattr(mw, "active_model_is_image", lambda model_id=None: True)
+    call = _tc("get_prediction", {"instance": {"pixels": [0]}})
+    handler = _Handler()
+
+    result = XAIToolGuard(active_image_id=None).wrap_tool_call(
+        _request(
+            call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
+        ),
+        handler,
+    )
+
+    assert handler.calls == []
+    assert _payload(result)["missing_args"] == ["chat_image"]
+
+
+def test_image_tool_gets_the_attached_instance(monkeypatch):
+    _routing(monkeypatch, selected_model_id="img-model")
+    monkeypatch.setattr(mw, "active_model_is_image", lambda model_id=None: True)
+    call = _tc("get_prediction", {"instance": {"instance_id": "from-client"}})
+    handler = _Handler()
+
+    XAIToolGuard(active_image_id="img-1").wrap_tool_call(
+        _request(
+            call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
+        ),
+        handler,
+    )
+
+    assert handler.calls[0]["args"]["instance"] == {"instance_id": "img-1"}
+
+
+def test_after_repeated_rejections_the_model_is_told_to_stop(monkeypatch):
+    _routing(monkeypatch)
+    call = _tc("get_prediction", {}, "c_new")
+    earlier = [
+        ToolMessage(
+            content=json.dumps({"status": "not_executed", "tool": "get_prediction"}),
+            tool_call_id=f"c_old_{index}",
+            name="get_prediction",
+        )
+        for index in range(MAX_REJECTED_TOOL_CALLS)
+    ]
+    messages = [
+        HumanMessage(content="Predict."),
+        *earlier,
+        AIMessage(content="", tool_calls=[call]),
+    ]
+    handler = _Handler()
+
+    result = XAIToolGuard().wrap_tool_call(_request(call, messages), handler)
+
+    assert handler.calls == []
+    assert "Do not call tools again" in _payload(result)["instruction"]

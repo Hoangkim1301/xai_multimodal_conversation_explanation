@@ -1,114 +1,101 @@
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
 
 import src.agent.nodes as nodes
-from src.agent.nodes import (
-    _serialize_message_for_openai,
-    call_model,
-    clarify_missing_args,
-    validate_tool_args,
-)
-from src.agent.state import AgentState
+from src.agent.nodes import prepare_turn, run_agent
 from src.config.prompts import build_system_prompt
-from src.config.runtime_config import LLMConfig
 from src.config.settings import settings
 
 
-class TestValidateToolArgs:
-    def test_sets_ok_true_when_valid(self):
-        state: AgentState = {
-            "messages": [
-                AIMessage(
-                    content="",
-                    tool_calls=[
-                        {
-                            "id": "tc1",
-                            "name": "get_prediction",
-                            "args": {"instance": {"sepal_length": 5.1}},
-                            "type": "tool_call",
-                        }
-                    ],
-                )
-            ],
-        }
-        result = validate_tool_args(state)
-        assert result["validation_ok"] is True
-        assert result["missing_args_info"] is None
+class _ScriptedModel(BaseChatModel):
+    """Records every call; raises the given error for the first ``fail_times`` calls."""
 
-    def test_sets_ok_false_when_missing(self):
-        state: AgentState = {
-            "messages": [
-                AIMessage(
-                    content="",
-                    tool_calls=[
-                        {
-                            "id": "tc2",
-                            "name": "get_local_explanation",
-                            "args": {},
-                            "type": "tool_call",
-                        }
-                    ],
-                )
-            ],
-        }
-        result = validate_tool_args(state)
-        assert result["validation_ok"] is False
-        assert result["missing_args_info"] is not None
+    error_message: str | None = None
+    fail_times: int = 1
+    inputs: list = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted-test"
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    def _generate(self, messages: list[BaseMessage], stop=None, run_manager=None, **kwargs):
+        self.inputs.append(messages)
+        if self.error_message and len(self.inputs) <= self.fail_times:
+            raise RuntimeError(self.error_message)
+        message = AIMessage(content="I know an image is attached.")
+        return ChatResult(generations=[ChatGeneration(message=message)])
 
 
-class TestClarifyMissingArgs:
-    def test_returns_ai_message(self, monkeypatch):
-        def mock_llm(*args, **kwargs):
-            return AIMessage(content="Could you provide the instance values?")
-
-        monkeypatch.setattr("src.agent.nodes._create_llm", mock_llm)
-        monkeypatch.setattr(settings, "agent_model", "clarify-model")
-
-        state: AgentState = {
-            "messages": [HumanMessage(content="Explain this.")],
-            "missing_args_info": [
-                {
-                    "tool_name": "get_local_explanation",
-                    "missing_args": ["instance"],
-                    "suggestion": "Please provide the missing parameter(s): instance",
-                }
-            ],
-        }
-        result = clarify_missing_args(state)
-        assert "messages" in result
-        assert isinstance(result["messages"][0], AIMessage)
-        assert result["messages"][0].additional_kwargs["metadata"]["llm_name"] == "clarify-model"
-
-    def test_fallback_when_no_missing_info(self):
-        state: AgentState = {
-            "messages": [],
-            "missing_args_info": None,
-        }
-        result = clarify_missing_args(state)
-        assert "messages" in result
-        assert isinstance(result["messages"][0], AIMessage)
+def _run(monkeypatch, model: _ScriptedModel, messages, **overrides):
+    monkeypatch.setattr(nodes, "create_llm", lambda **kwargs: model)
+    state = {"messages": messages, "model_catalog": [], "active_image_id": None, **overrides}
+    return run_agent(state, {"configurable": {}})
 
 
-def test_serialize_openai_message_preserves_multimodal_content():
-    message = HumanMessage(
-        content=[
-            {"type": "text", "text": "Read this"},
-            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
-        ]
+def test_run_agent_captures_agent_model_for_each_response(monkeypatch):
+    model = _ScriptedModel()
+    monkeypatch.setattr(settings, "agent_model", "gpt-oss:120b")
+    first = _run(monkeypatch, model, [HumanMessage(content="First question")])["messages"][0]
+
+    monkeypatch.setattr(settings, "agent_model", "qwen3:32b")
+    second = _run(monkeypatch, _ScriptedModel(), [HumanMessage(content="Second question")])
+    second = second["messages"][0]
+
+    assert first.additional_kwargs["metadata"]["llm_name"] == "gpt-oss:120b"
+    assert second.additional_kwargs["metadata"]["llm_name"] == "qwen3:32b"
+
+
+def test_run_agent_returns_only_new_messages(monkeypatch):
+    model = _ScriptedModel()
+    history = [HumanMessage(content="Hello")]
+
+    result = _run(monkeypatch, model, history)
+
+    assert [type(m) for m in result["messages"]] == [AIMessage]
+    assert result["messages"][0].content == "I know an image is attached."
+
+
+def test_run_agent_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
+    model = _ScriptedModel(error_message="This model does not support image input", fail_times=1)
+    enriched = [HumanMessage(content=[{"type": "image_url"}])]
+    fallback = [HumanMessage(content="An image is attached but unavailable.")]
+    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: enriched)
+    monkeypatch.setattr(
+        nodes,
+        "with_attachment_unavailable_notice",
+        lambda messages, config: fallback,
     )
 
-    assert _serialize_message_for_openai(message)["content"] == message.content
+    result = _run(monkeypatch, model, [HumanMessage(content="Can you see this?")])
+
+    assert len(model.inputs) == 2
+    assert model.inputs[0][-1].content == enriched[0].content
+    assert model.inputs[1][-1].content == fallback[0].content
+    assert result["messages"][-1].content == "I know an image is attached."
 
 
-def test_serialize_openai_message_flattens_assistant_content_blocks():
-    message = AIMessage(
-        content=[
-            {"type": "thinking", "thinking": "Private reasoning"},
-            {"type": "text", "text": "Visible answer"},
-        ]
-    )
+def test_run_agent_does_not_retry_unrelated_provider_errors(monkeypatch):
+    model = _ScriptedModel(error_message="401 unauthorized", fail_times=99)
 
-    assert _serialize_message_for_openai(message)["content"] == "Visible answer"
+    with pytest.raises(RuntimeError, match="401 unauthorized"):
+        _run(monkeypatch, model, [HumanMessage(content="Hello")])
+
+    assert len(model.inputs) == 1
+
+
+def test_prepare_turn_writes_catalog_and_image_context(monkeypatch):
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [{"model_id": "m1"}])
+    monkeypatch.setattr(nodes, "get_active_image_instance_id", lambda config: "img-1")
+
+    update = prepare_turn({"messages": [HumanMessage(content="Hi")]}, {"configurable": {}})
+
+    assert update == {"model_catalog": [{"model_id": "m1"}], "active_image_id": "img-1"}
 
 
 def test_system_prompt_separates_image_xai_from_attachment_context():
@@ -128,119 +115,3 @@ def test_system_prompt_requires_weights_in_global_text_explanations():
     assert "Token, Primary class, and Mean absolute weight columns" in prompt
     assert "Always include the numeric mean_abs_weight value" in prompt
     assert "formatted to four decimal places" in prompt
-
-
-class _FailingThenSuccessfulModel:
-    def __init__(self):
-        self.inputs = []
-
-    def invoke(self, messages):
-        self.inputs.append(messages)
-        if len(self.inputs) == 1:
-            raise RuntimeError("This model does not support image input")
-        return AIMessage(content="I know an image is attached.")
-
-
-class _SuccessfulModel:
-    def invoke(self, messages):
-        return AIMessage(content="A response")
-
-
-def test_call_model_captures_agent_model_for_each_response(monkeypatch):
-    model = _SuccessfulModel()
-    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
-    monkeypatch.setattr(nodes, "create_llm", lambda: object())
-    monkeypatch.setattr(nodes, "bind_tools", lambda llm: model)
-    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: messages)
-
-    monkeypatch.setattr(settings, "agent_model", "gpt-oss:120b")
-    first = call_model(
-        {"messages": [HumanMessage(content="First question")]},
-        {},
-        lambda event: None,
-    )["messages"][0]
-
-    monkeypatch.setattr(settings, "agent_model", "qwen3:32b")
-    second = call_model(
-        {"messages": [HumanMessage(content="Second question")]},
-        {},
-        lambda event: None,
-    )["messages"][0]
-
-    assert first.additional_kwargs["metadata"]["llm_name"] == "gpt-oss:120b"
-    assert second.additional_kwargs["metadata"]["llm_name"] == "qwen3:32b"
-
-
-def test_call_model_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
-    model = _FailingThenSuccessfulModel()
-    enriched = [HumanMessage(content=[{"type": "image_url"}])]
-    fallback = [HumanMessage(content="An image is attached but unavailable.")]
-    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
-    monkeypatch.setattr(nodes, "create_llm", lambda: object())
-    monkeypatch.setattr(nodes, "bind_tools", lambda llm: model)
-    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: enriched)
-    monkeypatch.setattr(
-        nodes,
-        "with_attachment_unavailable_notice",
-        lambda messages, config: fallback,
-    )
-    monkeypatch.setattr(settings, "llm_provider", "ollama")
-
-    result = call_model(
-        {"messages": [HumanMessage(content="Can you see this?")]},
-        {},
-        lambda event: None,
-    )
-
-    assert model.inputs == [enriched, fallback]
-    assert result["messages"][0].content == "I know an image is attached."
-
-
-def test_call_model_does_not_retry_unrelated_provider_errors(monkeypatch):
-    attempts = []
-
-    class FailingModel:
-        def invoke(self, messages):
-            attempts.append(messages)
-            raise RuntimeError("401 unauthorized")
-
-    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
-    monkeypatch.setattr(nodes, "create_llm", lambda: object())
-    monkeypatch.setattr(nodes, "bind_tools", lambda llm: FailingModel())
-    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: messages)
-    monkeypatch.setattr(settings, "llm_provider", "ollama")
-
-    with pytest.raises(RuntimeError, match="401 unauthorized"):
-        call_model(
-            {"messages": [HumanMessage(content="Hello")]},
-            {},
-            lambda event: None,
-        )
-
-    assert len(attempts) == 1
-
-
-class _StopAfterClientCreated(Exception):
-    pass
-
-
-def test_openai_compatible_node_client_uses_placeholder_without_key(monkeypatch):
-    captured = {}
-
-    class FakeOpenAI:
-        def __init__(self, **kwargs):
-            captured.update(kwargs)
-            raise _StopAfterClientCreated
-
-    monkeypatch.setattr(nodes, "OpenAI", FakeOpenAI)
-    monkeypatch.setattr(
-        nodes,
-        "llm_config",
-        lambda: LLMConfig("openai-compatible", "http://gpu-host:8000/v1", None, "served-model"),
-    )
-
-    with pytest.raises(_StopAfterClientCreated):
-        nodes._invoke_openai_compatible([])
-
-    assert captured["api_key"] == "not-needed"
-    assert captured["base_url"] == "http://gpu-host:8000/v1"

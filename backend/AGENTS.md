@@ -25,7 +25,10 @@ If you need to cross a boundary, create an interface/dependency injection point 
 
 - **Do NOT pass `checkpointer=` in `graph.py`** when using `langgraph dev`. LangGraph Server manages it automatically. Adding one causes double-persistence bugs.
 - `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
-- The graph is: `START → agent → validate → tools → agent → ...` with `clarify → END` and direct `END` as exits.
+- The graph is `START → prepare → agent → END`. `prepare_turn` (in `nodes.py`) writes the per-turn `model_catalog` and `active_image_id`, and emits the `analyzing` step. `run_agent` runs `create_agent` (LangChain v1) with the XAI tools and the middleware in `middleware.py`. The LLM loops model → tools → model until it replies without tool calls.
+- `XAIToolGuard` (`middleware.py`, `wrap_tool_call`) checks each tool call in code before it runs: model conflict or unknown `model_id`, missing image attachment for image tools, then `validate_args`. A refused call returns a `ToolMessage` with `"status": "not_executed"`, a `reason` and an `instruction`; the model then fixes the call or asks the user in its own reply. After `MAX_REJECTED_TOOL_CALLS` (3) refusals in one turn, the instruction tells the model to stop calling tools.
+- The turn is bounded by `MAX_AGENT_STEPS` (`nodes.py`, passed as `recursion_limit` to the inner agent). On `GraphRecursionError` the node returns a fixed short reply instead of an error.
+- Model choice is per tool call: the model passes `model_id`, the guard checks it against the catalog and injects the resolved ID. `model_used` is added to JSON tool results from the selected catalog entry; keep it to display-safe fields (name, modality, model type).
 - `StreamWriter` (from `langgraph.types`) is used in nodes to emit custom events (`analyzing`, `tool_selected`, `running_tool`) that the frontend's `StepIndicator` consumes.
 - Multi-model routing is currently resolved inside `validate_tool_args()` via
   `resolve_model_for_state()`; production `graph.py` does not register a separate
@@ -43,10 +46,9 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - **Title generation is NOT in the graph.** It's handled by a separate `POST /title` endpoint in `src/api/routes/title.py`. The frontend's `generateTitle` adapter calls this endpoint after the first run completes. This avoids `messages/*` event leaks from internal LLM calls inside graph nodes.
 - Internal structured-output LLM calls, such as model routing, can still produce `messages` stream events when invoked inside a graph node. Tag the complete wrapped runnable with `nostream`; the frontend also filters `route_model` message metadata as a defense against provider/version-specific tag propagation issues.
 - `get_llm_opinion()` makes an internal JSON-only LLM call inside `ToolNode`. It must invoke the model with the `nostream` tag so the transient JSON response never reaches the chat before the tool result and final assistant response.
-- `run_tools()` enriches JSON tool results with a small public `model_used` object from the selected catalog entry. Keep it limited to display-safe fields (name, modality, model type); never expose router prompts or structured decisions.
 - Chat attachments are sent to the conversational LLM automatically; do not add a manual
   vision-capability flag. If the provider explicitly rejects image or multimodal
-  input, `call_model()` retries once with text-only attachment metadata. Unrelated
+  input, `run_agent()` retries once with text-only attachment metadata. Unrelated
   authentication, network, rate-limit, and model errors must still propagate.
 
 ## Tool Discovery Pattern
@@ -79,7 +81,7 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_c
 
 **Read LLM settings through `llm_config()` (`src/config/runtime_config.py`), never `settings.llm_*` or `settings.agent_model`.** `llm_config()` returns the setup-window file (`SIMXAI_DATA_DIR/config/llm.json`) when present and otherwise the env/`.env` values. It re-reads the file when its mtime or size changes, so the FastAPI and LangGraph processes both pick up a change without a restart. Tests patch `settings` fields for the fallback path and write a file under `tmp_path` (with `monkeypatch.setattr(settings, "simxai_data_dir", ...)`) for the saved path. `_read_saved_config` and `save_llm_config` are the only writers; the setup routes live in `src/api/routes/setup.py`, and its probe calls the endpoint's model-list route (`/v1/models` or `/api/tags`).
 
-**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Any change to client construction must update all three sites: `llm_factory.py`, `nodes.py` (`_invoke_openai_compatible`) and `title.py` (`_create_llm`).
+**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Any change to client construction must update all three sites: `llm_factory.py`, `nodes.py` (`_invoke_openai_compatible`, removed: the loop now builds its model through `create_llm`) and `title.py` (`_create_llm`).
 
 - With `langchain-ollama` 1.1.x, Ollama Cloud reasoning is returned as
   `AIMessage.additional_kwargs["reasoning_content"]` only when `reasoning` is enabled;

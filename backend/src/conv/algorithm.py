@@ -14,7 +14,8 @@ Steps:
 
 In LangGraph:
 - Steps 1-3 happen automatically in the agent node (LLM tool calling).
-- Step 4 (clarification loop) is implemented as a conditional edge in Phase 8.
+- Step 4: the create_agent loop lets the model retry; the guard middleware refuses invalid
+  calls with not_executed ToolMessages, and the model asks the user in its own reply.
 - Step 5 is the ToolNode.
 - Step 6 is the agent generating the final response.
 

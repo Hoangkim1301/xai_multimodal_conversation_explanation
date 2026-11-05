@@ -8,28 +8,24 @@ class AgentState(MessagesState):
     list-append reducer — correct for multi-turn dialogue history.
     """
 
-    validation_ok: bool | None = None
-    """Set by validate node: True if all tool call args are valid,
-    False if any clarification is needed."""
-
-    missing_args_info: list[dict] | None = None
-    """List of {tool_name, missing_args, suggestion} for the clarify node."""
     # not using Annotated reducers because these are overwritten per-turn
+    model_catalog: list[dict] | None = None
+    """Compact catalog of registered models, written by the prepare node each turn."""
+
+    active_image_id: str | None = None
+    """Image attachment for this chat thread, written by the prepare node each turn."""
 
     routing_ok: bool | None = None
-    """Set by the routing node: True when a suitable model is selected automatically."""
+    """Model routing flag from the routing helper (legacy; not set by the current graph)."""
 
     selected_model_id: str | None = None
-    """The model selected by metadata-first routing for the current turn."""
+    """Model selected by the routing helper (legacy; not set by the current graph)."""
 
     routing_reason: str | None = None
-    """Short explanation describing why the selected model was chosen."""
+    """Short explanation of the routing decision (legacy; not set by the current graph)."""
 
     routing_confidence: str | None = None
-    """Confidence label from the routing helper: none | low | ambiguous | high."""
+    """Confidence label from the routing helper (legacy; not set by the current graph)."""
 
     routing_candidates: list[dict] | None = None
-    """Top candidate models shown to the user when clarification is needed."""
-
-    model_catalog: list[dict] | None = None
-    """Compact catalog of registered models injected into the LLM context each turn."""
+    """Candidate models from the routing helper (legacy; not set by the current graph)."""

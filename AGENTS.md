@@ -130,7 +130,7 @@ the requested modified instance. There is no separate `explain_what_if` tool.
 6. Generate — translate tool output → natural language response
 ```
 
-Clarification (step 4) is a **graph node with conditional routing** — not a `while` loop.
+Clarification (step 4) is handled by the model inside the `create_agent` loop: the guard middleware refuses invalid tool calls, and the model asks the user in its own reply — not a `while` loop.
 
 ## Implementation Phases
 

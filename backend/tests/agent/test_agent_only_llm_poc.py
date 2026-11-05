@@ -15,10 +15,9 @@ import os
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
-from langgraph.prebuilt import ToolNode
-from src.agent import model_routing, nodes
+
+from src.agent import middleware, model_routing, nodes
 from src.agent.graph import graph
-from src.agent.tools import runner
 
 
 @pytest.mark.skipif(
@@ -108,9 +107,10 @@ def run_agent_only_scenario(monkeypatch):
 
     # Keep the production tool definitions/prompts for LLM selection, but point
     # the production graph's executor at test-only implementations with matching schemas.
-    monkeypatch.setattr(runner, "_tool_node", ToolNode([get_prediction, get_local_explanation]))
+    monkeypatch.setattr(nodes, "TOOLS", [get_prediction, get_local_explanation])
     monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: catalog)
     monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda: catalog)
+    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda: catalog)
 
     first = graph.invoke(
         {
