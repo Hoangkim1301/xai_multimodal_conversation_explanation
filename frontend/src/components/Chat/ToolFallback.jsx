@@ -1,7 +1,7 @@
 /**
  * Default card for a tool call with no registered tool UI (registered via
  * `assistantMessage.components.ToolFallback`). It shows the tool name and status
- * only. Raw args/results are never rendered here (see AGENTS.md, rule 11).
+ * only. Arguments and results are shown in the tool trace below it (AssistantReasoningMessage.jsx).
  */
 
 const STATUS_LABELS = {

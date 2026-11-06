@@ -20,3 +20,11 @@
   outline: none;
   box-shadow: none;
 }
+
+/* Consecutive assistant messages of one agent turn are drawn as a single block. */
+.aui-assistant-message-root.aui-turn-continues {
+  padding-top: 0.25rem;
+}
+.aui-assistant-message-root.aui-turn-continued {
+  padding-bottom: 0.25rem;
+}
