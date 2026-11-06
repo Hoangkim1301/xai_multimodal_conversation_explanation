@@ -6,20 +6,32 @@ chosen call may run. A refused call returns a ToolMessage with status
 its own reply.
 """
 
+import asyncio
 import json
 from collections.abc import Callable
 from typing import Any
 
-from langchain.agents.middleware import AgentMiddleware
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain.agents.middleware import AgentMiddleware, hook_config
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langgraph.config import get_config, get_stream_writer
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
+from src.agent.llm_factory import create_llm
+from src.agent.message_utils import add_llm_name_metadata, normalize_ai_message_content
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
     build_runtime_model_catalog,
     resolve_model_for_state,
 )
-from src.agent.thread_context import IMAGE_INSTANCE_TOOL_NAMES, active_model_is_image
+from src.agent.thread_context import (
+    IMAGE_INSTANCE_TOOL_NAMES,
+    active_model_is_image,
+    is_unsupported_multimodal_error,
+    with_attachment_unavailable_notice,
+    with_thread_image,
+)
+from src.config.prompts import build_system_prompt
+from src.config.runtime_config import llm_config
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
 
@@ -39,6 +51,101 @@ StepWriter = Callable[[dict], None]
 
 def _discard(event: dict) -> None:
     """Default writer for unit tests that call the hooks outside a graph run."""
+
+
+MAX_MODEL_CALLS = 15
+"""Model calls allowed in one user turn before the agent stops with a fixed reply."""
+
+STEP_LIMIT_REPLY = (
+    "I could not finish that request within the tool-step limit. "
+    "Please narrow the question or ask about one thing at a time."
+)
+
+
+def stream_writer() -> StepWriter:
+    """Writer for step events; a no-op outside a graph run (e.g. unit tests)."""
+    try:
+        return get_stream_writer()
+    except RuntimeError:
+        return _discard
+
+
+def _run_config() -> dict:
+    """The current run config, or an empty dict outside a graph run."""
+    try:
+        return get_config()
+    except RuntimeError:
+        return {}
+
+
+def _turn_model_calls(messages: list) -> int:
+    return sum(1 for message in _turn_messages(messages) if isinstance(message, AIMessage))
+
+
+class TurnContext(AgentMiddleware):
+    """Per-turn model, system prompt, thread image, step cap and reply normalization.
+
+    The agent is built once. Everything that depends on the turn is set here, per
+    request, from the graph state and the run config.
+    """
+
+    @hook_config(can_jump_to=["end"])
+    def before_model(self, state, runtime):
+        if _turn_model_calls(list(state.get("messages", []))) >= MAX_MODEL_CALLS:
+            reply = add_llm_name_metadata(
+                AIMessage(content=STEP_LIMIT_REPLY), llm_config().agent_model
+            )
+            return {"messages": [reply], "jump_to": "end"}
+        return None
+
+    @staticmethod
+    def _model_request(request, messages):
+        catalog = request.state.get("model_catalog") or build_runtime_model_catalog()
+        return request.override(
+            model=create_llm(),
+            system_message=SystemMessage(content=build_system_prompt(catalog)),
+            messages=messages,
+        )
+
+    def wrap_model_call(self, request, handler):
+        config = _run_config()
+        try:
+            messages = with_thread_image(list(request.messages), config)
+            run_request = self._model_request(request, messages)
+            return handler(run_request)
+        except Exception as exc:
+            if not is_unsupported_multimodal_error(exc):
+                raise
+            # The provider rejected image input: retry once with a text-only notice.
+            fallback = with_attachment_unavailable_notice(list(request.messages), config)
+            return handler(self._model_request(request, fallback))
+
+    async def awrap_model_call(self, request, handler):
+        # The LangGraph server runs the agent asynchronously and rejects blocking file
+        # I/O on the event loop, so the helpers that read files run in a worker thread.
+        config = _run_config()
+        try:
+            messages = await asyncio.to_thread(with_thread_image, list(request.messages), config)
+            run_request = await asyncio.to_thread(self._model_request, request, messages)
+            return await handler(run_request)
+        except Exception as exc:
+            if not is_unsupported_multimodal_error(exc):
+                raise
+            fallback = await asyncio.to_thread(
+                with_attachment_unavailable_notice, list(request.messages), config
+            )
+            run_request = await asyncio.to_thread(self._model_request, request, fallback)
+            return await handler(run_request)
+
+    def after_model(self, state, runtime):
+        messages = list(state.get("messages", []))
+        last = messages[-1] if messages else None
+        if not isinstance(last, AIMessage):
+            return None
+        normalized = add_llm_name_metadata(
+            normalize_ai_message_content(last), llm_config().agent_model
+        )
+        return {"messages": [normalized]}
 
 
 def _turn_messages(messages: list) -> list:
@@ -131,15 +238,13 @@ class XAIToolGuard(AgentMiddleware):
     and the attached image instance, then run through the normal tool handler.
     """
 
-    def __init__(self, active_image_id: str | None = None, writer: StepWriter = _discard) -> None:
-        super().__init__()
-        self.active_image_id = active_image_id
-        self.writer = writer
-
-    def wrap_tool_call(self, request: ToolCallRequest, handler):
+    def _prepare(self, request: ToolCallRequest):
+        """Return a refusal ToolMessage, or the request to run and the chosen model_id."""
         call = request.tool_call
         name = call["name"]
         messages = list(request.state.get("messages", []))
+        active_image_id = request.state.get("active_image_id")
+        writer = stream_writer()
 
         routing = resolve_model_for_state(
             {"messages": messages, "selected_model_id": _turn_model_id(messages)}
@@ -158,7 +263,7 @@ class XAIToolGuard(AgentMiddleware):
             args = {"model_id": model_id, **args}
 
         if name in IMAGE_INSTANCE_TOOL_NAMES and active_model_is_image(model_id):
-            if self.active_image_id is None:
+            if active_image_id is None:
                 return _not_executed(
                     call,
                     messages,
@@ -166,7 +271,7 @@ class XAIToolGuard(AgentMiddleware):
                     instruction="Ask the user to attach an image in the chat input, then retry.",
                     missing=["chat_image"],
                 )
-            args["instance"] = {"instance_id": self.active_image_id}
+            args["instance"] = {"instance_id": active_image_id}
 
         if name in FUNCTION_SPECS:
             result = validate_args(args, name)
@@ -181,29 +286,41 @@ class XAIToolGuard(AgentMiddleware):
                     type_errors=list(result.type_errors),
                 )
 
-        self.writer(
+        writer(
             {
                 "ns": "step",
                 "data": {"step": "running_tool", "label": f"Running: {name}", "tool": name},
             }
         )
-        result = handler(request.override(tool_call={**call, "args": args}))
-        return _attach_model_used(result, model_id)
+        return request.override(tool_call={**call, "args": args}), model_id
+
+    def wrap_tool_call(self, request: ToolCallRequest, handler):
+        prepared = self._prepare(request)
+        if isinstance(prepared, ToolMessage):
+            return prepared
+        run_request, model_id = prepared
+        return _attach_model_used(handler(run_request), model_id)
+
+    async def awrap_tool_call(self, request: ToolCallRequest, handler):
+        # Async twin of wrap_tool_call. The checks read model files, so they run in a
+        # worker thread instead of on the LangGraph server's event loop.
+        prepared = await asyncio.to_thread(self._prepare, request)
+        if isinstance(prepared, ToolMessage):
+            return prepared
+        run_request, model_id = prepared
+        result = await handler(run_request)
+        return await asyncio.to_thread(_attach_model_used, result, model_id)
 
 
 class ToolSelectedEvents(AgentMiddleware):
     """Tell the frontend which tool the model picked, after each model call."""
-
-    def __init__(self, writer: StepWriter = _discard) -> None:
-        super().__init__()
-        self.writer = writer
 
     def after_model(self, state, runtime):
         messages = state.get("messages", [])
         last = messages[-1] if messages else None
         if isinstance(last, AIMessage) and last.tool_calls:
             first = last.tool_calls[0]["name"]
-            self.writer(
+            stream_writer()(
                 {
                     "ns": "step",
                     "data": {"step": "tool_selected", "label": f"Using: {first}", "tool": first},

@@ -3,7 +3,6 @@ import json
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
-
 from src.agent import middleware, thread_context
 from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
@@ -62,7 +61,7 @@ def test_no_thread_attachment_refuses_even_if_tool_call_has_an_id(monkeypatch):
     request = ToolCallRequest(tool_call=call, tool=None, state=state, runtime=None)
     handler_calls = []
 
-    result = XAIToolGuard(active_image_id=None).wrap_tool_call(
+    result = XAIToolGuard().wrap_tool_call(
         request, lambda req: handler_calls.append(req)
     )
 

@@ -15,9 +15,9 @@ import os
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
-
+from langgraph.graph import END, START, StateGraph
 from src.agent import middleware, model_routing, nodes
-from src.agent.graph import graph
+from src.agent.state import AgentState
 
 
 @pytest.mark.skipif(
@@ -107,10 +107,19 @@ def run_agent_only_scenario(monkeypatch):
 
     # Keep the production tool definitions/prompts for LLM selection, but point
     # the production graph's executor at test-only implementations with matching schemas.
+    # The agent graph is built once at import, so build the same two-node graph here
+    # with the test tools. Production code uses nodes.build_agent() with the real TOOLS.
     monkeypatch.setattr(nodes, "TOOLS", [get_prediction, get_local_explanation])
     monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: catalog)
     monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda: catalog)
     monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda: catalog)
+    builder = StateGraph(AgentState)
+    builder.add_node("prepare", nodes.prepare_turn)
+    builder.add_node("agent", nodes.build_agent())
+    builder.add_edge(START, "prepare")
+    builder.add_edge("prepare", "agent")
+    builder.add_edge("agent", END)
+    graph = builder.compile()
 
     first = graph.invoke(
         {

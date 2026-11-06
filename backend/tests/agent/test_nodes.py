@@ -1,92 +1,108 @@
 import pytest
-from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
-from pydantic import Field
-
-import src.agent.nodes as nodes
-from src.agent.nodes import prepare_turn, run_agent
+from langchain.agents.middleware import ModelRequest
+from langchain_core.messages import AIMessage, HumanMessage
+from src.agent import middleware, nodes
+from src.agent.middleware import STEP_LIMIT_REPLY, TurnContext
+from src.agent.nodes import prepare_turn
 from src.config.prompts import build_system_prompt
 from src.config.settings import settings
 
 
-class _ScriptedModel(BaseChatModel):
-    """Records every call; raises the given error for the first ``fail_times`` calls."""
+class _Recorder:
+    """Stands in for the model call: records each request, fails the first `fail_times`."""
 
-    error_message: str | None = None
-    fail_times: int = 1
-    inputs: list = Field(default_factory=list)
+    def __init__(self, error_message: str | None = None, fail_times: int = 1):
+        self.error_message = error_message
+        self.fail_times = fail_times
+        self.requests: list[ModelRequest] = []
 
-    @property
-    def _llm_type(self) -> str:
-        return "scripted-test"
-
-    def bind_tools(self, tools, **kwargs):
-        return self
-
-    def _generate(self, messages: list[BaseMessage], stop=None, run_manager=None, **kwargs):
-        self.inputs.append(messages)
-        if self.error_message and len(self.inputs) <= self.fail_times:
+    def __call__(self, request: ModelRequest):
+        self.requests.append(request)
+        if self.error_message and len(self.requests) <= self.fail_times:
             raise RuntimeError(self.error_message)
-        message = AIMessage(content="I know an image is attached.")
-        return ChatResult(generations=[ChatGeneration(message=message)])
+        return AIMessage(content="I know an image is attached.")
 
 
-def _run(monkeypatch, model: _ScriptedModel, messages, **overrides):
-    monkeypatch.setattr(nodes, "create_llm", lambda **kwargs: model)
-    state = {"messages": messages, "model_catalog": [], "active_image_id": None, **overrides}
-    return run_agent(state, {"configurable": {}})
-
-
-def test_run_agent_captures_agent_model_for_each_response(monkeypatch):
-    model = _ScriptedModel()
-    monkeypatch.setattr(settings, "agent_model", "gpt-oss:120b")
-    first = _run(monkeypatch, model, [HumanMessage(content="First question")])["messages"][0]
-
-    monkeypatch.setattr(settings, "agent_model", "qwen3:32b")
-    second = _run(monkeypatch, _ScriptedModel(), [HumanMessage(content="Second question")])
-    second = second["messages"][0]
-
-    assert first.additional_kwargs["metadata"]["llm_name"] == "gpt-oss:120b"
-    assert second.additional_kwargs["metadata"]["llm_name"] == "qwen3:32b"
-
-
-def test_run_agent_returns_only_new_messages(monkeypatch):
-    model = _ScriptedModel()
-    history = [HumanMessage(content="Hello")]
-
-    result = _run(monkeypatch, model, history)
-
-    assert [type(m) for m in result["messages"]] == [AIMessage]
-    assert result["messages"][0].content == "I know an image is attached."
-
-
-def test_run_agent_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
-    model = _ScriptedModel(error_message="This model does not support image input", fail_times=1)
-    enriched = [HumanMessage(content=[{"type": "image_url"}])]
-    fallback = [HumanMessage(content="An image is attached but unavailable.")]
-    monkeypatch.setattr(nodes, "with_thread_image", lambda messages, config: enriched)
-    monkeypatch.setattr(
-        nodes,
-        "with_attachment_unavailable_notice",
-        lambda messages, config: fallback,
+def _request(messages, catalog=None) -> ModelRequest:
+    state = {"messages": messages, "model_catalog": catalog or [], "active_image_id": None}
+    return ModelRequest(
+        model=object(),
+        messages=messages,
+        system_message=None,
+        state=state,
+        runtime=None,
     )
 
-    result = _run(monkeypatch, model, [HumanMessage(content="Can you see this?")])
 
-    assert len(model.inputs) == 2
-    assert model.inputs[0][-1].content == enriched[0].content
-    assert model.inputs[1][-1].content == fallback[0].content
-    assert result["messages"][-1].content == "I know an image is attached."
+def _patch_model(monkeypatch):
+    monkeypatch.setattr(middleware, "create_llm", lambda **kwargs: object())
 
 
-def test_run_agent_does_not_retry_unrelated_provider_errors(monkeypatch):
-    model = _ScriptedModel(error_message="401 unauthorized", fail_times=99)
+def test_model_request_gets_the_turn_system_prompt(monkeypatch):
+    _patch_model(monkeypatch)
+    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda: [])
+    recorder = _Recorder()
+
+    TurnContext().wrap_model_call(_request([HumanMessage(content="Hi")]), recorder)
+
+    assert recorder.requests[0].system_message.content == build_system_prompt([])
+
+
+def test_wrap_model_call_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
+    _patch_model(monkeypatch)
+    recorder = _Recorder(error_message="This model does not support image input", fail_times=1)
+    enriched = [HumanMessage(content=[{"type": "image_url"}])]
+    fallback = [HumanMessage(content="An image is attached but unavailable.")]
+    monkeypatch.setattr(middleware, "with_thread_image", lambda messages, config: enriched)
+    monkeypatch.setattr(
+        middleware, "with_attachment_unavailable_notice", lambda messages, config: fallback
+    )
+
+    result = TurnContext().wrap_model_call(
+        _request([HumanMessage(content="Can you see this?")]), recorder
+    )
+
+    assert len(recorder.requests) == 2
+    assert recorder.requests[0].messages[-1].content == enriched[0].content
+    assert recorder.requests[1].messages[-1].content == fallback[0].content
+    assert result.content == "I know an image is attached."
+
+
+def test_wrap_model_call_does_not_retry_unrelated_provider_errors(monkeypatch):
+    _patch_model(monkeypatch)
+    recorder = _Recorder(error_message="401 unauthorized", fail_times=99)
 
     with pytest.raises(RuntimeError, match="401 unauthorized"):
-        _run(monkeypatch, model, [HumanMessage(content="Hello")])
+        TurnContext().wrap_model_call(_request([HumanMessage(content="Hello")]), recorder)
 
-    assert len(model.inputs) == 1
+    assert len(recorder.requests) == 1
+
+
+def test_after_model_adds_llm_name_to_the_reply(monkeypatch):
+    monkeypatch.setattr(settings, "agent_model", "gpt-oss:120b")
+    state = {"messages": [HumanMessage(content="Hi"), AIMessage(content="51", id="ai-1")]}
+
+    update = TurnContext().after_model(state, None)
+
+    reply = update["messages"][0]
+    assert reply.id == "ai-1"
+    assert reply.additional_kwargs["metadata"]["llm_name"] == "gpt-oss:120b"
+
+
+def test_before_model_stops_the_turn_at_the_model_call_limit(monkeypatch):
+    monkeypatch.setattr(middleware, "MAX_MODEL_CALLS", 2)
+    state = {
+        "messages": [
+            HumanMessage(content="Predict."),
+            AIMessage(content="", tool_calls=[{"id": "1", "name": "t", "args": {}}]),
+            AIMessage(content="", tool_calls=[{"id": "2", "name": "t", "args": {}}]),
+        ]
+    }
+
+    update = TurnContext().before_model(state, None)
+
+    assert update["jump_to"] == "end"
+    assert update["messages"][0].content == STEP_LIMIT_REPLY
 
 
 def test_prepare_turn_writes_catalog_and_image_context(monkeypatch):

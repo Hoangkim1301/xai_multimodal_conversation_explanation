@@ -4,7 +4,6 @@ import json
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
-
 from src.agent import middleware as mw
 from src.agent.middleware import MAX_REJECTED_TOOL_CALLS, XAIToolGuard
 
@@ -20,8 +19,9 @@ def _tc(name: str, args: dict, call_id: str = "c1") -> dict:
     return {"id": call_id, "name": name, "args": args, "type": "tool_call"}
 
 
-def _request(call: dict, messages: list) -> ToolCallRequest:
-    return ToolCallRequest(tool_call=call, tool=None, state={"messages": messages}, runtime=None)
+def _request(call: dict, messages: list, active_image_id: str | None = None) -> ToolCallRequest:
+    state = {"messages": messages, "active_image_id": active_image_id}
+    return ToolCallRequest(tool_call=call, tool=None, state=state, runtime=None)
 
 
 class _Handler:
@@ -121,7 +121,7 @@ def test_image_tool_without_attachment_is_not_executed(monkeypatch):
     call = _tc("get_prediction", {"instance": {"pixels": [0]}})
     handler = _Handler()
 
-    result = XAIToolGuard(active_image_id=None).wrap_tool_call(
+    result = XAIToolGuard().wrap_tool_call(
         _request(
             call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
         ),
@@ -138,9 +138,11 @@ def test_image_tool_gets_the_attached_instance(monkeypatch):
     call = _tc("get_prediction", {"instance": {"instance_id": "from-client"}})
     handler = _Handler()
 
-    XAIToolGuard(active_image_id="img-1").wrap_tool_call(
+    XAIToolGuard().wrap_tool_call(
         _request(
-            call, [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])]
+            call,
+            [HumanMessage(content="Predict."), AIMessage(content="", tool_calls=[call])],
+            active_image_id="img-1",
         ),
         handler,
     )

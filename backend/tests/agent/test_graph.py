@@ -14,8 +14,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langchain_core.outputs import ChatGeneration, ChatResult
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
-from src.agent import nodes
+from src.agent import middleware
 from src.agent.graph import graph
 from src.models import loader
 from src.models import metadata as meta_module
@@ -62,7 +61,7 @@ def _call(name: str, args: dict, call_id: str) -> dict:
 
 def _use_script(monkeypatch, script: list[dict]) -> ScriptedChatModel:
     model = ScriptedChatModel(script=script)
-    monkeypatch.setattr(nodes, "create_llm", lambda **kwargs: model)
+    monkeypatch.setattr(middleware, "create_llm", lambda **kwargs: model)
     return model
 
 
@@ -154,7 +153,7 @@ def test_model_fixes_a_rejected_call_in_the_same_turn(iris_record, monkeypatch):
 
 
 def test_step_limit_ends_turn_with_plain_reply(iris_record, monkeypatch):
-    monkeypatch.setattr(nodes, "MAX_AGENT_STEPS", 6)
+    monkeypatch.setattr(middleware, "MAX_MODEL_CALLS", 3)
     _use_script(monkeypatch, [_call("get_prediction", {}, "call_loop")])
 
     result = graph.invoke({"messages": [HumanMessage(content="Predict.")]})
@@ -173,9 +172,10 @@ def test_stream_reports_step_events(iris_record, monkeypatch):
 
     events = [
         chunk
-        for chunk in graph.stream(
+        for _ns, chunk in graph.stream(
             {"messages": [HumanMessage(content="Predict.")]},
             stream_mode="custom",
+            subgraphs=True,
         )
         if isinstance(chunk, dict) and chunk.get("ns") == "step"
     ]
@@ -184,3 +184,65 @@ def test_stream_reports_step_events(iris_record, monkeypatch):
     assert steps[0] == "analyzing"
     assert "tool_selected" in steps
     assert "running_tool" in steps
+
+
+def test_stream_carries_reasoning_blocks_for_model_node(monkeypatch):
+    # The scripted model does not stream tokens; LangGraph emits its full message once,
+    # and that messages event must still carry the thinking block for the agent node.
+    _use_script(
+        monkeypatch,
+        [
+            {
+                "content": [
+                    {"type": "thinking", "thinking": "Plan.", "index": 0},
+                    {"type": "text", "text": "Answer.", "index": 1},
+                ],
+                "tool_calls": [],
+            }
+        ],
+    )
+
+    agent_messages = [
+        message
+        for _ns, (message, meta) in graph.stream(
+            {"messages": [HumanMessage(content="Hello.")]},
+            stream_mode="messages",
+            subgraphs=True,
+        )
+        if meta.get("langgraph_node") == "model"
+    ]
+
+    assert any(
+        isinstance(message.content, list)
+        and any(
+            item.get("type") == "thinking" and item.get("thinking") == "Plan."
+            for item in message.content
+            if isinstance(item, dict)
+        )
+        for message in agent_messages
+    )
+
+
+def test_default_cap_ends_a_long_tool_loop_with_the_reply(iris_record, monkeypatch):
+    # Every call is refused (missing args), so the model keeps asking for tools until the cap.
+    _use_script(monkeypatch, [_call("get_prediction", {}, "call_loop")])
+
+    result = graph.invoke({"messages": [HumanMessage(content="Predict.")]})
+
+    assert result["messages"][-1].content.startswith("I could not finish that request")
+
+
+async def test_agent_runs_asynchronously_like_the_langgraph_server(iris_record, monkeypatch):
+    # The server runs the graph with astream/ainvoke; the async middleware hooks must exist.
+    _use_script(
+        monkeypatch,
+        [
+            _call("get_prediction", {"instance": IRIS_INSTANCE}, "call_1"),
+            _say("Done."),
+        ],
+    )
+
+    result = await graph.ainvoke({"messages": [HumanMessage(content="Predict.")]})
+
+    assert _tool_messages(result["messages"])[0].tool_call_id == "call_1"
+    assert result["messages"][-1].content == "Done."
