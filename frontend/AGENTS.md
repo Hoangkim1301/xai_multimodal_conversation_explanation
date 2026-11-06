@@ -98,15 +98,15 @@ export default MyToolUI;
 - Reasoning uses the custom `ReasoningDisclosure` in `reasoning.jsx`. Two assistant-ui
   options were checked and rejected for 0.14:
   - The core `ChainOfThoughtPrimitive` groups adjacent tool calls with reasoning, so it
-    would hide tool cards when the chain is collapsed (AGENTS.md rule 11).
+    would hide tool cards when the chain is collapsed. Tool calls stay ungrouped here.
   - The `Reasoning` element (auto-open, duration, shimmer) is only in the 0.15 line.
   Replace `ReasoningDisclosure` with that element when `react-ui` supports 0.15.
 
 ### Custom AssistantMessage
 
 `AssistantReasoningMessage` replaces the default to show:
-1. Reasoning blocks (` thinking` content from DeepSeek-R1 style models)
-2. Tool calls/results inline
+1. Reasoning blocks (`thinking` content from the backend), in the collapsible disclosure
+2. One collapsible "Trace" box per turn (on the first assistant message of the turn) holding the reasoning and each tool call's "Tool trace" (arguments, result as JSON), in order; the registered tool cards (from `s.tools.toolUIs`), each with its "Model used for this result" card above it, render right under the trace, above the answer
 3. Markdown text content
 
 Registered via: `<Thread components={{ AssistantMessage: AssistantReasoningMessage }} />`
@@ -138,7 +138,7 @@ User types query
   → useXAIRuntime() sends via @langchain/langgraph-sdk Client
   → SSE stream from LangGraph Server (port 8123)
   → Stream chunks: messages, updates, custom events
-  → Custom events: step (→ StepIndicator)
+  → Custom events: step (emitted by the backend, not shown)
   → Tool calls matched to makeAssistantToolUI components
   → Tool results rendered as cards/charts in chat
 ```
@@ -191,15 +191,6 @@ The model upload modal supports optional CSV training-data upload:
 
 - Text-model smoke tests do not require fake tabular `feature_specs`. `DatasetMetadata.feature_specs` defaults to an empty list, so the upload form can submit an empty Features field for text models as long as `datasetName` is filled in and `targetClasses` are provided when useful.
 
-## Step Indicator
-
-`StepIndicator.jsx` reads from `agentStep.js` (a `useSyncExternalStore` singleton):
-- Backend emits custom events via `StreamWriter` in nodes: `analyzing`, `tool_selected`, `running_tool`
-- The model router also emits `routing_model`; treat it like the other progress
-  steps so the UI can surface auto-selected model changes without extra message text.
-- Frontend `StepIndicator` shows animated indicator at bottom of chat
-- Consumed by `useLangGraphRuntime.js` stream interceptor
-
 ## Agent Run Duration
 
 - The stream wrapper in `useLangGraphRuntime.js` times each run from the send
@@ -248,9 +239,6 @@ The model upload modal supports optional CSV training-data upload:
     favor of toolkit-based tool registration. The app still uses the older
     component-registration pattern, so do not mix a migration to toolkits into
     unrelated UI cleanup tasks.
-11. `AssistantReasoningMessage` is the shared tool-call shell. Never render
-    `part.args` or `part.result` as a generic JSON inspector there; tool cards
-    own their structured, user-facing input and result presentation.
 12. The default `Thread` composer uses the `.aui-composer-root:focus-within`
     border state from `@assistant-ui/react-ui`. If the input looks "selected"
     while typing, neutralize that class in `src/index.css` instead of tweaking

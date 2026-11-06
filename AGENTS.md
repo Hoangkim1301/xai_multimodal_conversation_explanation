@@ -73,6 +73,8 @@ Tool result → SSE stream → AssistantUI makeAssistantToolUI components
 User sees natural language response + interactive XAI visualization
 ```
 
+Tool trace: `frontend/src/components/Chat/AssistantReasoningMessage.jsx` shows each tool call's arguments and result as JSON in a collapsed "Tool trace" under the call, and reasoning in the existing collapsible disclosure. The backend still emits custom `step` events, but the UI does not show them.
+
 ### Layered Architecture (3 independence boundaries)
 
 | Layer | Purpose | Framework deps |
@@ -366,7 +368,7 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - `POST /upload/inspect` is a read-only metadata suggestion path. It may deserialize a trusted `.pkl`/`.pt` artifact into a temporary file, but must not call `loader.register()`, persist `registry.json`, or activate a model.
 - Inspection fields carry source/confidence information. Keep uncertain descriptions, training notes, dataset names, feature types, class labels, and image preprocessing values empty instead of presenting guesses as facts.
 - `/upload/inspect` still deserializes the artifact (`inspect_model → load_model`), so it is exactly as code-executing as `/upload`; gate or sandbox both together. See `docs/vps-multi-user-analysis.md` for the multi-user/auth analysis.
-- LLM client construction is duplicated in `agent/llm_factory.py`, `agent/nodes.py` (`_invoke_openai_compatible`), and `api/routes/title.py` (`_create_llm`); any per-user/BYOK LLM change must update all three.
+- LLM client construction lives in `agent/llm_factory.py` (`create_llm()`), used by `agent/nodes.py` and `api/routes/title.py`; any per-user/BYOK LLM change goes there.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
 
 ## Staging Deployment

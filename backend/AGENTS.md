@@ -25,11 +25,11 @@ If you need to cross a boundary, create an interface/dependency injection point 
 
 - **Do NOT pass `checkpointer=` in `graph.py`** when using `langgraph dev`. LangGraph Server manages it automatically. Adding one causes double-persistence bugs.
 - `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
-- The graph is `START → prepare → agent → END`. `prepare_turn` (in `nodes.py`) writes the per-turn `model_catalog` and `active_image_id`, and emits the `analyzing` step. `run_agent` runs `create_agent` (LangChain v1) with the XAI tools and the middleware in `middleware.py`. The LLM loops model → tools → model until it replies without tool calls.
+- The graph is `START → prepare → agent → END`. `prepare_turn` (in `nodes.py`) writes the per-turn `model_catalog` and `active_image_id` into the state and emits the `analyzing` step. `agent` is a `create_agent` graph built once by `build_agent()` (`nodes.py`) and used directly as a node. The LLM loops model → tools → model until it replies without tool calls. Do not call the agent with `invoke` inside a node: its model tokens would not reach the stream.
 - `XAIToolGuard` (`middleware.py`, `wrap_tool_call`) checks each tool call in code before it runs: model conflict or unknown `model_id`, missing image attachment for image tools, then `validate_args`. A refused call returns a `ToolMessage` with `"status": "not_executed"`, a `reason` and an `instruction`; the model then fixes the call or asks the user in its own reply. After `MAX_REJECTED_TOOL_CALLS` (3) refusals in one turn, the instruction tells the model to stop calling tools.
-- The turn is bounded by `MAX_AGENT_STEPS` (`nodes.py`, passed as `recursion_limit` to the inner agent). On `GraphRecursionError` the node returns a fixed short reply instead of an error.
+- `TurnContext` (`middleware.py`) sets the model, system prompt and thread image per request (`wrap_model_call`, via `request.override`), caps a turn at `MAX_MODEL_CALLS` (15) model calls with a fixed reply (`before_model`, `jump_to: end`), and normalizes each reply (`after_model`). Per-turn data is read from the state and run config, not closures, so the agent graph can stay static.
 - Model choice is per tool call: the model passes `model_id`, the guard checks it against the catalog and injects the resolved ID. `model_used` is added to JSON tool results from the selected catalog entry; keep it to display-safe fields (name, modality, model type).
-- `StreamWriter` (from `langgraph.types`) is used in nodes to emit custom events (`analyzing`, `tool_selected`, `running_tool`) that the frontend's `StepIndicator` consumes.
+- `stream_writer()` (`middleware.py`, wraps `langgraph.config.get_stream_writer`) emits custom step events (`analyzing`, `tool_selected`, `running_tool`). The frontend ignores them; the trace comes from message parts.
 - Multi-model routing is currently resolved inside `validate_tool_args()` via
   `resolve_model_for_state()`; production `graph.py` does not register a separate
   `route_model` node. The main agent injects a compact `model_catalog` into the
@@ -48,7 +48,7 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - `get_llm_opinion()` makes an internal JSON-only LLM call inside `ToolNode`. It must invoke the model with the `nostream` tag so the transient JSON response never reaches the chat before the tool result and final assistant response.
 - Chat attachments are sent to the conversational LLM automatically; do not add a manual
   vision-capability flag. If the provider explicitly rejects image or multimodal
-  input, `run_agent()` retries once with text-only attachment metadata. Unrelated
+  input, `TurnContext.wrap_model_call` retries once with text-only attachment metadata. Unrelated
   authentication, network, rate-limit, and model errors must still propagate.
 
 ## Tool Discovery Pattern
@@ -72,20 +72,20 @@ tools/
 
 ## LLM Provider Pattern
 
-`nodes.py` handles two providers:
+`create_llm()` in `llm_factory.py` builds the chat model for two providers. `nodes.py`, `title.py` and `get_llm_opinion` all call it:
 
-1. **Ollama** (default): `ChatOllama` from `langchain-ollama`. No API key needed.
-2. **OpenAI-compatible**: `ChatOpenAI` from `langchain-openai` with custom `base_url`. Requires `LLM_API_KEY`.
+1. **`openai-compatible`** (aliases `openai`, `openai_compatible`): `ReasoningChatOpenAI` (`src/agent/llm/openai_chat.py`), a `ChatOpenAI` subclass. `LLM_API_KEY` is optional for servers that need none.
+2. **`ollama`**: `ReasoningChatOllama` (`src/agent/llm/ollama_chat.py`), a `ChatOllama` subclass with `reasoning=True`. Ollama Cloud needs `LLM_API_KEY`.
 
-Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_create_llm()` function is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
+Reasoning is stored as `thinking` content blocks in streamed chunks and in full messages (`src/agent/llm/reasoning.py`). Read text from a response with `message_content_to_text()`, never `str(content)`. Streamed chunks always carry a list of blocks (thinking at `index` 0, text at `index` 1) so LangChain merges them; a stream must not mix plain string and block content.
+
+Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create_llm()` is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
 
 **Read LLM settings through `llm_config()` (`src/config/runtime_config.py`), never `settings.llm_*` or `settings.agent_model`.** `llm_config()` returns the setup-window file (`SIMXAI_DATA_DIR/config/llm.json`) when present and otherwise the env/`.env` values. It re-reads the file when its mtime or size changes, so the FastAPI and LangGraph processes both pick up a change without a restart. Tests patch `settings` fields for the fallback path and write a file under `tmp_path` (with `monkeypatch.setattr(settings, "simxai_data_dir", ...)`) for the saved path. `_read_saved_config` and `save_llm_config` are the only writers; the setup routes live in `src/api/routes/setup.py`, and its probe calls the endpoint's model-list route (`/v1/models` or `/api/tags`).
 
-**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Any change to client construction must update all three sites: `llm_factory.py`, `nodes.py` (`_invoke_openai_compatible`, removed: the loop now builds its model through `create_llm`) and `title.py` (`_create_llm`).
+**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Client construction lives only in `create_llm()` (`llm_factory.py`); `nodes.py` and `title.py` call it.
 
-- With `langchain-ollama` 1.1.x, Ollama Cloud reasoning is returned as
-  `AIMessage.additional_kwargs["reasoning_content"]` only when `reasoning` is enabled;
-  normalize that field into the explicit `thinking` content block before AssistantUI renders it.
+- With `langchain-ollama` 1.1.x, reasoning arrives in `additional_kwargs["reasoning_content"]` only when `reasoning` is enabled. `ReasoningChatOllama` moves it into a `thinking` content block, for streams and full responses.
 - For Ollama Cloud, pass `LLM_API_KEY` as an Authorization header through ChatOllama's
   client kwargs; the Ollama client does not read this project's `LLM_API_KEY` name automatically.
 - The repository-root `.env` is shared with Docker Compose and therefore contains deployment
