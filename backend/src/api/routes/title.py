@@ -6,11 +6,10 @@ No LangGraph graph node needed — a standalone FastAPI endpoint.
 
 from fastapi import APIRouter
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_ollama import ChatOllama
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
-from src.config.runtime_config import client_api_key, llm_config
+from src.agent.llm_factory import create_llm
+from src.agent.message_utils import message_content_to_text
 
 router = APIRouter()
 
@@ -19,28 +18,6 @@ _TITLE_PROMPT = (
     "The title must be minimal (2-6 words), readable, and convey the context of the conversation. "
     "Given the user's first message below, return only the title text — no quotes, no punctuation, no explanation."
 )
-
-_OPENAI_COMPATIBLE_PROVIDERS = {"openai", "openai-compatible", "openai_compatible"}
-
-
-def _create_llm():
-    config = llm_config()
-    provider = config.provider.lower().strip()
-    if provider in _OPENAI_COMPATIBLE_PROVIDERS:
-        return ChatOpenAI(
-            model=config.agent_model,
-            base_url=config.base_url,
-            api_key=client_api_key(config),
-        )
-    client_kwargs = {}
-    if config.api_key:
-        client_kwargs["headers"] = {"Authorization": f"Bearer {config.api_key}"}
-    return ChatOllama(
-        model=config.agent_model,
-        base_url=config.base_url,
-        client_kwargs=client_kwargs,
-    )
-
 
 class TitleRequest(BaseModel):
     messages: list[dict]
@@ -81,15 +58,14 @@ async def generate_title(req: TitleRequest) -> TitleResponse:
         return TitleResponse(title="New conversation")
 
     try:
-        llm = _create_llm()
-        title = str(
-            llm.invoke(
-                [
-                    SystemMessage(content=_TITLE_PROMPT),
-                    HumanMessage(content=user_text),
-                ]
-            ).content
-        ).strip()
+        llm = create_llm(reasoning=False)
+        reply = llm.invoke(
+            [
+                SystemMessage(content=_TITLE_PROMPT),
+                HumanMessage(content=user_text),
+            ]
+        ).content
+        title = message_content_to_text(reply).strip()
         if title:
             return TitleResponse(title=title)
     except Exception:  # noqa: S110 — title generation is best-effort; fall back to user text.

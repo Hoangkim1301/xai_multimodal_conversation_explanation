@@ -7,6 +7,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
 from src.agent.llm_factory import create_llm
+from src.agent.message_utils import message_content_to_text
 from src.agent.model_context import resolve_model
 from src.agent.tools.prediction.inputs import (
     coerce_tabular_instance,
@@ -67,7 +68,8 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
     try:
         llm = create_llm().with_config({"tags": ["nostream"]})
         response = llm.invoke(_build_messages(record, instance, model_meta, text_input))
-        payload = _parse_json_payload(getattr(response, "content", response))
+        text = message_content_to_text(getattr(response, "content", response))
+        payload = _parse_json_payload(text)
     except Exception as exc:
         return {"error": f"LLM opinion failed: {exc}"}
 
