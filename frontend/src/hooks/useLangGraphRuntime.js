@@ -8,6 +8,7 @@ import { client } from "../lib/langgraph";
 import { setRunDuration } from "../lib/runDuration";
 import { deleteThreadInstance } from "../services/api";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
+import { withThreadContext } from "../utils/threadContextClient";
 
 /** LangGraph message ID of an assistant message in a `messages*` stream chunk, or null. */
 function getAssistantMessageId(chunk) {
@@ -25,7 +26,8 @@ function getAssistantMessageId(chunk) {
  */
 function createStreamWithStepCapture() {
   const baseStream = unstable_createLangGraphStream({
-    client,
+    // Adds the run context `{ thread_id }` that the backend reads from `runtime.context`.
+    client: withThreadContext(client),
     assistantId: "xai_agent",
     streamMode: ["messages", "updates", "custom"],
     // The agent runs as a subgraph node; without this its token messages are not streamed.
@@ -34,21 +36,7 @@ function createStreamWithStepCapture() {
 
   return async (messages, config) => {
     const runStartedAt = performance.now();
-    const { externalId } = await config.initialize();
-    const existingRunConfig = config.runConfig ?? {};
-    const existingConfigurable = existingRunConfig.configurable ?? {};
-
-    const response = await baseStream(messages, {
-      ...config,
-      runConfig: {
-        ...existingRunConfig,
-        configurable: {
-          ...existingConfigurable,
-          xai_thread_id: externalId,
-        },
-      },
-      initialize: async () => ({ externalId, threadId: externalId }),
-    });
+    const response = await baseStream(messages, config);
 
     return (async function* () {
       let finalMessageId = null;

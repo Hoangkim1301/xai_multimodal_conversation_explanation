@@ -11,11 +11,12 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from langchain.agents.middleware import AgentMiddleware, hook_config
+from langchain.agents.middleware import AgentMiddleware, ModelRequest, hook_config
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from langgraph.config import get_config, get_stream_writer
+from langgraph.config import get_stream_writer
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
+from src.agent.context import XAIContext
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import add_llm_name_metadata, normalize_ai_message_content
 from src.agent.model_routing import (
@@ -70,12 +71,9 @@ def stream_writer() -> StepWriter:
         return _discard
 
 
-def _run_config() -> dict:
-    """The current run config, or an empty dict outside a graph run."""
-    try:
-        return get_config()
-    except RuntimeError:
-        return {}
+def _run_context(request: ModelRequest) -> XAIContext | None:
+    """The run context the client sent, or None when there is no runtime or no context."""
+    return getattr(request.runtime, "context", None)
 
 
 def _turn_model_calls(messages: list) -> int:
@@ -86,7 +84,7 @@ class TurnContext(AgentMiddleware):
     """Per-turn model, system prompt, thread image, step cap and reply normalization.
 
     The agent is built once. Everything that depends on the turn is set here, per
-    request, from the graph state and the run config.
+    request, from the graph state and the run context (`runtime.context`).
     """
 
     @hook_config(can_jump_to=["end"])
@@ -108,31 +106,31 @@ class TurnContext(AgentMiddleware):
         )
 
     def wrap_model_call(self, request, handler):
-        config = _run_config()
+        context = _run_context(request)
         try:
-            messages = with_thread_image(list(request.messages), config)
+            messages = with_thread_image(list(request.messages), context)
             run_request = self._model_request(request, messages)
             return handler(run_request)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
             # The provider rejected image input: retry once with a text-only notice.
-            fallback = with_attachment_unavailable_notice(list(request.messages), config)
+            fallback = with_attachment_unavailable_notice(list(request.messages), context)
             return handler(self._model_request(request, fallback))
 
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
         # I/O on the event loop, so the helpers that read files run in a worker thread.
-        config = _run_config()
+        context = _run_context(request)
         try:
-            messages = await asyncio.to_thread(with_thread_image, list(request.messages), config)
+            messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
             run_request = await asyncio.to_thread(self._model_request, request, messages)
             return await handler(run_request)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
             fallback = await asyncio.to_thread(
-                with_attachment_unavailable_notice, list(request.messages), config
+                with_attachment_unavailable_notice, list(request.messages), context
             )
             run_request = await asyncio.to_thread(self._model_request, request, fallback)
             return await handler(run_request)

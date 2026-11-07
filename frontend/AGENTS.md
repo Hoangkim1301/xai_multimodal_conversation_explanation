@@ -273,8 +273,11 @@ The model upload modal supports optional CSV training-data upload:
   reloads and is not cleared after sending a message.
 - Before uploading from a new chat, call `aui.threadListItem().initialize()` and
   upload against the returned `remoteId`. The stream wrapper must pass that same
-  ID as `runConfig.configurable.xai_thread_id`; never pass an `instance_id` from
-  the browser into tool calls.
+  ID as the run `context` (`{ thread_id }`, added by `withThreadContext()` in
+  `src/utils/threadContextClient.js`, because `unstable_createLangGraphStream` forwards
+  only `config`, never `context`); never pass an `instance_id` from the browser into
+  tool calls. Do not also set `runConfig.configurable`: LangGraph Server answers 400
+  "Cannot specify both configurable and context".
 - Thread deletion is ordered: delete the backend attachment first, then the
   LangGraph thread. Propagate cleanup errors so the chat is retained when the
   attachment cannot be safely removed.

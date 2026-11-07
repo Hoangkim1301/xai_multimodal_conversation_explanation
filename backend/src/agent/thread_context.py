@@ -1,11 +1,10 @@
 """Resolve the active per-chat image attachment for one graph run."""
 
 import base64
-from collections.abc import Mapping
 
 from langchain_core.messages import BaseMessage, HumanMessage
-from langchain_core.runnables import RunnableConfig
 
+from src.agent.context import XAIContext
 from src.agent.message_utils import message_content_to_text
 from src.models import instance_store, loader
 
@@ -14,18 +13,15 @@ IMAGE_INSTANCE_TOOL_NAMES = frozenset(
 )
 
 
-def get_thread_id(config: RunnableConfig) -> str | None:
-    """Read the trusted LangGraph thread id supplied with this run."""
-    configurable = config.get("configurable", {})
-    if not isinstance(configurable, Mapping):
-        return None
-    thread_id = configurable.get("xai_thread_id")
+def get_thread_id(context: XAIContext | None) -> str | None:
+    """Read the thread id from the run context; `None` when the client sent none."""
+    thread_id = getattr(context, "thread_id", None)
     return thread_id if isinstance(thread_id, str) else None
 
 
-def get_active_image_instance_id(config: RunnableConfig) -> str | None:
-    """Resolve only a current image attachment for the configured thread."""
-    thread_id = get_thread_id(config)
+def get_active_image_instance_id(context: XAIContext | None) -> str | None:
+    """Resolve only a current image attachment for the run's thread."""
+    thread_id = get_thread_id(context)
     if not thread_id:
         return None
     record = instance_store.get_for_thread(thread_id)
@@ -39,9 +35,9 @@ def active_model_is_image(model_id: str | None = None) -> bool:
     return record is not None and record.modality == "image"
 
 
-def with_thread_image(messages: list[BaseMessage], config: RunnableConfig) -> list[BaseMessage]:
+def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -> list[BaseMessage]:
     """Append the current chat image to the latest user message."""
-    instance_id = get_active_image_instance_id(config)
+    instance_id = get_active_image_instance_id(context)
     if instance_id is None:
         return messages
 
@@ -81,10 +77,10 @@ def with_thread_image(messages: list[BaseMessage], config: RunnableConfig) -> li
 
 
 def with_attachment_unavailable_notice(
-    messages: list[BaseMessage], config: RunnableConfig
+    messages: list[BaseMessage], context: XAIContext | None
 ) -> list[BaseMessage]:
     """Tell a text-only retry that the chat still owns an image attachment."""
-    if get_active_image_instance_id(config) is None:
+    if get_active_image_instance_id(context) is None:
         return messages
 
     last_human_index = next(

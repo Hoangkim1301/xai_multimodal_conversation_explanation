@@ -1,7 +1,9 @@
 import pytest
 from langchain.agents.middleware import ModelRequest
 from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.runtime import Runtime
 from src.agent import middleware, nodes
+from src.agent.context import XAIContext
 from src.agent.middleware import STEP_LIMIT_REPLY, TurnContext
 from src.agent.nodes import prepare_turn
 from src.config.prompts import build_system_prompt
@@ -23,14 +25,14 @@ class _Recorder:
         return AIMessage(content="I know an image is attached.")
 
 
-def _request(messages, catalog=None) -> ModelRequest:
+def _request(messages, catalog=None, context=None) -> ModelRequest:
     state = {"messages": messages, "model_catalog": catalog or [], "active_image_id": None}
     return ModelRequest(
         model=object(),
         messages=messages,
         system_message=None,
         state=state,
-        runtime=None,
+        runtime=Runtime(context=context),
     )
 
 
@@ -53,9 +55,9 @@ def test_wrap_model_call_retries_without_image_when_multimodal_is_unsupported(mo
     recorder = _Recorder(error_message="This model does not support image input", fail_times=1)
     enriched = [HumanMessage(content=[{"type": "image_url"}])]
     fallback = [HumanMessage(content="An image is attached but unavailable.")]
-    monkeypatch.setattr(middleware, "with_thread_image", lambda messages, config: enriched)
+    monkeypatch.setattr(middleware, "with_thread_image", lambda messages, context: enriched)
     monkeypatch.setattr(
-        middleware, "with_attachment_unavailable_notice", lambda messages, config: fallback
+        middleware, "with_attachment_unavailable_notice", lambda messages, context: fallback
     )
 
     result = TurnContext().wrap_model_call(
@@ -107,11 +109,37 @@ def test_before_model_stops_the_turn_at_the_model_call_limit(monkeypatch):
 
 def test_prepare_turn_writes_catalog_and_image_context(monkeypatch):
     monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [{"model_id": "m1"}])
-    monkeypatch.setattr(nodes, "get_active_image_instance_id", lambda config: "img-1")
+    contexts = []
 
-    update = prepare_turn({"messages": [HumanMessage(content="Hi")]}, {"configurable": {}})
+    def active_image(context):
+        contexts.append(context)
+        return "img-1"
+
+    monkeypatch.setattr(nodes, "get_active_image_instance_id", active_image)
+    context = XAIContext(thread_id="thread-1")
+
+    update = prepare_turn({"messages": [HumanMessage(content="Hi")]}, Runtime(context=context))
 
     assert update == {"model_catalog": [{"model_id": "m1"}], "active_image_id": "img-1"}
+    assert contexts == [context]
+
+
+def test_wrap_model_call_reads_the_thread_from_the_run_context(monkeypatch):
+    _patch_model(monkeypatch)
+    contexts = []
+
+    def with_image(messages, context):
+        contexts.append(context)
+        return messages
+
+    monkeypatch.setattr(middleware, "with_thread_image", with_image)
+    context = XAIContext(thread_id="thread-1")
+
+    TurnContext().wrap_model_call(
+        _request([HumanMessage(content="Hi")], context=context), _Recorder()
+    )
+
+    assert contexts == [context]
 
 
 def test_system_prompt_separates_image_xai_from_attachment_context():

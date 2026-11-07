@@ -4,6 +4,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from src.agent import middleware, thread_context
+from src.agent.context import XAIContext
 from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
 from src.models.instance_store import InstanceRecord
@@ -67,7 +68,7 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
-        lambda config: "image-1",
+        lambda context: "image-1",
     )
     monkeypatch.setattr(thread_context.instance_store, "get", lambda instance_id: record)
     messages = [
@@ -75,7 +76,7 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
         HumanMessage(content="What does this chart show?"),
     ]
 
-    result = thread_context.with_thread_image(messages, {})
+    result = thread_context.with_thread_image(messages, XAIContext())
 
     assert result[0] is messages[0]
     assert result[-1].content[0] == {
@@ -91,10 +92,10 @@ def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkey
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
-        lambda config: None,
+        lambda context: None,
     )
 
-    assert thread_context.with_thread_image(messages, {}) is messages
+    assert thread_context.with_thread_image(messages, XAIContext()) is messages
 
 
 def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
@@ -102,10 +103,10 @@ def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
-        lambda config: "image-1",
+        lambda context: "image-1",
     )
 
-    result = thread_context.with_attachment_unavailable_notice(messages, {})
+    result = thread_context.with_attachment_unavailable_notice(messages, XAIContext())
 
     assert "Can you see this number?" in result[-1].content
     assert "An image is attached to this chat" in result[-1].content
@@ -134,3 +135,40 @@ def test_explicit_unsupported_multimodal_errors_are_retryable(message):
 )
 def test_unrelated_provider_errors_are_not_retryable(message):
     assert not thread_context.is_unsupported_multimodal_error(RuntimeError(message))
+
+
+def test_thread_id_comes_from_the_run_context():
+    assert thread_context.get_thread_id(XAIContext(thread_id="thread-1")) == "thread-1"
+
+
+@pytest.mark.parametrize("context", [None, XAIContext(), XAIContext(thread_id=None)])
+def test_thread_id_is_none_without_a_context_value(context):
+    assert thread_context.get_thread_id(context) is None
+
+
+def test_thread_id_ignores_the_old_configurable_key():
+    assert thread_context.get_thread_id({"configurable": {"xai_thread_id": "thread-1"}}) is None
+
+
+def test_active_image_is_resolved_for_the_context_thread(monkeypatch):
+    lookups = []
+    record = InstanceRecord(
+        instance_id="image-1",
+        instance_type="image",
+        path=_ImagePath(),
+        original_name="chart.png",
+        mime_type="image/png",
+        thread_id="thread-1",
+    )
+
+    def get_for_thread(thread_id):
+        lookups.append(thread_id)
+        return record
+
+    monkeypatch.setattr(thread_context.instance_store, "get_for_thread", get_for_thread)
+
+    assert thread_context.get_active_image_instance_id(XAIContext(thread_id="thread-1")) == (
+        "image-1"
+    )
+    assert thread_context.get_active_image_instance_id(None) is None
+    assert lookups == ["thread-1"]

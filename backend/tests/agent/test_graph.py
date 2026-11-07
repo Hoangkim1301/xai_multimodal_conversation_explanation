@@ -16,8 +16,9 @@ from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
 from src.agent import middleware
 from src.agent.graph import graph
-from src.models import loader
+from src.models import instance_store, loader
 from src.models import metadata as meta_module
+from src.models.instance_store import InstanceRecord
 from src.models.metadata import DatasetMetadata, FeatureSpec, ModelMetadata
 
 IRIS_INSTANCE = {
@@ -246,3 +247,121 @@ async def test_agent_runs_asynchronously_like_the_langgraph_server(iris_record, 
 
     assert _tool_messages(result["messages"])[0].tool_call_id == "call_1"
     assert result["messages"][-1].content == "Done."
+
+
+class _RecordingChatModel(ScriptedChatModel):
+    """Scripted model that keeps the messages it was shown."""
+
+    seen: list = []
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.seen.append(list(messages))
+        return super()._generate(messages, stop, run_manager, **kwargs)
+
+
+class _ImagePath:
+    def read_bytes(self) -> bytes:
+        return b"image-bytes"
+
+
+def _attach_image_to(monkeypatch, thread_id: str) -> list[str]:
+    """Register an image for one thread only; return the thread ids looked up."""
+    lookups: list[str] = []
+    record = InstanceRecord(
+        instance_id="image-1",
+        instance_type="image",
+        path=_ImagePath(),
+        original_name="digit.png",
+        mime_type="image/png",
+        thread_id=thread_id,
+    )
+
+    def get_for_thread(requested):
+        lookups.append(requested)
+        return record if requested == thread_id else None
+
+    monkeypatch.setattr(instance_store, "get_for_thread", get_for_thread)
+    monkeypatch.setattr(instance_store, "get", lambda instance_id: record)
+    return lookups
+
+
+def _record_model(monkeypatch) -> _RecordingChatModel:
+    model = _RecordingChatModel(script=[_say("Seen.")], seen=[])
+    monkeypatch.setattr(middleware, "create_llm", lambda **kwargs: model)
+    return model
+
+
+def _last_human_content(model: _RecordingChatModel):
+    return [m for m in model.seen[-1] if isinstance(m, HumanMessage)][-1].content
+
+
+def test_run_context_reaches_the_nested_agent(monkeypatch):
+    # The server passes `context` as a plain dict; the outer graph turns it into
+    # XAIContext and the create_agent subgraph node inherits it.
+    lookups = _attach_image_to(monkeypatch, "thread-1")
+    model = _record_model(monkeypatch)
+
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Look.")]},
+        context={"thread_id": "thread-1"},
+    )
+
+    assert result["active_image_id"] == "image-1"
+    assert lookups[0] == "thread-1"
+    assert set(lookups) == {"thread-1"}
+    content = _last_human_content(model)
+    assert content[1]["type"] == "image_url"
+    assert content[1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+async def test_run_context_reaches_the_async_nested_agent(monkeypatch):
+    _attach_image_to(monkeypatch, "thread-1")
+    model = _record_model(monkeypatch)
+
+    result = await graph.ainvoke(
+        {"messages": [HumanMessage(content="Look.")]},
+        context={"thread_id": "thread-1"},
+    )
+
+    assert result["active_image_id"] == "image-1"
+    assert _last_human_content(model)[1]["type"] == "image_url"
+
+
+def test_no_context_means_no_thread_image(monkeypatch):
+    _attach_image_to(monkeypatch, "thread-1")
+    model = _record_model(monkeypatch)
+
+    result = graph.invoke({"messages": [HumanMessage(content="Look.")]})
+
+    assert result["active_image_id"] is None
+    assert _last_human_content(model) == "Look."
+
+
+def test_another_threads_image_is_not_attached(monkeypatch):
+    _attach_image_to(monkeypatch, "thread-1")
+    model = _record_model(monkeypatch)
+
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Look.")]},
+        context={"thread_id": "thread-2"},
+    )
+
+    assert result["active_image_id"] is None
+    assert _last_human_content(model) == "Look."
+
+
+def test_old_configurable_key_is_no_longer_read(monkeypatch):
+    _attach_image_to(monkeypatch, "thread-1")
+    _record_model(monkeypatch)
+
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Look.")]},
+        config={"configurable": {"xai_thread_id": "thread-1"}},
+    )
+
+    assert result["active_image_id"] is None
+
+
+def test_graph_declares_the_context_schema_the_server_filters_by():
+    # langgraph-api drops context keys that are not in the graph's context JSON schema.
+    assert "thread_id" in graph.get_context_jsonschema()["properties"]

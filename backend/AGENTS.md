@@ -27,7 +27,7 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
 - The graph is `START → prepare → agent → END`. `prepare_turn` (in `nodes.py`) writes the per-turn `model_catalog` and `active_image_id` into the state and emits the `analyzing` step. `agent` is a `create_agent` graph built once by `build_agent()` (`nodes.py`) and used directly as a node. The LLM loops model → tools → model until it replies without tool calls. Do not call the agent with `invoke` inside a node: its model tokens would not reach the stream.
 - `XAIToolGuard` (`middleware.py`, `wrap_tool_call`) checks each tool call in code before it runs: model conflict or unknown `model_id`, missing image attachment for image tools, then `validate_args`. A refused call returns a `ToolMessage` with `"status": "not_executed"`, a `reason` and an `instruction`; the model then fixes the call or asks the user in its own reply. After `MAX_REJECTED_TOOL_CALLS` (3) refusals in one turn, the instruction tells the model to stop calling tools.
-- `TurnContext` (`middleware.py`) sets the model, system prompt and thread image per request (`wrap_model_call`, via `request.override`), caps a turn at `MAX_MODEL_CALLS` (15) model calls with a fixed reply (`before_model`, `jump_to: end`), and normalizes each reply (`after_model`). Per-turn data is read from the state and run config, not closures, so the agent graph can stay static.
+- `TurnContext` (`middleware.py`) sets the model, system prompt and thread image per request (`wrap_model_call`, via `request.override`), caps a turn at `MAX_MODEL_CALLS` (15) model calls with a fixed reply (`before_model`, `jump_to: end`), and normalizes each reply (`after_model`). Per-turn data is read from the state and the typed run context (`runtime.context`), not closures, so the agent graph can stay static.
 - Model choice is per tool call: the model passes `model_id`, the guard checks it against the catalog and injects the resolved ID. `model_used` is added to JSON tool results from the selected catalog entry; keep it to display-safe fields (name, modality, model type).
 - `stream_writer()` (`middleware.py`, wraps `langgraph.config.get_stream_writer`) emits custom step events (`analyzing`, `tool_selected`, `running_tool`). The frontend ignores them; the trace comes from message parts.
 - Multi-model routing is resolved by `XAIToolGuard` (`middleware.py`) through
@@ -49,6 +49,13 @@ If you need to cross a boundary, create an interface/dependency injection point 
   vision-capability flag. If the provider explicitly rejects image or multimodal
   input, `TurnContext.wrap_model_call` retries once with text-only attachment metadata. Unrelated
   authentication, network, rate-limit, and model errors must still propagate.
+
+## Run Context (`XAIContext`)
+
+- The client sends `context={"thread_id": ...}` on the run (LangGraph SDK `runs.stream(..., context=...)`); the frontend and the evaluation runner both do. `XAIContext` (`agent/context.py`, a dataclass) is the schema, passed to both `StateGraph(AgentState, context_schema=XAIContext)` and `create_agent(..., context_schema=XAIContext)`. Read it as `runtime.context` (a `Runtime[XAIContext]` parameter in nodes, `request.runtime` in middleware); it is `None` when the client sent no context, so `get_thread_id()` returns `None` then. There is no `configurable["xai_thread_id"]` fallback.
+- The outer graph MUST declare `context_schema`: `langgraph-api` filters the request context by the graph's context JSON schema and silently drops keys it does not list. A dict context is coerced to the dataclass by the outer graph; the nested `create_agent` node inherits it from the parent runtime.
+- The server rejects a run that sets both `config.configurable` and `context` (HTTP 400). Send `context` only.
+- Add new per-run client data as a field on `XAIContext`; never put it in the graph state.
 
 ## Tool Discovery Pattern
 
