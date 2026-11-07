@@ -74,6 +74,7 @@ tools/
 - Disable a tool with the `disabled_tools` setting (`DISABLED_TOOLS` env var, comma-separated names). A name that matches no tool only logs a warning.
 - The description the model sees is the docstring. `apply_description()` in `registry.py` is the single seam for a future prompt-management service; it returns the tool unchanged today.
 - `parse_docstring=True` pitfalls (verified against langchain-core 1.4): every line inside `Args:` that contains a colon starts a new argument, so continuation lines must not contain `:` (write prose, not `{"text": ...}` examples, after the first line of an argument). A docstring without an `Args:` section raises `ValueError`; an argument missing from `Args:` silently gets no description, and `tests/agent/tools/test_tool_schemas.py` fails when one is missing. The `Returns:` block is dropped from the description automatically. Document `model_id` with the exact catalog sentence, which the schema test checks.
+- `get_local_explanation(prediction_label=...)` is currently informational: the body never reads it and always explains the model's own prediction. It stays in the schema because it is part of the documented function set (`FUNCTION_SPECS`); its description says so.
 - When a tool's required arguments change, update `FUNCTION_SPECS` (`conv/function_spec.py`) too: `tests/agent/tools/test_tool_name_parity.py` fails if the spec's required arguments, the registry, `MODEL_SENSITIVE_TOOLS` or `IMAGE_INSTANCE_TOOL_NAMES` disagree.
 
 ## LLM Provider Pattern

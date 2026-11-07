@@ -20,8 +20,9 @@ def get_local_explanation(
         instance: The input to analyze. Tabular models take a mapping of feature name to value,
             text models take a mapping with the key "text" holding the string to classify,
             and image models take {} because the chat attachment supplies the image.
-        prediction_label: Optional predicted label to explain (use a class label from the model
-            catalog). The model's own prediction is used when omitted.
+        prediction_label: Optional predicted label (use a class label from the model
+            catalog). Informational only, because the explanation is always for the model's own
+            prediction on the instance and this value does not change it.
         model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
