@@ -47,3 +47,18 @@ def test_render_model_catalog_marks_unknown_image_contract():
 
     assert "image_preprocessing=unspecified" in prompt
     assert "do not guess" in prompt
+
+
+def test_prompt_and_tool_description_agree_on_single_model_omission():
+    from src.agent.tools.registry import discover_tools
+    from src.config.prompts import SYSTEM_PROMPT, build_system_prompt
+
+    entry = {"model_id": "m1", "name": "M1", "modality": "tabular"}
+    prompt = build_system_prompt([entry])
+
+    assert "more than one model is registered or the user names a model" in SYSTEM_PROMPT
+    assert "With a single registered model it may be omitted" in SYSTEM_PROMPT
+    assert "it may be omitted with a single model" in prompt
+    for tool in discover_tools(disabled=()):
+        description = tool.args["model_id"]["description"]
+        assert "omit when only one model exists" in description, tool.name

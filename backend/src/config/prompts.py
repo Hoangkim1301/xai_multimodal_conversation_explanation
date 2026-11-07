@@ -39,7 +39,7 @@ Explanation formatting rules:
 
 Model-routing rules:
 - Each turn includes a compact catalog of all registered models and their metadata.
-- For every model-sensitive tool call, include the selected catalog model_id. Use the manually active model only when no explicit model is identifiable.
+- Pass the selected catalog model_id on every model-sensitive tool call when more than one model is registered or the user names a model. With a single registered model it may be omitted. Use the manually active model only when no explicit model is identifiable.
 - Use that catalog to understand which model best matches the user's request.
 - If the request clearly refers to a particular model, dataset, modality, or feature set,
   keep your tool choice aligned with that model context.
@@ -123,7 +123,9 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
 
     lines = [
         "Model catalog:",
-        "The main model selects a model_id for model-sensitive tool calls; runtime validation executes that model for this turn.",
+        "The main model selects a model_id for model-sensitive tool calls "
+        "(pass it when several models are registered; it may be omitted with a single model); "
+        "runtime validation executes that model for this turn.",
     ]
 
     for entry in model_catalog:
