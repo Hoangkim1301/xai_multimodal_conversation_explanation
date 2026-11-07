@@ -1,7 +1,0 @@
-{
-  "name": "get_model_information",
-  "description": "Describe the model, training setup, strengths, and limitations.",
-  "enabled": true,
-  "class_name": "GetModelInformation",
-  "manifest_version": "1"
-}

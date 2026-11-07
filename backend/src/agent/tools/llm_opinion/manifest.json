@@ -1,7 +1,0 @@
-{
-  "name": "get_llm_opinion",
-  "description": "Return an independent LLM opinion for a tabular or text instance. Use this only when the user explicitly asks for a second view or hybrid analysis.",
-  "enabled": true,
-  "class_name": "GetLlmOpinionTool",
-  "manifest_version": "1"
-}

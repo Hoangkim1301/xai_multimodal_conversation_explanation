@@ -5,16 +5,15 @@ from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 
 
-@tool
+@tool(parse_docstring=True)
 def get_model_information(model_id: str | None = None) -> dict:
     """Describe the model, training setup, strengths, and limitations.
 
-    Use this when the user asks about the model itself: what algorithm,
-    how it was trained, what it is good or bad at.
+    Use when the user asks about the model itself: which algorithm, how it was
+    trained, what it is good or bad at.
 
-    Returns:
-        Dict with keys: name, algorithm, description, training_notes,
-        n_classes, classes, framework, feature_count, model_id.
+    Args:
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

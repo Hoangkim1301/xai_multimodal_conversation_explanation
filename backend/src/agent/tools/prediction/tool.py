@@ -12,22 +12,18 @@ from src.models import loader
 from src.models import metadata as meta_module
 
 
-@tool
+@tool(parse_docstring=True)
 def get_prediction(instance: dict, model_id: str | None = None) -> dict:
     """Return the model's prediction for one data instance.
 
-    Use this tool when the user asks what the model predicts for a specific
-    set of feature values, a text string, or an uploaded image.
+    Use when the user asks what the model predicts for given feature values, a text
+    or an uploaded image, including what-if requests (pass the modified instance).
 
     Args:
-        instance: One of the following shapes:
-          - Tabular: {"feature_name": value, ...}
-          - Text: {"text": "string to classify"}
-          - Image: {} (the chat attachment runtime supplies the current instance_id)
-
-    Returns:
-        A dict with keys: predicted_label, confidence, all_probabilities,
-        model_id, modality.
+        instance: The input to analyze. Tabular models take a mapping of feature name to value,
+            text models take a mapping with the key "text" holding the string to classify,
+            and image models take {} because the chat attachment supplies the image.
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

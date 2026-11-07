@@ -8,26 +8,21 @@ from src.xai.tabular import TabularExplainer
 from src.xai.text import TextExplainer
 
 
-@tool
+@tool(parse_docstring=True)
 def get_local_explanation(
     instance: dict, prediction_label: str | None = None, model_id: str | None = None
 ) -> dict:
     """Explain why the model produced a specific prediction for an instance.
 
-    Routes to the appropriate explainer based on the loaded model's modality.
+    Use when the user asks why the model predicted what it did for a given input.
 
     Args:
-        instance: Feature name -> value dict for tabular models.
-            For image models: {}. The chat attachment runtime supplies the current image.
-            For text models: text string under "text" key.
-        prediction_label: Optional expected label. Inferred if not provided.
-
-    Returns:
-        Dict with explanation-specific keys per modality:
-        - tabular: method, predicted_label, feature_importances,
-            top_positive, top_negative, plot_json
-        - image: method, predicted_label, heatmap_b64, overlay_b64, top_regions
-        - text: method, predicted_label, tokens, weights, highlighted_text
+        instance: The input to analyze. Tabular models take a mapping of feature name to value,
+            text models take a mapping with the key "text" holding the string to classify,
+            and image models take {} because the chat attachment supplies the image.
+        prediction_label: Optional predicted label to explain (use a class label from the model
+            catalog). The model's own prediction is used when omitted.
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

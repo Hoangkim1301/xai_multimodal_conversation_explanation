@@ -89,7 +89,7 @@ routing. A direct probe with real text and tabular fixtures can establish that a
 tool returns a modality-shaped payload, but it does not prove that the LLM selects
 that tool or preserves the model alias across a modality switch. The current
 discoverable non-LLM tool set has ten tools; the intended matrix also declares
-`explain_what_if`, which is not discoverable until its tool and manifest are
+`explain_what_if`, which is not discoverable until its tool is
 implemented. Text `explain_how_to_be_that` additionally requires the optional
 spaCy/NER and Polyjuice runtime, while text `explain_how_to_still_be_this` may
 require the configured conversational LLM for candidate generation. Classify

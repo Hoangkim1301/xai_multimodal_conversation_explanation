@@ -8,19 +8,17 @@ from src.xai.tabular import TabularExplainer
 from src.xai.text import TextExplainer
 
 
-@tool
+@tool(parse_docstring=True)
 def get_global_explanation(model_id: str | None = None) -> dict:
     """Provide a global explanation of overall model behavior.
 
-    Routes to the appropriate explainer based on the loaded model's modality:
-    - image: Grad-CAM average heatmap over training samples
-    - text: LIME/attention token importance across corpus
-    - tabular: SHAP global mean |value| (fallback to feature_importances_)
+    Use when the user asks what the model relies on overall (important features,
+    tokens or image regions across the training data), not for one instance.
+    Tabular models use SHAP global importance, text models use token importance
+    over the corpus, image models use an average Grad-CAM heatmap.
 
-    Returns:
-        Dict with explanation-specific keys per modality. Text results include
-        ``top_tokens`` entries with ``token``, ``target_class``, and the numeric
-        ``mean_abs_weight`` contribution magnitude.
+    Args:
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

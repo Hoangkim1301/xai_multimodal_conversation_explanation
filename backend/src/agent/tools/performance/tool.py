@@ -1,23 +1,25 @@
 """get_model_performance tool — wraps xai.performance.compute_performance."""
 
+from typing import Literal
+
 from langchain_core.tools import tool
 from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 
 
-@tool
-def get_model_performance(metric: str = "all", model_id: str | None = None) -> dict:
-    """Report a model performance metric.
+@tool(parse_docstring=True)
+def get_model_performance(
+    metric: Literal["accuracy", "f1", "precision", "recall", "roc_auc", "all"] = "all",
+    model_id: str | None = None,
+) -> dict:
+    """Report model performance metrics computed on the uploaded training data.
 
-    Computes accuracy, F1-macro, precision-macro, recall-macro, and optionally
-    ROC-AUC using the uploaded training data.
+    Use when the user asks how well the model performs (accuracy, F1, precision,
+    recall or ROC-AUC). The metrics are in-sample, not held-out.
 
     Args:
-        metric: One of "accuracy", "f1", "precision", "recall", "roc_auc", "all".
-            Defaults to "all".
-
-    Returns:
-        Dict with metric name -> float value keys, or error if no training data.
+        metric: Which metric to report. Defaults to "all".
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

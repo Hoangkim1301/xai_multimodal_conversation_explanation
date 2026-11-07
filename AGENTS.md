@@ -64,7 +64,7 @@ LangGraph Orchestrator (agent/graph.py — StateGraph, conditional routing)
 SIMXAI Algorithm 1 (6-step loop; steps 1-3 and 6 by the LLM, step 4 by XAIToolGuard + conv/validator.py, step 5 by the tool call)
     |→ Decides tool use → Selects function → Extracts args → Clarifies if needed
     |
-XAI Tool Wrappers (agent/tools/<name>/tool.py — manifest-driven discovery)
+XAI Tool Wrappers (agent/tools/<name>/tool.py — convention-based discovery, no manifests)
     |
 Pure Python XAI Methods (backend/src/xai/ — SHAP, LIME, Grad-CAM, DiCE)
     |
@@ -154,7 +154,7 @@ Clarification (step 4) is handled by the model inside the `create_agent` loop: t
 
 ## Current State
 
-**Fully functional demo.** The 10 core XAI functions work end-to-end, plus the optional `get_llm_opinion` tool (11 tools registered in total). Backend serves manifest-driven tool discovery, model CRUD, training data upload, and instance upload.
+**Fully functional demo.** The 10 core XAI functions work end-to-end, plus the optional `get_llm_opinion` tool (11 tools registered in total). Backend serves convention-based tool discovery, model CRUD, training data upload, and instance upload.
 
 Model-scoped documentation search (`glob_model_knowledge` / `grep_model_knowledge`) is **not** in the codebase. Do not document or call these tools as available; restoring them is a new feature. The git history (`0532392`, `6938bda`) is the reference if it is revived. The agent has no file-search or shell tools today.
 

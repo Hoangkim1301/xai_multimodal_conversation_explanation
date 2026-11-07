@@ -19,14 +19,18 @@ _SUPPORTED_MODALITIES = {"tabular", "text"}
 _CONFIDENCE_LEVELS = {"low", "medium", "high", "unknown"}
 
 
-@tool
+@tool(parse_docstring=True)
 def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
     """Return a separate LLM opinion for the current uploaded model's inputs.
 
-    Returns:
-        Dict with opinion_label, opinion_value (may be null), confidence_level,
-        rationale, alternatives, plus warning, model_id, modality, model_type,
-        and basis ("llm_only"). This is not the uploaded model's prediction.
+    Use when the user explicitly asks for an LLM opinion, a second view or a hybrid
+    analysis on a tabular or text model. It is not the uploaded model's prediction.
+
+    Args:
+        instance: The input to analyze. Tabular models take a mapping of feature name to value
+            and text models take a mapping with the key "text" holding the string to classify.
+            Image models are not supported by this tool.
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

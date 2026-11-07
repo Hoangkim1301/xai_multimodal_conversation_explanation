@@ -59,22 +59,22 @@ If you need to cross a boundary, create an interface/dependency injection point 
 
 ## Tool Discovery Pattern
 
-Tools are **subdirectories**, not flat files:
+Tools are **subdirectories**, not flat files, and there are no manifests:
 
 ```
 tools/
   prediction/
-    tool.py        ← @tool decorated function
-    manifest.json  ← { name, description, enabled, manifest_version }
+    tool.py        ← module-level @tool(parse_docstring=True) function(s)
   local_expl/
     tool.py
-    manifest.json
 ```
 
-- `registry.py` scans subdirectories, loads manifests, validates, imports tool modules.
-- Duplicate tool names cause a hard startup error.
-- Adding a new tool: create subdir + `tool.py` + `manifest.json`, add import to `__init__.py`. That's it — discovery is automatic.
-- Static fallback list in `_get_static_tools()` exists for bootstrapping but should not be relied on.
+- To add a tool, create `tools/<name>/tool.py` with a `@tool(parse_docstring=True)` function. Discovery is automatic: `registry.py` (`discover_tools()`, result in `TOOLS`) imports `src.agent.tools.<name>.tool` for every folder that has a `tool.py` (names starting with `_` are skipped) and collects each module-level `BaseTool`. No `__init__.py`, manifest or registration is needed (`pkgutil.iter_modules` is not used because most tool folders have no `__init__.py`). `tools/__init__.py` has no re-exports; import a tool from its `<name>.tool` module.
+- Duplicate tool names raise `ValueError` at startup, and an import error in any tool module propagates instead of being skipped.
+- Disable a tool with the `disabled_tools` setting (`DISABLED_TOOLS` env var, comma-separated names). A name that matches no tool only logs a warning.
+- The description the model sees is the docstring. `apply_description()` in `registry.py` is the single seam for a future prompt-management service; it returns the tool unchanged today.
+- `parse_docstring=True` pitfalls (verified against langchain-core 1.4): every line inside `Args:` that contains a colon starts a new argument, so continuation lines must not contain `:` (write prose, not `{"text": ...}` examples, after the first line of an argument). A docstring without an `Args:` section raises `ValueError`; an argument missing from `Args:` silently gets no description, and `tests/agent/tools/test_tool_schemas.py` fails when one is missing. The `Returns:` block is dropped from the description automatically. Document `model_id` with the exact catalog sentence, which the schema test checks.
+- When a tool's required arguments change, update `FUNCTION_SPECS` (`conv/function_spec.py`) too: `tests/agent/tools/test_tool_name_parity.py` fails if the spec's required arguments, the registry, `MODEL_SENSITIVE_TOOLS` or `IMAGE_INSTANCE_TOOL_NAMES` disagree.
 
 ## LLM Provider Pattern
 
@@ -159,7 +159,7 @@ not require FastAPI explanation routes or production instrumentation.
 1. Importing from `api/` inside `agent/` or `conv/` — breaks layer independence
 2. Adding checkpointer to `graph.py` — causes double-persistence with LangGraph Server
 3. Mocking SHAP/LIME in tests — hides real bugs in XAI method integration
-4. Forgetting `__init__.py` in new tool subdirectories — breaks manifest discovery
+4. Writing a colon inside a continuation line of a tool docstring's `Args:` block — `parse_docstring` reads it as a new argument and the import fails (see Tool Discovery Pattern)
 5. Using `import matplotlib.pyplot as plt` in tool functions — not thread-safe, use explicit figure objects
 6. Uploading categorical feature metadata or a raw CSV does not recreate training-time encoding.
    A tabular pickle must include its preprocessing pipeline, or prediction receives raw strings that

@@ -123,7 +123,7 @@ flowchart TD
     UI["React + AssistantUI<br/>:5173"] -- "LangGraph SDK · SSE" --> LG["LangGraph agent server<br/>:8123"]
     UI -- "REST: uploads, models, titles" --> API["FastAPI backend<br/>:8001"]
     LG --> ALG["SIMXAI 6-step loop<br/>(conv/)"]
-    ALG --> TOOLS["Manifest-driven XAI tools<br/>(agent/tools/)"]
+    ALG --> TOOLS["Auto-discovered XAI tools<br/>(agent/tools/)"]
     TOOLS --> XAI["Framework-pure XAI methods<br/>SHAP · LIME · Grad-CAM · DiCE"]
     LG <--> LLM[("Ollama / OpenAI-compatible LLM")]
 ```
@@ -150,7 +150,7 @@ backend/
 ├── src/
 │   ├── xai/       # Framework-independent XAI methods
 │   ├── conv/      # SIMXAI algorithm (pure Python)
-│   ├── agent/     # LangGraph graph and manifest-driven tool wrappers
+│   ├── agent/     # LangGraph graph and auto-discovered tool wrappers
 │   ├── api/       # FastAPI application and routes
 │   └── config/    # Environment settings and prompts
 └── tests/
