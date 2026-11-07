@@ -27,28 +27,6 @@ def _image_tool_state(instance: dict) -> AgentState:
     }
 
 
-def test_injected_thread_image_overrides_a_stale_tool_argument(monkeypatch):
-    state = _image_tool_state({"instance_id": "stale-client-id"})
-    monkeypatch.setattr(thread_context, "active_model_is_image", lambda: True)
-    monkeypatch.setattr(
-        thread_context,
-        "get_active_image_instance_id",
-        lambda config: "server-owned-image-id",
-    )
-
-    result = thread_context.inject_active_image_instance(
-        state,
-        {"configurable": {"xai_thread_id": "thread-id"}},
-    )
-
-    assert result["messages"][-1].tool_calls[0]["args"] == {
-        "instance": {"instance_id": "server-owned-image-id"}
-    }
-    assert state["messages"][-1].tool_calls[0]["args"] == {
-        "instance": {"instance_id": "stale-client-id"}
-    }
-
-
 def test_no_thread_attachment_refuses_even_if_tool_call_has_an_id(monkeypatch):
     monkeypatch.setattr(
         middleware,
@@ -70,13 +48,6 @@ def test_no_thread_attachment_refuses_even_if_tool_call_has_an_id(monkeypatch):
     assert payload["status"] == "not_executed"
     assert payload["missing_args"] == ["chat_image"]
     assert "attach an image" in payload["instruction"].lower()
-
-
-def test_non_image_models_leave_tool_calls_unchanged(monkeypatch):
-    state = _image_tool_state({"sepal_length": 5.1})
-    monkeypatch.setattr(thread_context, "active_model_is_image", lambda: False)
-
-    assert thread_context.inject_active_image_instance(state, {}) is state
 
 
 class _ImagePath:

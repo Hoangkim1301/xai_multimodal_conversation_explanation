@@ -61,7 +61,7 @@ LangGraph Server (port 8123) — POST /threads/{id}/runs/stream
     |
 LangGraph Orchestrator (agent/graph.py — StateGraph, conditional routing)
     |
-SIMXAI Algorithm 1 (conv/algorithm.py — 6-step loop, pure Python)
+SIMXAI Algorithm 1 (6-step loop; steps 1-3 and 6 by the LLM, step 4 by XAIToolGuard + conv/validator.py, step 5 by the tool call)
     |→ Decides tool use → Selects function → Extracts args → Clarifies if needed
     |
 XAI Tool Wrappers (agent/tools/<name>/tool.py — manifest-driven discovery)

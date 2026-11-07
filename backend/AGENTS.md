@@ -30,13 +30,12 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - `TurnContext` (`middleware.py`) sets the model, system prompt and thread image per request (`wrap_model_call`, via `request.override`), caps a turn at `MAX_MODEL_CALLS` (15) model calls with a fixed reply (`before_model`, `jump_to: end`), and normalizes each reply (`after_model`). Per-turn data is read from the state and run config, not closures, so the agent graph can stay static.
 - Model choice is per tool call: the model passes `model_id`, the guard checks it against the catalog and injects the resolved ID. `model_used` is added to JSON tool results from the selected catalog entry; keep it to display-safe fields (name, modality, model type).
 - `stream_writer()` (`middleware.py`, wraps `langgraph.config.get_stream_writer`) emits custom step events (`analyzing`, `tool_selected`, `running_tool`). The frontend ignores them; the trace comes from message parts.
-- Multi-model routing is currently resolved inside `validate_tool_args()` via
-  `resolve_model_for_state()`; production `graph.py` does not register a separate
-  `route_model` node. The main agent injects a compact `model_catalog` into the
-  system prompt, and the model may emit `model_id` inside a tool call. Python then
-  validates that ID against the catalog, stores `selected_model_id` in per-turn
-  state, and the tool runner injects it before `ToolNode` execution. Some test
-  graphs still include a separate `route_model` node to model that boundary.
+- Multi-model routing is resolved by `XAIToolGuard` (`middleware.py`) through
+  `resolve_model_for_state()` (`model_routing.py`), which takes and returns plain dicts
+  (`routing_ok`, `selected_model_id`, ...); these keys are not `AgentState` fields.
+  `graph.py` has no `route_model` node. The agent injects a compact `model_catalog` into the
+  system prompt, and the model may emit `model_id` inside a tool call. Python validates that
+  ID against the catalog and the guard injects the resolved ID into the tool call before it runs.
 - The main `call_model()` node can return an `AIMessage` that contains both
   visible text and `tool_calls`. LangGraph will still continue into `tools`,
   so that intermediate text is streamed to the UI before the post-tool
@@ -163,9 +162,6 @@ not require FastAPI explanation routes or production instrumentation.
 8. Do not assume classifier outputs are `0/1` indices. Some models predict labels like
    `"good"/"bad"` or `"pos"/"neg"` directly, so label resolution must use the model's
    `classes_` values or the persisted `record.classes` list.
-9. Some legacy model files use `joblib.dump(...)` but still carry a `.pkl` extension.
-   `pickle.load(...)` can fail on those artifacts with `STACK_GLOBAL requires str`, so
-   model loading should fall back to `joblib.load(...)` for compatibility.
 9. Some legacy model files use `joblib.dump(...)` but still carry a `.pkl` extension.
    `pickle.load(...)` can fail on those artifacts with `STACK_GLOBAL requires str`, so
    model loading should fall back to `joblib.load(...)` for compatibility.

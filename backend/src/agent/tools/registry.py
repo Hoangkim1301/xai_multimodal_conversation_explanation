@@ -206,19 +206,6 @@ def _get_static_tools() -> list:
     ]
 
 
-def bind_tools(llm):
-    """Bind the runtime tool list to an LLM instance.
-
-    Args:
-        llm: A LangChain LLM that supports bind_tools().
-
-    Returns:
-        The LLM with tools bound.
-    """
-    tools = get_langchain_tools()
-    return llm.bind_tools(tools)
-
-
 # Module-level TOOLS: populated at import time
 # This is used by graph.py at startup
 TOOLS = get_langchain_tools()
