@@ -77,3 +77,15 @@ class TestValidationResult:
     def test_missing_args_field(self):
         r = ValidationResult(valid=False, missing_args=["instance"])
         assert r.missing_args == ["instance"]
+
+
+class TestGetModelPerformanceMetricIsOptional:
+    """The tool defaults metric to "all", so the guard must accept a bare call."""
+
+    def test_bare_call_is_valid(self):
+        result = validate_args({}, "get_model_performance")
+        assert result.valid is True
+        assert result.missing_args == []
+
+    def test_explicit_metric_is_still_valid(self):
+        assert validate_args({"metric": "f1"}, "get_model_performance").valid is True

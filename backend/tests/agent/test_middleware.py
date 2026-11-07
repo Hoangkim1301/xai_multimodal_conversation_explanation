@@ -172,3 +172,22 @@ def test_after_repeated_rejections_the_model_is_told_to_stop(monkeypatch):
 
     assert handler.calls == []
     assert "Do not call tools again" in _payload(result)["instruction"]
+
+
+def test_bare_get_model_performance_call_is_executed(monkeypatch):
+    """metric defaults to "all" in the tool, so omitting it must not be refused."""
+    _routing(monkeypatch, selected_model_id="m1")
+    monkeypatch.setattr(mw, "build_runtime_model_catalog", lambda: [])
+    call = _tc("get_model_performance", {})
+    handler = _Handler()
+
+    result = XAIToolGuard().wrap_tool_call(
+        _request(
+            call,
+            [HumanMessage(content="How good is it?"), AIMessage(content="", tool_calls=[call])],
+        ),
+        handler,
+    )
+
+    assert handler.calls[0]["args"] == {"model_id": "m1"}
+    assert _payload(result).get("status") != "not_executed"

@@ -83,8 +83,11 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
             ArgSpec(
                 name="metric",
                 dtype="str",
-                required=True,
-                description="Which metric to report: accuracy, f1, precision, recall, roc_auc, or all",
+                required=False,
+                description=(
+                    "Which metric to report: accuracy, f1, precision, recall, roc_auc, or all; "
+                    "defaults to all"
+                ),
             ),
         ],
         returns="Dict with metric name -> float value, n_samples.",
