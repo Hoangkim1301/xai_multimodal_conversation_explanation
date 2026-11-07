@@ -74,9 +74,9 @@ tools/
 `create_llm()` in `llm_factory.py` builds the chat model for two providers. `nodes.py`, `title.py` and `get_llm_opinion` all call it:
 
 1. **`openai-compatible`** (aliases `openai`, `openai_compatible`): `ReasoningChatOpenAI` (`src/agent/llm/openai_chat.py`), a `ChatOpenAI` subclass. `LLM_API_KEY` is optional for servers that need none.
-2. **`ollama`**: `ReasoningChatOllama` (`src/agent/llm/ollama_chat.py`), a `ChatOllama` subclass with `reasoning=True`. Ollama Cloud needs `LLM_API_KEY`.
+2. **`ollama`**: plain `ChatOllama` from `langchain_ollama` with `reasoning=True` and `output_version="v1"`. Ollama Cloud needs `LLM_API_KEY`.
 
-Reasoning is stored as `thinking` content blocks in streamed chunks and in full messages (`src/agent/llm/reasoning.py`). Read text from a response with `message_content_to_text()`, never `str(content)`. Streamed chunks always carry a list of blocks (thinking at `index` 0, text at `index` 1) so LangChain merges them; a stream must not mix plain string and block content.
+Reasoning is stored as content blocks in streamed chunks and in full messages: `thinking` blocks from `ReasoningChatOpenAI` (`src/agent/llm/reasoning.py`), `reasoning` blocks from Ollama (see below). Read text from a response with `message_content_to_text()`, never `str(content)`. Streamed chunks always carry a list of blocks (thinking at `index` 0, text at `index` 1) so LangChain merges them; a stream must not mix plain string and block content.
 
 Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create_llm()` is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
 
@@ -84,7 +84,8 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create
 
 **Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Client construction lives only in `create_llm()` (`llm_factory.py`); `nodes.py` and `title.py` call it.
 
-- With `langchain-ollama` 1.1.x, reasoning arrives in `additional_kwargs["reasoning_content"]` only when `reasoning` is enabled. `ReasoningChatOllama` moves it into a `thinking` content block, for streams and full responses.
+- With `langchain-ollama` 1.1.x, `output_version="v1"` makes `ChatOllama` emit standard `{"type": "reasoning", "reasoning": ...}` blocks (index 0, text at index 1 in streams) when `reasoning` is enabled. There is no Ollama subclass. `TurnContext.after_model` (`normalize_ai_message_content`) turns them into the project's `thinking` blocks; the frontend renders both.
+- Keep `response_metadata["output_version"] == "v1"` on stored AI messages. `ChatOllama` replays history through it; a `thinking` block on a message without it raises `ValueError("Unsupported message content type")` on the next model call of a tool turn. `normalize_ai_message_content` keeps the metadata (`model_copy`), so do not rebuild messages from scratch. Regression tests: `tests/agent/llm/test_ollama_reasoning.py`.
 - For Ollama Cloud, pass `LLM_API_KEY` as an Authorization header through ChatOllama's
   client kwargs; the Ollama client does not read this project's `LLM_API_KEY` name automatically.
 - The repository-root `.env` is shared with Docker Compose and therefore contains deployment

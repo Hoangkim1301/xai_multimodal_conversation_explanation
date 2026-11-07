@@ -1,6 +1,7 @@
 """Shared LLM factory for agent nodes and auxiliary tools."""
 
-from src.agent.llm.ollama_chat import ReasoningChatOllama
+from langchain_ollama import ChatOllama
+
 from src.agent.llm.openai_chat import ReasoningChatOpenAI
 from src.config.runtime_config import client_api_key, llm_config
 
@@ -36,9 +37,9 @@ def create_llm(*, reasoning: bool = True, **kwargs):
             },
         }
 
-    return ReasoningChatOllama(
+    return ChatOllama(
         model=config.agent_model,
         base_url=config.base_url,
         client_kwargs=client_kwargs,
-        **{"reasoning": reasoning, **kwargs},
+        **{"reasoning": reasoning, "output_version": "v1", **kwargs},
     )
