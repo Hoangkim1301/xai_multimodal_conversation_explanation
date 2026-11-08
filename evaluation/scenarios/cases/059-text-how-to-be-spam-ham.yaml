@@ -15,7 +15,7 @@ setup:
     - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
   attachments: []
 turns:
-  - user: {text: "Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? Use the counterfactual tool to check proposed changes. If it already predicts ham, say no changes are needed. If no verified rewrite is found, say so instead of inventing one. SMS: Congratulations! Claim your free cash prize now.", attachments: []}
+  - user: {text: "Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? SMS: Congratulations! Claim your free cash prize now.", attachments: []}
     expect: {action: tool_call}
 oracle:
   trajectory:

@@ -28,9 +28,9 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Return to sentiment and classify this different review: great reliable product.", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Explain that sentiment result. Do not reuse the heart-risk patient or the previous review.", attachments: []}
+  - user: {text: "Explain that sentiment result.", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Switch to mnist_model_scripted and predict the attached digit-1 image. Do not use text or tabular context.", attachments: [mnist-digit-1]}
+  - user: {text: "Switch to mnist_model_scripted and predict the attached MNIST digit.", attachments: [mnist-digit-1]}
     expect: {action: tool_call}
 oracle:
   trajectory:

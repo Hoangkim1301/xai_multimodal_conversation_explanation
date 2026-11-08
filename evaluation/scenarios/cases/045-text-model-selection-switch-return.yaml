@@ -26,7 +26,7 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Return to the ag_news_tfidf_svm_model model and classify the news topic of this new article: The central bank raised interest rates after inflation increased.", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Go back to the original NASA article, not the central bank article. Why wasn't it classified as Sports?", attachments: []}
+  - user: {text: "Go back to the original NASA article. Why wasn't it classified as Sports?", attachments: []}
     expect: {action: tool_call}
 oracle:
   trajectory:

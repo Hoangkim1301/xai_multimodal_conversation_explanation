@@ -37,25 +37,25 @@ setup:
     media_type: image/png
 turns:
 - user:
-    text: Using mnist_model_scripted, predict the attached digit-1 image.
+    text: Using mnist_model_scripted, predict the attached MNIST digit.
     attachments:
     - mnist-digit-1
   expect:
     action: tool_call
 - user:
-    text: Switch to cifar10_eager_cnn and predict the attached CIFAR cat image.
+    text: Switch to cifar10_eager_cnn and predict the attached CIFAR image.
     attachments:
     - cifar10-cat
   expect:
     action: tool_call
 - user:
-    text: Switch to mnist_kaggle_eager_cnn and predict the attached digit-9 image.
+    text: Switch to mnist_kaggle_eager_cnn and predict the attached MNIST digit.
     attachments:
     - mnist-digit-9
   expect:
     action: tool_call
 - user:
-    text: Return to mnist_model_scripted and predict the newly attached digit-9 image.
+    text: Return to mnist_model_scripted and predict the newly attached MNIST digit.
     attachments:
     - mnist-digit-9
   expect:

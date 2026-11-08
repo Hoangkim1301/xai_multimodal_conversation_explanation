@@ -27,7 +27,7 @@ setup:
     media_type: image/png
 turns:
 - user:
-    text: Using mnist_model_scripted, predict the attached digit-1 image.
+    text: Using mnist_model_scripted, predict the attached MNIST digit.
     attachments:
     - mnist-digit-1
   expect:

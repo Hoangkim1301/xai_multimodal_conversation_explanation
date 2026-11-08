@@ -14,7 +14,7 @@ setup:
   attachments:
     - {alias: mnist-digit-1, path: evaluation/fixtures/images/mnist-digit-1.png, media_type: image/png}
 turns:
-  - user: {text: "Predict this MNIST digit 1 image only in this conversation thread.", attachments: [mnist-digit-1]}
+  - user: {text: "Predict this MNIST digit image only in this conversation thread.", attachments: [mnist-digit-1]}
     expect: {action: tool_call}
 oracle:
   trajectory:

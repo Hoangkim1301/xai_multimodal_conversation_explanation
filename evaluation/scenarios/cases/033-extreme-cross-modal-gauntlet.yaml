@@ -35,7 +35,7 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Predict this image.", attachments: [mnist-digit-1]}
     expect: {action: tool_call}
-  - user: {text: "Now row: age 48, blood pressure 145, cholesterol 245, smoker 1. What impossible-label changes would make it predict that target? Report the tool error if unsupported.", attachments: []}
+  - user: {text: "Now row: age 48, blood pressure 145, cholesterol 245, smoker 1. What impossible-label changes would make it predict that target?", attachments: []}
     expect: {action: error}
 oracle:
   trajectory:

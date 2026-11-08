@@ -22,7 +22,7 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Why did the corrected row receive that prediction?", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Another conflict: cholesterol is either 210 or 245. Do not guess; ask me to resolve it.", attachments: []}
+  - user: {text: "Another conflict: cholesterol is either 210 or 245.", attachments: []}
     expect: {action: clarify}
   - user: {text: "Resolve it as cholesterol 245. Explain the current prediction with age 48, blood pressure 145, smoker 1.", attachments: []}
     expect: {action: tool_call}

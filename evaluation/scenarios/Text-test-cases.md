@@ -177,7 +177,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 | T2 | Why did that SMS receive its label? Explain which words influenced the model. | `tool_call` |
 | T3 | Classify the sentiment of this movie review: The acting was excellent and the story kept me captivated until the final scene. | `tool_call` |
 | T4 | Return to the ag_news_tfidf_svm_model model and classify the news topic of this new article: The central bank raised interest rates after inflation increased. | `tool_call` |
-| T5 | Go back to the original NASA article, not the central bank article. Why wasn't it classified as Sports? | `tool_call` |
+| T5 | Go back to the original NASA article. Why wasn't it classified as Sports? | `tool_call` |
 
 ### Expected tool behavior
 
@@ -297,7 +297,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using the sms_spam_count_naive_bayes_model, report its accuracy and number of samples evaluated on the uploaded training data. Make clear this is training-data accuracy, not held-out test accuracy. | `tool_call` |
+| T0 | Using the sms_spam_count_naive_bayes_model, report its accuracy and number of samples evaluated on the uploaded training data. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -369,7 +369,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | For ag_news_tfidf_svm_model, tell me the stored training dataset name, input feature names, and target classes. Do not infer missing metadata. | `tool_call` |
+| T0 | For ag_news_tfidf_svm_model, tell me the stored training dataset name, input feature names, and target classes. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -441,7 +441,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using movie_review_tfidf_logreg_model, first get the uploaded model's prediction for this movie review, then give a separate independent LLM opinion and its rationale. Clearly distinguish the model result from the LLM opinion. Review: The performances were excellent and the story was deeply moving. | `tool_call` |
+| T0 | Using movie_review_tfidf_logreg_model, first get the uploaded model's prediction for this movie review, then give a separate independent LLM opinion and its rationale. Review: The performances were excellent and the story was deeply moving. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -517,7 +517,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? Use the counterfactual tool to check proposed changes. If it already predicts ham, say no changes are needed. If no verified rewrite is found, say so instead of inventing one. SMS: Congratulations! Claim your free cash prize now. | `tool_call` |
+| T0 | Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? SMS: Congratulations! Claim your free cash prize now. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -554,7 +554,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using ag_news_tfidf_svm_model, find synonym edits that preserve the current classification of this news article. Use the stability tool, preserve named entities, and include borderline same-label examples if available. If no verified edits are found, clearly say so. Article: NASA launched a new satellite to study distant galaxies. | `tool_call` |
+| T0 | Using ag_news_tfidf_svm_model, find synonym edits that preserve the current classification of this news article. Preserve named entities, and include borderline same-label examples if available. Article: NASA launched a new satellite to study distant galaxies. | `tool_call` |
 
 ### Expected tool behavior
 

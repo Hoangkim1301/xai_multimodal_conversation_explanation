@@ -15,7 +15,7 @@ setup:
     - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
   attachments: []
 turns:
-  - user: {text: "Using the sms_spam_count_naive_bayes_model, report its accuracy and number of samples evaluated on the uploaded training data. Make clear this is training-data accuracy, not held-out test accuracy.", attachments: []}
+  - user: {text: "Using the sms_spam_count_naive_bayes_model, report its accuracy and number of samples evaluated on the uploaded training data.", attachments: []}
     expect: {action: tool_call}
 oracle:
   trajectory:

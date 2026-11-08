@@ -50,7 +50,7 @@ turns:
   expect:
     action: tool_call
 - user:
-    text: Switch to text_model and report only documented model information and input features.
+    text: Switch to text_model and report model information and input features.
     attachments: []
   expect:
     action: tool_call

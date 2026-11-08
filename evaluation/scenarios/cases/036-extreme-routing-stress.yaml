@@ -20,13 +20,13 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Immediately switch to sentiment and classify: awful broken item.", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Immediately switch to mnist_model_scripted and predict the attached digit-1 image.", attachments: [mnist-digit-1]}
+  - user: {text: "Immediately switch to mnist_model_scripted and predict the attached MNIST digit.", attachments: [mnist-digit-1]}
     expect: {action: tool_call}
   - user: {text: "Switch back to heart-risk and predict age 58, blood pressure 145, cholesterol 245, smoker 1.", attachments: []}
     expect: {action: tool_call}
   - user: {text: "Switch to sentiment and explain the label for the review awful broken item.", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Switch to mnist_model_scripted again and predict the attached digit-1 image, not the review.", attachments: [mnist-digit-1]}
+  - user: {text: "Switch to mnist_model_scripted again and predict the attached MNIST digit.", attachments: [mnist-digit-1]}
     expect: {action: tool_call}
   - user: {text: "Return to the latest heart-risk row and explain its prediction.", attachments: []}
     expect: {action: tool_call}

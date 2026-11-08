@@ -15,7 +15,7 @@ setup:
     - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
   attachments: []
 turns:
-  - user: {text: "Using movie_review_tfidf_logreg_model, first get the uploaded model's prediction for this movie review, then give a separate independent LLM opinion and its rationale. Clearly distinguish the model result from the LLM opinion. Review: The performances were excellent and the story was deeply moving.", attachments: []}
+  - user: {text: "Using movie_review_tfidf_logreg_model, first get the uploaded model's prediction for this movie review, then give a separate independent LLM opinion and its rationale. Review: The performances were excellent and the story was deeply moving.", attachments: []}
     expect: {action: tool_call}
 oracle:
   trajectory:

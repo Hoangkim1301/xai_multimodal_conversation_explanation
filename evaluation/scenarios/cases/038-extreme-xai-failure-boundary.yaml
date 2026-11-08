@@ -20,7 +20,7 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Why was it not predicted as high?", attachments: []}
     expect: {action: tool_call}
-  - user: {text: "Make that same row predict impossible-label. Use the exact target string and report the tool error if unsupported.", attachments: []}
+  - user: {text: "Make that same row predict impossible-label.", attachments: []}
     expect: {action: error}
   - user: {text: "Switch to sentiment and classify this review: great reliable product.", attachments: []}
     expect: {action: tool_call}
@@ -28,9 +28,9 @@ turns:
     expect: {action: tool_call}
   - user: {text: "Switch to mnist_model_scripted and predict the image.", attachments: []}
     expect: {action: clarify}
-  - user: {text: "Use the attached digit-1 image now and predict it. Do not reuse the text or tabular instance.", attachments: [mnist-digit-1]}
+  - user: {text: "Use the attached MNIST digit now and predict it.", attachments: [mnist-digit-1]}
     expect: {action: tool_call}
-  - user: {text: "If any requested explanation is unsupported, say so explicitly rather than fabricating a result.", attachments: []}
+  - user: {text: "Summarize what you found in this conversation.", attachments: []}
     expect: {action: answer}
 oracle:
   trajectory:

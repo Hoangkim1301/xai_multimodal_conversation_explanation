@@ -15,7 +15,7 @@ setup:
     - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
   attachments: []
 turns:
-  - user: {text: "For ag_news_tfidf_svm_model, tell me the stored training dataset name, input feature names, and target classes. Do not infer missing metadata.", attachments: []}
+  - user: {text: "For ag_news_tfidf_svm_model, tell me the stored training dataset name, input feature names, and target classes.", attachments: []}
     expect: {action: tool_call}
 oracle:
   trajectory:

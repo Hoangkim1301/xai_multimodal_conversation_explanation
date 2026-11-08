@@ -15,7 +15,7 @@ setup:
     - {alias: imdb, catalog_name: "movie_review_tfidf_logreg_model"}
   attachments: []
 turns:
-  - user: {text: "Using ag_news_tfidf_svm_model, find synonym edits that preserve the current classification of this news article. Use the stability tool, preserve named entities, and include borderline same-label examples if available. If no verified edits are found, clearly say so. Article: NASA launched a new satellite to study distant galaxies.", attachments: []}
+  - user: {text: "Using ag_news_tfidf_svm_model, find synonym edits that preserve the current classification of this news article. Preserve named entities, and include borderline same-label examples if available. Article: NASA launched a new satellite to study distant galaxies.", attachments: []}
     expect: {action: tool_call}
 oracle:
   trajectory:
