@@ -1,4 +1,22 @@
-from src.config.prompts import render_model_catalog
+from src.config.prompts import SYSTEM_PROMPT, build_system_prompt, render_model_catalog
+
+
+def test_system_prompt_forbids_cannot_see_answers_for_explicit_image_xai():
+    prompt = build_system_prompt([])
+
+    assert "never need to see or describe an image to run image XAI" in prompt
+    assert "ALWAYS call the relevant image tool" in prompt
+    assert "Never say you cannot see or do not have the image" in prompt
+    assert "never ask the user to re-upload or describe it" in prompt
+    assert "Relay that reason and ask the user to attach an image" in prompt
+    assert "This works even when you cannot visually inspect the attachment" not in SYSTEM_PROMPT
+
+
+def test_system_prompt_keeps_supporting_attachment_as_context_only():
+    prompt = build_system_prompt([])
+
+    assert "is only conversational context" in prompt
+    assert "Do not select an image XAI model because an attachment exists" in prompt
 
 
 def test_render_model_catalog_includes_image_input_contract():

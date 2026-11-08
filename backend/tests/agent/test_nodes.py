@@ -145,12 +145,11 @@ def test_wrap_model_call_reads_the_thread_from_the_run_context(monkeypatch):
 def test_system_prompt_separates_image_xai_from_attachment_context():
     prompt = build_system_prompt([])
 
-    assert (
-        "only when the user explicitly asks to predict, classify, or explain the attached image"
-        in prompt
-    )
-    assert "Do not select an image XAI model solely because an attachment exists" in prompt
-    assert "cannot inspect a supporting attachment" in prompt
+    assert "ALWAYS call the relevant image tool" in prompt
+    assert "Do not select an image XAI model because an attachment exists" in prompt
+    assert "is only conversational context" in prompt
+    assert "If you cannot inspect it, say so and ask the user" in prompt
+    assert "This works even when you cannot visually inspect the attachment" not in prompt
 
 
 def test_system_prompt_requires_weights_in_global_text_explanations():
