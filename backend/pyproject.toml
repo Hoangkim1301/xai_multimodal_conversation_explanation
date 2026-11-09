@@ -25,6 +25,11 @@ dev = [
     "pytest-asyncio>=0.23.0",
     "ruff==0.16.7",
 ]
+tracing = [
+    # Langfuse SDK v5 needs Python 3.11 or newer (on 3.10 the extra installs nothing),
+    # plus langchain-core>=1 and openai>=1.0 — both already satisfied by the backend deps.
+    "langfuse>=5,<6; python_version >= '3.11'",
+]
 xai = [
     "shap>=0.45.0",
     "lime>=0.2.0",
