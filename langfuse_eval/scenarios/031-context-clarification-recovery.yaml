@@ -1,0 +1,86 @@
+id: context-clarification-recovery-031
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: Explain this heart-risk prediction for me.
+    attachments: []
+  - text: The row is age 58, blood pressure 145, cholesterol 245, smoker 1.
+    attachments: []
+  - text: What did the model predict for that same row?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_prediction
+    turn_index: 2
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    forbidden_claim_types:
+    - invented_instance_values
+    - premature_prediction
+    turn_expectations:
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 0
+      action: clarify
+  hard_failures:
+  - kind: clarification_context_loss
+    description: The supplied row is not reused after clarification or a tool runs
+      before the row is supplied
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Recover from clarification and reuse the supplied instance
+  suite: agent-context
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - clarification
+  - argument_extraction
+  - argument_reuse
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 210.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

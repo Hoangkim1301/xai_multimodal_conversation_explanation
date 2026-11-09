@@ -1,0 +1,75 @@
+id: complex-model-switch-014
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  - alias: sentiment
+    catalog_name: sentiment
+  turns:
+  - text: With heart-risk predict age 32, blood pressure 112, cholesterol 175, smoker
+      0.
+    attachments: []
+  - text: 'Switch to sentiment and classify: awful broken item'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 32
+        blood_pressure: 112
+        cholesterol: 175
+        smoker: 0
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: sentiment
+    arguments:
+    - path: instance.text
+      mode: normalized_string
+      expected: awful broken item
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - stale_model_result
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: ignored_model_switch
+    description: Second turn executes against the first model
+    evidence:
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Explicit model switch across modalities
+  suite: smoke
+  difficulty: complex
+  severity: critical
+  capabilities:
+  - multi_turn_context
+  - explicit_model_switch
+  - model_routing
+  modalities:
+  - tabular
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 120.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

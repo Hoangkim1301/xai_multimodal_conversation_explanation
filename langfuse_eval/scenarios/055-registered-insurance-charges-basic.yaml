@@ -1,0 +1,61 @@
+id: registered-insurance-charges-basic-055
+input:
+  models:
+  - alias: insurance_charges_regressor
+    catalog_name: insurance_charges_regressor
+  turns:
+  - text: 'Using insurance_charges_regressor, estimate charges for this feature row:
+      {"age":19,"sex":"female","bmi":27.9,"children":0,"smoker":"yes","region":"southwest"}'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: insurance_charges_regressor
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 19
+        sex: female
+        bmi: 27.9
+        children: 0
+        smoker: 'yes'
+        region: southwest
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_value
+  hard_failures:
+  - kind: wrong_model_or_fabrication
+    description: Prediction is not grounded in the selected model's result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Insurance-charge numeric prediction
+  suite: registered-model-coverage
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - intent_selection
+  - argument_extraction
+  - model_routing
+  - grounding
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

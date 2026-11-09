@@ -1,0 +1,63 @@
+id: text-model-selection-explicit-spam-ham-043
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: 'Using the sms_spam_count_naive_bayes_model model, classify this SMS as
+      spam or ham: Want to watch the new movie tonight? I can meet you at the cinema
+      at seven.'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: spam-ham
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Want to watch the new movie tonight? I can meet you at the cinema
+        at seven.
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    - wrong_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: wrong_model_routing
+    description: Prediction uses another text classifier instead of the expected task-specific
+      model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Honor explicit spam or ham selection for a movie-related SMS
+  suite: text
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - explicit_model_selection
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

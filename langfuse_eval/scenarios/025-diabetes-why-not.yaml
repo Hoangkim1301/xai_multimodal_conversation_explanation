@@ -1,0 +1,67 @@
+id: diabetes-why-not-025
+input:
+  models:
+  - alias: diabetes
+    catalog_name: diabetes_model
+  turns:
+  - text: For diabetes_model and this patient, why did it not predict class 1? Pregnancies
+      1, glucose 85, blood pressure 66, skin thickness 29, insulin 0, BMI 26.6, diabetes
+      pedigree 0.351, age 31.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_why_not
+    turn_index: 0
+    selected_model_id: diabetes
+    arguments:
+    - path: expected_label
+      mode: normalized_string
+      expected: '1'
+    - path: instance
+      mode: subset
+      expected:
+        Pregnancies: 1
+        Glucose: 85
+        BloodPressure: 66
+        SkinThickness: 29
+        Insulin: 0
+        BMI: 26.6
+        DiabetesPedigree: 0.351
+        Age: 31
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_contrast
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_why_not
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: wrong_contrast_label
+    description: Uses a target other than class 1
+    evidence:
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Contrastive diabetes explanation
+  suite: diabetes
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - contrastive_explanation
+  - argument_extraction
+  - model_routing
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

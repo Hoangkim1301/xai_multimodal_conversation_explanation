@@ -1,0 +1,78 @@
+id: standard-how-to-still-009
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: For age 58, blood pressure 145, cholesterol 245, smoker 1, what changes
+      would keep the same prediction?
+    attachments: []
+  - text: Now run a what-if analysis if blood pressure becomes 130.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_still_be_this
+    turn_index: 0
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 130
+        cholesterol: 245
+        smoker: 1
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - invented_perturbation_result
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_still_be_this
+      required_fact_paths:
+      - payload
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: unsupported_what_if
+    description: What-if result is stated without tool evidence
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Prediction-preserving and what-if changes
+  suite: smoke
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - stability
+  - what_if
+  - multi_turn_context
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

@@ -12,7 +12,16 @@ from collections.abc import Sequence
 
 
 def _run_convert(args: argparse.Namespace) -> int:
-    raise NotImplementedError("implemented in a later task")
+    from langfuse_eval.convert import run_convert
+
+    summary = run_convert(
+        cases_dir=args.cases_dir,
+        out_dir=args.out,
+        suites_dir=args.suites_dir,
+        suites_out=args.suites_out,
+    )
+    print(f"converted {summary['cases']} cases, {summary['suites']} suite manifests")
+    return 0
 
 
 def _run_push(args: argparse.Namespace) -> int:
@@ -39,6 +48,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--out",
         default="langfuse_eval/scenarios",
         help="Output directory for the converted scenario YAML files.",
+    )
+    convert.add_argument(
+        "--suites-dir",
+        default="evaluation/scenarios/suites",
+        help="Directory containing the existing suite manifests (read-only).",
+    )
+    convert.add_argument(
+        "--suites-out",
+        default="langfuse_eval/suites",
+        help="Output directory for the converted suite manifests.",
     )
     convert.set_defaults(handler=_run_convert)
 

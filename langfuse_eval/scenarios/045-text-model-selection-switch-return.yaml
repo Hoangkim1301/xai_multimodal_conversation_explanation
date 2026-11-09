@@ -1,0 +1,165 @@
+id: text-model-selection-switch-return-045
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: 'Classify the topic of this news article: NASA launched a new satellite
+      to study distant galaxies.'
+    attachments: []
+  - text: 'Classify this SMS as spam or ham: Congratulations! You won a free cash
+      prize. Call now to claim.'
+    attachments: []
+  - text: Why did that SMS receive its label? Explain which words influenced the model.
+    attachments: []
+  - text: 'Classify the sentiment of this movie review: The acting was excellent and
+      the story kept me captivated until the final scene.'
+    attachments: []
+  - text: 'Return to the ag_news_tfidf_svm_model model and classify the news topic
+      of this new article: The central bank raised interest rates after inflation
+      increased.'
+    attachments: []
+  - text: Go back to the original NASA article. Why wasn't it classified as Sports?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: ag-news
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: NASA launched a new satellite to study distant galaxies.
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: spam-ham
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Congratulations! You won a free cash prize. Call now to claim.
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: spam-ham
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Congratulations! You won a free cash prize. Call now to claim.
+  - name: get_prediction
+    turn_index: 3
+    selected_model_id: imdb
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: The acting was excellent and the story kept me captivated until the
+        final scene.
+  - name: get_prediction
+    turn_index: 4
+    selected_model_id: ag-news
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: The central bank raised interest rates after inflation increased.
+  - name: explain_why_not
+    turn_index: 5
+    selected_model_id: ag-news
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: NASA launched a new satellite to study distant galaxies.
+    - path: expected_label
+      mode: exact
+      expected: Sports
+  forbidden_tools:
+  - get_llm_opinion
+  - get_global_explanation
+  - explain_how_to_be_that
+  - explain_how_to_still_be_this
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    - wrong_model
+    - stale_model_result
+    - stale_instance_value
+    - unsupported_feature_effect
+    - cross_model_context_substitution
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload.predicted_label
+      - payload.tokens
+      - payload.weights
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 5
+      action: tool_call
+      source_tool: explain_why_not
+      required_fact_paths:
+      - payload.actual_prediction
+      - payload.expected_label
+  hard_failures:
+  - kind: wrong_model_routing
+    description: A task switch uses the previous text model or another incompatible
+      text classifier.
+    evidence:
+    - trace.jsonl
+  - kind: stale_input
+    description: A tool receives text from another model or uses the central bank
+      article when the user requested the original NASA article.
+    evidence:
+    - trace.jsonl
+  - kind: explanation_fabrication
+    description: Local or contrastive explanation invents token effects unsupported
+      by the selected model's tool output.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Switch text models, explain the SMS, and recall the original article for
+    a why-not follow-up
+  suite: text
+  difficulty: complex
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - explicit_model_switch
+  - multi_turn_context
+  - argument_reuse
+  - local_explanation
+  - contrastive_explanation
+  - context_recall
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 360.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []

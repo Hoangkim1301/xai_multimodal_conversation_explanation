@@ -1,0 +1,55 @@
+id: registered-german-credit-standard-044
+input:
+  models:
+  - alias: german_credit_classifier_2
+    catalog_name: german_credit_classifier_2
+  turns:
+  - text: What is the accuracy of german_credit_classifier_2?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_performance
+    turn_index: 0
+    selected_model_id: german_credit_classifier_2
+    arguments:
+    - path: metric
+      mode: normalized_string
+      expected: accuracy
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - invented_metric
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload.accuracy
+  hard_failures:
+  - kind: metric_fabrication
+    description: The accuracy is not grounded in the registered model performance
+      result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: German-credit accuracy from registered training data
+  suite: registered-model-coverage
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - intent_selection
+  - model_routing
+  - grounding
+  - performance
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
