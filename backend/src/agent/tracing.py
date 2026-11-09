@@ -57,4 +57,5 @@ def with_tracing(compiled: Any) -> Any:
     callbacks = make_callbacks()
     if not callbacks:
         return compiled
+    logger.info("Langfuse tracing attached to the compiled graph")
     return compiled.with_config({"callbacks": callbacks})
