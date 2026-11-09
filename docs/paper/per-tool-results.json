@@ -1,0 +1,222 @@
+{
+ "120B": {
+  "n_cases": 33,
+  "total_pct": 84.0,
+  "per_tool": {
+   "explain_how_to_be_that": {
+    "cases": 2,
+    "total_pct": 50.0,
+    "tool_selection_and_order": 50.0,
+    "argument_extraction": 50.0,
+    "model_routing": 50.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "explain_how_to_still_be_this": {
+    "cases": 1,
+    "total_pct": 57.1,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "explain_what_if": {
+    "cases": 1,
+    "total_pct": 57.1,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "explain_why_not": {
+    "cases": 2,
+    "total_pct": 67.9,
+    "tool_selection_and_order": 50.0,
+    "argument_extraction": 50.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 50.0
+   },
+   "get_data_information": {
+    "cases": 2,
+    "total_pct": 35.7,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 50.0,
+    "model_routing": 50.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "get_global_explanation": {
+    "cases": 2,
+    "total_pct": 100.0,
+    "tool_selection_and_order": 100.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 100.0
+   },
+   "get_local_explanation": {
+    "cases": 10,
+    "total_pct": 87.1,
+    "tool_selection_and_order": 90.0,
+    "argument_extraction": 60.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 90.0
+   },
+   "get_model_information": {
+    "cases": 3,
+    "total_pct": 71.4,
+    "tool_selection_and_order": 66.7,
+    "argument_extraction": 66.7,
+    "model_routing": 66.7,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 66.7
+   },
+   "get_model_performance": {
+    "cases": 1,
+    "total_pct": 100.0,
+    "tool_selection_and_order": 100.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 100.0
+   },
+   "get_output_information": {
+    "cases": 2,
+    "total_pct": 35.7,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 50.0,
+    "model_routing": 50.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "get_prediction": {
+    "cases": 15,
+    "total_pct": 91.4,
+    "tool_selection_and_order": 93.3,
+    "argument_extraction": 73.3,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 93.3
+   }
+  },
+  "modality": {
+   "image": 70.0,
+   "tabular": 54.8,
+   "text": 66.2
+  }
+ },
+ "20B": {
+  "n_cases": 33,
+  "total_pct": 79.0,
+  "per_tool": {
+   "explain_how_to_be_that": {
+    "cases": 2,
+    "total_pct": 60.7,
+    "tool_selection_and_order": 50.0,
+    "argument_extraction": 50.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "explain_how_to_still_be_this": {
+    "cases": 1,
+    "total_pct": 57.1,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "explain_what_if": {
+    "cases": 1,
+    "total_pct": 57.1,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "explain_why_not": {
+    "cases": 2,
+    "total_pct": 17.9,
+    "tool_selection_and_order": 0.0,
+    "argument_extraction": 0.0,
+    "model_routing": 50.0,
+    "clarification_and_context": 50.0,
+    "exact_grounding_and_operations": 0.0
+   },
+   "get_data_information": {
+    "cases": 2,
+    "total_pct": 57.1,
+    "tool_selection_and_order": 50.0,
+    "argument_extraction": 50.0,
+    "model_routing": 50.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 50.0
+   },
+   "get_global_explanation": {
+    "cases": 2,
+    "total_pct": 92.9,
+    "tool_selection_and_order": 100.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 50.0
+   },
+   "get_local_explanation": {
+    "cases": 10,
+    "total_pct": 80.0,
+    "tool_selection_and_order": 90.0,
+    "argument_extraction": 50.0,
+    "model_routing": 90.0,
+    "clarification_and_context": 80.0,
+    "exact_grounding_and_operations": 90.0
+   },
+   "get_model_information": {
+    "cases": 3,
+    "total_pct": 71.4,
+    "tool_selection_and_order": 66.7,
+    "argument_extraction": 66.7,
+    "model_routing": 66.7,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 66.7
+   },
+   "get_model_performance": {
+    "cases": 1,
+    "total_pct": 100.0,
+    "tool_selection_and_order": 100.0,
+    "argument_extraction": 100.0,
+    "model_routing": 100.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 100.0
+   },
+   "get_output_information": {
+    "cases": 2,
+    "total_pct": 57.1,
+    "tool_selection_and_order": 50.0,
+    "argument_extraction": 50.0,
+    "model_routing": 50.0,
+    "clarification_and_context": 100.0,
+    "exact_grounding_and_operations": 50.0
+   },
+   "get_prediction": {
+    "cases": 15,
+    "total_pct": 87.6,
+    "tool_selection_and_order": 93.3,
+    "argument_extraction": 66.7,
+    "model_routing": 93.3,
+    "clarification_and_context": 93.3,
+    "exact_grounding_and_operations": 93.3
+   }
+  },
+  "modality": {
+   "image": 70.0,
+   "tabular": 51.1,
+   "text": 62.5
+  }
+ }
+}
