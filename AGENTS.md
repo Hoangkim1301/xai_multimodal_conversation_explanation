@@ -340,6 +340,35 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Evaluation dependencies installed into the project `.venv` must keep `langgraph-sdk>=0.3,<0.4`; `langgraph 1.2.0` rejects SDK 0.4.x. Run `python -m pip check` after changing evaluation dependencies.
 - AssistantUI's LangGraph message converter exposes per-message custom metadata from `AIMessage.additional_kwargs["metadata"]`; store UI-facing message metadata such as `llm_name` in that nested object rather than directly in `additional_kwargs`.
 
+## Langfuse (local observability and evaluation)
+
+- A local, pinned, localhost-only Langfuse stack lives in `langfuse/` (`compose.yaml`,
+  `.env.example`, `README.md`). Generate its git-ignored `langfuse/.env` with
+  `scripts/langfuse-init-env.ps1`; the script refuses to overwrite an existing file because the
+  database volumes keep their old passwords. Telemetry is off and Langfuse Cloud is not used.
+  ClickHouse's host ports are remapped in the compose file (9000→9100: corporate ZSATunnel
+  owns host 9000; 8123→9101: the SIMXAI LangGraph Server port) — nothing in the stack uses
+  the host side.
+- Agent tracing is opt-in: `backend/src/agent/tracing.py` returns no handler unless
+  `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` (or `LANGFUSE_BASE_URL`) are all
+  set, and a missing `langfuse` package or a failing handler only logs a warning. `graph.py`
+  exports `with_tracing(builder.compile())`; the result must stay a `CompiledStateGraph`
+  (`tests/agent/test_tracing.py` pins this). The `langfuse` SDK (v5) needs Python 3.11 or newer
+  (`langchain-core>=1` and `openai>=1.0`, both already backend deps) and is the `tracing` extra
+  of `backend/pyproject.toml`.
+- Import `langfuse` only in `agent/` and `api/` (and the evaluation package), never in `xai/` or
+  `conv/`.
+- Server-run tracing requires `langgraph-api` 0.10.0 (upgraded from the EOL 0.8.7; 0.10.0 is the
+  newest release compatible with the `langgraph-sdk>=0.3,<0.4` pin — 0.14+ requires SDK ≥0.4.4
+  and 0.13.x pins an OTel prometheus exporter that conflicts with langfuse). Keep `langgraph` at
+  1.2.0 and `langgraph-sdk` at 0.3.x. On Windows, stop `langgraph dev` with
+  `taskkill /PID <pid> /T /F`: `Stop-Process` leaves orphaned `multiprocessing.spawn` worker
+  children that keep serving port 8123 with the old app.
+- Spike results and the open questions they answered are in `langfuse/SPIKE-NOTES.md`. The design
+  is in `docs/superpowers/specs/2026-11-09-langfuse-evaluation-design.md` (local, git-ignored).
+  Labels reach traces via run metadata (`langfuse_session_id` becomes the Langfuse Session;
+  both `metadata=` and `config={"metadata": ...}` work); unlabeled runs get no session.
+
 ## Agent Evaluation Harness
 
 - The harness is a read-only observer of the normal app. Start the frontend, FastAPI, and LangGraph services with `scripts/start-system.ps1`, upload/select models and datasets in the app, then run `scripts/run-evaluation.ps1`.
