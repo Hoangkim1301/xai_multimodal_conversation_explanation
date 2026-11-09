@@ -178,9 +178,10 @@ services:
       - langfuse_clickhouse_data:/var/lib/clickhouse
       - langfuse_clickhouse_logs:/var/log/clickhouse-server
     ports:
-      # Host-side 9000 is occupied by the corporate ZSATunnel service; the native protocol is
-      # only used inside the Docker network, so the host side is remapped to 9100.
-      - 127.0.0.1:8123:8123
+      # Host-side 8123 is the SIMXAI LangGraph Server port and 9000 is occupied by the
+      # corporate ZSATunnel service; neither is used from the host by this stack, so both
+      # host sides are remapped (native protocol to 9100, HTTP interface to 9101).
+      - 127.0.0.1:9101:8123
       - 127.0.0.1:9100:9000
     healthcheck:
       test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
