@@ -17,8 +17,13 @@ The project `simxai-eval` and its API keys are created on first start from the
 
 ## Use it from the agent
 
-Set these for the process that runs `langgraph dev` (see `scripts/start-system.ps1`; it
-dot-sources `scripts/start-system.local.ps1`, so `$env:` lines there reach the server):
+Tracing is wired into `scripts/start-system.local.ps1` (git-ignored): it sets
+`LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` from `langfuse\.env` before
+`start-system.ps1` launches the LangGraph server. To turn tracing off, set
+`$LangfuseTracingEnabled = $false` in that file (or comment the block out) and restart the
+system. To enable it again, flip it back to `$true`.
+
+Manually, the same three variables work in any shell that starts `langgraph dev`:
 
 ```powershell
 $env:LANGFUSE_HOST = "http://localhost:3000"
