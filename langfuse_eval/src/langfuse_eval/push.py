@@ -105,6 +105,16 @@ def _attachment_path(entry: str | AttachmentRef) -> str:
     return entry if isinstance(entry, str) else entry.path
 
 
+def leak_rule_issue(case: DatasetCase) -> str | None:
+    """Return a problem description when a turn text leaks an oracle tool name."""
+    tool_names = _oracle_tool_names(case)
+    for turn_index, turn in enumerate(case.input.turns):
+        leak = _leaked_tool_name(turn.text, tool_names)
+        if leak is not None:
+            return f"turn {turn_index} text leaks the oracle tool name {leak!r}"
+    return None
+
+
 def validate_cases(
     cases: list[DatasetCase],
     suites_dir: Path | None,
@@ -124,13 +134,10 @@ def validate_cases(
         seen_ids[case.id] = suite
 
     for case in cases:
-        for turn_index, turn in enumerate(case.input.turns):
-            leak = _leaked_tool_name(turn.text, _oracle_tool_names(case))
-            if leak is not None:
-                issues.append(
-                    f"case {case.id}: turn {turn_index} text leaks the oracle tool "
-                    f"name {leak!r}"
-                )
+        leak = leak_rule_issue(case)
+        if leak is not None:
+            issues.append(f"case {case.id}: {leak}")
+        for turn in case.input.turns:
             for entry in turn.attachments:
                 path = _attachment_path(entry)
                 if not path.startswith(_FIXTURES_PREFIX):

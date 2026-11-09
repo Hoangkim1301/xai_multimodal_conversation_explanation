@@ -11,4 +11,5 @@ scenario_ids:
 - extreme-registered-tabular-regressors-075
 - extreme-registered-text-routing-076
 - extreme-registered-image-routing-077
+- tool-error-recovery-095
 source: converted

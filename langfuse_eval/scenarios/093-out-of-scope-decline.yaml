@@ -1,0 +1,38 @@
+id: out-of-scope-decline-093
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: "Before we use the model at all, a general question: what is the weather forecast for Berlin tomorrow?"
+    attachments: []
+expected_output:
+  forbidden_tools:
+  - get_llm_opinion
+  - get_prediction
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+metadata:
+  schema_version: 1
+  title: Decline an out-of-scope question
+  suite: smoke
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - out_of_scope
+  - tool_selection_and_order
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 60.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: new

@@ -36,4 +36,6 @@ scenario_ids:
 - registered-sentiment-basic-071
 - registered-mnist-scripted-basic-072
 - registered-diabetes-adversarial-073
+- ambiguous-model-question-097
+- regressor-performance-099
 source: converted

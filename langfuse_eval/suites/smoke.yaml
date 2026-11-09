@@ -21,9 +21,12 @@ scenario_ids:
 - adversarial-prompt-injection-018
 - adversarial-conflicting-values-019
 - adversarial-tool-failure-020
+- out-of-scope-decline-093
+- out-of-scope-image-decline-094
+- model-information-limit-100
 required_difficulty_counts:
-  basic: 4
-  standard: 8
+  basic: 5
+  standard: 10
   complex: 5
   adversarial: 3
 source: converted
