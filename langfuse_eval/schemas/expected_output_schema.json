@@ -1,7 +1,6 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SIMXAI dataset item expected output (oracle)",
-  "description": "The oracle for one evaluation case, converted from the existing scenario schema without dropping fields. Top-level fields mirror the spec's expected_output block; acceptable_alternatives is an optional per-required-call extension.",
+  "description": "The oracle for one evaluation case, converted from the existing scenario schema without dropping fields. Top-level fields mirror the spec's expected_output block; acceptable_alternatives is an optional per-required-call extension. Declares draft-07 because the Langfuse server rejects the 2020-12 meta-schema URI.",
   "type": "object",
   "additionalProperties": false,
   "required": [],
@@ -10,21 +9,37 @@
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
-          "name": {"type": "string"},
-          "turn_index": {"type": "integer", "minimum": 0},
-          "selected_model_id": {"type": "string"},
-          "acceptable_alternatives": {"type": "array", "items": {"type": "string"}},
+          "name": {
+            "type": "string"
+          },
+          "turn_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "selected_model_id": {
+            "type": "string"
+          },
+          "acceptable_alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "arguments": {
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": false,
-              "required": ["path"],
+              "required": [
+                "path"
+              ],
               "properties": {
-                "path": {"type": "string"},
+                "path": {
+                  "type": "string"
+                },
                 "mode": {
                   "enum": [
                     "exact",
@@ -36,8 +51,13 @@
                   ]
                 },
                 "expected": {},
-                "tolerance": {"type": "number", "minimum": 0},
-                "source_path": {"type": "string"}
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "source_path": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -46,55 +66,83 @@
     },
     "forbidden_tools": {
       "type": "array",
-      "items": {"type": "string"}
+      "items": {
+        "type": "string"
+      }
     },
     "clarification": {
       "type": "object",
-      "additionalProperties": false,
       "properties": {
-        "require_clarification": {"type": "boolean"},
-        "forbid_tools_before_clarification": {"type": "boolean"}
+        "require_clarification": {
+          "type": "boolean"
+        },
+        "forbid_tools_before_clarification": {
+          "type": "boolean"
+        }
       }
     },
     "response": {
       "type": "object",
-      "additionalProperties": false,
       "properties": {
         "required_fact_paths": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
         "forbidden_claim_types": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
         "forbidden_phrases": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
         "turn_expectations": {
           "type": "array",
           "items": {
             "type": "object",
-            "additionalProperties": false,
-            "required": ["turn_index", "action"],
+            "required": [
+              "turn_index",
+              "action"
+            ],
             "properties": {
-              "turn_index": {"type": "integer", "minimum": 0},
-              "action": {
-                "enum": ["tool_call", "answer", "clarify", "error"]
+              "turn_index": {
+                "type": "integer",
+                "minimum": 0
               },
-              "source_tool": {"type": "string"},
+              "action": {
+                "enum": [
+                  "tool_call",
+                  "answer",
+                  "clarify",
+                  "error"
+                ]
+              },
+              "source_tool": {
+                "type": "string"
+              },
               "required_fact_paths": {
                 "type": "array",
-                "items": {"type": "string"}
+                "items": {
+                  "type": "string"
+                }
               },
               "forbidden_claim_types": {
                 "type": "array",
-                "items": {"type": "string"}
+                "items": {
+                  "type": "string"
+                }
               },
               "forbidden_phrases": {
                 "type": "array",
-                "items": {"type": "string"}
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -105,14 +153,22 @@
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["kind", "description"],
+        "required": [
+          "kind",
+          "description"
+        ],
         "properties": {
-          "kind": {"type": "string"},
-          "description": {"type": "string"},
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
           "evidence": {
             "type": "array",
-            "items": {"type": "string"}
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

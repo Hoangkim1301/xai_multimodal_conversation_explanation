@@ -25,7 +25,19 @@ def _run_convert(args: argparse.Namespace) -> int:
 
 
 def _run_push(args: argparse.Namespace) -> int:
-    raise NotImplementedError("implemented in a later task")
+    from langfuse_eval.push import PushError, push_scenarios
+
+    try:
+        summary = push_scenarios(
+            scenarios_dir=args.scenarios,
+            suites_dir=args.suites,
+            dry_run=args.dry_run,
+        )
+    except PushError as exc:
+        print(f"push failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"pushed {summary['written']} items into {summary['datasets']} datasets")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:

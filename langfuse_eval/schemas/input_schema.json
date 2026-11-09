@@ -1,20 +1,28 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SIMXAI dataset item input",
   "description": "Only what the agent may see: declared models and user turns. Attachment entries are fixture-path strings in the YAML and are replaced by serialized LangfuseMedia reference objects at push time, so the object branch stays unconstrained.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["models", "turns"],
+  "required": [
+    "models",
+    "turns"
+  ],
   "properties": {
     "models": {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["alias", "catalog_name"],
+        "required": [
+          "alias",
+          "catalog_name"
+        ],
         "properties": {
-          "alias": {"type": "string"},
-          "catalog_name": {"type": "string"}
+          "alias": {
+            "type": "string"
+          },
+          "catalog_name": {
+            "type": "string"
+          }
         }
       }
     },
@@ -22,16 +30,23 @@
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "properties": {
-          "text": {"type": "string"},
+          "text": {
+            "type": "string"
+          },
           "attachments": {
             "type": "array",
             "items": {
               "anyOf": [
-                {"type": "string"},
-                {"type": "object"}
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object"
+                }
               ]
             }
           }
