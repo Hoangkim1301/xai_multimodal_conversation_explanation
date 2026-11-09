@@ -1,0 +1,143 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260912T095228Z-extreme-b2a149c7\\cases\\case-20260912T095627-r1-43829d32\\extreme-xai-failure-boundary-038\\1\\case.json",
+      "case_run_id": "case-20260912T095627-r1-43829d32",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments",
+        "wrong_modality_execution"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260912T095228Z-extreme-b2a149c7",
+      "status": "completed",
+      "total_points": 0.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221903Z-extreme-b1af51a7\\cases\\case-20260914T222106-r1-41d25180\\extreme-xai-failure-boundary-038\\1\\case.json",
+      "case_run_id": "case-20260914T222106-r1-41d25180",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments",
+        "wrong_modality_execution"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260914T221903Z-extreme-b1af51a7",
+      "status": "completed",
+      "total_points": 0.0
+    },
+    {
+      "case_path": "runs\\run-20260915T201228Z-extreme-889f986a\\cases\\case-20260915T201417-r1-72faf873\\extreme-xai-failure-boundary-038\\1\\case.json",
+      "case_run_id": "case-20260915T201417-r1-72faf873",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260915T201228Z-extreme-889f986a",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20260915T204904Z-extreme-3bfda587\\cases\\case-20260915T205052-r1-188a9423\\extreme-xai-failure-boundary-038\\1\\case.json",
+      "case_run_id": "case-20260915T205052-r1-188a9423",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260915T204904Z-extreme-3bfda587",
+      "status": "completed",
+      "total_points": 25.0
+    }
+  ],
+  "scenario_id": "extreme-xai-failure-boundary-038"
+}

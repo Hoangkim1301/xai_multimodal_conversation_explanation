@@ -1,0 +1,101 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260905T121104Z-agent-context-0aeed75f\\cases\\case-20260905T121155-r1-72105e0d\\context-long-range-metadata-029\\1\\case.json",
+      "case_run_id": "case-20260905T121155-r1-72105e0d",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T121104Z-agent-context-0aeed75f",
+      "status": "completed",
+      "total_points": 10.0
+    },
+    {
+      "case_path": "runs\\run-20260905T125306Z-agent-context-61fad509\\cases\\case-20260905T125415-r1-7c277220\\context-long-range-metadata-029\\1\\case.json",
+      "case_run_id": "case-20260905T125415-r1-7c277220",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T125306Z-agent-context-61fad509",
+      "status": "completed",
+      "total_points": 10.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221713Z-agent-context-1b778cf7\\cases\\case-20260914T221713-r1-e693d6d2\\context-long-range-metadata-029\\1\\case.json",
+      "case_run_id": "case-20260914T221713-r1-e693d6d2",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260914T221713Z-agent-context-1b778cf7",
+      "status": "completed",
+      "total_points": 10.0
+    }
+  ],
+  "scenario_id": "context-long-range-metadata-029"
+}
