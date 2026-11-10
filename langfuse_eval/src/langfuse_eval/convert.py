@@ -20,7 +20,6 @@ from typing import Any
 
 import yaml
 from pydantic import ConfigDict, Field, ValidationError
-
 from simxai_eval.contracts import (
     OracleSpec,
     ResponseOracle,
@@ -179,9 +178,7 @@ def convert_case(raw: dict[str, Any]) -> dict[str, Any]:
     allowed.add("oracle.response.turn_expectations[].action")
     unmapped = sorted(leaf for leaf in _walk_leaves(raw) if leaf not in allowed)
     if unmapped:
-        raise ConvertError(
-            f"unmapped old-schema field(s): {', '.join(unmapped)}"
-        )
+        raise ConvertError(f"unmapped old-schema field(s): {', '.join(unmapped)}")
 
     table = _resolve_attachments(parsed)
     turns: list[dict[str, Any]] = []
@@ -189,9 +186,7 @@ def convert_case(raw: dict[str, Any]) -> dict[str, Any]:
         attachments: list[str] = []
         for alias in turn.user.attachments:
             if alias not in table:
-                raise ConvertError(
-                    f"turn references unknown attachment alias {alias!r}"
-                )
+                raise ConvertError(f"turn references unknown attachment alias {alias!r}")
             attachments.append(table[alias])
         turns.append({"text": turn.user.text, "attachments": attachments})
 
@@ -204,9 +199,7 @@ def convert_case(raw: dict[str, Any]) -> dict[str, Any]:
         "severity": _plain(parsed.severity),
         "capabilities": list(parsed.capabilities),
         "modalities": [_plain(modality) for modality in parsed.modalities],
-        "execution_profiles": [
-            _plain(profile) for profile in parsed.execution_profiles
-        ],
+        "execution_profiles": [_plain(profile) for profile in parsed.execution_profiles],
         "budgets": {
             "max_agent_turns": budgets.max_agent_turns,
             "timeout_seconds": budgets.timeout_seconds,
@@ -221,9 +214,7 @@ def convert_case(raw: dict[str, Any]) -> dict[str, Any]:
                     "alias": fixture.alias,
                     "path": fixture.path,
                     **(
-                        {"media_type": fixture.media_type}
-                        if fixture.media_type is not None
-                        else {}
+                        {"media_type": fixture.media_type} if fixture.media_type is not None else {}
                     ),
                 }
             ]
@@ -308,9 +299,7 @@ def convert_case(raw: dict[str, Any]) -> dict[str, Any]:
     covered = {entry["turn_index"] for entry in turn_expectations}
     for index, turn in enumerate(parsed.turns):
         if index not in covered:
-            turn_expectations.append(
-                {"turn_index": index, "action": _plain(turn.expect.action)}
-            )
+            turn_expectations.append({"turn_index": index, "action": _plain(turn.expect.action)})
     if turn_expectations:
         response_out["turn_expectations"] = turn_expectations
     if response_out:
@@ -425,11 +414,7 @@ def inverse_case(new: dict[str, Any]) -> dict[str, Any]:
         response["forbidden_phrases"] = list(response_in["forbidden_phrases"])
     rebuilt_turn_expectations: list[dict[str, Any]] = []
     for entry in turn_expectations:
-        extra = {
-            key: value
-            for key, value in entry.items()
-            if key not in ("turn_index", "action")
-        }
+        extra = {key: value for key, value in entry.items() if key not in ("turn_index", "action")}
         if not extra:
             continue
         item: dict[str, Any] = {"turn_index": entry["turn_index"]}
@@ -453,11 +438,7 @@ def inverse_case(new: dict[str, Any]) -> dict[str, Any]:
             {
                 "kind": failure["kind"],
                 "description": failure["description"],
-                **(
-                    {"evidence": list(failure["evidence"])}
-                    if failure.get("evidence")
-                    else {}
-                ),
+                **({"evidence": list(failure["evidence"])} if failure.get("evidence") else {}),
             }
         ]
     ]
@@ -551,9 +532,7 @@ def run_convert(
     suites_out.mkdir(parents=True, exist_ok=True)
     referenced = sorted({new["metadata"]["suite"] for _, new in converted})
     skipped = [
-        path.stem
-        for path in sorted(Path(suites_dir).glob("*.yaml"))
-        if path.stem not in referenced
+        path.stem for path in sorted(Path(suites_dir).glob("*.yaml")) if path.stem not in referenced
     ]
     if skipped:
         print(f"skipped aggregate suites (not converted): {', '.join(skipped)}")
@@ -577,9 +556,7 @@ def run_convert(
             "scenario_ids": manifest["scenario_ids"],
         }
         if "required_difficulty_counts" in manifest:
-            out_manifest["required_difficulty_counts"] = manifest[
-                "required_difficulty_counts"
-            ]
+            out_manifest["required_difficulty_counts"] = manifest["required_difficulty_counts"]
         out_manifest["source"] = "converted"
         (suites_out / f"{suite}.yaml").write_text(
             yaml.safe_dump(out_manifest, sort_keys=False, allow_unicode=True),

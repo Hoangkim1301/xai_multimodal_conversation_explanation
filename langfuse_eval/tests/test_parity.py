@@ -6,7 +6,6 @@ import json
 import pathlib
 
 import pytest
-
 from langfuse_eval.parity import (
     audit_recorded_ids,
     build_goldens,

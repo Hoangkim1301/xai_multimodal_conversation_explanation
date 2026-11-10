@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 import yaml
+from langfuse.media import LangfuseMedia
+from langfuse_eval.langfuse_client import get_client
 
 from langfuse_eval import push
-from langfuse_eval.langfuse_client import get_client
-from langfuse.media import LangfuseMedia
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIXTURE_PATH = "evaluation/fixtures/images/mnist-digit-1.png"
@@ -29,9 +29,7 @@ def _tabular_case(case_id: str = "demo-tabular-001") -> dict[str, Any]:
                     "name": "get_prediction",
                     "turn_index": 0,
                     "selected_model_id": "heart",
-                    "arguments": [
-                        {"path": "instance", "mode": "subset", "expected": {"age": 52}}
-                    ],
+                    "arguments": [{"path": "instance", "mode": "subset", "expected": {"age": 52}}],
                 }
             ],
             "forbidden_tools": ["get_llm_opinion"],
@@ -63,9 +61,7 @@ def _tabular_case(case_id: str = "demo-tabular-001") -> dict[str, Any]:
 
 def _image_case(case_id: str = "demo-image-001") -> dict[str, Any]:
     case = _tabular_case(case_id)
-    case["input"]["models"] = [
-        {"alias": "mnist", "catalog_name": "mnist_model_scripted"}
-    ]
+    case["input"]["models"] = [{"alias": "mnist", "catalog_name": "mnist_model_scripted"}]
     case["input"]["turns"][0] = {
         "text": "Predict the attached digit.",
         "attachments": [{"path": FIXTURE_PATH, "media_type": "image/png"}],
@@ -180,7 +176,13 @@ class FakeLangfuseClient:
 def test_get_client_requires_environment() -> None:
     import os
 
-    saved = {k: os.environ.pop(k, None) for k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST", "LANGFUSE_BASE_URL")}
+    env_keys = (
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "LANGFUSE_BASE_URL",
+    )
+    saved = {key: os.environ.pop(key, None) for key in env_keys}
     try:
         with pytest.raises(RuntimeError) as excinfo:
             get_client()
@@ -235,9 +237,7 @@ def test_manifest_mismatch_fails(tmp_path) -> None:
         "scenario_ids": ["some-other-id-099"],
         "source": "converted",
     }
-    (suites / "smoke.yaml").write_text(
-        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
-    )
+    (suites / "smoke.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
     with pytest.raises(push.PushError) as excinfo:
         push.push_scenarios(
             scenarios_dir=scenarios,

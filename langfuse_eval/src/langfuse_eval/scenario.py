@@ -9,7 +9,7 @@ this package never imports evaluation code.
 
 from __future__ import annotations
 
-from typing import Any, Literal, Union
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -55,7 +55,7 @@ class CaseInputTurn(StrictModel):
     """One user-visible turn: what the agent may see for this turn."""
 
     text: str
-    attachments: list[Union[str, AttachmentRef]] = Field(default_factory=list)
+    attachments: list[str | AttachmentRef] = Field(default_factory=list)
 
 
 class CaseInput(StrictModel):
@@ -75,7 +75,7 @@ class ArgumentExpectation(StrictModel):
     source_path: str | None = None
 
     @model_validator(mode="after")
-    def validate_comparison_inputs(self) -> "ArgumentExpectation":
+    def validate_comparison_inputs(self) -> ArgumentExpectation:
         if self.mode == "numeric_tolerance" and self.tolerance is None:
             raise ValueError("numeric_tolerance comparisons require tolerance")
         if self.mode == "source_path" and self.source_path is None:
@@ -187,7 +187,7 @@ class DatasetCase(StrictModel):
     metadata: CaseMetadata
 
     @model_validator(mode="after")
-    def validate_clarification_has_turns(self) -> "DatasetCase":
+    def validate_clarification_has_turns(self) -> DatasetCase:
         if self.expected_output.clarification.require_clarification and not self.input.turns:
             raise ValueError("require_clarification=true needs at least one input turn")
         return self

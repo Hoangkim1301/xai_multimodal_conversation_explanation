@@ -19,8 +19,9 @@ schema files and a mismatch fails loudly instead of silently updating.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable, Protocol
+from typing import Any, Protocol
 
 import yaml
 
@@ -142,15 +143,12 @@ def validate_cases(
                 path = _attachment_path(entry)
                 if not path.startswith(_FIXTURES_PREFIX):
                     issues.append(
-                        f"case {case.id}: attachment path {path!r} is not under "
-                        f"{_FIXTURES_PREFIX}"
+                        f"case {case.id}: attachment path {path!r} is not under {_FIXTURES_PREFIX}"
                     )
                     continue
                 resolved = (repo_root / path).resolve()
                 if not resolved.is_file():
-                    issues.append(
-                        f"case {case.id}: attachment file does not exist: {path!r}"
-                    )
+                    issues.append(f"case {case.id}: attachment file does not exist: {path!r}")
 
     if suites_dir is not None:
         suites_path = Path(suites_dir)
@@ -170,8 +168,10 @@ def validate_cases(
                     f"suite manifest {suite} parity mismatch: "
                     f"manifest-only ids {missing}, case-only ids {extra}"
                 )
-        for suite in sorted(set(cases_by_suite) - set(manifests)):
-            issues.append(f"suite {suite} has cases but no manifest")
+        issues.extend(
+            f"suite {suite} has cases but no manifest"
+            for suite in sorted(set(cases_by_suite) - set(manifests))
+        )
 
     return issues
 
@@ -196,12 +196,8 @@ def build_item(case: DatasetCase, repo_root: Path) -> dict[str, Any]:
             resolved = (repo_root / path).resolve()
             media_type = _resolve_media_type(case, path)
             if media_type is None:
-                raise PushError(
-                    f"case {case.id}: cannot determine media type for {path!r}"
-                )
-            attachments.append(
-                LangfuseMedia(file_path=str(resolved), content_type=media_type)
-            )
+                raise PushError(f"case {case.id}: cannot determine media type for {path!r}")
+            attachments.append(LangfuseMedia(file_path=str(resolved), content_type=media_type))
         turns.append({"text": turn.text, "attachments": attachments})
 
     metadata: dict[str, Any] = {
@@ -227,9 +223,7 @@ def build_item(case: DatasetCase, repo_root: Path) -> dict[str, Any]:
             ],
             "turns": turns,
         },
-        "expected_output": case.expected_output.model_dump(
-            mode="python", exclude_none=True
-        ),
+        "expected_output": case.expected_output.model_dump(mode="python", exclude_none=True),
         "metadata": metadata,
     }
 
@@ -281,8 +275,7 @@ def push_scenarios(
         for issue in issues:
             print(f"VALIDATION: {issue}")
         raise PushError(
-            f"{len(issues)} validation problem(s); nothing was written:\n"
-            + "\n".join(issues)
+            f"{len(issues)} validation problem(s); nothing was written:\n" + "\n".join(issues)
         )
 
     by_suite: dict[str, list[DatasetCase]] = {}

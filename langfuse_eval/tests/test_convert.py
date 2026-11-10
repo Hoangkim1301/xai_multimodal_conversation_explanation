@@ -8,7 +8,6 @@ from typing import Any
 
 import pytest
 import yaml
-
 from langfuse_eval.convert import ConvertError, convert_case, inverse_case, run_convert
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]

@@ -368,6 +368,17 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   is in `docs/superpowers/specs/2026-11-09-langfuse-evaluation-design.md` (local, git-ignored).
   Labels reach traces via run metadata (`langfuse_session_id` becomes the Langfuse Session;
   both `metadata=` and `config={"metadata": ...}` work); unlabeled runs get no session.
+- The `langfuse_eval/` package (own `pyproject.toml`, Python 3.11+, editable-installed as
+  `simxai-langfuse-eval`) holds the Langfuse dataset pipeline: `convert` (one-time conversion of
+  the 92 old scenarios into the new dataset-item schema, lossless round-trip tested), `push`
+  (validates everything, then idempotently upserts one dataset per suite `simxai/<suite>` with
+  dataset-item ids = scenario ids, which must be unique across the whole Langfuse project), and
+  the parity golden harness (`langfuse_eval/tests/golden/`, keyed by scenario id, per-run records
+  keyed by `case_run_id`). See `langfuse_eval/AGENTS.md` for package conventions and the
+  server quirks it works around (draft-07-compatible dataset schemas without `$schema`, no
+  nested `additionalProperties`, no dataset-delete endpoint). Tests that import `simxai_eval`
+  need `PYTHONPATH=evaluation/src`; the read-only rule for `evaluation/` applies to this package
+  too. The aggregate suite manifests `nightly`/`release` are deliberately not converted.
 
 ## Agent Evaluation Harness
 

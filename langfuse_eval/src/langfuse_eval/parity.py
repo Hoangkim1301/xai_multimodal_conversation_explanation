@@ -85,9 +85,7 @@ def recorded_runs(results_root: Path) -> list[dict[str, Any]]:
             {
                 **record,
                 "excluded": excluded,
-                "exclusion_reason": (
-                    f"status is {record['status']}" if excluded else None
-                ),
+                "exclusion_reason": (f"status is {record['status']}" if excluded else None),
             }
         )
     return enriched
@@ -136,9 +134,7 @@ def recompute_run(
             }
             for component in score.components
         },
-        "hard_failure_kinds": sorted(
-            {failure.kind for failure in score.hard_failures}
-        ),
+        "hard_failure_kinds": sorted({failure.kind for failure in score.hard_failures}),
         "total_points": score.total_points,
     }
 
@@ -147,9 +143,7 @@ def audit_recorded_ids(recorded_ids: set[str], converted_ids: set[str]) -> None:
     """Fail when a recorded scenario id is missing from the converted corpus."""
     unknown = sorted(recorded_ids - converted_ids)
     if unknown:
-        raise ParityError(
-            f"recorded scenario ids missing from the converted corpus: {unknown}"
-        )
+        raise ParityError(f"recorded scenario ids missing from the converted corpus: {unknown}")
 
 
 def build_goldens(

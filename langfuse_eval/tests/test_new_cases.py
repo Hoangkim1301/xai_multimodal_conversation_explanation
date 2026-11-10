@@ -5,7 +5,6 @@ from __future__ import annotations
 import pathlib
 
 import yaml
-
 from langfuse_eval.push import leak_rule_issue
 from langfuse_eval.scenario import DatasetCase
 
@@ -85,12 +84,8 @@ def test_new_cases_pass_the_leak_rule() -> None:
 def test_suite_manifests_list_the_new_ids_with_consistent_counts() -> None:
     manifest_paths = {p.stem: p for p in SUITES_DIR.glob("*.yaml")}
     for scenario_id, suite in NEW_SUITE_BY_ID.items():
-        manifest = yaml.safe_load(
-            (manifest_paths[suite]).read_text(encoding="utf-8")
-        )
-        assert scenario_id in manifest["scenario_ids"], (
-            f"{suite} manifest is missing {scenario_id}"
-        )
+        manifest = yaml.safe_load((manifest_paths[suite]).read_text(encoding="utf-8"))
+        assert scenario_id in manifest["scenario_ids"], f"{suite} manifest is missing {scenario_id}"
 
     # Difficulty counts in manifests stay consistent with the actual files.
     for suite, manifest_path in manifest_paths.items():
@@ -100,14 +95,8 @@ def test_suite_manifests_list_the_new_ids_with_consistent_counts() -> None:
             continue
         actual: dict[str, int] = {}
         for path in SCENARIOS_DIR.glob("*.yaml"):
-            case = DatasetCase.model_validate(
-                yaml.safe_load(path.read_text(encoding="utf-8"))
-            )
+            case = DatasetCase.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
             if case.metadata.suite != suite:
                 continue
-            actual[case.metadata.difficulty] = (
-                actual.get(case.metadata.difficulty, 0) + 1
-            )
-        assert counts == actual, (
-            f"{suite} manifest difficulty counts {counts} != actual {actual}"
-        )
+            actual[case.metadata.difficulty] = actual.get(case.metadata.difficulty, 0) + 1
+        assert counts == actual, f"{suite} manifest difficulty counts {counts} != actual {actual}"

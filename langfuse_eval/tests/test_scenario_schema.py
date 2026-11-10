@@ -6,9 +6,8 @@ from typing import Any
 
 import pytest
 import yaml
-from pydantic import ValidationError
-
 from langfuse_eval.scenario import ArgumentExpectation, DatasetCase
+from pydantic import ValidationError
 
 
 def minimal_case_dict() -> dict[str, Any]:
@@ -24,9 +23,7 @@ def minimal_case_dict() -> dict[str, Any]:
                     "name": "get_prediction",
                     "turn_index": 0,
                     "selected_model_id": "heart",
-                    "arguments": [
-                        {"path": "instance", "mode": "subset", "expected": {"age": 52}}
-                    ],
+                    "arguments": [{"path": "instance", "mode": "subset", "expected": {"age": 52}}],
                 }
             ],
             "forbidden_tools": ["get_llm_opinion"],
