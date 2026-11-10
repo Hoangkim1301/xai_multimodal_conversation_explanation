@@ -181,23 +181,33 @@ def _evaluation_rows(evaluation_map: Mapping[str, Any]) -> list[tuple[str, Any, 
 def make_item_evaluator(*, scenarios_dir: Path | None = None) -> Any:
     """Evaluate one item's transcript with the deterministic code scores.
 
-    The oracle comes from the converted scenario file matched by the item
-    input's ``id`` (``<slug>-<NNN>`` ids map to ``<NNN>-<slug>.yaml``), so the
-    evaluator never validates a rehydrated input mapping whose attachments may
-    be Langfuse media references.
+    Two input shapes are supported. The offline/tests shape passes the full
+    converted case as ``input`` (``{"id": ..., "input": ...}``); when its
+    oracle (``expected_output``) is empty the converted scenario file is
+    looked up by id as before. The live pushed-item shape receives the SDK's
+    evaluator kwargs, where ``input`` is only the case input, ``expected_output``
+    is the pushed oracle and ``metadata`` carries the budgets — the item id
+    (which equals the scenario id) is *not* passed by the SDK, so the case is
+    rebuilt from these three kwargs. Attachment entries that arrive as
+    rehydrated Langfuse media objects are neutralized to a placeholder first:
+    they are irrelevant to scoring and ``AttachmentRef.path: str`` would
+    otherwise reject them.
     """
     scenarios_dir = scenarios_dir if scenarios_dir is not None else _default_scenarios_dir()
 
     def evaluate(
         *, input: Any, output: Any, expected_output: Any, metadata: Any, **kwargs: Any
     ) -> list[dict[str, Any]]:
-        case = _load_case_by_id(_mapping(input), scenarios_dir)
+        case = _case_from_evaluator_kwargs(
+            _mapping(input), _mapping(expected_output), _mapping(metadata), scenarios_dir
+        )
         if case is None:
             return [
                 {
                     "name": "evaluator_error",
                     "value": 0.0,
-                    "comment": "no converted scenario found for the item id",
+                    "comment": "no usable scenario: neither a full-case input with a resolvable id "
+                    "nor a valid input/expected_output/metadata pair",
                 }
             ]
         payload = _mapping(output)
@@ -220,6 +230,70 @@ def make_item_evaluator(*, scenarios_dir: Path | None = None) -> Any:
 
 def _default_scenarios_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "scenarios"
+
+
+# The SDK does not forward the dataset item id to item evaluators, so a live
+# run's rebuilt case carries this placeholder id. evaluate_case never reads
+# the case id — it is only required by the strict DatasetCase model.
+_LIVE_ITEM_ID_PLACEHOLDER = "pushed-item"
+_MEDIA_PLACEHOLDER_PATH = "<langfuse-media>"
+
+
+def _sanitize_media_objects(value: Any) -> Any:
+    """Neutralize rehydrated Langfuse media objects inside a case payload.
+
+    ``get_dataset`` returns attachments as ``LangfuseMediaReference`` objects;
+    ``AttachmentRef.path: str`` would reject them. Attachments never influence
+    scoring, so any non-JSON value becomes a constant placeholder.
+    """
+    if isinstance(value, list):
+        return [_sanitize_media_objects(entry) for entry in value]
+    if isinstance(value, Mapping):
+        return {key: _sanitize_media_objects(entry) for key, entry in value.items()}
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    return _MEDIA_PLACEHOLDER_PATH
+
+
+def _case_from_evaluator_kwargs(
+    input_mapping: Mapping[str, Any],
+    expected_output: Mapping[str, Any],
+    metadata: Mapping[str, Any],
+    scenarios_dir: Path,
+):
+    """Build the ``DatasetCase`` for one evaluator invocation.
+
+    Returns ``None`` when neither shape yields a usable case.
+    """
+    from langfuse_eval.scenario import DatasetCase
+
+    has_full_case_shape = isinstance(input_mapping.get("id"), str) and isinstance(
+        input_mapping.get("input"), Mapping
+    )
+    if has_full_case_shape and expected_output:
+        payload = {
+            "id": input_mapping["id"],
+            "input": input_mapping["input"],
+            "expected_output": expected_output,
+            "metadata": metadata,
+        }
+        try:
+            return DatasetCase.model_validate(_sanitize_media_objects(payload))
+        except Exception:  # noqa: BLE001 - report as a failed evaluation
+            return None
+    if has_full_case_shape:
+        # Offline shape with an empty oracle: fall back to the converted file.
+        return _load_case_by_id(input_mapping, scenarios_dir)
+    payload = {
+        "id": _LIVE_ITEM_ID_PLACEHOLDER,
+        "input": input_mapping,
+        "expected_output": expected_output,
+        "metadata": metadata,
+    }
+    try:
+        return DatasetCase.model_validate(_sanitize_media_objects(payload))
+    except Exception:  # noqa: BLE001 - report as a failed evaluation
+        return None
 
 
 def _load_case_by_id(input_mapping: Mapping[str, Any], scenarios_dir: Path):

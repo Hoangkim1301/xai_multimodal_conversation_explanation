@@ -228,3 +228,43 @@ def test_item_evaluator_reports_unknown_scenario_ids() -> None:
     )
     assert evaluations[0]["name"] == "evaluator_error"
     assert "scenario" in evaluations[0]["comment"].casefold()
+
+
+def test_item_evaluator_accepts_the_live_pushed_item_shape() -> None:
+    """The SDK passes CaseInput + oracle + metadata; the id is not forwarded."""
+    from pathlib import Path
+
+    from langfuse_eval.parity import load_converted_scenario
+    from langfuse_eval.run_evaluators import make_item_evaluator
+
+    scenario_id = "model-information-limit-100"
+    case = load_converted_scenario(Path(__file__).resolve().parents[1] / "scenarios", scenario_id)
+    evaluate = make_item_evaluator()
+    evaluations = evaluate(
+        input=case.input.model_dump(mode="json"),
+        output={
+            "transcript": {
+                "schema_version": 1,
+                "turns": [
+                    {
+                        "user": case.input.turns[0].text,
+                        "tool_calls": [],
+                        "answer": "This model handles diabetes data within its documented limits.",
+                        "ended": "ok",
+                        "llm_name": "gpt-oss-120b",
+                        "validate_updates": [],
+                        "model_id_mismatch": False,
+                        "duration_ms": None,
+                    }
+                ],
+            },
+            "failure": None,
+            "model_aliases": {},
+        },
+        expected_output=case.expected_output.model_dump(mode="json"),
+        metadata=case.metadata.model_dump(mode="json"),
+    )
+    names = {row["name"] for row in evaluations}
+    assert "model_correct" in names
+    assert "final_answer_present" in names
+    assert "evaluator_error" not in names

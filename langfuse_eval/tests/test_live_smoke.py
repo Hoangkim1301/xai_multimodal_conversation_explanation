@@ -173,11 +173,13 @@ def test_live_smoke_end_to_end() -> None:
     assert output["failure"] is None
 
     evaluations = item_results[0].evaluations
-    names = {row["name"] for row in evaluations}
+    names = {row.name for row in evaluations}
     assert "model_correct" in names
     assert "final_answer_present" in names
-    assert all(row["value"] is not None for row in evaluations)
+    assert all(row.value is not None for row in evaluations)
 
-    run_evaluation_names = {row["name"] for row in outcome.result.run_evaluations}
+    run_evaluations = outcome.result.run_evaluations
+    run_evaluation_names = {row.name for row in run_evaluations}
     assert "pass_rate" in run_evaluation_names
-    json.dumps(outcome.result.run_evaluations)
+    assert all(row.value is not None for row in run_evaluations)
+    json.dumps([{"name": row.name, "value": row.value} for row in run_evaluations])
