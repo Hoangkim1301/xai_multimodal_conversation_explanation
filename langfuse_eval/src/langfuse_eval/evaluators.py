@@ -707,9 +707,11 @@ def _missing_required_argument_paths(item: DatasetCase, transcript: CaseTranscri
         if expected_index >= len(matches):
             continue
         record = actual_entries[matches[expected_index]][1]
-        for expectation in expected_call.arguments:
-            if resolve_path(record.args, expectation.path) is _MISSING:
-                missing.append(f"{expected_call.name}.{expectation.path}")
+        missing.extend(
+            f"{expected_call.name}.{expectation.path}"
+            for expectation in expected_call.arguments
+            if resolve_path(record.args, expectation.path) is _MISSING
+        )
     return missing
 
 
@@ -737,7 +739,8 @@ def _wrong_modality_pairs(
         alias = _alias_for(routed, model_aliases) if routed is not None else None
         if alias != expected_call.selected_model_id:
             mismatches.append(
-                f"{expected_call.name}: routed={routed!r} expected={expected_call.selected_model_id!r}"
+                f"{expected_call.name}: routed={routed!r} "
+                f"expected={expected_call.selected_model_id!r}"
             )
     return mismatches
 
