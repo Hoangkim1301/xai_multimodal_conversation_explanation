@@ -74,6 +74,9 @@ class CaseTurn(StrictModel):
     llm_name: str | None = None
     validate_updates: list[dict[str, Any]] = Field(default_factory=list)
     model_id_mismatch: bool = False
+    duration_ms: float | None = None
+    """Wall-clock duration the live runner records per turn; ``None`` for
+    parity replays (the ``latency_ms`` score sums it, 0 when absent)."""
 
 
 class CaseTranscript(StrictModel):
