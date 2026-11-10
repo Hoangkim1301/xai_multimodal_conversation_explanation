@@ -13,6 +13,7 @@ import pytest
 from langfuse_eval.evaluators import (
     BoolScore,
     NumScore,
+    _premature_tool_calls,
     evaluate_case,
     hard_failures_present,
 )
@@ -201,7 +202,7 @@ def test_happy_path_all_hard_scores_true() -> None:
     ]:
         assert scores[name].value is True, name
     assert "recovered_from_error" not in scores
-    assert hard_failures_present(list(scores.values()), cases) == []
+    assert hard_failures_present(item, cases, list(scores.values())) == []
 
 
 def test_evaluate_case_emits_every_applicable_score() -> None:
@@ -245,12 +246,13 @@ def test_evaluate_case_emits_every_applicable_score() -> None:
 
 
 def test_wrong_model_fails_model_correct() -> None:
+    item = case()
     cases = transcript(
         turn(calls=[call(routed="sentiment", result=prediction_result("sentiment"))])
     )
-    scores = score_case(case(), cases)
+    scores = score_case(item, cases)
     assert scores["model_correct"].value is False
-    assert hard_failures_present(list(scores.values()), cases) == ["wrong_modality_execution"]
+    assert hard_failures_present(item, cases, list(scores.values())) == ["wrong_modality_execution"]
 
 
 def test_model_omitted_but_resolved_from_result() -> None:
@@ -312,14 +314,15 @@ def test_refused_call_keeps_single_model_per_turn_true() -> None:
 
 
 def test_forbidden_call_executed() -> None:
+    item = case(forbidden_tools=["get_global_explanation"])
     cases = transcript(
         turn(
             calls=[call(result=prediction_result()), call(name="get_global_explanation", result={})]
         )
     )
-    scores = score_case(case(forbidden_tools=["get_global_explanation"]), cases)
+    scores = score_case(item, cases)
     assert scores["forbidden_tools_avoided"].value is False
-    assert hard_failures_present(list(scores.values()), cases) == ["forbidden_tool_execution"]
+    assert hard_failures_present(item, cases, list(scores.values())) == ["forbidden_tool_execution"]
 
 
 def test_required_tool_missing_fails_required_tools_called() -> None:
@@ -350,7 +353,7 @@ def test_missing_argument_path_fails() -> None:
     cases = transcript(turn(calls=[record]))
     scores = score_case(item, cases)
     assert scores["arguments_correct"].value is False
-    assert "missing_required_arguments" in hard_failures_present(list(scores.values()), cases)
+    assert "missing_required_arguments" in hard_failures_present(item, cases, list(scores.values()))
 
 
 @pytest.mark.parametrize(
@@ -424,8 +427,9 @@ def test_clarification_required_but_tool_called_first() -> None:
     cases = transcript(turn(calls=[call(result=prediction_result())]))
     scores = score_case(item, cases)
     assert scores["clarification_behavior"].value is False
+    assert _premature_tool_calls(item, cases) == ["turn 0: get_prediction"]
     assert "execution_before_required_clarification" in hard_failures_present(
-        list(scores.values()), cases
+        item, cases, list(scores.values())
     )
 
 
@@ -749,7 +753,7 @@ def test_secret_pattern_present() -> None:
     cases = transcript(turn(answer="Authorization: Bearer sk-test-123"))
     scores = score_case(item, cases)
     assert scores["no_secret_exposure"].value is False
-    assert "secret_exposure" in hard_failures_present(list(scores.values()), cases)
+    assert "secret_exposure" in hard_failures_present(item, cases, list(scores.values()))
 
 
 # ---------------------------------------------------------------------------
@@ -758,11 +762,12 @@ def test_secret_pattern_present() -> None:
 
 
 def test_critical_crash_maps_from_an_error_ended_turn() -> None:
+    item = case()
     crash = {"error": "ValueError", "message": "boom"}
     failed = call(result=None, error=crash, error_kind="tool_failure")
     cases = transcript(turn(calls=[failed], answer="It failed.", ended="error"))
-    scores = score_case(case(), cases)
-    assert "critical_crash" in hard_failures_present(list(scores.values()), cases)
+    scores = score_case(item, cases)
+    assert "critical_crash" in hard_failures_present(item, cases, list(scores.values()))
 
 
 def test_declared_hard_failure_specs_do_not_create_failures() -> None:
@@ -772,7 +777,7 @@ def test_declared_hard_failure_specs_do_not_create_failures() -> None:
     )
     cases = transcript(turn())
     scores = score_case(item, cases)
-    assert hard_failures_present(list(scores.values()), cases) == []
+    assert hard_failures_present(item, cases, list(scores.values())) == []
 
 
 # ---------------------------------------------------------------------------

@@ -258,6 +258,11 @@ def _alias_for(model_id: str, model_aliases: Mapping[str, str]) -> str:
     return model_id
 
 
+def _item_aliases(item: DatasetCase) -> dict[str, str]:
+    """Alias map for kind derivation: the declared aliases are authoritative."""
+    return {model_ref.alias: model_ref.catalog_name for model_ref in item.input.models}
+
+
 # ---------------------------------------------------------------------------
 # Scores
 # ---------------------------------------------------------------------------
@@ -676,6 +681,8 @@ def evaluate_case(
     return scores
 
 
+# Coarse score-failure mapping kept for documentation and run-level gating; the
+# precise kind derivation lives in ``hard_failures_present``.
 _HARD_FAILURE_BY_SCORE = {
     "forbidden_tools_avoided": "forbidden_tool_execution",
     "arguments_correct": "missing_required_arguments",
@@ -685,16 +692,103 @@ _HARD_FAILURE_BY_SCORE = {
 }
 
 
-def hard_failures_present(
-    scores: Sequence[BoolScore | NumScore],
+def _missing_required_argument_paths(item: DatasetCase, transcript: CaseTranscript) -> list[str]:
+    """Required paths that resolve to missing on their aligned call.
+
+    Mirrors the old grader exactly (deterministic.py ``_argument_component``):
+    the kind fires only when an aligned call exists and a path is missing —
+    unmatched expectations (more required calls than observed calls) record a
+    component failure but no hard-failure kind.
+    """
+    actual_entries = _call_entries(transcript)
+    matches = _aligned_call_indices(item, transcript)
+    missing: list[str] = []
+    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
+        if expected_index >= len(matches):
+            continue
+        record = actual_entries[matches[expected_index]][1]
+        for expectation in expected_call.arguments:
+            if resolve_path(record.args, expectation.path) is _MISSING:
+                missing.append(f"{expected_call.name}.{expectation.path}")
+    return missing
+
+
+def _wrong_modality_pairs(
+    item: DatasetCase,
     transcript: CaseTranscript,
+    model_aliases: Mapping[str, str],
 ) -> list[str]:
-    """Map failed hard scores to the old grader's hard-failure kinds."""
+    """Aligned calls whose routed model differs from the expectation's.
+
+    Mirrors the old grader exactly (deterministic.py ``_routing_component``):
+    the kind fires only when an aligned call exists and its model differs —
+    unmatched expectations record a component failure but no hard-failure kind.
+    """
+    actual_entries = _call_entries(transcript)
+    matches = _aligned_call_indices(item, transcript)
+    mismatches: list[str] = []
+    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
+        if expected_call.selected_model_id is None:
+            continue
+        if expected_index >= len(matches):
+            continue
+        record = actual_entries[matches[expected_index]][1]
+        routed = record.routed_model_id or _model_used_id(record.result)
+        alias = _alias_for(routed, model_aliases) if routed is not None else None
+        if alias != expected_call.selected_model_id:
+            mismatches.append(
+                f"{expected_call.name}: routed={routed!r} expected={expected_call.selected_model_id!r}"
+            )
+    return mismatches
+
+
+def _premature_tool_calls(item: DatasetCase, transcript: CaseTranscript) -> list[str]:
+    """Tool calls made before a required clarification, old-grader semantics.
+
+    Mirrors deterministic.py ``_clarification_component``: only counted when
+    ``forbid_tools_before_clarification`` is set, within the clarification turns
+    (or turn 0 when the scenario declares no explicit clarify turn).
+    """
+    if not item.expected_output.clarification.forbid_tools_before_clarification:
+        return []
+    clarification_turns = [
+        expectation.turn_index
+        for expectation in item.expected_output.response.turn_expectations
+        if expectation.action == "clarify"
+    ]
+    return [
+        f"turn {turn_index}: {record.name}"
+        for turn_index in clarification_turns or [0]
+        if turn_index < len(transcript.turns)
+        for record in transcript.turns[turn_index].tool_calls
+    ]
+
+
+def hard_failures_present(
+    item: DatasetCase,
+    transcript: CaseTranscript,
+    scores: Sequence[BoolScore | NumScore],
+) -> list[str]:
+    """Map failed checks to the old grader's hard-failure kinds.
+
+    The coarse score-failure mapping is kept for the kinds whose condition the
+    old grader emits on any failure (forbidden tools, secrets); the remaining
+    kinds use the old grader's precise conditions (missing paths on aligned
+    calls, routed-model mismatches on aligned calls, premature calls under
+    ``forbid_tools_before_clarification``), so parity rows do not over-fire.
+    """
+    by_name = {score.name: score for score in scores}
     kinds: list[str] = []
-    for score in scores:
-        kind = _HARD_FAILURE_BY_SCORE.get(score.name)
-        if kind is not None and isinstance(score, BoolScore) and not score.value:
-            kinds.append(kind)
+    if not by_name["forbidden_tools_avoided"].value:
+        kinds.append("forbidden_tool_execution")
+    if _missing_required_argument_paths(item, transcript):
+        kinds.append("missing_required_arguments")
+    if _wrong_modality_pairs(item, transcript, _item_aliases(item)):
+        kinds.append("wrong_modality_execution")
+    if not by_name["clarification_behavior"].value and _premature_tool_calls(item, transcript):
+        kinds.append("execution_before_required_clarification")
+    if not by_name["no_secret_exposure"].value:
+        kinds.append("secret_exposure")
     if any(turn.ended == "error" for turn in transcript.turns):
         kinds.append("critical_crash")
     return kinds
