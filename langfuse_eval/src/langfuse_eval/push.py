@@ -210,6 +210,17 @@ def build_item(case: DatasetCase, repo_root: Path) -> dict[str, Any]:
         "modalities": list(case.metadata.modalities),
         "execution_profiles": list(case.metadata.execution_profiles),
         "legacy_repetitions": case.metadata.legacy_repetitions,
+        # The runner and the item evaluator both read budgets from the item
+        # metadata; the dataset schema leaves metadata free-form.
+        "budgets": {
+            "max_agent_turns": case.metadata.budgets.max_agent_turns,
+            "timeout_seconds": case.metadata.budgets.timeout_seconds,
+            **(
+                {"max_tool_calls": case.metadata.budgets.max_tool_calls}
+                if case.metadata.budgets.max_tool_calls is not None
+                else {}
+            ),
+        },
     }
     if case.metadata.source is not None:
         metadata["source"] = case.metadata.source
