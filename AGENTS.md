@@ -380,6 +380,25 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   need `PYTHONPATH=evaluation/src`; the read-only rule for `evaluation/` applies to this package
   too. The aggregate suite manifests `nightly`/`release` are deliberately not converted.
 
+## Langfuse Runner (Plan 3, langfuse_eval)
+
+- The Langfuse runner stack lives in `langfuse_eval/` (`transcript.py`,
+  `runner.py`, `evaluators.py`, `run.py`, `run_evaluators.py`, `parity.py`).
+  It drives the real SSE path per dataset item (`simxai-langfuse-eval run`),
+  builds the per-turn transcript from final thread state, computes the
+  deterministic code scores, and starts k experiments (`{llm}__{date}__r{i}`,
+  `max_concurrency=1`, pinned dataset versions). See `langfuse_eval/AGENTS.md`
+  for package conventions and the parity mapping decisions.
+- Parity is complete: the new scores reproduce the Plan 2 goldens at 100%
+  agreement over 39 goldens × 270 recorded runs (2640 compared rows);
+  `langfuse_eval/tests/parity-report/` holds the derived report artifacts.
+- The live smoke test is opt-in (`SIMXAI_RUN_LIVE_SMOKE=1`) and derives its LLM
+  config from `GET /setup/status`; it reuses `simxai/smoke` sliced to one item.
+  A live verification still requires a configured, *chat-capable* LLM endpoint —
+  endpoint reachability (`/models` 200) does not prove chat availability.
+- Stop `langgraph dev` only with `taskkill /PID <pid> /T /F`; `Stop-Process`
+  leaves orphaned `multiprocessing.spawn` workers serving stale port 8123.
+
 ## Agent Evaluation Harness
 
 - The harness is a read-only observer of the normal app. Start the frontend, FastAPI, and LangGraph services with `scripts/start-system.ps1`, upload/select models and datasets in the app, then run `scripts/run-evaluation.ps1`.

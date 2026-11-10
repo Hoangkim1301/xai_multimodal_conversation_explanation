@@ -80,3 +80,40 @@ machine (a permission-denied junction); set
   removed in the UI.
 - `pip check` must stay clean; `langgraph-sdk` stays `>=0.3,<0.4`
   (root AGENTS.md rule).
+
+## Plan 3 runner conventions (2026-11-10)
+
+- `transcript.py` is the single turn model for both live and parity scoring;
+  scoring never reads agent-side traces. Adapter A diffs thread state per turn
+  (mirroring `extract_trace`'s prefix check); adapter B replays canonical
+  `trace.jsonl` events. Recorded turns take `ended` from the recorded
+  `turn_complete` status — in the corpus every error event co-occurs with
+  `status:"error"`, so `ended == "error"` reproduces the old grader's
+  `critical_crash` condition exactly. The corpus contains zero `not_executed`
+  payloads; refusal shapes (tool-result status and error events) are handled
+  defensively for future recordings only.
+- `evaluators.py` ports the comparison helpers verbatim from
+  `evaluation/src/simxai_eval/scoring/deterministic.py` (cited inline). The
+  parity comparison (Task 6) reached 100% agreement over 2640 rows by two
+  mapping decisions: the old tool component conflates the required-call
+  subsequence with the forbidden check (the comparison compares the
+  conjunction), and `hard_failures_present` derives `missing_required_arguments`,
+  `wrong_modality_execution` and `execution_before_required_clarification` with
+  the old grader's precise conditions (aligned-call-only), not from the coarse
+  score values. Do not weaken these when new cases appear — extend the mapping
+  decisions in `tests/parity-report/summary.md` instead.
+- The experiment task must be **async**: `dataset.run_experiment` awaits the
+  task inside its own event loop, so a sync task calling `asyncio.run` fails
+  with "cannot be called from a running event loop" and the Langfuse OTel
+  context would not propagate to child spans.
+- `start_run` slices `dataset.items` in place because
+  `DatasetClient.run_experiment` captures `data=self.items` at call time.
+  Dataset item ids are unique per project across datasets — the live smoke
+  reuses `simxai/smoke` sliced to one item instead of creating a probe dataset.
+- The runner's LLM config (`run.runner_llm_config`) mirrors the backend's
+  precedence (saved `$SIMXAI_DATA_DIR/config/llm.json` first, then
+  `AGENT_MODEL`/`LLM_BASE_URL`) without importing backend code. The live smoke
+  derives it from `GET /setup/status` (never returns the API key) and maps the
+  `LANGFUSE_INIT_PROJECT_*` keys from `langfuse/.env` without printing them.
+- `CaseTurn.duration_ms` is filled by the live runner per turn; parity replays
+  leave it `None` and the `latency_ms` score sums to 0 there.

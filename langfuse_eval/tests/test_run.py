@@ -6,6 +6,7 @@ against faked runner deps so the pinned output shape is asserted end to end.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 from contextlib import contextmanager
@@ -329,7 +330,7 @@ def _deps():
 def test_experiment_task_returns_the_pinned_payload_shape() -> None:
     deps, graph, api = _deps()
     task = make_experiment_task(deps=deps)
-    output = task(item=dataset_item())
+    output = asyncio.run(task(item=dataset_item()))
 
     assert set(output) >= {
         "transcript",
@@ -352,7 +353,7 @@ def test_experiment_task_records_child_observations_and_root_output() -> None:
     deps, graph, api = _deps()
     observations = FakeObservations()
     task = make_experiment_task(deps=deps, observations=observations)
-    output = task(item=dataset_item())
+    output = asyncio.run(task(item=dataset_item()))
 
     assert [span["name"] for span in observations.spans] == ["turn-1", "get_prediction"]
     assert observations.spans[0]["as_type"] == "span"

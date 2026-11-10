@@ -21,7 +21,7 @@ import json
 import os
 import shutil
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -237,20 +237,20 @@ def run_experiment_task(
     deps: RunnerDeps | None = None,
     observations: ObservationSink | None = None,
 ) -> dict[str, Any]:
-    """One dataset item: run the case, record observations, return the payload.
-
-    The returned dict is the pinned task output (plan review finding 5):
-    the ``CaseRunResult`` payload as produced by :func:`run_case`.
-    """
+    """Blocking variant of the experiment task for direct calls and tests."""
     deps = deps if deps is not None else default_deps()
     observations = observations if observations is not None else NULL_OBSERVATIONS
     result = asyncio.run(_run_item(item, deps=deps, observations=observations))
     return result.model_dump(mode="json")
 
 
-async def _run_item(item: Any, *, deps: RunnerDeps, observations: ObservationSink) -> Any:
+async def _run_item(
+    item: Any, *, deps: RunnerDeps | None, observations: ObservationSink | None
+) -> Any:
     from langfuse_eval.runner import run_case
 
+    deps = deps if deps is not None else default_deps()
+    observations = observations if observations is not None else NULL_OBSERVATIONS
     result = await run_case(item, deps=deps)
     turns = result.transcript.turns
     question = turns[0].user if turns else ""
@@ -285,10 +285,16 @@ def make_experiment_task(
     deps: RunnerDeps | None = None,
     observations: ObservationSink | None = None,
 ) -> Any:
-    """The callable handed to ``dataset.run_experiment(task=...)``."""
+    """The callable handed to ``dataset.run_experiment(task=...)``.
 
-    def task(*, item: Any, **kwargs: Any) -> dict[str, Any]:
-        return run_experiment_task(item, deps=deps, observations=observations)
+    The task is async: the SDK awaits it inside its own event loop, which keeps
+    the Langfuse observation context (OTel) alive so the child spans attach to
+    the item's trace instead of a detached one.
+    """
+
+    async def task(*, item: Any, **kwargs: Any) -> dict[str, Any]:
+        result = await _run_item(item, deps=deps, observations=observations)
+        return result.model_dump(mode="json")
 
     return task
 
@@ -326,6 +332,8 @@ def start_run(
     deps: RunnerDeps | None = None,
     client: Any | None = None,
     task: Any | None = None,
+    evaluators: Sequence[Any] | None = None,
+    run_evaluators: Sequence[Any] | None = None,
 ) -> list[RunOutcome]:
     """Start ``repeat`` experiments over the pinned dataset; one per repetition.
 
@@ -362,6 +370,8 @@ def start_run(
             run_name=name,
             description="SIMXAI conversational XAI evaluation (Plan 3 runner)",
             task=experiment_task,
+            evaluators=list(evaluators or []),
+            run_evaluators=list(run_evaluators or []),
             max_concurrency=1,
             metadata=metadata,
         )
