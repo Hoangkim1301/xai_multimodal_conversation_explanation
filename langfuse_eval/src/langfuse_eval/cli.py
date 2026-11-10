@@ -40,6 +40,25 @@ def _run_push(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_run(args: argparse.Namespace) -> int:
+    from langfuse_eval.run import start_run
+
+    try:
+        outcomes = start_run(
+            dataset_name=args.dataset,
+            dataset_version=args.version,
+            repeat=args.repeat,
+            limit=args.limit,
+        )
+    except (RuntimeError, ValueError) as exc:
+        print(f"run failed: {exc}", file=sys.stderr)
+        return 1
+    for outcome in outcomes:
+        print(f"experiment {outcome.name}: {outcome.experiment_url}")
+        print(outcome.result.format())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="simxai-langfuse-eval",
@@ -93,6 +112,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Validate everything without calling Langfuse.",
     )
     push.set_defaults(handler=_run_push)
+
+    run = subparsers.add_parser(
+        "run",
+        help="Run a Langfuse dataset as experiments over the live SIMXAI app.",
+    )
+    run.add_argument("--dataset", required=True, help="Dataset name, e.g. simxai/smoke.")
+    run.add_argument(
+        "--version",
+        default=None,
+        help="ISO timestamp pinning the dataset version (UTC).",
+    )
+    run.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        help="Number of experiments to start (one per repetition).",
+    )
+    run.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Slice the dataset to the first N items for a smoke run.",
+    )
+    run.set_defaults(handler=_run_run)
 
     return parser
 
