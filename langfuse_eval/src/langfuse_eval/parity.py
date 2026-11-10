@@ -23,6 +23,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+import yaml
+
+from langfuse_eval.evaluators import evaluate_case, hard_failures_present
+from langfuse_eval.scenario import DatasetCase
+from langfuse_eval.transcript import build_transcript_from_trace_events
+
 _USABLE_STATUSES = {"completed", "failed"}
 
 
@@ -204,3 +210,254 @@ def load_golden(golden_dir: Path, scenario_id: str) -> dict[str, Any]:
     if not path.is_file():
         raise ParityError(f"no golden file for scenario {scenario_id!r}")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# Plan 3 comparison: the new code scores vs. the recorded grader goldens
+# ---------------------------------------------------------------------------
+
+COMPONENT_ROW_MAP = {
+    "tool_selection_and_order": "required_tools_called",
+    "argument_extraction": "arguments_correct",
+    "model_routing": "model_correct",
+    "clarification_and_context": "clarification_behavior",
+}
+GROUNDING_COMPONENT = "exact_grounding_and_operations"
+GROUNDING_SCORES = (
+    "required_facts_present",
+    "forbidden_phrases_absent",
+    "no_secret_exposure",
+)
+HARD_FAILURE_ROW_MAP = {
+    "forbidden_tool_execution": "forbidden_tools_avoided",
+    "missing_required_arguments": "arguments_correct",
+    "wrong_modality_execution": "model_correct",
+    "execution_before_required_clarification": "clarification_behavior",
+    "secret_exposure": "no_secret_exposure",
+}
+NEW_ONLY_SCORES = (
+    "single_model_per_turn",
+    "no_repeated_failed_call",
+    "final_answer_present",
+    "within_budget",
+)
+ZEROING_MARKER = "wrong_modality_execution"
+
+
+def scenario_file(scenarios_dir: Path, scenario_id: str) -> Path:
+    """``<slug>-<NNN>`` ids map to ``<NNN>-<slug>.yaml`` file names."""
+    slug, _, number = scenario_id.rpartition("-")
+    return Path(scenarios_dir) / f"{number}-{slug}.yaml"
+
+
+def load_converted_scenario(scenarios_dir: Path, scenario_id: str) -> DatasetCase:
+    """Load one converted scenario as a strict ``DatasetCase``."""
+    path = scenario_file(scenarios_dir, scenario_id)
+    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return DatasetCase.model_validate(payload)
+
+
+def load_case_artifacts(
+    results_root: Path, case_path: str
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The recorded ``case.json`` artifact and its canonical trace events."""
+    path = Path(results_root) / Path(case_path.replace("\\\\", "/"))
+    artifact = json.loads(path.read_text(encoding="utf-8"))
+    events = [json.loads(line) for line in (path.parent / "trace.jsonl").open(encoding="utf-8")]
+    return artifact, events
+
+
+def _component_full(record: dict[str, Any], name: str) -> bool:
+    component = (record.get("components") or {}).get(name)
+    return bool(component) and component["points"] == component["max_points"]
+
+
+def _row(row: str, old: Any, new: Any, *, zeroing: bool = False) -> dict[str, Any]:
+    status = "zeroing_artifact" if zeroing else ("match" if old == new else "mismatch")
+    return {"row": row, "old": old, "new": new, "status": status}
+
+
+def compare_run(
+    golden_record: dict[str, Any],
+    scenario: DatasetCase,
+    artifact: dict[str, Any],
+    events: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compare one recorded run's golden verdicts against the new scores."""
+    transcript = build_transcript_from_trace_events(events)
+    scores = {
+        score.name: score
+        for score in evaluate_case(scenario, transcript, artifact.get("model_aliases") or {})
+    }
+    kinds = golden_record.get("hard_failure_kinds") or []
+    kinds_present = hard_failures_present(scenario, transcript, list(scores.values()))
+    zeroing = ZEROING_MARKER in kinds
+    rows: list[dict[str, Any]] = []
+    for component, score_name in COMPONENT_ROW_MAP.items():
+        new_value = bool(scores[score_name].value)
+        if component == "tool_selection_and_order":
+            # The old component conflates the required-call subsequence with the
+            # forbidden check (`matches is not None and not forbidden`), which the
+            # new catalog splits into required_tools_called and
+            # forbidden_tools_avoided. The row therefore compares the old value
+            # against the conjunction of both new scores.
+            new_value = new_value and bool(scores["forbidden_tools_avoided"].value)
+        rows.append(
+            _row(
+                f"component:{component}",
+                _component_full(golden_record, component),
+                new_value,
+                zeroing=zeroing,
+            )
+        )
+    trace_errors = any(turn.ended == "error" for turn in transcript.turns)
+    grounding_new = all(
+        [bool(scores[name].value) for name in GROUNDING_SCORES] + [not trace_errors]
+    )
+    rows.append(
+        _row(
+            f"component:{GROUNDING_COMPONENT}",
+            _component_full(golden_record, GROUNDING_COMPONENT),
+            grounding_new,
+            zeroing=zeroing,
+        )
+    )
+    rows.extend(
+        _row(f"hard_failure:{kind}", kind in kinds, kind in kinds_present)
+        for kind in HARD_FAILURE_ROW_MAP
+    )
+    rows.extend(
+        {
+            "row": f"new_only:{score_name}",
+            "old": None,
+            "new": bool(scores[score_name].value),
+            "status": "new_only",
+        }
+        for score_name in NEW_ONLY_SCORES
+    )
+    return {
+        "case_run_id": golden_record["case_run_id"],
+        "run_id": golden_record["run_id"],
+        "status": golden_record["status"],
+        "thread_id": artifact.get("thread_id"),
+        "rows": rows,
+        "transcript_turns": len(transcript.turns),
+        "transcript_outline": [
+            {
+                "user": turn.user,
+                "ended": turn.ended,
+                "llm_name": turn.llm_name,
+                "tool_calls": [
+                    {
+                        "name": record.name,
+                        "routed_model_id": record.routed_model_id,
+                        "error_kind": record.error_kind,
+                    }
+                    for record in turn.tool_calls
+                ],
+            }
+            for turn in transcript.turns
+        ],
+    }
+
+
+def run_comparison(
+    results_root: Path,
+    scenarios_dir: Path,
+    golden_dir: Path,
+    report_dir: Path,
+) -> dict[str, Any]:
+    """Compare every golden against its recorded traces and write the report."""
+    report_dir = Path(report_dir)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    scenarios: list[dict[str, Any]] = []
+    for golden_path in sorted(Path(golden_dir).glob("*.json")):
+        golden = json.loads(golden_path.read_text(encoding="utf-8"))
+        scenario_id = golden["scenario_id"]
+        scenario = load_converted_scenario(Path(scenarios_dir), scenario_id)
+        runs: list[dict[str, Any]] = []
+        for record in golden.get("runs", []):
+            if record.get("excluded"):
+                continue
+            artifact, events = load_case_artifacts(results_root, record["case_path"])
+            runs.append(compare_run(record, scenario, artifact, events))
+        scenarios.append({"scenario_id": scenario_id, "runs": runs})
+
+    comparison = {"scenarios": scenarios}
+    (report_dir / "comparison.json").write_text(
+        json.dumps(comparison, indent=2, sort_keys=True, default=str) + "\n",
+        encoding="utf-8",
+    )
+    summary = _render_summary(comparison)
+    (report_dir / "summary.md").write_text(summary, encoding="utf-8")
+    return comparison
+
+
+def _counts(comparison: dict[str, Any]) -> dict[str, int]:
+    counters = {"match": 0, "mismatch": 0, "zeroing_artifact": 0, "new_only": 0}
+    for scenario in comparison["scenarios"]:
+        for run in scenario["runs"]:
+            for row in run["rows"]:
+                counters[row["status"]] = counters.get(row["status"], 0) + 1
+    return counters
+
+
+def _render_summary(comparison: dict[str, Any]) -> str:
+    counts = _counts(comparison)
+    compared = counts["match"] + counts["mismatch"]
+    rate = (counts["match"] / compared * 100.0) if compared else 0.0
+    lines = [
+        "# Parity comparison: new code scores vs. the Plan 2 goldens",
+        "",
+        "Derived view of `comparison.json`; canonical artifacts are the golden files",
+        "plus this report. Never put this summary into `run-index.json`.",
+        "",
+        f"- goldens compared: {len(comparison['scenarios'])}",
+        f"- recorded runs compared: {sum(len(s['runs']) for s in comparison['scenarios'])}",
+        f"- rows compared: {compared} (match {counts['match']}, mismatch {counts['mismatch']})",
+        f"- zeroing artifacts skipped: {counts['zeroing_artifact']}",
+        f"- new-only rows (no old counterpart): {counts['new_only']}",
+        f"- agreement rate over compared rows: {rate:.2f}%",
+        "",
+        "## Mapping decisions applied during the review loop",
+        "",
+        "1. `tool_selection_and_order` compares against the conjunction of",
+        "   `required_tools_called` and `forbidden_tools_avoided`: the old grader's",
+        "   component computed `matches is not None and not forbidden`, so the split",
+        "   scores must be combined to reproduce it bit for bit. The",
+        "   `forbidden_tool_execution` kind row stays a separate check.",
+        "2. The kind rows derive from `hard_failures_present`, which reproduces the",
+        "   old grader's precise conditions: `missing_required_arguments` only for",
+        "   paths missing on an aligned call, `wrong_modality_execution` only for",
+        "   routed-model mismatches on an aligned call,",
+        "   `execution_before_required_clarification` only with premature calls",
+        "   under `forbid_tools_before_clarification`.",
+        "3. Component rows for goldens carrying the `wrong_modality_execution`",
+        "   zeroing marker are recorded as `zeroing_artifact` (the old grader zeroed",
+        "   every component's points), while kind rows stay comparable because the",
+        "   old grader computed them before zeroing.",
+        "",
+        "Review note (review finding 16): the old grader's `critical_crash` hard",
+        "failure maps to trace error events that conflate budget breaches and tool",
+        "crashes; the mapping row is correct as old semantics, so do not hunt",
+        "phantom crashes when a golden records a budget breach.",
+        "",
+        "## Disagreements",
+        "",
+    ]
+    mismatches = 0
+    for scenario in comparison["scenarios"]:
+        for run in scenario["runs"]:
+            for row in run["rows"]:
+                if row["status"] != "mismatch":
+                    continue
+                mismatches += 1
+                evidence = f"old={row['old']!r} new={row['new']!r}"
+                lines.append(
+                    f"- `{scenario['scenario_id']}` `{run['case_run_id']}` "
+                    f"`{row['row']}`: {evidence}"
+                )
+    if mismatches == 0:
+        lines.append("(none)")
+    lines.append("")
+    return "\n".join(lines)
