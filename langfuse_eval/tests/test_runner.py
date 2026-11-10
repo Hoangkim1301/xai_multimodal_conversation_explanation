@@ -1,0 +1,542 @@
+"""Offline tests for the per-case runner over the real SSE path (plan Task 4).
+
+The fakes implement the ``RunnerClient`` protocol in memory: a scripted
+LangGraph client (thread state as message dicts per turn), an in-memory FastAPI
+stub (uploads and deletes recorded) and a counting clock.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from langfuse_eval.runner import RunnerDeps, run_case
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def ai_message(
+    content: Any,
+    *,
+    tool_calls: list[dict[str, Any]] | None = None,
+    llm_name: str | None = "gpt-oss:120b",
+) -> dict[str, Any]:
+    message: dict[str, Any] = {"type": "ai", "content": content}
+    if tool_calls is not None:
+        message["tool_calls"] = tool_calls
+    if llm_name is not None:
+        message["additional_kwargs"] = {"metadata": {"llm_name": llm_name}}
+    return message
+
+
+def tool_message(call_id: str, name: str, content: Any) -> dict[str, Any]:
+    if not isinstance(content, str):
+        content = json.dumps(content)
+    return {"type": "tool", "tool_call_id": call_id, "name": name, "content": content}
+
+
+def human_message(text: str) -> dict[str, Any]:
+    return {"type": "human", "content": text}
+
+
+def prediction_payload(model_id: str = "heart-risk") -> dict[str, Any]:
+    return {
+        "prediction": "high",
+        "predicted_label": "high",
+        "model_used": {"model_id": model_id, "name": model_id, "modality": "tabular"},
+    }
+
+
+def turn1_messages() -> list[dict[str, Any]]:
+    return [
+        human_message("Predict."),
+        ai_message(
+            "",
+            tool_calls=[
+                {
+                    "name": "get_prediction",
+                    "args": {"model_id": "heart-risk", "instance": {"age": 58}},
+                    "id": "call_1",
+                }
+            ],
+        ),
+        tool_message("call_1", "get_prediction", prediction_payload()),
+        ai_message("The model predicts high risk."),
+    ]
+
+
+def turn2_messages() -> list[dict[str, Any]]:
+    return [
+        human_message("Why?"),
+        ai_message(
+            "",
+            tool_calls=[
+                {
+                    "name": "get_local_explanation",
+                    "args": {"model_id": "heart-risk", "instance": {"age": 58}},
+                    "id": "call_2",
+                }
+            ],
+        ),
+        tool_message("call_2", "get_local_explanation", {"weights": {"age": 0.5}}),
+        ai_message("Because of cholesterol."),
+    ]
+
+
+def case_dict(
+    *,
+    models: list[dict[str, str]] | None = None,
+    turns: list[dict[str, Any]] | None = None,
+    max_tool_calls: int | None = 8,
+    timeout_seconds: float = 5.0,
+) -> dict[str, Any]:
+    return {
+        "id": "pred-and-explain-001",
+        "input": {
+            "models": models
+            if models is not None
+            else [{"alias": "heart-risk", "catalog_name": "heart-risk"}],
+            "turns": turns
+            if turns is not None
+            else [{"text": "Predict.", "attachments": []}, {"text": "Why?", "attachments": []}],
+        },
+        "expected_output": {},
+        "metadata": {
+            "suite": "smoke",
+            "budgets": {
+                "max_agent_turns": 24,
+                "timeout_seconds": timeout_seconds,
+                "max_tool_calls": max_tool_calls,
+            },
+        },
+    }
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self._now = 0.0
+
+    def __call__(self) -> float:
+        self._now += 0.05
+        return self._now
+
+
+class _Runs:
+    """Namespace mirroring the SDK's ``client.runs.stream`` entry point."""
+
+    def __init__(self, graph: FakeGraph) -> None:
+        self._graph = graph
+
+    def stream(
+        self,
+        thread_id: str,
+        assistant_id: str,
+        *,
+        input: dict[str, Any] | None = None,
+        stream_mode: list[str] | None = None,
+        context: dict[str, Any] | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> AsyncIterator[Any]:
+        return self._graph._open_stream(thread_id, assistant_id, input, context, metadata)
+
+
+class _Threads:
+    """Namespace mirroring the SDK's ``client.threads`` entry points."""
+
+    def __init__(self, graph: FakeGraph) -> None:
+        self._graph = graph
+
+    async def create(self) -> dict[str, Any]:
+        self._graph.created += 1
+        thread_id = f"thread-{self._graph.created}"
+        self._graph.threads_by_id[thread_id] = []
+        return {"thread_id": thread_id}
+
+    async def get_state(self, thread_id: str) -> dict[str, Any]:
+        return {"values": {"messages": list(self._graph.threads_by_id[thread_id])}}
+
+    async def delete(self, thread_id: str) -> None:
+        self._graph.deleted.append(thread_id)
+
+
+class FakeGraph:
+    """Scripted LangGraph SDK client: appends each turn's messages on consume."""
+
+    def __init__(self, script: list[list[dict[str, Any]]]) -> None:
+        self.script = script
+        self.threads_by_id: dict[str, list[dict[str, Any]]] = {}
+        self.created = 0
+        self.deleted: list[str] = []
+        self.run_calls: list[dict[str, Any]] = []
+        self.runs = _Runs(self)
+        self.threads = _Threads(self)
+
+    def _open_stream(
+        self,
+        thread_id: str,
+        assistant_id: str,
+        input: dict[str, Any] | None,
+        context: dict[str, Any] | None,
+        metadata: dict[str, Any] | None,
+    ) -> AsyncIterator[Any]:
+        assert assistant_id == "xai_agent"
+        assert input is not None and isinstance(input.get("messages"), list)
+        text = str(input["messages"][0]["content"])
+        index = len(self.run_calls)
+        self.run_calls.append(
+            {"thread_id": thread_id, "text": text, "metadata": metadata, "context": context}
+        )
+        messages = self.script[index] if index < len(self.script) else []
+
+        async def stream() -> AsyncIterator[Any]:
+            for message in messages:
+                yield {"event": "messages", "data": message}
+            self.threads_by_id[thread_id].extend(messages)
+
+        return stream()
+
+
+class HangingGraph(FakeGraph):
+    """A client whose stream never ends (for the timeout test)."""
+
+    def _open_stream(
+        self,
+        thread_id: str,
+        assistant_id: str,
+        input: dict[str, Any] | None,
+        context: dict[str, Any] | None,
+        metadata: dict[str, Any] | None,
+    ) -> AsyncIterator[Any]:
+        self.run_calls.append(
+            {
+                "thread_id": thread_id,
+                "text": str(input["messages"][0]["content"]),
+                "metadata": metadata,
+            }
+        )
+
+        async def stream() -> AsyncIterator[Any]:
+            await asyncio.sleep(3600)
+            yield {}
+
+        return stream()
+
+
+class FakeApi:
+    def __init__(self, models: list[dict[str, Any]]) -> None:
+        self.models = models
+        self.uploads: list[dict[str, Any]] = []
+        self.deleted_instances: list[str] = []
+        self.fail_instance_delete = False
+
+    async def get_models(self) -> list[dict[str, Any]]:
+        return list(self.models)
+
+    async def upload_instance(
+        self,
+        *,
+        filename: str,
+        content: bytes,
+        thread_id: str,
+        instance_type: str = "auto",
+        media_type: str | None = None,
+    ) -> dict[str, Any]:
+        self.uploads.append(
+            {
+                "filename": filename,
+                "content": content,
+                "thread_id": thread_id,
+                "instance_type": instance_type,
+                "media_type": media_type,
+            }
+        )
+        return {"instance_id": f"inst-{len(self.uploads)}", "thread_id": thread_id}
+
+    async def delete_thread_instance(self, thread_id: str) -> None:
+        if self.fail_instance_delete:
+            raise RuntimeError("instance delete exploded")
+        self.deleted_instances.append(thread_id)
+
+
+class ExpiringAttachment:
+    """Media-reference stand-in whose first fetch expires (HTTP 410)."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def fetch_bytes(self) -> bytes:
+        self.calls += 1
+        if self.calls == 1:
+            error = RuntimeError("HTTP 410 Gone: media expired")
+            error.status_code = 410  # type: ignore[attr-defined]
+            raise error
+        return b"fresh-png-bytes"
+
+
+@pytest.fixture
+def catalog() -> list[dict[str, Any]]:
+    return [
+        {"model_id": "uuid-heart", "name": "heart-risk", "modality": "tabular"},
+        {"model_id": "uuid-mnist", "name": "mnist_model_scripted", "modality": "image"},
+    ]
+
+
+def make_deps(graph: Any, api: FakeApi) -> RunnerDeps:
+    from langfuse_eval.api_client import RunnerClient
+
+    return RunnerDeps(api=RunnerClient(api=api, graph=graph), now=FakeClock())
+
+
+def run(case: dict[str, Any], deps: RunnerDeps) -> Any:
+    return asyncio.run(run_case(case, deps=deps))
+
+
+def test_happy_two_turn_case_builds_transcript_and_cleans_up(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([turn1_messages(), turn2_messages()])
+    api = FakeApi(catalog)
+    result = run(case_dict(), make_deps(graph, api))
+
+    assert result.failure is None
+    assert result.thread_id == "thread-1"
+    assert result.model_aliases == {"heart-risk": "uuid-heart"}
+    assert result.resolved_models == {"heart-risk": "uuid-heart"}
+    assert len(result.transcript.turns) == 2
+    first, second = result.transcript.turns
+    assert first.user == "Predict."
+    assert [call.name for call in first.tool_calls] == ["get_prediction"]
+    assert first.tool_calls[0].routed_model_id == "heart-risk"
+    assert first.answer == "The model predicts high risk."
+    assert first.llm_name == "gpt-oss:120b"
+    assert first.ended == "ok"
+    assert second.user == "Why?"
+    assert [call.name for call in second.tool_calls] == ["get_local_explanation"]
+    assert second.answer == "Because of cholesterol."
+    assert len(result.per_turn_durations) == 2
+    assert all(duration > 0 for duration in result.per_turn_durations)
+    assert api.deleted_instances == ["thread-1"]
+    assert graph.deleted == ["thread-1"]
+    # Only the two scenario turns were streamed.
+    assert len(graph.run_calls) == 2
+    assert graph.run_calls[0]["text"] == "Predict."
+    assert graph.run_calls[1]["text"] == "Why?"
+
+
+def test_run_labels_carry_session_id_and_tags(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    run(case_dict(turns=[{"text": "Predict.", "attachments": []}]), make_deps(graph, api))
+    metadata = graph.run_calls[0]["metadata"]
+    assert metadata["langfuse_session_id"] == "pred-and-explain-001"
+    assert metadata["langfuse_tags"] == ["eval", "smoke"]
+
+
+def test_missing_model_fails_before_thread_creation(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([])
+    api = FakeApi(catalog)
+    result = run(
+        case_dict(models=[{"alias": "heart-risk", "catalog_name": "missing-model"}]),
+        make_deps(graph, api),
+    )
+
+    assert result.failure is not None
+    assert result.failure.kind == "infra_sdk_error"
+    assert "missing-model" in result.failure.message
+    assert graph.created == 0
+    assert api.uploads == []
+    assert result.transcript.turns == []
+    assert result.model_aliases == {}
+
+
+def test_ambiguous_model_name_fails_before_thread_creation(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([])
+    api = FakeApi(
+        catalog + [{"model_id": "uuid-heart-2", "name": "heart-risk", "modality": "tabular"}]
+    )
+    result = run(case_dict(), make_deps(graph, api))
+    assert result.failure is not None
+    assert result.failure.kind == "infra_sdk_error"
+    assert "ambiguous" in result.failure.message.casefold()
+    assert graph.created == 0
+
+
+def test_budget_breach_stops_subsequent_turns(catalog: list[dict[str, Any]]) -> None:
+    third = [
+        human_message("And the data?"),
+        ai_message("The dataset has 4 features.", llm_name="gpt-oss:120b"),
+    ]
+    graph = FakeGraph([turn1_messages(), turn2_messages(), third])
+    api = FakeApi(catalog)
+    result = run(case_dict(max_tool_calls=1), make_deps(graph, api))
+
+    assert result.failure is not None
+    assert result.failure.kind == "budget_exceeded"
+    assert result.failure.retryable is False
+    assert "observed 2" in result.failure.message
+    assert "limit 1" in result.failure.message
+    # Turns up to and including the breaching turn ran; the next turn was not sent.
+    assert len(graph.run_calls) == 2
+    assert len(result.transcript.turns) == 2
+    assert api.deleted_instances == [result.thread_id]
+    assert graph.deleted == [result.thread_id]
+
+
+def test_turn_timeout_fails_with_infra_timeout(catalog: list[dict[str, Any]]) -> None:
+    graph = HangingGraph([turn1_messages(), turn2_messages()])
+    api = FakeApi(catalog)
+    result = run(
+        case_dict(
+            turns=[{"text": "Predict.", "attachments": []}, {"text": "Why?", "attachments": []}],
+            timeout_seconds=0.05,
+        ),
+        make_deps(graph, api),
+    )
+
+    assert result.failure is not None
+    assert result.failure.kind == "infra_timeout"
+    assert result.failure.retryable is True
+    assert len(result.transcript.turns) == 1
+    assert result.transcript.turns[0].ended == "timeout"
+    # The follow-up turn was not sent after the timeout.
+    assert len(graph.run_calls) == 1
+    assert api.deleted_instances == [result.thread_id]
+
+
+def test_cleanup_failure_is_logged_and_not_a_case_failure(
+    catalog: list[dict[str, Any]], caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    api.fail_instance_delete = True
+    with caplog.at_level(logging.WARNING, logger="langfuse_eval.runner"):
+        result = run(
+            case_dict(turns=[{"text": "Predict.", "attachments": []}]), make_deps(graph, api)
+        )
+
+    assert result.failure is None
+    assert len(result.transcript.turns) == 1
+    assert result.thread_id in graph.deleted
+    assert any("cleanup" in record.message.casefold() for record in caplog.records)
+
+
+def test_media_expiry_triggers_one_refetch_and_retry(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    attachment = ExpiringAttachment()
+    refetched: list[Any] = []
+
+    async def refetch(stale: Any) -> Any:
+        refetched.append(stale)
+        return stale
+
+    deps = make_deps(graph, api)
+    deps.refetch_attachment = refetch
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [attachment]}]),
+        deps,
+    )
+
+    assert result.failure is None
+    assert attachment.calls == 2
+    assert len(refetched) == 1
+    assert api.uploads[0]["content"] == b"fresh-png-bytes"
+    assert api.uploads[0]["thread_id"] == "thread-1"
+
+
+def test_attachment_upload_failure_fails_the_case(catalog: list[dict[str, Any]]) -> None:
+    class BrokenAttachment:
+        async def fetch_bytes(self) -> bytes:
+            error = RuntimeError("HTTP 500 server error")
+            error.status_code = 500  # type: ignore[attr-defined]
+            raise error
+
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [BrokenAttachment()]}]),
+        make_deps(graph, api),
+    )
+
+    assert result.failure is not None
+    assert result.failure.kind == "infra_sdk_error"
+    assert api.uploads == []
+    assert result.transcript.turns == []
+    assert api.deleted_instances == [result.thread_id]
+
+
+def test_stream_sdk_error_fails_the_case_and_keeps_partial_transcript(
+    catalog: list[dict[str, Any]],
+) -> None:
+    class ExplodingGraph(FakeGraph):
+        def _open_stream(
+            self,
+            thread_id: str,
+            assistant_id: str,
+            input: dict[str, Any] | None,
+            context: dict[str, Any] | None,
+            metadata: dict[str, Any] | None,
+        ) -> AsyncIterator[Any]:
+            self.run_calls.append(
+                {
+                    "thread_id": thread_id,
+                    "text": str(input["messages"][0]["content"]),
+                    "metadata": metadata,
+                }
+            )
+
+            async def stream() -> AsyncIterator[Any]:
+                raise RuntimeError("connection reset")
+                yield {}
+
+            return stream()
+
+    graph = ExplodingGraph([turn1_messages(), turn2_messages()])
+    api = FakeApi(catalog)
+    result = run(case_dict(), make_deps(graph, api))
+
+    assert result.failure is not None
+    assert result.failure.kind == "infra_sdk_error"
+    assert result.failure.retryable is True
+    assert len(graph.run_calls) == 1
+    assert api.deleted_instances == [result.thread_id]
+    assert graph.deleted == [result.thread_id]
+
+
+def test_state_capture_failure_fails_the_case(catalog: list[dict[str, Any]]) -> None:
+    class BrokenStateGraph(FakeGraph):
+        def __init__(self, script: list[list[dict[str, Any]]]) -> None:
+            super().__init__(script)
+
+            class BrokenThreads(_Threads):
+                async def get_state(self, thread_id: str) -> dict[str, Any]:
+                    raise RuntimeError("state vanished")
+
+            self.threads = BrokenThreads(self)
+
+    graph = BrokenStateGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    result = run(case_dict(turns=[{"text": "Predict.", "attachments": []}]), make_deps(graph, api))
+
+    assert result.failure is not None
+    assert result.failure.kind == "infra_sdk_error"
+    assert result.transcript.turns == []
+    assert graph.deleted == [result.thread_id]
+
+
+def test_fixture_path_attachment_is_uploaded(catalog: list[dict[str, Any]], tmp_path: Path) -> None:
+    image = tmp_path / "digit.png"
+    image.write_bytes(b"png-bytes-from-disk")
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [str(image)]}]),
+        make_deps(graph, api),
+    )
+
+    assert result.failure is None
+    assert api.uploads[0]["content"] == b"png-bytes-from-disk"
+    assert api.uploads[0]["media_type"] == "image/png"
