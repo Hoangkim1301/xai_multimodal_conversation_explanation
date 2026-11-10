@@ -4,7 +4,9 @@ import json
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
+
 from src.agent import middleware as mw
+from src.agent import model_routing
 from src.agent.middleware import MAX_REJECTED_TOOL_CALLS, XAIToolGuard
 
 IRIS_INSTANCE = {
@@ -50,6 +52,9 @@ def _payload(message: ToolMessage) -> dict:
 
 def test_invalid_args_are_not_executed(monkeypatch):
     _routing(monkeypatch)
+    # Hermetic: the fallback model must not be an image model, or the refusal is
+    # missing chat_image instead of the missing argument under test.
+    monkeypatch.setattr(mw, "active_model_is_image", lambda model_id=None: False)
     call = _tc("get_prediction", {})
     handler = _Handler()
 
@@ -109,10 +114,67 @@ def test_valid_call_gets_model_id_and_model_used(monkeypatch):
 
     assert handler.calls[0]["args"]["model_id"] == "m1"
     assert _payload(result)["model_used"] == {
+        "model_id": "m1",
         "name": "Iris",
         "modality": "tabular",
         "model_type": "classifier",
     }
+
+
+def test_model_used_passes_non_json_results_through(monkeypatch):
+    """A non-JSON tool result, or a model missing from the catalog, is untouched."""
+    monkeypatch.setattr(
+        mw,
+        "build_runtime_model_catalog",
+        lambda: [{"model_id": "m1", "name": "Iris", "modality": "tabular"}],
+    )
+    non_json = ToolMessage(content="plain text result", tool_call_id="c1", name="get_prediction")
+    unknown_model = ToolMessage(
+        content=json.dumps({"ok": True}), tool_call_id="c1", name="get_prediction"
+    )
+
+    assert mw._attach_model_used(non_json, "m1") is non_json
+    assert mw._attach_model_used(unknown_model, "missing-id") is unknown_model
+
+
+def test_model_switch_across_ai_messages_in_one_turn_routes_not_refuses(monkeypatch):
+    """Spec §11 routing documentation: the guard refuses two models inside ONE AI
+    message, but a switch across two AI messages in the same turn routes the later
+    call to its own model.  ``single_model_per_turn`` scores this behavior."""
+    monkeypatch.setattr(
+        model_routing,
+        "build_runtime_model_catalog",
+        lambda: [
+            {"model_id": "m1", "name": "First", "modality": "tabular"},
+            {"model_id": "m2", "name": "Second", "modality": "tabular"},
+        ],
+    )
+    monkeypatch.setattr(model_routing.loader, "get_active", lambda: None)
+    call_a = _tc("get_prediction", {"model_id": "m1", "instance": IRIS_INSTANCE}, "c-a")
+    call_b = _tc("get_prediction", {"model_id": "m2", "instance": IRIS_INSTANCE}, "c-b")
+    state = {
+        "messages": [
+            HumanMessage(content="Predict."),
+            AIMessage(content="", tool_calls=[call_a]),
+            ToolMessage(content="{}", tool_call_id="c-a", name="get_prediction"),
+            AIMessage(content="", tool_calls=[call_b]),
+        ]
+    }
+
+    routed = mw.resolve_model_for_state(state)
+    assert routed["routing_ok"] is True
+    assert routed["selected_model_id"] == "m2"
+
+    same_message = mw.resolve_model_for_state(
+        {
+            "messages": [
+                HumanMessage(content="Predict."),
+                AIMessage(content="", tool_calls=[call_a, call_b]),
+            ]
+        }
+    )
+    assert same_message["routing_ok"] is False
+    assert same_message["selected_model_id"] is None
 
 
 def test_image_tool_without_attachment_is_not_executed(monkeypatch):

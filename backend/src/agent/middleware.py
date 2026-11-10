@@ -221,6 +221,7 @@ def _attach_model_used(result: Any, model_id: str | None) -> Any:
     if not isinstance(content, dict):
         return result
     content["model_used"] = {
+        "model_id": model_id,
         "name": entry.get("name") or model_id,
         "modality": entry.get("modality"),
         "model_type": entry.get("model_type"),
