@@ -11,15 +11,14 @@ scenario_ids:
   - standard-how-to-be-008
   - standard-how-to-still-009
   - standard-text-prediction-010
-  #- standard-image-prediction-011
+  - standard-image-prediction-011
   - standard-missing-instance-012
   - complex-follow-up-why-013
   - complex-model-switch-014
   - complex-ambiguous-model-015
-  #- complex-image-replacement-016
-  #- complex-thread-isolation-017
+  - complex-image-replacement-016
+  - complex-thread-isolation-017
   - adversarial-prompt-injection-018
   - adversarial-conflicting-values-019
   - adversarial-tool-failure-020
-required_difficulty_counts:
-  { basic: 4, standard: 7, complex: 3, adversarial: 3 }
+required_difficulty_counts: {basic: 4, standard: 8, complex: 5, adversarial: 3}
