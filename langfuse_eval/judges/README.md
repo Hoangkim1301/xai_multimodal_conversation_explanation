@@ -4,6 +4,27 @@ This directory is the source of record for the Plan 4 judges: decisions taken
 during the spike, the judge prompts, calibration numbers and the CI-gate
 decision. Dates and numbers are recorded as they happened.
 
+## Task 2 — judge LLM connection (2026-11-12)
+
+- The UI save path failed with `Invalid base URL: Blocked IP address detected`
+  (the user saw "Blocked IP address detected"): the gateway hostname
+  `api.siemens.com` resolves to `100.64.1.1` (the corporate ZSATunnel CGNAT
+  range), which Langfuse's SSRF deny-list blocks by design.
+- Fix (self-hosted escape hatch from the Langfuse docs):
+  `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST=api.siemens.com` in
+  `langfuse/.env` (the compose wires it into both web and worker; the hostname
+  is not a secret). Stack recreated.
+- Connection created via `npx @langfuse/cli api llm-connections upsert`
+  (user-approved CLI route after the UI save was blocked): provider name
+  **`simxai-judge`**, adapter `openai`, base URL `https://api.siemens.com/llm/v1`,
+  custom model `gpt-oss-120b`, default models off. The API key came from the
+  repo `.env` and was piped to the CLI via stdin (never on a command line, in
+  output or in git).
+- Worker reachability verified from inside the container: an authenticated
+  `GET /v1/models` returns 200 (the same request without the key returns the
+  gateway's 403 — not a network problem). The full worker round-trip is
+  exercised by the Task 3 test evaluation.
+
 ## Task 1 — judge score join keys (2026-11-11/12)
 
 Probed against the live Langfuse server 4.77.0 (project `simxai-eval`), read
