@@ -9,6 +9,7 @@ import {
 } from "@assistant-ui/react-ui";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
 import { formatDuration } from "../../utils/formatDuration";
+import RunningIndicator from "./RunningIndicator";
 
 const noop = () => {};
 
@@ -181,6 +182,8 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
       {isFirst ? <TurnCards parts={parts} /> : null}
       <MessagePrimitive.GroupedParts groupBy={groupPartByType({})}>
         {({ part }) => {
+          // Built-in running affordance (only emitted while the message is running).
+          if (part.type === "indicator") return <RunningIndicator />;
           if (part.type !== "text") return null;
           const TextComponent = componentsProp?.Text ?? components.Text ?? MessagePart.Text;
           return <TextComponent />;

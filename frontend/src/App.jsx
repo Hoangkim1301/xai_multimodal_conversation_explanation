@@ -13,6 +13,7 @@ import PredictionCardToolUI from "./components/Explanation/PredictionCard";
 import LlmOpinionCardToolUI from "./components/Explanation/LlmOpinionCard";
 import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
 import ChatImageComposer from "./components/Instance/ChatImageComposer";
+import { PendingRunIndicator } from "./components/Chat/RunningIndicator";
 import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
 import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
 import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
@@ -139,7 +140,11 @@ export default function App() {
         {/* ── Main Chat Area ── */}
         <main className="flex-1 min-w-0">
           <Thread
-            components={{ AssistantMessage: AssistantReasoningMessage, Composer: ChatImageComposer }}
+            components={{
+              AssistantMessage: AssistantReasoningMessage,
+              Composer: ChatImageComposer,
+              MessagesFooter: PendingRunIndicator,
+            }}
             assistantMessage={{ components: { Text: MarkdownText, ToolFallback } }}
             welcome={{ suggestions: WELCOME_SUGGESTIONS }}
           />

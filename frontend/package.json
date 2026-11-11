@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "lint": "eslint .",
-    "test": "node --test src/utils/*.test.js tests/utils/*.test.js tests/components/Explanation/*.test.js tests/components/Upload/*.test.js",
+    "test": "node --test src/utils/*.test.js tests/utils/*.test.js tests/components/Explanation/*.test.js tests/components/Upload/*.test.js tests/components/Chat/*.test.js",
     "build": "vite build",
     "preview": "vite preview"
   },

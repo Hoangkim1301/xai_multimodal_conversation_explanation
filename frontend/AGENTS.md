@@ -125,6 +125,14 @@ The reasoning collapsible lives at `src/components/assistant-ui/reasoning.jsx` â
 
 **Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
 
+**Running indicator**: assistant-ui 0.14 has no loader in `react-ui`. Use the built-in
+`indicator` part from `MessagePrimitive.GroupedParts` (emitted only while the message is running,
+default mode `"no-text"`), rendered by `components/Chat/RunningIndicator.jsx`. The custom
+`if (part.type !== "text") return null` filter silently hides it, so keep the `indicator` case
+above that filter. Before the first assistant message exists, nothing is rendered, so
+`PendingRunIndicator` is passed as `Thread` `components.MessagesFooter` in `App.jsx`. It shows
+while `thread.isRunning` and the last message is from the user.
+
 **Intermediate assistant text gotcha**: if the backend streams an `AIMessage`
 that includes both visible text and a `tool-call`, this component renders that
 text immediately and then later renders the post-tool assistant follow-up as a
