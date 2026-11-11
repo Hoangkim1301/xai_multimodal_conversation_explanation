@@ -9,6 +9,9 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 
 def _run_convert(args: argparse.Namespace) -> int:
@@ -59,6 +62,115 @@ def _run_run(args: argparse.Namespace) -> int:
     for outcome in outcomes:
         print(f"experiment {outcome.name}: {outcome.experiment_url}")
         print(outcome.result.format())
+    return 0
+
+
+def _experiment_items_for_run(client: Any, run_name: str) -> list[Any]:
+    """All experiment items of one run.
+
+    The experiment item id equals the Langfuse dataset item id, which equals
+    the scenario id — the join key recorded in ``langfuse_eval/judges/README.md``.
+    """
+    since = datetime.now(UTC) - timedelta(days=30)
+    experiments = client.api.experiments.list(from_start_time=since)
+    matching = [experiment for experiment in experiments.data if experiment.name == run_name]
+    if not matching:
+        raise ValueError(f"no experiment named {run_name!r} in the last 30 days")
+    experiment = matching[0]
+    started = experiment.start_time - timedelta(seconds=1)
+    items: list[Any] = []
+    cursor: str | None = None
+    while True:
+        page = client.api.experiments.list_items(
+            from_start_time=started,
+            experiment_id=experiment.id,
+            fields="io",
+            limit=100,
+            cursor=cursor,
+        )
+        items.extend(page.data)
+        cursor = page.meta.cursor if page.meta else None
+        if not cursor:
+            return items
+
+
+def _scores_for_items(client: Any, items: Sequence[Any]) -> dict[str, dict[str, Any]]:
+    """Per experiment item, the latest value of every score on its trace.
+
+    Judge scores do not appear in the experiment items' embedded score list on
+    Langfuse 4.77.0 (recorded in ``langfuse_eval/judges/README.md``), so the
+    scores are fetched per item trace. Re-runs leave several scores per name on
+    a trace; the highest ``updated_at`` wins.
+    """
+    scores_by_item: dict[str, dict[str, Any]] = {}
+    for item in items:
+        values: dict[str, Any] = {}
+        cursor: str | None = None
+        while True:
+            page = client.api.scores.get_many(trace_id=item.trace_id, limit=100, cursor=cursor)
+            for score in page.data:
+                existing = values.get(score.name)
+                if existing is None or score.updated_at >= existing[1]:
+                    values[score.name] = (score.value, score.updated_at)
+            cursor = page.meta.cursor if page.meta else None
+            if not cursor:
+                break
+        scores_by_item[item.experiment_item_id] = {
+            name: value for name, (value, _) in values.items()
+        }
+    return scores_by_item
+
+
+def _run_report(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.report import (
+        HARD_SCORES,
+        compare_models,
+        group_runs_by_model,
+        pass_by_item,
+        pass_pow_k,
+        rubric_change_warnings,
+        rubric_hashes,
+        rubric_hashes_from_text,
+    )
+
+    hard_scores = list(args.hard) if args.hard else list(HARD_SCORES)
+    try:
+        client = get_client()
+        scores_by_run: dict[str, dict[str, dict[str, Any]]] = {}
+        for run_name in args.runs:
+            items = _experiment_items_for_run(client, run_name)
+            scores_by_run[run_name] = _scores_for_items(client, items)
+    except (RuntimeError, ValueError) as exc:
+        print(f"report failed: {exc}", file=sys.stderr)
+        return 1
+
+    verdicts_by_run = {
+        run_name: pass_by_item(scores, hard_scores) for run_name, scores in scores_by_run.items()
+    }
+    verdicts_by_model: dict[str, dict[str, str]] = {}
+    for model, run_names in group_runs_by_model(list(verdicts_by_run)).items():
+        verdicts_by_model[model] = pass_pow_k([verdicts_by_run[name] for name in run_names])
+
+    for row in compare_models(verdicts_by_model):
+        columns = " | ".join(f"{model}={row[model]}" for model in sorted(verdicts_by_model))
+        print(f"{row['item']}: {columns}")
+
+    for model, run_names in group_runs_by_model(list(verdicts_by_run)).items():
+        verdict = verdicts_by_model[model]
+        passes = sum(1 for value in verdict.values() if value == "pass")
+        items = len(next(iter(verdicts_by_model.values()), {}))
+        print()
+        print(f"{model}: pass^k over {len(run_names)} run(s): {passes}/{items} items pass")
+
+    try:
+        recorded = rubric_hashes_from_text(
+            Path(args.rubrics).with_name("README.md").read_text(encoding="utf-8")
+        )
+        for warning in rubric_change_warnings(recorded, rubric_hashes(Path(args.rubrics))):
+            print(warning)
+    except OSError as exc:
+        print(f"rubric hash check skipped: {exc}", file=sys.stderr)
     return 0
 
 
@@ -139,6 +251,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Slice the dataset to the first N items for a smoke run.",
     )
     run.set_defaults(handler=_run_run)
+
+    report = subparsers.add_parser(
+        "report",
+        help="Compare pass^k verdicts across runs, one column per model.",
+    )
+    report.add_argument(
+        "--runs",
+        nargs="+",
+        required=True,
+        help="Experiment run names, e.g. gpt-oss-120b__20261111-220917__r1.",
+    )
+    report.add_argument(
+        "--hard",
+        nargs="+",
+        default=None,
+        help="Hard score names; defaults to the 13 Plan 3 hard scores.",
+    )
+    report.add_argument(
+        "--rubrics",
+        default="langfuse_eval/judges",
+        help="Directory holding the judge prompt files; their hashes are compared "
+        "against the ones recorded in the sibling README.md.",
+    )
+    report.set_defaults(handler=_run_report)
 
     return parser
 

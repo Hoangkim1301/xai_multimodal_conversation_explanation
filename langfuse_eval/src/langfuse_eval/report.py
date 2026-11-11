@@ -7,7 +7,7 @@ not aggregate a pass across repeated runs, so this module does, from the scores.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -73,6 +73,38 @@ def rubric_change_warnings(before: Mapping[str, str], after: Mapping[str, str]) 
         for name in sorted(set(before) | set(after))
         if before.get(name) != after.get(name)
     ]
+
+
+def rubric_hashes_from_text(text: str) -> dict[str, str]:
+    """Parse the recorded rubric hashes out of the judges README.
+
+    The README records one line per judge prompt in the form
+    ``- rubric hash <file name>: <sha256 hex>``.
+    """
+    hashes: dict[str, str] = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("- rubric hash "):
+            continue
+        _, remainder = stripped.removeprefix("- rubric hash ").split(":", 1)
+        name, digest = remainder.rsplit(":", 1) if ":" in remainder else (remainder, "")
+        name = name.strip()
+        digest = digest.strip()
+        if name and digest:
+            hashes[name] = digest
+    return hashes
+
+
+def fetch_all_scores(get_page: Callable[[str | None], dict]) -> list[dict]:
+    """Follow the v3 scores cursor until the server returns no further cursor."""
+    rows: list[dict] = []
+    cursor: str | None = None
+    while True:
+        page = get_page(cursor)
+        rows.extend(page.get("data") or [])
+        cursor = (page.get("meta") or {}).get("cursor")
+        if not cursor:
+            return rows
 
 
 HARD_SCORES: tuple[str, ...] = (

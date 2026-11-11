@@ -66,3 +66,49 @@ not needed today.
 
 - Experiment names confirmed via `npx -y @langfuse/cli api experiments list
   --from-start-time <ISO>` (requires `--from-start-time`) and the SDK.
+
+## Task 3 — judge spike result (2026-11-12)
+
+Setup: evaluator `Check Answer Groundedness` (id `cmwcrgot50005ms4mvqrf278b`,
+v3) — LLM-as-a-judge, model `glm-5.3-flash` via the `simxai-judge` connection,
+categorical output `true|false|unknown`, variables mapped with `jsonPath`
+selectors: `question` ← input `$.turns[*].text`, `answer` ← output
+`$.transcript.turns[*].answer`, `context` ← output
+`$.transcript.turns[*].tool_calls[*].result`.
+
+Findings against the newest smoke run
+(`gpt-oss-120b__20261111-234618__r1`, item `model-information-limit-100`):
+
+- The rule (`Spike groundedness on smoke experiment roots`, filter
+  `isRootObservation = true` + `datasetId` any-of the smoke dataset) fired on
+  the **incoming** experiment root observation within ~40 s of the run; it does
+  not backfill items of an experiment that already existed when the rule was
+  enabled (verified: 3 minutes of polling produced no scores on the older
+  run's items).
+- The worker executed the judge (trace env `langfuse-llm-as-a-judge`) and
+  produced score `Check Answer Groundedness`, `CATEGORICAL`, value `false`,
+  attached to the item's target trace.
+- `experiments.list_items(fields="scores")` embeds only the 16 code scores —
+  the judge score is **excluded**, and a control score created with source API
+  and environment `sdk-experiment` on the same trace is excluded too (not
+  source- or environment-gated; embedded lists appear to carry only the
+  item-evaluator-span scores). The docs claim "item and trace scores only",
+  but trace-level scores do not show in this build's embedded list.
+- The reliable join is per item: `api.scores.get_many(trace_id=<item
+  trace id>)` returns all 17 scores (16 code + the judge score). That is
+  ~1 HTTP call per item per report run — accepted.
+
+**Decision (Task 3 step 7): the native path works — scores appear per
+experiment item (via the trace-filtered score query). Continue with Task 4.**
+Task 7b (ragas fallback) is not needed.
+
+Known limitation to carry into calibration: the judge execution trace's
+GENERATION observation exposes neither rendered prompt nor reasoning through
+the v2 observations API on this build (input/output are empty). The judge's
+reasoning text is not programmatically retrievable yet; it may be visible in
+the UI's execution view. Calibration (Task 9) needs the reasoning — revisit
+then (UI inspection or a different read path).
+
+Also fixed during the spike: `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST` (Task
+2) was required before the evaluator's model check could pass.
+

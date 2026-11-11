@@ -110,3 +110,14 @@ def test_hard_scores_are_the_plan3_list() -> None:
 
     assert len(HARD_SCORES) == 13
     assert "within_budget" in HARD_SCORES
+
+
+def test_fetch_all_scores_follows_the_cursor() -> None:
+    from langfuse_eval.report import fetch_all_scores
+
+    pages = {
+        None: {"data": [{"id": "1"}], "meta": {"cursor": "c1"}},
+        "c1": {"data": [{"id": "2"}], "meta": {"cursor": None}},
+    }
+    rows = fetch_all_scores(lambda cursor: pages[cursor])
+    assert [row["id"] for row in rows] == ["1", "2"]
