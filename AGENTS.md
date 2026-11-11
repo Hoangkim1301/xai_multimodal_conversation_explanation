@@ -101,6 +101,11 @@ Tool trace: `frontend/src/components/Chat/AssistantReasoningMessage.jsx` shows e
 
 **LLM config**: `LLM_PROVIDER` (ollama/openai-compatible), `LLM_BASE_URL`, `LLM_API_KEY`, `AGENT_MODEL`
 
+For local PowerShell startup, `scripts/start-system.ps1` loads those four settings
+from the repo-root `.env` when they are not already set in the process environment.
+Explicit script parameters take precedence. Do not configure local startup through
+`start-system.local.ps1`; `.env.example` is the template.
+
 ## Core Function Set (10 Functions)
 
 All functions are **data and model-agnostic** — they apply across datasets and models.

@@ -15,21 +15,69 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$localConfigPath = Join-Path $PSScriptRoot "start-system.local.ps1"
 
-# Keep explicitly supplied command-line values. The local config is loaded
-# below as a set of defaults, so it must not overwrite flags passed by the user.
+# Keep explicitly supplied command-line values above environment and .env defaults.
 $explicitParameters = @{}
 foreach ($parameterName in $PSBoundParameters.Keys) {
     $explicitParameters[$parameterName] = $PSBoundParameters[$parameterName]
 }
 
-if (Test-Path $localConfigPath) {
-    . $localConfigPath
+$dotenvPath = Join-Path $repoRoot ".env"
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL")
+if (Test-Path $dotenvPath) {
+    $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
+    foreach ($line in Get-Content $dotenvPath) {
+        if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
+            $name = $Matches["name"]
+            if ($name -notin $dotenvSettings -or $processEnvironment.Contains($name)) {
+                continue
+            }
+
+            $value = $Matches["value"].Trim()
+            if ($value.Length -ge 2 -and
+                (($value.StartsWith('"') -and $value.EndsWith('"')) -or
+                 ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+                $value = $value.Substring(1, $value.Length - 2)
+            }
+            else {
+                $value = ($value -replace '\s+#.*$', '').TrimEnd()
+            }
+
+            [Environment]::SetEnvironmentVariable($name, $value, "Process")
+        }
+    }
+}
+
+$environmentParameters = @{
+    ModelName = "AGENT_MODEL"
+    ApiKey = "LLM_API_KEY"
+    LlmBaseUrl = "LLM_BASE_URL"
+    LlmProvider = "LLM_PROVIDER"
+}
+foreach ($parameterName in $environmentParameters.Keys) {
+    if (-not $explicitParameters.ContainsKey($parameterName)) {
+        $environmentName = $environmentParameters[$parameterName]
+        $environmentValue = [Environment]::GetEnvironmentVariable($environmentName, "Process")
+        Set-Variable -Name $parameterName -Value $environmentValue -Scope Local
+    }
 }
 
 foreach ($parameterName in $explicitParameters.Keys) {
     Set-Variable -Name $parameterName -Value $explicitParameters[$parameterName] -Scope Local
+}
+
+# Langfuse remains optional; local credentials come from its git-ignored env file.
+$langfuseEnvPath = Join-Path $repoRoot "langfuse\.env"
+if (Test-Path $langfuseEnvPath) {
+    foreach ($line in Get-Content $langfuseEnvPath) {
+        if ($line -match '^LANGFUSE_INIT_PROJECT_PUBLIC_KEY=(.+)$') {
+            $env:LANGFUSE_PUBLIC_KEY = $Matches[1].Trim()
+        }
+        elseif ($line -match '^LANGFUSE_INIT_PROJECT_SECRET_KEY=(.+)$') {
+            $env:LANGFUSE_SECRET_KEY = $Matches[1].Trim()
+        }
+    }
+    $env:LANGFUSE_HOST = "http://localhost:3000"
 }
 
 if (-not $LlmBaseUrl -and -not $ApiKey) {
