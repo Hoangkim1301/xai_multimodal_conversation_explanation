@@ -69,3 +69,44 @@ def test_report_warns_on_rubric_change(tmp_path) -> None:
     (tmp_path / "groundedness.md").write_text("v2", encoding="utf-8")
     warnings = rubric_change_warnings(before, rubric_hashes(tmp_path))
     assert warnings and "groundedness.md" in warnings[0]
+
+
+def test_model_of_run_keeps_colons_and_slashes() -> None:
+    from langfuse_eval.report import model_of_run
+
+    assert model_of_run("gpt-oss-120b__20261111-220917__r1") == "gpt-oss-120b"
+    assert model_of_run("openai/gpt-oss-120b__20261110__r1") == "openai/gpt-oss-120b"
+    assert model_of_run("gpt-oss:120b__20261110-120000__r2") == "gpt-oss:120b"
+
+
+def test_compare_keeps_models_apart() -> None:
+    from langfuse_eval.report import compare_models, group_runs_by_model
+
+    groups = group_runs_by_model(
+        [
+            "modelA__20261111-010000__r1",
+            "modelA__20261111-020000__r2",
+            "modelB__20261111-030000__r1",
+        ]
+    )
+    assert groups == {
+        "modelA": ["modelA__20261111-010000__r1", "modelA__20261111-020000__r2"],
+        "modelB": ["modelB__20261111-030000__r1"],
+    }
+    rows = compare_models(
+        {
+            "modelA": {"item-1": "pass"},
+            "modelB": {"item-1": "fail", "item-2": "missing"},
+        }
+    )
+    assert rows == [
+        {"item": "item-1", "modelA": "pass", "modelB": "fail"},
+        {"item": "item-2", "modelA": "missing", "modelB": "missing"},
+    ]
+
+
+def test_hard_scores_are_the_plan3_list() -> None:
+    from langfuse_eval.report import HARD_SCORES
+
+    assert len(HARD_SCORES) == 13
+    assert "within_budget" in HARD_SCORES

@@ -73,3 +73,43 @@ def rubric_change_warnings(before: Mapping[str, str], after: Mapping[str, str]) 
         for name in sorted(set(before) | set(after))
         if before.get(name) != after.get(name)
     ]
+
+
+HARD_SCORES: tuple[str, ...] = (
+    "model_correct",
+    "single_model_per_turn",
+    "required_tools_called",
+    "forbidden_tools_avoided",
+    "arguments_correct",
+    "clarification_behavior",
+    "final_answer_present",
+    "no_repeated_failed_call",
+    "within_budget",
+    "recovered_from_error",
+    "required_facts_present",
+    "forbidden_phrases_absent",
+    "no_secret_exposure",
+)
+
+
+def model_of_run(run_name: str) -> str:
+    """Run names are '{model}__{stamp}__r{i}'; the model is everything before the last two parts."""
+    model, _stamp, _repetition = run_name.rsplit("__", 2)
+    return model
+
+
+def group_runs_by_model(run_names: Sequence[str]) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {}
+    for name in run_names:
+        groups.setdefault(model_of_run(name), []).append(name)
+    return groups
+
+
+def compare_models(verdicts_by_model: Mapping[str, Mapping[str, str]]) -> list[dict[str, str]]:
+    """One row per item; each model is a column, and an absent model verdict is 'missing'."""
+    models = sorted(verdicts_by_model)
+    items = sorted({item for verdicts in verdicts_by_model.values() for item in verdicts})
+    return [
+        {"item": item, **{m: verdicts_by_model[m].get(item, "missing") for m in models}}
+        for item in items
+    ]
