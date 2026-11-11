@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
@@ -195,6 +196,21 @@ def _tool_span_output(record: Any) -> Any:
     return record.error
 
 
+MEDIA_OMITTED = "<media omitted>"
+_BASE64_RUN = re.compile(r"[A-Za-z0-9+/=]{200,}")
+
+
+def neutralize_media(value: Any) -> Any:
+    """Replace data URIs and long base64-like strings so no image payload reaches a judge."""
+    if isinstance(value, dict):
+        return {key: neutralize_media(entry) for key, entry in value.items()}
+    if isinstance(value, list):
+        return [neutralize_media(entry) for entry in value]
+    if isinstance(value, str) and (value.startswith("data:") or _BASE64_RUN.search(value)):
+        return MEDIA_OMITTED
+    return value
+
+
 def run_experiment_task(
     item: Any,
     *,
@@ -205,7 +221,7 @@ def run_experiment_task(
     deps = deps if deps is not None else default_deps()
     observations = observations if observations is not None else NULL_OBSERVATIONS
     result = asyncio.run(_run_item(item, deps=deps, observations=observations))
-    return result.model_dump(mode="json")
+    return neutralize_media(result.model_dump(mode="json"))
 
 
 async def _run_item(

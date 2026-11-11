@@ -382,3 +382,25 @@ def test_dead_root_span_code_is_removed() -> None:
     source = inspect.getsource(run)
     assert "compact_transcript" not in source
     assert "update_root" not in source
+
+
+def test_media_payloads_are_removed_from_task_output() -> None:
+    from langfuse_eval.run import MEDIA_OMITTED, neutralize_media
+
+    payload = "A" * 300
+    value = {
+        "result": {"overlay": "data:image/png;base64," + payload, "label": "1"},
+        "steps": [{"b64": payload}],
+    }
+    cleaned = neutralize_media(value)
+    assert cleaned["result"]["overlay"] == MEDIA_OMITTED
+    assert cleaned["result"]["label"] == "1"
+    assert cleaned["steps"][0]["b64"] == MEDIA_OMITTED
+
+
+def test_short_text_is_kept() -> None:
+    from langfuse_eval.run import neutralize_media
+
+    assert neutralize_media({"answer": "The model predicts low risk."}) == {
+        "answer": "The model predicts low risk."
+    }
