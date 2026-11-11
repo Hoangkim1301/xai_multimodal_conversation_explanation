@@ -360,11 +360,13 @@ def start_run(
     metadata = build_run_metadata(
         dataset_name=dataset_name, dataset_version=dataset_version, llm=llm
     )
-    date = datetime.now(UTC).strftime("%Y%m%d")
+    # Experiment ids derive from the run name, so a same-named rerun would merge into
+    # the earlier experiment (verified 2026-11-11). The time keeps names unique per start.
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     experiment_task = task if task is not None else make_experiment_task(deps=deps)
     outcomes: list[RunOutcome] = []
     for repetition in range(1, repeat + 1):
-        name = f"{llm.agent_model}__{date}__r{repetition}"
+        name = f"{llm.agent_model}__{stamp}__r{repetition}"
         result = dataset.run_experiment(
             name=name,
             run_name=name,
@@ -376,4 +378,9 @@ def start_run(
             metadata=metadata,
         )
         outcomes.append(RunOutcome(name=name, experiment_url=result.experiment_url, result=result))
+    # Scores are exported in the background; flush before a CLI process exits so the
+    # last batch is not lost.
+    flush = getattr(client, "flush", None)
+    if callable(flush):
+        flush()
     return outcomes

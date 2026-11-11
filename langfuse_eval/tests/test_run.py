@@ -83,10 +83,14 @@ class FakeLangfuse:
         self.items = items
         self.dataset_calls: list[dict[str, Any]] = []
         self.experiments: list[dict[str, Any]] = []
+        self.flush_calls = 0
 
     def get_dataset(self, name: str, *, version: Any = None, **kwargs: Any) -> FakeDataset:
         self.dataset_calls.append({"name": name, "version": version})
         return FakeDataset(self.items, {"experiments": self.experiments})
+
+    def flush(self) -> None:
+        self.flush_calls += 1
 
 
 # ---------------------------------------------------------------------------
@@ -372,3 +376,13 @@ def test_experiment_task_records_child_observations_and_root_output() -> None:
     assert compact["turns"][0]["tool_calls"][0]["routed_model_id"] == "heart-risk"
     assert "instance" not in rendered
     assert output["transcript"]["turns"][0]["tool_calls"][0]["result"]["prediction"] == "high"
+
+
+def test_start_run_flushes_the_client_after_the_experiments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key, value in ENV_WITH_MODEL.items():
+        monkeypatch.setenv(key, value)
+    client = FakeLangfuse([dataset_item(0)])
+    start_run(dataset_name="simxai/smoke", repeat=2, client=client, task=lambda **kwargs: {})
+    assert client.flush_calls == 1

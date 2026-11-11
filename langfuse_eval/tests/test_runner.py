@@ -540,3 +540,76 @@ def test_fixture_path_attachment_is_uploaded(catalog: list[dict[str, Any]], tmp_
     assert result.failure is None
     assert api.uploads[0]["content"] == b"png-bytes-from-disk"
     assert api.uploads[0]["media_type"] == "image/png"
+
+
+def test_attachment_survives_a_pydantic_item(catalog: list[dict[str, Any]]) -> None:
+    """The SDK hands the task a pydantic item; its media references must stay objects.
+
+    Live run 2026-11-11: ``model_dump(mode="json")`` turned the reference into a dict
+    and every image case failed with ``unsupported attachment: dict``.
+    """
+    from pydantic import BaseModel, ConfigDict
+
+    class MediaRef:
+        content_type = "image/png"
+
+        async def fetch_bytes(self) -> bytes:
+            return b"png-bytes"
+
+    class Item(BaseModel):
+        model_config = ConfigDict(arbitrary_types_allowed=True, extra="allow")
+        id: str
+        input: Any
+        metadata: Any = None
+        expected_output: Any = None
+
+    raw = case_dict(turns=[{"text": "Predict.", "attachments": [MediaRef()]}])
+    item = Item(id=raw["id"], input=raw["input"], metadata=raw.get("metadata"))
+
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    result = run(item, make_deps(graph, api))
+
+    assert result.failure is None
+    assert api.uploads[0]["content"] == b"png-bytes"
+    assert api.uploads[0]["media_type"] == "image/png"
+
+
+def test_synchronous_fetch_bytes_uploads_the_attachment(catalog: list[dict[str, Any]]) -> None:
+    """The SDK's ``LangfuseMediaReference.fetch_bytes()`` is synchronous (live 2026-11-11)."""
+
+    class SyncMediaRef:
+        content_type = "image/png"
+
+        def fetch_bytes(self) -> bytes:
+            return b"sync-png-bytes"
+
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [SyncMediaRef()]}]),
+        make_deps(graph, api),
+    )
+
+    assert result.failure is None
+    assert api.uploads[0]["content"] == b"sync-png-bytes"
+
+
+def test_media_reference_upload_gets_an_extension(catalog: list[dict[str, Any]]) -> None:
+    """Media references have no path; the instance route needs an image extension."""
+
+    class NoPathMediaRef:
+        content_type = "image/png"
+
+        def fetch_bytes(self) -> bytes:
+            return b"png"
+
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [NoPathMediaRef()]}]),
+        make_deps(graph, api),
+    )
+
+    assert result.failure is None
+    assert api.uploads[0]["filename"].endswith(".png")

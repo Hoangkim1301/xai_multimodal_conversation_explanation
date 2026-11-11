@@ -42,6 +42,7 @@ def _run_push(args: argparse.Namespace) -> int:
 
 def _run_run(args: argparse.Namespace) -> int:
     from langfuse_eval.run import start_run
+    from langfuse_eval.run_evaluators import make_item_evaluator, make_run_evaluator
 
     try:
         outcomes = start_run(
@@ -49,6 +50,8 @@ def _run_run(args: argparse.Namespace) -> int:
             dataset_version=args.version,
             repeat=args.repeat,
             limit=args.limit,
+            evaluators=[make_item_evaluator()],
+            run_evaluators=[make_run_evaluator()],
         )
     except (RuntimeError, ValueError) as exc:
         print(f"run failed: {exc}", file=sys.stderr)

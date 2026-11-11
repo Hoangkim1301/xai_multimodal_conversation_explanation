@@ -117,3 +117,26 @@ machine (a permission-denied junction); set
   `LANGFUSE_INIT_PROJECT_*` keys from `langfuse/.env` without printing them.
 - `CaseTurn.duration_ms` is filled by the live runner per turn; parity replays
   leave it `None` and the `latency_ms` score sums to 0 there.
+
+## Gotchas found by the first full live smoke (2026-11-11)
+
+- `simxai-langfuse-eval run` must pass `evaluators=[make_item_evaluator()]` and
+  `run_evaluators=[make_run_evaluator()]`; without them the experiments run but
+  score nothing (the CLI omitted them until this date).
+- Experiment run names carry a UTC timestamp (`{llm}__YYYYMMDD-HHMMSS__r{i}`). The
+  experiment id is derived from the run name, so a same-named rerun merges into the
+  earlier experiment.
+- The SDK hands the task a pydantic `DatasetItem`. `model_dump` (in either mode)
+  turns `LangfuseMediaReference` attachments into dicts, so `_as_mapping` reads the
+  item's fields directly.
+- `LangfuseMediaReference.fetch_bytes()` is synchronous; the runner accepts an
+  awaitable too.
+- A media reference has no path, so its upload name needs an extension derived from
+  the media type; the instance route answers 422 "Unrecognized file type" otherwise.
+- Image cases need the `mnist_model_scripted` model in the live catalog. Deleting it
+  makes the instance upload or the model resolution fail for those cases.
+- Run the whole `langfuse_eval/tests` directory in one foreground call and it can
+  hang past the 10-minute tool limit; run the files one at a time to check.
+- Smoke-run scores are read from the `evaluate` observations of the experiment
+  items; late OTel exports can carry older runs' items with newer timestamps, so
+  take the newest 23 for one run.

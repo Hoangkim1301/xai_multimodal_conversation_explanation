@@ -385,6 +385,32 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   need `PYTHONPATH=evaluation/src`; the read-only rule for `evaluation/` applies to this package
   too. The aggregate suite manifests `nightly`/`release` are deliberately not converted.
 
+- The official Langfuse CLI is `@langfuse/cli` (npm, generated from the OpenAPI spec,
+  `npx @langfuse/cli api <resource> <action>`). There is no Python-SDK CLI; the Python venv
+  only exposes our own `simxai-langfuse-eval`. The CLI authenticates via
+  `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` (+ `LANGFUSE_HOST`) and works against the
+  self-hosted server. Its bundled spec snapshot (4.71.0) trails the server (4.77.0), so the
+  newest endpoints may be missing — fall back to the raw client in
+  `langfuse_eval/langfuse_client.py` for those. Use the CLI for ad-hoc probing/debugging
+  (e.g. the managed-evaluator catalog: `api evaluators`, `api evaluation-rules`); the
+  programmatic pipeline stays on the langfuse SDK, and the CLI is not a package dependency.
+  Verified on 4.77.0: `api health get` → `{"status": "OK", "version": "4.77.0"}`; both package
+  names (`@langfuse/cli` and unscoped `langfuse-cli`) resolve; `--curl`/`--json` flags work.
+  Evaluators and evaluation rules are fully creatable via API on self-hosted (`evaluators`
+  `create` supports `llm_as_judge` with prompt/structured `outputDefinition`/`modelConfig` and
+  `code` with `sourceCode`; spec lists PYTHON and TYPESCRIPT runtimes — the "TS-only locally"
+  spike note is unverified for 4.77 and needs a live probe). `evaluation-rules create` uses
+  filter + `sampling` + `evaluator-assignments` and selects experiment datasets via a
+  `datasetId` filter; create calibration rules **inactive**. LLM-as-judge evaluators run
+  server-side and need a project LLM connection (`llm-connections upsert`); the project's list
+  starts empty, as do evaluators/evaluation-rules/score-configs — the "managed evaluator
+  catalog" (Ragas-partnered templates etc.) is a Langfuse Cloud UI convenience, not a
+  self-hosted catalog to discover. The installed Agent Skill
+  (`~/.agents/skills/langfuse`, official `langfuse/skills` repo) has matching references:
+  `judge-calibration.md` (5-phase: inactive rule → calibration dataset `judge-calibration/<judge-name>`
+  → Experiments-SDK run with exact-match Boolean evaluator → ≥85% accuracy target → deploy with
+  `production` label), `error-analysis.md`, `ci-cd.md` (`langfuse/experiment-action`).
+
 ## Langfuse Runner (Plan 3, langfuse_eval)
 
 - The Langfuse runner stack lives in `langfuse_eval/` (`transcript.py`,

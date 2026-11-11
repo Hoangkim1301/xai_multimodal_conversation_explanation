@@ -11,6 +11,7 @@ active model and the in-memory threads are shared state.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import mimetypes
 import re
@@ -89,6 +90,16 @@ class RunnerDeps:
 def _as_mapping(item: Any) -> Mapping[str, Any]:
     if isinstance(item, Mapping):
         return item
+    if hasattr(item, "input") and hasattr(item, "id"):
+        # Dataset items: read the fields directly. ``model_dump`` converts the
+        # LangfuseMediaReference attachments into plain dicts, which lose
+        # ``fetch_bytes()`` (verified 2026-11-11 against the live dataset).
+        return {
+            "id": item.id,
+            "input": item.input,
+            "expected_output": getattr(item, "expected_output", None),
+            "metadata": getattr(item, "metadata", None),
+        }
     dump = getattr(item, "model_dump", None)
     if callable(dump):
         return dump(mode="json")
@@ -120,6 +131,9 @@ def _safe_component(value: str) -> str:
 
 
 def _media_ref_media_type(attachment: Any) -> str | None:
+    direct = getattr(attachment, "content_type", None)
+    if isinstance(direct, str) and direct:
+        return direct
     props = getattr(attachment, "props", None)
     content_type = getattr(props, "content_type", None)
     if isinstance(content_type, str) and content_type:
@@ -140,17 +154,35 @@ def _attachment_filename(attachment: Any, turn_index: int, index: int) -> str:
     return f"simxai-eval-{_safe_component(name)}"
 
 
+def _ensure_extension(filename: str, media_type: str | None) -> str:
+    """The instance route infers the image/text kind from the extension.
+
+    A Langfuse media reference has no file path, so its name has no extension and
+    the route answers 422 "Unrecognized file type" (live run 2026-11-11). Derive the
+    extension from the media type when the name has none.
+    """
+    if Path(filename).suffix:
+        return filename
+    guessed = mimetypes.guess_extension(media_type or "") or ""
+    return f"{filename}{guessed}"
+
+
 async def _fetch_attachment_bytes(
     deps: RunnerDeps, attachment: Any, turn_index: int, index: int
 ) -> tuple[str, bytes, str | None]:
     """Fetch one attachment's bytes and derive its upload filename."""
     fetch = getattr(attachment, "fetch_bytes", None)
     if callable(fetch):
-        content = await fetch()
+        # The SDK's LangfuseMediaReference.fetch_bytes() is synchronous; accept an
+        # awaitable too so test doubles and future SDK versions both work.
+        content = fetch()
+        if inspect.isawaitable(content):
+            content = await content
+        media_type = _media_ref_media_type(attachment)
         return (
-            _attachment_filename(attachment, turn_index, index),
+            _ensure_extension(_attachment_filename(attachment, turn_index, index), media_type),
             content,
-            _media_ref_media_type(attachment),
+            media_type,
         )
     if isinstance(attachment, (str, Path)):
         path = Path(attachment)
