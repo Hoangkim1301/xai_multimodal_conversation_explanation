@@ -86,8 +86,7 @@ def rubric_hashes_from_text(text: str) -> dict[str, str]:
         stripped = line.strip()
         if not stripped.startswith("- rubric hash "):
             continue
-        _, remainder = stripped.removeprefix("- rubric hash ").split(":", 1)
-        name, digest = remainder.rsplit(":", 1) if ":" in remainder else (remainder, "")
+        name, digest = stripped.removeprefix("- rubric hash ").rsplit(":", 1)
         name = name.strip()
         digest = digest.strip()
         if name and digest:
@@ -122,6 +121,17 @@ HARD_SCORES: tuple[str, ...] = (
     "forbidden_phrases_absent",
     "no_secret_exposure",
 )
+
+# The Plan 3 evaluator emits recovered_from_error only when a guard refusal
+# occurred; its absence on a clean item means "not applicable", not "unknown".
+# The report therefore excludes it from the default hard set (an explicit
+# --hard list can still request it).
+CONDITIONAL_HARD_SCORES: tuple[str, ...] = ("recovered_from_error",)
+
+
+def default_hard_scores() -> tuple[str, ...]:
+    """The Plan 3 hard scores minus the conditionally emitted ones."""
+    return tuple(name for name in HARD_SCORES if name not in CONDITIONAL_HARD_SCORES)
 
 
 def model_of_run(run_name: str) -> str:

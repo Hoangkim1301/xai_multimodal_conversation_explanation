@@ -112,6 +112,39 @@ def test_hard_scores_are_the_plan3_list() -> None:
     assert "within_budget" in HARD_SCORES
 
 
+def test_default_hard_scores_exclude_the_conditional_score() -> None:
+    """recovered_from_error is skipped when no guard refusal occurred; its
+    absence on a clean item means not applicable, not unknown."""
+    from langfuse_eval.report import default_hard_scores
+
+    assert len(default_hard_scores()) == 12
+    assert "recovered_from_error" not in default_hard_scores()
+    assert "within_budget" in default_hard_scores()
+
+
+def test_rubric_hashes_parse_from_the_readme_format() -> None:
+    from langfuse_eval.report import rubric_hashes_from_text
+
+    text = (
+        "## Baseline\n"
+        "Some prose.\n"
+        "- rubric hash groundedness.md: " + "a" * 64 + "\n"
+        "- not a hash line\n"
+        "- rubric hash answer_relevance.md: " + "b" * 64 + "\n"
+    )
+    hashes = rubric_hashes_from_text(text)
+    assert hashes == {
+        "groundedness.md": "a" * 64,
+        "answer_relevance.md": "b" * 64,
+    }
+
+
+def test_rubric_hashes_from_empty_readme_is_empty() -> None:
+    from langfuse_eval.report import rubric_hashes_from_text
+
+    assert rubric_hashes_from_text("No baseline yet.\n") == {}
+
+
 def test_fetch_all_scores_follows_the_cursor() -> None:
     from langfuse_eval.report import fetch_all_scores
 

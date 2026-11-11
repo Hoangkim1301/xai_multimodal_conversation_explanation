@@ -124,8 +124,8 @@ def _scores_for_items(client: Any, items: Sequence[Any]) -> dict[str, dict[str, 
 def _run_report(args: argparse.Namespace) -> int:
     from langfuse_eval.langfuse_client import get_client
     from langfuse_eval.report import (
-        HARD_SCORES,
         compare_models,
+        default_hard_scores,
         group_runs_by_model,
         pass_by_item,
         pass_pow_k,
@@ -134,7 +134,7 @@ def _run_report(args: argparse.Namespace) -> int:
         rubric_hashes_from_text,
     )
 
-    hard_scores = list(args.hard) if args.hard else list(HARD_SCORES)
+    hard_scores = list(args.hard) if args.hard else list(default_hard_scores())
     try:
         client = get_client()
         scores_by_run: dict[str, dict[str, dict[str, Any]]] = {}
@@ -165,10 +165,15 @@ def _run_report(args: argparse.Namespace) -> int:
 
     try:
         recorded = rubric_hashes_from_text(
-            Path(args.rubrics).with_name("README.md").read_text(encoding="utf-8")
+            (Path(args.rubrics) / "README.md").read_text(encoding="utf-8")
         )
-        for warning in rubric_change_warnings(recorded, rubric_hashes(Path(args.rubrics))):
-            print(warning)
+        if recorded:
+            for warning in rubric_change_warnings(recorded, rubric_hashes(Path(args.rubrics))):
+                print(warning)
+        else:
+            print(
+                "(no rubric baseline recorded yet; hashes will be recorded with the baseline run)"
+            )
     except OSError as exc:
         print(f"rubric hash check skipped: {exc}", file=sys.stderr)
     return 0
