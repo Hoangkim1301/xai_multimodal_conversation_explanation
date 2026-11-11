@@ -37,9 +37,24 @@ test("adds the thread id as run context and keeps the rest of the payload", () =
         input: { messages: [] },
         streamMode: ["messages"],
         context: { thread_id: "thread-1" },
+        metadata: { langfuse_session_id: "thread-1" },
       },
     },
   ]);
+});
+
+test("keeps existing run metadata and lets the Langfuse session key win over it", () => {
+  const { client, calls } = fakeClient();
+
+  withThreadContext(client).runs.stream("thread-2", "xai_agent", {
+    input: {},
+    metadata: { source: "chat", langfuse_session_id: "stale" },
+  });
+
+  assert.deepEqual(calls[0].payload.metadata, {
+    source: "chat",
+    langfuse_session_id: "thread-2",
+  });
 });
 
 test("never sends config.configurable, which the server rejects together with context", () => {

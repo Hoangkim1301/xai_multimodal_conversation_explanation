@@ -9,6 +9,9 @@
  *
  * LangGraph Server rejects a run that sets both `config.configurable` and `context`;
  * do not set `runConfig.configurable` on the runtime.
+ *
+ * It also sets run metadata `langfuse_session_id` to the thread id, so Langfuse groups
+ * each chat conversation into one session (the documented LangChain/LangGraph key).
  */
 export function withThreadContext(client) {
   return {
@@ -17,6 +20,10 @@ export function withThreadContext(client) {
         client.runs.stream(threadId, assistantId, {
           ...payload,
           context: { thread_id: threadId },
+          metadata: {
+            ...payload?.metadata,
+            langfuse_session_id: threadId,
+          },
         }),
     },
   };
