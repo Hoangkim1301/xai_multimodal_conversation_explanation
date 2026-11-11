@@ -147,9 +147,6 @@ class ObservationSink:
     def span(self, *, name: str, as_type: str = "span", input: Any = None, output: Any = None):
         yield None
 
-    def update_root(self, *, input: Any = None, output: Any = None) -> None:
-        pass
-
 
 NULL_OBSERVATIONS = ObservationSink()
 
@@ -166,39 +163,6 @@ class LangfuseObservations(ObservationSink):
             as_type=as_type, name=name, input=input, output=output
         ) as span:
             yield span
-
-    def update_root(self, *, input: Any = None, output: Any = None) -> None:
-        self._client.update_current_span(input=input, output=output)
-
-
-def compact_transcript(transcript: Any) -> dict[str, Any]:
-    """Reduced transcript for the root span: verdict-relevant fields only.
-
-    Tool arguments and results are omitted entirely (image instances carry
-    base64 payloads); turns keep the user text, ending, model name, answer and
-    per-call name/routed model/error kind.
-    """
-    return {
-        "schema_version": transcript.schema_version,
-        "turns": [
-            {
-                "user": turn.user,
-                "ended": turn.ended,
-                "llm_name": turn.llm_name,
-                "answer": turn.answer,
-                "model_id_mismatch": turn.model_id_mismatch,
-                "tool_calls": [
-                    {
-                        "name": record.name,
-                        "routed_model_id": record.routed_model_id,
-                        "error_kind": record.error_kind,
-                    }
-                    for record in turn.tool_calls
-                ],
-            }
-            for turn in transcript.turns
-        ],
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -253,18 +217,6 @@ async def _run_item(
     observations = observations if observations is not None else NULL_OBSERVATIONS
     result = await run_case(item, deps=deps)
     turns = result.transcript.turns
-    question = turns[0].user if turns else ""
-    final_answer = turns[-1].answer if turns else ""
-    # The root span carries question and compact transcript so managed
-    # evaluators (Plan 4) can judge answer quality against the trajectory.
-    observations.update_root(
-        input=question,
-        output={
-            "question": question,
-            "final_answer": final_answer,
-            "compact_transcript": compact_transcript(result.transcript),
-        },
-    )
     for turn_index, turn in enumerate(turns, start=1):
         with observations.span(
             name=f"turn-{turn_index}", as_type="span", input=turn.user, output=turn.answer

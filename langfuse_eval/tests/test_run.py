@@ -273,15 +273,11 @@ def test_outcomes_expose_the_experiment_url(monkeypatch: pytest.MonkeyPatch) -> 
 class FakeObservations:
     def __init__(self) -> None:
         self.spans: list[dict[str, Any]] = []
-        self.root_updates: list[dict[str, Any]] = []
 
     @contextmanager
     def span(self, *, name: str, as_type: str = "span", input: Any = None, output: Any = None):
         self.spans.append({"name": name, "as_type": as_type, "input": input, "output": output})
         yield None
-
-    def update_root(self, *, input: Any = None, output: Any = None) -> None:
-        self.root_updates.append({"input": input, "output": output})
 
 
 def _graph_script() -> list[list[dict[str, Any]]]:
@@ -353,7 +349,7 @@ def test_experiment_task_returns_the_pinned_payload_shape() -> None:
     assert api.deleted_instances == ["thread-1"]
 
 
-def test_experiment_task_records_child_observations_and_root_output() -> None:
+def test_experiment_task_records_child_observations() -> None:
     deps, graph, api = _deps()
     observations = FakeObservations()
     task = make_experiment_task(deps=deps, observations=observations)
@@ -364,17 +360,6 @@ def test_experiment_task_records_child_observations_and_root_output() -> None:
     assert observations.spans[1]["as_type"] == "tool"
     assert observations.spans[1]["output"]["prediction"] == "high"
     assert observations.spans[1]["input"] == {"model_id": "heart-risk", "instance": {"age": 58}}
-
-    root = observations.root_updates[-1]
-    assert root["input"] == "Predict."
-    assert root["output"]["question"] == "Predict."
-    assert root["output"]["final_answer"] == "The model predicts high risk."
-    compact = root["output"]["compact_transcript"]
-    rendered = json.dumps(compact)
-    assert "base64" not in rendered.casefold()
-    assert compact["turns"][0]["tool_calls"][0]["name"] == "get_prediction"
-    assert compact["turns"][0]["tool_calls"][0]["routed_model_id"] == "heart-risk"
-    assert "instance" not in rendered
     assert output["transcript"]["turns"][0]["tool_calls"][0]["result"]["prediction"] == "high"
 
 
@@ -386,3 +371,14 @@ def test_start_run_flushes_the_client_after_the_experiments(
     client = FakeLangfuse([dataset_item(0)])
     start_run(dataset_name="simxai/smoke", repeat=2, client=client, task=lambda **kwargs: {})
     assert client.flush_calls == 1
+
+
+def test_dead_root_span_code_is_removed() -> None:
+    """The task return value is the root output; the old root update was overwritten."""
+    import inspect
+
+    from langfuse_eval import run
+
+    source = inspect.getsource(run)
+    assert "compact_transcript" not in source
+    assert "update_root" not in source
