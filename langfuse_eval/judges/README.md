@@ -67,6 +67,28 @@ not needed today.
 - Experiment names confirmed via `npx -y @langfuse/cli api experiments list
   --from-start-time <ISO>` (requires `--from-start-time`) and the SDK.
 
+## Task 4 — judge prompt sources (2026-11-12)
+
+- Prompt files: `langfuse_eval/judges/{groundedness,answer_relevance,
+  no_causal_overclaim,no_unrequested_verdict,no_fabrication_after_failure}.md`,
+  pinned by `langfuse_eval/tests/test_judge_prompts.py` (sections Criterion,
+  Ignore, Examples, Output; categorical true/false/unknown).
+- Evaluators created via the public API (the UI path is workable for browsing
+  but the spike used the API for determinism), each LLM-as-a-judge with model
+  `glm-5.3-flash` via the `simxai-judge` connection, categorical output
+  `true|false|unknown`, and the Task 3 jsonPath mappings:
+  - `Check Answer Groundedness` — `cmwcrgot50005ms4mvqrf278b` (v3)
+  - `Answer Relevance` — `cmwcs37gn000lms4mmmd6216t` (v1)
+  - `No Causal Overclaim` — `cmwcs38di000pms4myqmrkfnd` (v1)
+  - `No Unrequested Verdict` — `cmwcs39bm000tms4mctm3zwe1` (v1)
+  - `No Fabrication After Failure` — `cmwcs3ao6000xms4m9tp5jy2o` (v1)
+- The evaluator prompt wraps the versioned file text plus fixed variable slots
+  (Question/Tool results/Answer). The files stay the source of record; if one
+  changes, the evaluator is updated to a new version and the report warns via
+  the recorded rubric hashes.
+- Note: the judge model was switched from `gpt-oss-120b` to `glm-5.3-flash` by
+  the user before any judged run; all five evaluators use `glm-5.3-flash`.
+
 ## Task 3 — judge spike result (2026-11-12)
 
 Setup: evaluator `Check Answer Groundedness` (id `cmwcrgot50005ms4mvqrf278b`,
