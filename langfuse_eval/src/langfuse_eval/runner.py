@@ -18,6 +18,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +58,33 @@ class CaseRunResult(StrictModel):
 
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[3]
+
+
+@cache
+def _scenario_attachment_paths(root: Path, scenario_id: str) -> tuple[tuple[str, ...], ...] | None:
+    """The converted scenario file's attachment paths, per turn.
+
+    Pushed items carry Langfuse media references whose presigned URLs expire;
+    the scenario file carries the resolved local fixture paths. Returns ``None``
+    when no scenario file matches (e.g. test fixtures or foreign items).
+    """
+    scenarios_dir = root / "langfuse_eval" / "scenarios"
+    if not scenarios_dir.is_dir():
+        return None
+    import yaml
+
+    for path in sorted(scenarios_dir.glob("*.yaml")):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            continue
+        if not isinstance(data, dict) or data.get("id") != scenario_id:
+            continue
+        turns = (data.get("input") or {}).get("turns") or []
+        return tuple(
+            tuple(str(entry) for entry in (turn.get("attachments") or [])) for turn in turns
+        )
+    return None
 
 
 def _within_budget_check(transcript: CaseTranscript, budgets: Mapping[str, Any]) -> bool:
@@ -168,9 +196,29 @@ def _ensure_extension(filename: str, media_type: str | None) -> str:
 
 
 async def _fetch_attachment_bytes(
-    deps: RunnerDeps, attachment: Any, turn_index: int, index: int
+    deps: RunnerDeps,
+    attachment: Any,
+    turn_index: int,
+    index: int,
+    local_override: str | None = None,
 ) -> tuple[str, bytes, str | None]:
-    """Fetch one attachment's bytes and derive its upload filename."""
+    """Fetch one attachment's bytes and derive its upload filename.
+
+    ``local_override`` is the converted scenario's local fixture path; when the
+    file exists it wins over any media reference (whose presigned URL may be
+    expired). A stale override path falls through to the media handling.
+    """
+    if local_override:
+        path = Path(local_override)
+        if not path.is_absolute():
+            path = deps.root / path
+        if path.is_file():
+            media_type = mimetypes.guess_type(path.name)[0]
+            return (
+                _attachment_filename(path, turn_index, index),
+                path.read_bytes(),
+                media_type,
+            )
     fetch = getattr(attachment, "fetch_bytes", None)
     if callable(fetch):
         # The SDK's LangfuseMediaReference.fetch_bytes() is synchronous; accept an
@@ -194,7 +242,12 @@ async def _fetch_attachment_bytes(
 
 
 async def _upload_attachment(
-    deps: RunnerDeps, attachment: Any, thread_id: str, turn_index: int, index: int
+    deps: RunnerDeps,
+    attachment: Any,
+    thread_id: str,
+    turn_index: int,
+    index: int,
+    local_override: str | None = None,
 ) -> str | None:
     """Upload one attachment; ``None`` on success, else an error message.
 
@@ -203,7 +256,7 @@ async def _upload_attachment(
     """
     try:
         filename, content, media_type = await _fetch_attachment_bytes(
-            deps, attachment, turn_index, index
+            deps, attachment, turn_index, index, local_override
         )
         await deps.api.upload_instance(
             filename=filename, content=content, thread_id=thread_id, media_type=media_type
@@ -297,9 +350,15 @@ async def run_case(item: Any, *, deps: RunnerDeps) -> CaseRunResult:
     try:
         for turn_index, turn_spec in enumerate((case.get("input") or {}).get("turns") or []):
             text = str(turn_spec.get("text", ""))
+            scenario_paths = _scenario_attachment_paths(deps.root, scenario_id)
             for attachment_index, attachment in enumerate(turn_spec.get("attachments") or []):
+                local_override = None
+                if scenario_paths is not None and turn_index < len(scenario_paths):
+                    turn_paths = scenario_paths[turn_index]
+                    if attachment_index < len(turn_paths):
+                        local_override = turn_paths[attachment_index]
                 error = await _upload_attachment(
-                    deps, attachment, thread_id, turn_index, attachment_index
+                    deps, attachment, thread_id, turn_index, attachment_index, local_override
                 )
                 if error is not None:
                     failure = FailureRecord(kind="infra_sdk_error", message=error, retryable=True)

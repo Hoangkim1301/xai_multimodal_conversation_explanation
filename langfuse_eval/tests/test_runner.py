@@ -613,3 +613,84 @@ def test_media_reference_upload_gets_an_extension(catalog: list[dict[str, Any]])
 
     assert result.failure is None
     assert api.uploads[0]["filename"].endswith(".png")
+
+
+def _write_scenario(tmp_path: Path, scenario_id: str, attachment_path: Path) -> None:
+    """A minimal converted-scenario file: id plus the turn attachment paths."""
+    import yaml
+
+    scenarios_dir = tmp_path / "langfuse_eval" / "scenarios"
+    scenarios_dir.mkdir(parents=True, exist_ok=True)
+    case = {
+        "id": scenario_id,
+        "input": {
+            "turns": [
+                {"text": "Predict.", "attachments": [str(attachment_path)]},
+            ]
+        },
+    }
+    (scenarios_dir / "001-test.yaml").write_text(yaml.safe_dump(case), encoding="utf-8")
+
+
+def test_runner_prefers_the_local_fixture_over_the_media_reference(
+    catalog: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """The pushed item's media reference may hold an expired presigned URL; the
+    converted scenario file carries the local fixture path, which wins."""
+
+    class NeverFetched:
+        content_type = "image/png"
+
+        def fetch_bytes(self) -> bytes:
+            raise AssertionError(
+                "the media reference must not be fetched when the local fixture exists"
+            )
+
+    fixture_dir = tmp_path / "evaluation" / "fixtures"
+    fixture_dir.mkdir(parents=True)
+    image = fixture_dir / "mnist-digit-1.png"
+    image.write_bytes(b"local-png-bytes")
+
+    scenario_id = "pred-and-explain-001"
+    _write_scenario(tmp_path, scenario_id, image)
+
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    deps = make_deps(graph, api)
+    deps.root = tmp_path
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [NeverFetched()]}]),
+        deps,
+    )
+
+    assert result.failure is None
+    assert api.uploads[0]["content"] == b"local-png-bytes"
+    assert api.uploads[0]["media_type"] == "image/png"
+    assert api.uploads[0]["filename"].endswith("mnist-digit-1.png")
+
+
+def test_runner_falls_back_to_media_when_the_local_file_is_missing(
+    catalog: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """A stale local path (moved repo, missing fixture) must not break the run."""
+
+    class MediaRef:
+        content_type = "image/png"
+
+        def fetch_bytes(self) -> bytes:
+            return b"media-png-bytes"
+
+    scenario_id = "pred-and-explain-001"
+    _write_scenario(tmp_path, scenario_id, tmp_path / "evaluation" / "fixtures" / "missing.png")
+
+    graph = FakeGraph([turn1_messages()])
+    api = FakeApi(catalog)
+    deps = make_deps(graph, api)
+    deps.root = tmp_path
+    result = run(
+        case_dict(turns=[{"text": "Predict.", "attachments": [MediaRef()]}]),
+        deps,
+    )
+
+    assert result.failure is None
+    assert api.uploads[0]["content"] == b"media-png-bytes"
