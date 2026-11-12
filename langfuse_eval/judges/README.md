@@ -89,7 +89,39 @@ not needed today.
 - Note: the judge model was switched from `gpt-oss-120b` to `glm-5.3-flash` by
   the user before any judged run; all five evaluators use `glm-5.3-flash`.
 
+## Task 9 — calibration (reduced sample, 2026-11-12)
+
+- Scope (user decision): **reduced sample** instead of all 115 checks — every
+  item whose judge verdict is not `true` (false/unknown/missing) plus up to 5
+  `true` items per judge (prioritised by hard-score fails, then alphabetical).
+- Calibration run: `gpt-oss-120b__20261112-000450__r1` (23 items, hard pass
+  rate 0.913). All five judges were attached to the live evaluation rule
+  (`Spike groundedness on smoke experiment roots`, id `cmwcrk9al000dms4me70kb6di`)
+  for this run; the rule still fires only on incoming observations.
+- Judge coverage after ~10 min: 22/23 for four judges, 23/23 for Answer
+  Relevance. Four judge×item cells failed with "No output generated" /
+  "No object generated: could not parse the response" (glm-5.3-flash
+  occasionally emits unparseable structured output; Langfuse schedules up to
+  4 retries in a 120-minute window):
+  - `No Unrequested Verdict` × basic-model-info-002
+  - `No Causal Overclaim` × standard-global-explanation-005
+  - `Check Answer Groundedness` × complex-thread-isolation-017
+  - `No Fabrication After Failure` × model-information-limit-100
+  Missing cells are never passes (Review Focus #1); the human labels them
+  from scratch in the queue.
+- Human-check machinery: one CATEGORICAL score config per judge score name
+  (true=1, false=0, unknown=-1 — the server requires numeric category values,
+  see the ledger ruling) and one annotation queue per judge
+  (`Calibration <judge name>`). Queue contents:
+  - Check Answer Groundedness: 16 items
+  - Answer Relevance: 6 items
+  - No Causal Overclaim: 10 items
+  - No Unrequested Verdict: 12 items
+  - No Fabrication After Failure: 23 items
+  - **Total: 67 human checks**
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 - Baseline run: **`gpt-oss-120b__20261111-235658__r1`**
   (experiment id `eedc06516a953653`, 23 items, UI:
