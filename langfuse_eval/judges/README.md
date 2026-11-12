@@ -287,6 +287,25 @@ baseline in this README matches these versions. Live LLM runs vary
 (21/23 calibration, 19/23 reference, 16/23 here) — pass^k over repeats is
 the variance-aware metric.
 
+## Evaluator reset to v1 (2026-11-12, user request)
+
+All five evaluators were deleted and recreated from their final rubric files,
+so every judge starts clean at **version 1**. New evaluator ids (also in
+`langfuse_eval/judges/evaluator-ids.json`):
+
+| Judge | v1 id |
+|---|---|
+| Check Answer Groundedness | `cmwdy15dm00icms4mqcbc81bj` |
+| Answer Relevance | `cmwdy16ib00igms4mhxaowcbl` |
+| No Causal Overclaim | `cmwdy17ky00ikms4mr9u60whd` |
+| No Unrequested Verdict | `cmwdy18as00ioms4m2qohp8go` |
+| No Fabrication After Failure | `cmwdy192600isms4ms9z2swkc` |
+
+The live rule (`cmwcrk9al000dms4me70kb6di`) is re-wired to these ids. The
+baseline run's judge scores are preserved (Langfuse keeps scores produced by
+a deleted evaluator): 23/23/23/22/23 coverage on
+`gpt-oss-120b__20261112-191049__r1`. The old ids above are historical only.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
 
 
