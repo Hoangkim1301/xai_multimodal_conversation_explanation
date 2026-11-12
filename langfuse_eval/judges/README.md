@@ -283,13 +283,12 @@ as live-confirmed.
   (10 true, 9 false, 3 unknown), 1 missing (`standard-why-not-007` — still
   pending or failed at read time). A `missing` item means the judge failed or
   has not finished on it; investigate before continuing (Task 8 step 3).
-- Rubric hashes at the time of the baseline run:
-- rubric hash answer_relevance.md: 1f6ce6f64802f4a343eab53d6b787fb06bf33e9f8a5cbaeb3b5b3eba8d91f026
-- rubric hash groundedness.md: ad281ad75ef3c8ff096e1153120396ee1e38c5a8b1a35c77476ca306a5d7dd10
-- rubric hash no_causal_overclaim.md: 28ea2d9bc30cbcce23b72e202ae77fc456122201858ec61fce944682f076a4a6
-- rubric hash no_fabrication_after_failure.md: 08ae513a078db7158bb3e4cf578ebf01bbd97f7199c01a32fce55d15d8d9a4eb
-- rubric hash no_unrequested_verdict.md: ad0d2d4bb62a31344631ee575aae115d4ee49e0bae8c28f86de5a984b7fad274
-- rubric hash README.md: c2ca25dd689127b27c7b35c67e08adaebfb882030308725fdfc2814f915d4557
+- Rubric hashes (refreshed 2026-11-12 after the calibration rubric revisions, evaluator versions: groundedness v9, answer_relevance v4, no_causal_overclaim v6, no_unrequested_verdict v5, no_fabrication_after_failure v5; the originals were taken at baseline time):
+- rubric hash answer_relevance.md: 35e39f835d90c85b6fdd529269904da4874e11804a9740bcdc496dfc6e341a9c
+- rubric hash groundedness.md: 4df85dea70cfc0a8bc4ba7d21a74b0255c71107732a87e25c3b09969087e156d
+- rubric hash no_causal_overclaim.md: 290399763c471fcdc63081ee05c2d2a77c4e29041309a1721e854769c794470d
+- rubric hash no_fabrication_after_failure.md: 889d4a0131aefa5a64a8ffa06e94d6635c60482f311da17a475c57e686ba4759
+- rubric hash no_unrequested_verdict.md: 5c7c3e3ffe7487e1743876e1df152ca0192d6f4c8e11d04e95d98a2b9fb6cacd
 
 ## Task 3 — judge spike result (2026-11-12)
 
