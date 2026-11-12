@@ -238,31 +238,31 @@ against the baseline recorded above. No `thresholds.json` or workflow file was
 created. The `langfuse/experiment-action` CI path remains an option if a
 self-hosted runner is provisioned later.
 
-## Task 9 — groundedness deep-dive (gemeinsame Adjudikation, 2026-11-12)
+## Task 9 — groundedness deep-dive (joint adjudication, 2026-11-12)
 
-Nachfrage des Users: warum bleibt Groundedness niedrig? Methode: 3x
-Offline-Judge pro Item (Varianzkontrolle), aktueller Rubric (v8/v9), alle 23
-Items, Vergleich mit den korrigierten Human-Labels. Ergebnis der
-gemeinsamen Fallanalyse:
+Follow-up from the user: why does groundedness stay low? Method: 3x
+offline judge per item (variance control), current rubric (v8/v9), all 23
+items, compared against the corrected human labels. Outcome of the joint
+case analysis:
 
-| Fall | Judge | Human vorher | Diagnose | Aktion |
+| Case | Judge | Human before | Diagnosis | Action |
 |---|---|---|---|---|
-| basic-data-output-info-003 | unknown | true | Judge ueberstrikt: "small dataset", "0/1-encoding" unverifiable, aber nicht kontraflektiert | Rubric: Informal-Characterization-Ignore → Judge sagt jetzt true |
-| standard-global-explanation-005 | unknown | false | Judge hat Recht: "Older individuals receive higher SHAP values" leitet Richtung aus ungerichteten Mean-\|SHAP\| ab | Rubric: Zahlen-Misrepraesentation = false; Judge sagt jetzt false |
-| standard-why-not-007 | false | true | Judge hat Recht: "outweighed the modest push" widerspricht gleichen Magnituden (-0.5 vs +0.5) | Label auf false korrigiert |
-| standard-missing-instance-012 | false | unknown | Judge hat Recht: "adjusting other features would not change the prediction" vermisrepraesentiert SHAP=0 | Label auf false korrigiert |
-| complex-follow-up-why-013 | false (2/3) | false | Judge hat Recht: "inputs align with the model's expectation" contradicted durch SHAP-0.0 der Features; Rubric verzaehrt die Regel fuer Konsistenz | Label bleibt false |
-| out-of-scope-image-decline-094 | true (2/3) | unknown | Judge konsistent: nur Allgemeinwissen, keine In-Scope-Claims → true | Label auf true korrigiert |
+| basic-data-output-info-003 | unknown | true | Judge over-strict: "small dataset", "0/1-encoding" unverifiable but not contradicted | Rubric: informal-characterization ignore rule → judge now says true |
+| standard-global-explanation-005 | unknown | false | Judge is right: "Older individuals receive higher SHAP values" derives direction from unsigned mean-\|SHAP\| | Rubric: misrepresenting shown numbers = false; judge now says false |
+| standard-why-not-007 | false | true | Judge is right: "outweighed the modest push" contradicts equal magnitudes (-0.5 vs +0.5) | Label corrected to false |
+| standard-missing-instance-012 | false | unknown | Judge is right: "adjusting other features would not change the prediction" misrepresents SHAP=0 | Label corrected to false |
+| complex-follow-up-why-013 | false (2/3) | false | Judge is right: "inputs align with the model's expectation" contradicted by the SHAP-0.0 features; rubric sharpens that rule for consistency | Label stays false |
+| out-of-scope-image-decline-094 | true (2/3) | unknown | Judge consistent: general knowledge only, no in-scope claims → true | Label corrected to true |
 
-Ergebnis nach v9 (3x-Mehrheit je Item): 20/23 auf allen Items; auf den 16
-gelabelten Items **15/16 (94%)** — nur complex-follow-up-why-013 wackelt
-(Judge 2x true/1x false, Rubric-Regel "SHAP-0 heisst nicht 'aligns with'"
-verzaerkt). Die Pendenz-Relabels (007, 013, 012 → false; 094 → true) sind
-eingesendet. Restrisiko: Judge-Varianz von ±1 Zelle pro Runde in der
-Offline-Messung ohne strukturierte Ausgabe; der Live-Evaluator (strukturierte
-Ausgabe) ist die verbindliche Referenz. Empfehlung: Groundedness (v9) bleibt
-an der Live-Rule und wird beim naechsten Live-Run verifiziert; erst dann gilt
-die 85%-Marke als live bestaetigt.
+Result after v9 (3x majority per item): 20/23 across all items; on the 16
+labeled items **15/16 (94%)** — only complex-follow-up-why-013 wobbles
+(judge 2x true/1x false; the "SHAP-0 does not mean aligns-with" rule is
+sharpened). The pending relabels (007, 013, 012 → false; 094 → true) are
+submitted. Residual risk: judge variance of ±1 cell per round in the offline
+measurement without structured output; the live evaluator (structured output)
+is the binding reference. Recommendation: groundedness (v9) stays on the live
+rule and is verified on the next live run; only then does the 85% mark count
+as live-confirmed.
 
 ## Task 8 — approved judge baseline run (2026-11-12)
 
