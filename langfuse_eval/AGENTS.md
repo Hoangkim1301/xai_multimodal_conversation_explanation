@@ -4,6 +4,40 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 3.11+ package (its own `pyproject.toml`, installed editable into the repo
 `.venv`); it never imports from `backend/`. It reads `evaluation/` read-only.
 
+## Judge and report conventions (Plan 4, 2026-11-12)
+
+- The five LLM-as-a-judge evaluators are **Langfuse-native**: they are created
+  and versioned in the Langfuse server and executed by its worker. Their
+  prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
+  the API-created evaluators wrap that file text plus fixed variable slots.
+  `langfuse_eval/judges/README.md` is the decisions/calibration record.
+- Judge verdicts are categorical `true`/`false`/`unknown`. `unknown` is never
+  a pass. `report.normalize_verdict` maps strings, booleans, and the NUMERIC
+  1/0 form Langfuse returns for boolean scores.
+- The `report` command (`simxai-langfuse-eval report --runs <run>...`) joins
+  scores per experiment item: the experiment item id equals the scenario id,
+  and scores are fetched with `scores.get_many(trace_id=item.trace_id)` — the
+  embedded `list_items` score list does not include judge/trace-level scores
+  on 4.77.0. Pass^k is computed **per model** (`group_runs_by_model` splits
+  `{model}__{stamp}__r{i}` run names), then `compare_models` prints one row
+  per item with one column per model.
+- The task output passed to judges flows through `run.neutralize_media` —
+  data URIs and base64-like runs of 200+ chars become `<media omitted>`; no
+  image payload reaches a judge.
+- The default hard-score set for the report is `HARD_SCORES` minus
+  `CONDITIONAL_HARD_SCORES`: `recovered_from_error` is only emitted when a
+  guard refusal occurred, so its absence on a clean item means "not
+  applicable", not "unknown". An explicit `--hard` list can still request it.
+- `rubric_hashes` fingerprints the judge prompt files (excluding README.md)
+  and the report warns when they changed between compared runs; the baseline
+  hashes are recorded in `langfuse_eval/judges/README.md` with the baseline
+  run.
+- The annotation-score ingestion path silently drops ANNOTATION-source scores
+  without `configId` (worker log: "configId is required when source is
+  ANNOTATION"); label updates must carry the per-judge score config id, and
+  CATEGORICAL score values are strings even when the config's categories are
+  numeric.
+
 ## Layout
 
 - `src/langfuse_eval/scenario.py` — pydantic models for the new dataset-item
