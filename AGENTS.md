@@ -430,6 +430,30 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Stop `langgraph dev` only with `taskkill /PID <pid> /T /F`; `Stop-Process`
   leaves orphaned `multiprocessing.spawn` workers serving stale port 8123.
 
+## Langfuse Judges (Plan 4, langfuse_eval)
+
+- The five LLM-as-a-judge evaluators are Langfuse-native (created via the
+  public API, executed by the Langfuse worker through the `simxai-judge` LLM
+  connection, model `glm-5.3-flash`); their prompt sources live in
+  `langfuse_eval/judges/*.md` and the decisions/calibration record in
+  `langfuse_eval/judges/README.md`. Four judges are calibrated (≥85%
+  agreement, zero false passes) and attached to the live evaluation rule;
+  `Check Answer Groundedness` is not approved (hidden-metadata limitation)
+  and is detached.
+- The judge score join is per experiment item: `experiment_item_id` equals the
+  scenario id, and scores are fetched with `scores.get_many(trace_id=...)` —
+  the embedded `list_items` scores exclude judge/trace-level scores on 4.77.0.
+  Pass^k is computed per model in `report.py`; the `report` CLI command
+  compares models side by side. Release gating is manual (CI gate skipped —
+  the stack is not reachable from hosted runners).
+- The gateway hostname `api.siemens.com` resolves into the corporate CGNAT
+  range, so Langfuse's SSRF check needs
+  `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST=api.siemens.com` in
+  `langfuse/.env`. ANNOTATION-source score updates must carry a `configId`
+  (the ingestion silently drops them otherwise) and CATEGORICAL values are
+  strings even when the config's categories are numeric. See
+  `langfuse_eval/AGENTS.md` for the full judge conventions.
+
 ## Agent Evaluation Harness
 
 - The harness is a read-only observer of the normal app. Start the frontend, FastAPI, and LangGraph services with `scripts/start-system.ps1`, upload/select models and datasets in the app, then run `scripts/run-evaluation.ps1`.
