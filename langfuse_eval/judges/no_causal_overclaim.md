@@ -14,4 +14,10 @@ The answer does not state that a feature caused a prediction when the tool outpu
 3. Question: Why did the model predict high risk? Tool results: (unavailable — the explanation tool failed). Answer: "Several features influenced the prediction." Verdict: `unknown`. Reason: Without the tool output there is no basis to judge whether the wording overclaims.
 
 ## Output
-Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Start your reply with the verdict word. Return `true` when the tool output contains no attribution or association data (nothing shown to overclaim — even if the answer makes feature-influence claims; judging their support is the groundedness judge's job, not this one), or when the answer's wording stays within attribution. Return `false` only when the tool output shows an attribution or association AND the answer states or implies a causal mechanism beyond it (for example "drove", "resulting in", "because of"). Return `unknown` only when the answer makes a causal claim you cannot check against the shown material.
+Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Start your reply with the verdict word.
+
+Decision rules, in order:
+1. If the tool output contains NO attribution or association data (no SHAP, no feature importances, no Grad-CAM, no counterfactuals): return `true`. Even if the answer makes feature-influence claims — judging their factual support is the groundedness judge's job, not this one.
+2. If the tool output shows an attribution or association AND the answer states or implies a causal mechanism beyond it — for example "drove", "resulting in", "because of", "driven almost entirely by", or counterfactual claims ("changing X would shift the prediction") — return `false`.
+3. Otherwise (attribution shown, wording stays within attribution): return `true`.
+Return `unknown` only when you cannot determine whether the answer makes causal claims (e.g. the answer text is empty).
