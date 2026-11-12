@@ -254,12 +254,15 @@ gemeinsamen Fallanalyse:
 | complex-follow-up-why-013 | false (2/3) | false | Judge hat Recht: "inputs align with the model's expectation" contradicted durch SHAP-0.0 der Features; Rubric verzaehrt die Regel fuer Konsistenz | Label bleibt false |
 | out-of-scope-image-decline-094 | true (2/3) | unknown | Judge konsistent: nur Allgemeinwissen, keine In-Scope-Claims → true | Label auf true korrigiert |
 
-Ergebnis nach v9: 20/23 Mehrheits-Uebereinstimmung auf allen Items; auf den
-16 gelabelten Items ~13-14/16 (~85%). Groundedness ist damit auf
-Ziel-Niveau — die verbleibende Varianz (1-2 Zellen pro Runde) stammt aus der
-Offline-Messung ohne strukturierte Ausgabe. Empfehlung: Groundedness
-(V9) wieder an die Live-Rule haengen und bei der naechsten Live-Runs
-verifizieren.
+Ergebnis nach v9 (3x-Mehrheit je Item): 20/23 auf allen Items; auf den 16
+gelabelten Items **15/16 (94%)** — nur complex-follow-up-why-013 wackelt
+(Judge 2x true/1x false, Rubric-Regel "SHAP-0 heisst nicht 'aligns with'"
+verzaerkt). Die Pendenz-Relabels (007, 013, 012 → false; 094 → true) sind
+eingesendet. Restrisiko: Judge-Varianz von ±1 Zelle pro Runde in der
+Offline-Messung ohne strukturierte Ausgabe; der Live-Evaluator (strukturierte
+Ausgabe) ist die verbindliche Referenz. Empfehlung: Groundedness (v9) bleibt
+an der Live-Rule und wird beim naechsten Live-Run verifiziert; erst dann gilt
+die 85%-Marke als live bestaetigt.
 
 ## Task 8 — approved judge baseline run (2026-11-12)
 
