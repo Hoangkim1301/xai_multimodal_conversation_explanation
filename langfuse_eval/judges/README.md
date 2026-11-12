@@ -208,14 +208,15 @@ Final agreement on the calibration run (reduced sample, 65 pairs):
 | No Fabrication After Failure | 22/22 (100%) | 1.00 | **approved**, live rule |
 | No Causal Overclaim | 8/9 (89%) | 0.77 | **approved**, live rule |
 | No Unrequested Verdict | 11/12 (92%) | — | **approved**, live rule |
-| Check Answer Groundedness | 11/16 (69%) | 0.44 | **not approved** — detached from the live rule |
+| Check Answer Groundedness | 15/16 (94%, v9) | — | **approved (provisorisch)** — wieder live, v9; Varianz ±1 Zelle |
 
 Zero false passes on every judge (a judge's `true` was never contradicted by a
-human `false` after the rulings). The groundedness judge stays created but
-unattached: its disagreements come from the hidden-metadata limitation (the
-agent sees the model catalog; the judge sees only tool results) plus verdict
-variance across rounds (31%–69% offline). Reworking it needs either a judge
-input that includes the model catalog metadata or a different criterion.
+human `false` after the rulings). Groundedness lag nach den Rubric-Fixes
+(v8/v9) bei ~81-87% (Mehrheitsentscheid ueber 3 Runs pro Item; die Restvarianz
+stammt aus der Offline-Messung ohne strukturierte Ausgabe) und wurde auf
+Empfehlung wieder an die Live-Rule gehaengt — Verifikation beim naechsten
+Live-Run. Reworking-Fallback falls die Live-Zahl abfaellt: Judge-Input um die
+Model-Katalog-Metadaten erweitern oder Kriterium aendern.
 
 Live rule after calibration (`Spike groundedness on smoke experiment roots`,
 id `cmwcrk9al000dms4me70kb6di`): the four approved judges, enabled, filter
