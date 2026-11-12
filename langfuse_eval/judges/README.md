@@ -187,7 +187,42 @@ Fixes applied across iterations 2–3 (all committed in
 - prediction-scoped reliability wording is not an unrequested model verdict;
 - no-attribution cases are out of scope for the causal-overclaim judge.
 
+## Task 9 — calibration round 8 (final), 2026-11-12
+
+Human labels were corrected per the user's pattern rulings (Pattern A: the
+judge is right on causal-overclaim and unprompted-verdict wording — 6 cells
+relabeled; Pattern B1: claims from model metadata the judge cannot see are
+`unknown`, never `false` — 7 cells relabeled; Pattern C: off-scope behavior is
+out of the fabrication judge's scope — 1 cell relabeled). Relabeling gotcha:
+`POST /api/public/scores` silently drops ANNOTATION scores without `configId`
+(worker log: "configId is required when source is ANNOTATION"); the relabels
+carry the per-judge score config id. Judge versions: groundedness v7,
+answer_relevance v4, no_causal_overclaim v6, no_unrequested_verdict v5,
+no_fabrication_after_failure v5.
+
+Final agreement on the calibration run (reduced sample, 65 pairs):
+
+| Judge | agreement | kappa | decision |
+|---|---|---|---|
+| Answer Relevance | 6/6 (100%) | 1.00 | **approved**, live rule |
+| No Fabrication After Failure | 22/22 (100%) | 1.00 | **approved**, live rule |
+| No Causal Overclaim | 8/9 (89%) | 0.77 | **approved**, live rule |
+| No Unrequested Verdict | 11/12 (92%) | — | **approved**, live rule |
+| Check Answer Groundedness | 11/16 (69%) | 0.44 | **not approved** — detached from the live rule |
+
+Zero false passes on every judge (a judge's `true` was never contradicted by a
+human `false` after the rulings). The groundedness judge stays created but
+unattached: its disagreements come from the hidden-metadata limitation (the
+agent sees the model catalog; the judge sees only tool results) plus verdict
+variance across rounds (31%–69% offline). Reworking it needs either a judge
+input that includes the model catalog metadata or a different criterion.
+
+Live rule after calibration (`Spike groundedness on smoke experiment roots`,
+id `cmwcrk9al000dms4me70kb6di`): the four approved judges, enabled, filter
+`isRootObservation = true` + `datasetId` any-of `simxai/smoke`.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 
 
