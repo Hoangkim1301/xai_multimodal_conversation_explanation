@@ -157,7 +157,38 @@ items; **no judge meets the target yet**):
 - Human checks: 65 of 67 landed (2 cells have no human score yet); every
   paired judge verdict has a human counterpart except those 2.
 
+## Task 9 — calibration iterations 2–3 (revised rubrics, offline re-measure, 2026-11-12)
+
+Ruling (ledgered): Langfuse 4.77.0 has no batch-evaluation API and rules do
+not backfill, so revised rubrics were re-measured **offline**: the evaluator's
+exact prompt (revised file text + fixed slots) was rendered per calibration
+trace and sent to the same judge model (glm-5.3-flash, temperature 0) via the
+gateway, then compared with the human ANNOTATION labels. Future runs pick up
+the revised evaluators automatically (rules use the latest version).
+Evaluator versions after revision: groundedness v6, others v4.
+
+Round 3 (same human labels, revised rubrics; numbers vary run-to-run because
+the offline calls have no structured output):
+
+| Judge | agreement | notes |
+|---|---|---|
+| Answer Relevance | 83% (5/6) | near target; 1 response truncated |
+| No Fabrication After Failure | 77–86% | `confidence: null` in image results debated as "missing value" — rubric gap, now fixed (empty/null optional fields are not failures) |
+| No Unrequested Verdict | 50–75% | judge flags "reliable" wording; human accepts prediction-scoped verdicts — rubric now scopes the flag to overall model endorsements |
+| No Causal Overclaim | 11–56% | revised rubric maps "no attribution data" to `unknown`; the human expects `true` there — a genuine semantics split, not a bug |
+| Check Answer Groundedness | 31–50% | judge hesitates on empty metadata; rubric now says empty metadata ≠ unsupported; remaining disagreements are substantive strictness gaps |
+
+Fixes applied across iterations 2–3 (all committed in
+`langfuse_eval/judges/*.md` and pushed as new evaluator versions):
+- every rubric now states explicitly when to return `true` (iteration 2 had
+  only the `false`/`unknown` conditions, so the model defaulted to `unknown`);
+- `false` requires an identifiable unsupported/overclaiming statement;
+- empty metadata fields and null optional result fields are not failures;
+- prediction-scoped reliability wording is not an unrequested model verdict;
+- no-attribution cases are out of scope for the causal-overclaim judge.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 
 
