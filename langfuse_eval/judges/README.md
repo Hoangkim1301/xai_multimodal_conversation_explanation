@@ -89,7 +89,29 @@ not needed today.
 - Note: the judge model was switched from `gpt-oss-120b` to `glm-5.3-flash` by
   the user before any judged run; all five evaluators use `glm-5.3-flash`.
 
+## Task 8 — approved judge baseline run (2026-11-12)
+
+- Baseline run: **`gpt-oss-120b__20261111-235658__r1`**
+  (experiment id `eedc06516a953653`, 23 items, UI:
+  http://localhost:3000/project/simxai-eval/experiments/results?baseline=eedc06516a953653).
+- Code hard scores (report's default set, 12): **17/23 items pass**
+  (pass_rate 0.773). The clean reference run
+  `gpt-oss-120b__20261111-220917__r1` (pre-judge) scored 19/23 — live LLM runs
+  vary run to run; the baseline for calibration is the judged run above.
+- Groundedness judge on the baseline run: 22/23 items scored
+  (10 true, 9 false, 3 unknown), 1 missing (`standard-why-not-007` — still
+  pending or failed at read time). A `missing` item means the judge failed or
+  has not finished on it; investigate before continuing (Task 8 step 3).
+- Rubric hashes at the time of the baseline run:
+- rubric hash answer_relevance.md: 1f6ce6f64802f4a343eab53d6b787fb06bf33e9f8a5cbaeb3b5b3eba8d91f026
+- rubric hash groundedness.md: ad281ad75ef3c8ff096e1153120396ee1e38c5a8b1a35c77476ca306a5d7dd10
+- rubric hash no_causal_overclaim.md: 28ea2d9bc30cbcce23b72e202ae77fc456122201858ec61fce944682f076a4a6
+- rubric hash no_fabrication_after_failure.md: 08ae513a078db7158bb3e4cf578ebf01bbd97f7199c01a32fce55d15d8d9a4eb
+- rubric hash no_unrequested_verdict.md: ad0d2d4bb62a31344631ee575aae115d4ee49e0bae8c28f86de5a984b7fad274
+- rubric hash README.md: c2ca25dd689127b27c7b35c67e08adaebfb882030308725fdfc2814f915d4557
+
 ## Task 3 — judge spike result (2026-11-12)
+
 
 Setup: evaluator `Check Answer Groundedness` (id `cmwcrgot50005ms4mvqrf278b`,
 v3) — LLM-as-a-judge, model `glm-5.3-flash` via the `simxai-judge` connection,
