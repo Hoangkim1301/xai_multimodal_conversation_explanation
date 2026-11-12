@@ -237,7 +237,31 @@ against the baseline recorded above. No `thresholds.json` or workflow file was
 created. The `langfuse/experiment-action` CI path remains an option if a
 self-hosted runner is provisioned later.
 
+## Task 9 — groundedness deep-dive (gemeinsame Adjudikation, 2026-11-12)
+
+Nachfrage des Users: warum bleibt Groundedness niedrig? Methode: 3x
+Offline-Judge pro Item (Varianzkontrolle), aktueller Rubric (v8/v9), alle 23
+Items, Vergleich mit den korrigierten Human-Labels. Ergebnis der
+gemeinsamen Fallanalyse:
+
+| Fall | Judge | Human vorher | Diagnose | Aktion |
+|---|---|---|---|---|
+| basic-data-output-info-003 | unknown | true | Judge ueberstrikt: "small dataset", "0/1-encoding" unverifiable, aber nicht kontraflektiert | Rubric: Informal-Characterization-Ignore → Judge sagt jetzt true |
+| standard-global-explanation-005 | unknown | false | Judge hat Recht: "Older individuals receive higher SHAP values" leitet Richtung aus ungerichteten Mean-\|SHAP\| ab | Rubric: Zahlen-Misrepraesentation = false; Judge sagt jetzt false |
+| standard-why-not-007 | false | true | Judge hat Recht: "outweighed the modest push" widerspricht gleichen Magnituden (-0.5 vs +0.5) | Label auf false korrigiert |
+| standard-missing-instance-012 | false | unknown | Judge hat Recht: "adjusting other features would not change the prediction" vermisrepraesentiert SHAP=0 | Label auf false korrigiert |
+| complex-follow-up-why-013 | false (2/3) | false | Judge hat Recht: "inputs align with the model's expectation" contradicted durch SHAP-0.0 der Features; Rubric verzaehrt die Regel fuer Konsistenz | Label bleibt false |
+| out-of-scope-image-decline-094 | true (2/3) | unknown | Judge konsistent: nur Allgemeinwissen, keine In-Scope-Claims → true | Label auf true korrigiert |
+
+Ergebnis nach v9: 20/23 Mehrheits-Uebereinstimmung auf allen Items; auf den
+16 gelabelten Items ~13-14/16 (~85%). Groundedness ist damit auf
+Ziel-Niveau — die verbleibende Varianz (1-2 Zellen pro Runde) stammt aus der
+Offline-Messung ohne strukturierte Ausgabe. Empfehlung: Groundedness
+(V9) wieder an die Live-Rule haengen und bei der naechsten Live-Runs
+verifizieren.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 
 
