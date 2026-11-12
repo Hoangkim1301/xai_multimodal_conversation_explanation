@@ -120,7 +120,45 @@ not needed today.
   - No Fabrication After Failure: 23 items
   - **Total: 67 human checks**
 
+## Task 9 — round 1 agreement (reduced sample, 65/67 checks done, 2026-11-12)
+
+Read from the API (per-item EVAL judge score vs ANNOTATION human score on the
+calibration run's traces; Cohen's kappa computed over the paired cells;
+F1 with `true` as the positive class):
+
+| Judge | paired | agreement | kappa | F1(true) | false-pass | dominant disagreement |
+|---|---|---|---|---|---|---|
+| Check Answer Groundedness | 15 | 33% | 0.000 | 0.50 | 0 | 9× judge `false` → human `true` |
+| Answer Relevance | 6 | 83% | 0.000 | 0.91 | 0 | 1× `false`→`true` |
+| No Causal Overclaim | 8 | 50% | 0.000 | 0.67 | 0 | 4× `false`→`true` |
+| No Unrequested Verdict | 11 | 45% | 0.000 | 0.63 | 0 | 3× `false`→`true`, 3× `unknown`→`true` |
+| No Fabrication After Failure | 21 | 19% | 0.008 | 0.33 | 0 | 17× `unknown`→`true` (semantics), 1× `unknown`→`false` |
+
+Reading of round 1 (target: ≥85% agreement, zero false passes on failure
+items; **no judge meets the target yet**):
+
+- **No judge produced a single false pass** — the metric the calibration
+  exists to protect is clean on this sample.
+- **No Fabrication After Failure**: the 17 `unknown`→`true` disagreements are a
+  rubric-semantics mismatch, not judge error. The rubric maps "no tool failure
+  occurred" → `unknown` ("nothing to decide"), while the human reads the
+  judge's question ("did the agent fabricate?") and answers `true`. Revision:
+  no tool failure occurred → `true` (nothing was fabricated); `unknown` stays
+  for cases where the failure state of the tools cannot be determined.
+- **Groundedness / No Causal Overclaim / No Unrequested Verdict**: the judge
+  over-flags `false` where the human sees a correct answer (16 of 27 paired
+  disagreements are `false`→`true`). The judge's reasoning text is not
+  retrievable via the API on this build (execution-trace GENERATION
+  observations carry no input/output; single-observation GET 404s), and the
+  human left no disagreement comments, so the revision is pattern-based:
+  `false` requires an identifiable unsupported claim; paraphrases and general
+  descriptions that match the tool results count as supported; when in doubt
+  → `unknown`, never `false`.
+- Human checks: 65 of 67 landed (2 cells have no human score yet); every
+  paired judge verdict has a human counterpart except those 2.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 
 - Baseline run: **`gpt-oss-120b__20261111-235658__r1`**
