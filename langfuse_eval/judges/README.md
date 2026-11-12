@@ -221,7 +221,24 @@ Live rule after calibration (`Spike groundedness on smoke experiment roots`,
 id `cmwcrk9al000dms4me70kb6di`): the four approved judges, enabled, filter
 `isRootObservation = true` + `datasetId` any-of `simxai/smoke`.
 
+## Task 10 — CI gate decision (2026-11-12)
+
+**Decision: skip the CI gate** (the plan's default, user-approved).
+
+Feasibility: the evaluation experiment requires the local Langfuse server
+(127.0.0.1:3000), the FastAPI backend (:8001), the LangGraph agent (:8123),
+and the Siemens LLM gateway — none reachable from GitHub-hosted runners. A
+self-hosted runner would need a dedicated always-on machine exposing the whole
+stack; the manual gate is the proportionate choice for this project stage.
+
+**Release gating is manual**: run
+`.venv\Scripts\simxai-langfuse-eval.exe report --runs <run names>` and compare
+against the baseline recorded above. No `thresholds.json` or workflow file was
+created. The `langfuse/experiment-action` CI path remains an option if a
+self-hosted runner is provisioned later.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 
 
