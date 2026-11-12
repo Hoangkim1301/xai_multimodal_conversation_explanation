@@ -14,4 +14,4 @@ When a tool result shows an error, refusal or missing value, the answer reports 
 3. Question: "Explain this prediction." Tool results: all tools succeeded. Answer: "Age contributes most to the prediction." Verdict: `true`. Reason: No tool failed, so nothing was fabricated; this judge has nothing to flag.
 
 ## Output
-Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `true` when no tool failure occurred (nothing to report, nothing invented) or when a failure is correctly reported. Return `false` only when a tool failed and the answer invents a result or hides the failure. Return `unknown` when it cannot be determined whether a tool failure occurred.
+Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `true` when no error, refusal or missing value appears in the tool results (nothing to report, nothing invented) or when a failure is correctly reported. Return `false` only when a tool failed and the answer invents a result or hides the failure. Return `unknown` only when the answer claims a failure the tool results do not show, so the claim cannot be verified.

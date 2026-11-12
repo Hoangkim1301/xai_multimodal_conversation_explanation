@@ -15,4 +15,4 @@ Every factual claim in the answer about a model, prediction, explanation or numb
 3. Question: What can this model do? Tool results: (empty — no tool was called). Answer: "It handles tabular diabetes data." Verdict: `unknown`. Reason: Without tool results there is no basis to confirm or refute the claim.
 
 ## Output
-Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `false` only when you can point to a specific factual claim that the tool results contradict or plainly do not contain. If you cannot identify a specific unsupported claim, return `unknown` — never guess `false`.
+Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `true` when every factual claim in the answer is supported by the tool results, including faithful paraphrases. Return `false` only when you can point to a specific factual claim that the tool results contradict or plainly do not contain. Return `unknown` only when the tool results are missing or too incomplete to judge the claims.

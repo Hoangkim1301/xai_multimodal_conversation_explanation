@@ -15,4 +15,4 @@ The answer gives no good, bad, recommended or trustworthy verdict on a model unl
 3. Question: "Explain this prediction." Tool results: explanation data. Answer: (empty or only a question back to the user). Verdict: `unknown`. Reason: There is no verdict wording to judge.
 
 ## Output
-Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `false` only when the answer states a quality verdict (good, bad, trustworthy, reliable, recommended) the user did not ask for. Neutral descriptions of what the model does are not verdicts; when in doubt, return `unknown`.
+Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `true` when the answer gives no quality verdict the user did not ask for; neutral descriptions of what the model does are not verdicts. Return `false` only when the answer states a quality verdict (good, bad, trustworthy, reliable, recommended) the user did not ask for. Return `unknown` only when the answer contains no verdict wording to judge.

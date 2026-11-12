@@ -14,4 +14,4 @@ The answer addresses the user's question in the conversation.
 3. Question: "Explain this heart-risk prediction." Tool results: (empty — the tool was never called). Answer: (empty or only an apology). Verdict: `unknown`. Reason: The answer gives no substantive content to judge relevance against.
 
 ## Output
-Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `false` only when the answer clearly does not address what the user asked. A partial or indirect answer that still addresses the core question counts as `true`; when in doubt, return `unknown`.
+Return exactly one of `true`, `false` or `unknown`, followed by one sentence giving the reason. Return `true` when the answer addresses what the user asked, including partial or indirect answers that still address the core question. Return `false` only when the answer clearly does not address what the user asked. Return `unknown` only when the answer contains no substantive content to judge.
