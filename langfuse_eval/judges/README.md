@@ -264,7 +264,31 @@ is the binding reference. Recommendation: groundedness (v9) stays on the live
 rule and is verified on the next live run; only then does the 85% mark count
 as live-confirmed.
 
+## Clean slate (2026-11-12, user-approved)
+
+All evaluation traces older than the new baseline were deleted from the
+Langfuse project: 331 traces total (77 experiment-item traces from the 8
+older experiments incl. the spike probes, and 254 judge-execution traces).
+Kept: the chat traces (environment `default`, 326 traces), the 6 datasets
+with their 100 items, the LLM connection, the five calibrated evaluators,
+the live evaluation rule, the score configs and the calibration queues
+(the queues are API-shells now; their item links are dead — UI-only
+cosmetic). Old experiment *records* cannot be deleted via the API and may
+linger as empty shells in the UI list.
+
+**The stable base going forward is `gpt-oss-120b__20261112-191049__r1`**
+(user's manual run, 23 items) — the first run with the final rubric versions
+(groundedness v9, answer_relevance v4, no_causal_overclaim v6,
+no_unrequested_verdict v5, no_fabrication_after_failure v5). Its numbers:
+16/23 pass^k on hard code scores; judge coverage 23/23 on four judges,
+22/23 on No Unrequested Verdict; groundedness verdicts 15 true / 7 unknown /
+1 false. All future comparisons are v9-rubric vs v9-rubric; the rubric-hash
+baseline in this README matches these versions. Live LLM runs vary
+(21/23 calibration, 19/23 reference, 16/23 here) — pass^k over repeats is
+the variance-aware metric.
+
 ## Task 8 — approved judge baseline run (2026-11-12)
+
 
 
 
