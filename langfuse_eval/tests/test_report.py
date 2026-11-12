@@ -145,6 +145,15 @@ def test_rubric_hashes_from_empty_readme_is_empty() -> None:
     assert rubric_hashes_from_text("No baseline yet.\n") == {}
 
 
+def test_rubric_hashes_exclude_the_readme(tmp_path) -> None:
+    from langfuse_eval.report import rubric_hashes
+
+    (tmp_path / "groundedness.md").write_text("rubric", encoding="utf-8")
+    (tmp_path / "README.md").write_text("record", encoding="utf-8")
+    hashes = rubric_hashes(tmp_path)
+    assert set(hashes) == {"groundedness.md"}
+
+
 def test_fetch_all_scores_follows_the_cursor() -> None:
     from langfuse_eval.report import fetch_all_scores
 

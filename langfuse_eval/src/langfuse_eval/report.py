@@ -59,10 +59,15 @@ def pass_pow_k(per_run: Sequence[Mapping[str, bool | None]]) -> dict[str, str]:
 
 
 def rubric_hashes(directory: Path) -> dict[str, str]:
-    """SHA-256 of each judge prompt file, keyed by file name."""
+    """SHA-256 of each judge prompt file, keyed by file name.
+
+    ``README.md`` is the decision record, not a rubric; it changes with every
+    entry and would otherwise always warn.
+    """
     return {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(directory.glob("*.md"))
+        if path.name != "README.md"
     }
 
 
