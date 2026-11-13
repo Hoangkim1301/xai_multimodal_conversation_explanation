@@ -72,8 +72,16 @@ def _experiment_items_for_run(client: Any, run_name: str) -> list[Any]:
     the scenario id — the join key recorded in ``langfuse_eval/judges/README.md``.
     """
     since = datetime.now(UTC) - timedelta(days=30)
-    experiments = client.api.experiments.list(from_start_time=since)
-    matching = [experiment for experiment in experiments.data if experiment.name == run_name]
+    # The 30-day window accumulates non-deletable experiment records, so the
+    # name match must follow the cursor; one page is only the default 50.
+    matching: list[Any] = []
+    cursor: str | None = None
+    while True:
+        page = client.api.experiments.list(from_start_time=since, cursor=cursor)
+        matching.extend(experiment for experiment in page.data if experiment.name == run_name)
+        cursor = page.meta.cursor if page.meta else None
+        if not cursor:
+            break
     if not matching:
         raise ValueError(f"no experiment named {run_name!r} in the last 30 days")
     experiment = matching[0]

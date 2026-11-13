@@ -25,6 +25,13 @@ def test_judge_file_has_required_sections(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", JUDGE_FILES)
+def test_judge_sections_appear_once(name: str) -> None:
+    text = (JUDGES_DIR / name).read_text(encoding="utf-8")
+    for section in REQUIRED_SECTIONS:
+        assert text.count(section) == 1, f"{name} repeats {section}"
+
+
+@pytest.mark.parametrize("name", JUDGE_FILES)
 def test_judge_output_is_categorical_with_unknown(name: str) -> None:
     text = (JUDGES_DIR / name).read_text(encoding="utf-8")
     for verdict in ("`true`", "`false`", "`unknown`"):

@@ -436,10 +436,10 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   public API, executed by the Langfuse worker through the `simxai-judge` LLM
   connection, model `glm-5.3-flash`); their prompt sources live in
   `langfuse_eval/judges/*.md` and the decisions/calibration record in
-  `langfuse_eval/judges/README.md`. Four judges are calibrated (≥85%
-  agreement, zero false passes) and attached to the live evaluation rule;
-  `Check Answer Groundedness` is not approved (hidden-metadata limitation)
-  and is detached.
+  `langfuse_eval/judges/README.md`. All five judges are calibrated against
+  human labels (zero false passes; groundedness re-approved provisionally with
+  rubric v9 after a deep-dive adjudication — its live verification is pending
+  the next live run) and all five are attached to the live evaluation rule.
 - The judge score join is per experiment item: `experiment_item_id` equals the
   scenario id, and scores are fetched with `scores.get_many(trace_id=...)` —
   the embedded `list_items` scores exclude judge/trace-level scores on 4.77.0.

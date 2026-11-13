@@ -327,10 +327,18 @@ a deleted evaluator): 23/23/23/22/23 coverage on
   pending or failed at read time). A `missing` item means the judge failed or
   has not finished on it; investigate before continuing (Task 8 step 3).
 - Rubric hashes (refreshed 2026-11-12 after the calibration rubric revisions, evaluator versions: groundedness v9, answer_relevance v4, no_causal_overclaim v6, no_unrequested_verdict v5, no_fabrication_after_failure v5; the originals were taken at baseline time):
+- Final-review fix 2026-11-13: `no_fabrication_after_failure.md` had a duplicated
+  `## Ignore` block (three bullets verbatim twice; the corrected file carries the
+  same effective rules — the hash above now reflects the deduplicated file). The
+  live evaluator `No Fabrication After Failure` (v1,
+  `cmwdy192600isms4ms9z2swkc`) still contains the duplicated section; its prompt
+  is semantically unchanged. Update the evaluator to a new version from the
+  corrected file at the next live session (stack is currently stopped), together
+  with the pending groundedness-v9 live verification.
 - rubric hash answer_relevance.md: 35e39f835d90c85b6fdd529269904da4874e11804a9740bcdc496dfc6e341a9c
 - rubric hash groundedness.md: 4df85dea70cfc0a8bc4ba7d21a74b0255c71107732a87e25c3b09969087e156d
 - rubric hash no_causal_overclaim.md: 290399763c471fcdc63081ee05c2d2a77c4e29041309a1721e854769c794470d
-- rubric hash no_fabrication_after_failure.md: 889d4a0131aefa5a64a8ffa06e94d6635c60482f311da17a475c57e686ba4759
+- rubric hash no_fabrication_after_failure.md: 9cb0f3b4ed04995ecad3ff91a1bc6707f5fb0af20d4558662e91a2b8c4d78a9b
 - rubric hash no_unrequested_verdict.md: 5c7c3e3ffe7487e1743876e1df152ca0192d6f4c8e11d04e95d98a2b9fb6cacd
 
 ## Task 3 — judge spike result (2026-11-12)

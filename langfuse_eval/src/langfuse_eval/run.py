@@ -262,7 +262,7 @@ def make_experiment_task(
 
     async def task(*, item: Any, **kwargs: Any) -> dict[str, Any]:
         result = await _run_item(item, deps=deps, observations=observations)
-        return result.model_dump(mode="json")
+        return neutralize_media(result.model_dump(mode="json"))
 
     return task
 

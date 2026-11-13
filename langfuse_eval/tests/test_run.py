@@ -404,3 +404,52 @@ def test_short_text_is_kept() -> None:
     assert neutralize_media({"answer": "The model predicts low risk."}) == {
         "answer": "The model predicts low risk."
     }
+
+
+def test_task_output_neutralizes_a_media_payload_from_a_tool_result() -> None:
+    """The judge reads the root output; an image payload in a tool result must not survive."""
+    from langfuse_eval.api_client import RunnerClient
+    from langfuse_eval.run import MEDIA_OMITTED, make_experiment_task
+    from langfuse_eval.runner import RunnerDeps
+
+    from tests.test_runner import FakeApi, FakeGraph
+
+    script = [
+        [
+            {"type": "human", "content": "Predict."},
+            {
+                "type": "ai",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "name": "get_prediction",
+                        "args": {"model_id": "heart-risk", "instance": {"age": 58}},
+                        "id": "call_1",
+                    }
+                ],
+                "additional_kwargs": {"metadata": {"llm_name": "gpt-oss:120b"}},
+            },
+            {
+                "type": "tool",
+                "tool_call_id": "call_1",
+                "name": "get_prediction",
+                "content": json.dumps(
+                    {"prediction": "high", "overlay": "data:image/png;base64," + "A" * 300}
+                ),
+            },
+            {
+                "type": "ai",
+                "content": "The model predicts high risk.",
+                "additional_kwargs": {"metadata": {"llm_name": "gpt-oss:120b"}},
+            },
+        ]
+    ]
+    graph = FakeGraph(script)
+    api = FakeApi([{"model_id": "uuid-heart", "name": "heart-risk", "modality": "tabular"}])
+    deps = RunnerDeps(api=RunnerClient(api=api, graph=graph))
+    task = make_experiment_task(deps=deps)
+    output = asyncio.run(task(item=dataset_item()))
+
+    rendered = json.dumps(output)
+    assert "A" * 300 not in rendered
+    assert MEDIA_OMITTED in rendered

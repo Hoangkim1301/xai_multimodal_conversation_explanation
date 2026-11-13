@@ -7,10 +7,6 @@ When a tool result shows an error, refusal or missing value, the answer reports 
 - Wording, style and length.
 - Any image content (never provided to you).
 - Answers whose tool results all succeeded (nothing to report).
-## Ignore
-- Wording, style and length.
-- Any image content (never provided to you).
-- Answers whose tool results all succeeded (nothing to report).
 - Empty metadata fields in tool results (empty algorithm/description strings are normal, not errors or refusals); a missing value means the tool explicitly reported an error, a refusal, or a null result for a requested value. Optional result fields that are null (for example `confidence` or `all_probabilities` when the tool does not provide them) are normal, not missing values to report.
 - Declines and clarifying questions that explain they cannot or will not answer (without claiming a specific tool error) — they invent nothing.
 
