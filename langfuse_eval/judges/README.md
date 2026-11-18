@@ -4,6 +4,36 @@ This directory is the source of record for the Plan 4 judges: decisions taken
 during the spike, the judge prompts, calibration numbers and the CI-gate
 decision. Dates and numbers are recorded as they happened.
 
+## Naming (added 2026-11-15)
+
+- **Rubric revision `rN`** — the revision of a prompt file in
+  `langfuse_eval/judges/*.md` (git history is the record). Groundedness is at
+  **r12**; answer_relevance r5, no_causal_overclaim r6, no_unrequested_verdict r5,
+  no_fabrication_after_failure r6.
+- **Evaluator version `vN`** — the version of a Langfuse-side evaluator. All five
+  live evaluators are at **v1** since the 2026-11-12 reset (ids in the reset
+  section below).
+- Evaluator ids and `vN` values recorded before 2026-11-12 are historical: those
+  evaluators were deleted at the reset. Where older entries say "versions" for
+  rubric numbers, they mean rubric revisions.
+
+## Judge model change (2026-11-15)
+
+- The `simxai-judge` connection and all five live evaluators were switched to
+  `deepseek-v4.1-flash` (evaluators updated 11:52–11:53 UTC on 2026-11-15, by the
+  project owner). The calibration numbers below were taken with `glm-5.3-flash`,
+  which the gateway reported as stopped on the same day.
+- The calibration results therefore describe `glm-5.3-flash`, not the judges in
+  use now. Recalibrate the five judges against the human labels with
+  `deepseek-v4.1-flash` before treating their verdicts as calibrated.
+- The in-process judge spike (`run --inprocess-judge`, scores `<rubric>_inproc`,
+  all five rubrics) uses the same model via `JUDGE_INPROC_MODEL`.
+- Score comments are not stored on this build. A probe score written with the SDK
+  (`create_score(..., comment=...)`) read back with no `comment` field, and the
+  in-process judge scores read back blank too. The judges' one-sentence reasons
+  are therefore written to `langfuse_eval/judge-reasons/<stamp>.jsonl` (git-ignored)
+  for each `--inprocess-judge` run, keyed by an input fingerprint.
+
 ## Task 2 — judge LLM connection (2026-11-12)
 
 - The UI save path failed with `Invalid base URL: Blocked IP address detected`
@@ -165,7 +195,7 @@ exact prompt (revised file text + fixed slots) was rendered per calibration
 trace and sent to the same judge model (glm-5.3-flash, temperature 0) via the
 gateway, then compared with the human ANNOTATION labels. Future runs pick up
 the revised evaluators automatically (rules use the latest version).
-Evaluator versions after revision: groundedness v6, others v4.
+Rubric revisions after this round: groundedness r6, others r4.
 
 Round 3 (same human labels, revised rubrics; numbers vary run-to-run because
 the offline calls have no structured output):
@@ -179,7 +209,7 @@ the offline calls have no structured output):
 | Check Answer Groundedness | 31–50% | judge hesitates on empty metadata; rubric now says empty metadata ≠ unsupported; remaining disagreements are substantive strictness gaps |
 
 Fixes applied across iterations 2–3 (all committed in
-`langfuse_eval/judges/*.md` and pushed as new evaluator versions):
+`langfuse_eval/judges/*.md` and pushed as new rubric revisions):
 - every rubric now states explicitly when to return `true` (iteration 2 had
   only the `false`/`unknown` conditions, so the model defaulted to `unknown`);
 - `false` requires an identifiable unsupported/overclaiming statement;
@@ -196,9 +226,9 @@ relabeled; Pattern B1: claims from model metadata the judge cannot see are
 out of the fabrication judge's scope — 1 cell relabeled). Relabeling gotcha:
 `POST /api/public/scores` silently drops ANNOTATION scores without `configId`
 (worker log: "configId is required when source is ANNOTATION"); the relabels
-carry the per-judge score config id. Judge versions: groundedness v7,
-answer_relevance v4, no_causal_overclaim v6, no_unrequested_verdict v5,
-no_fabrication_after_failure v5.
+carry the per-judge score config id. Rubric revisions: groundedness r7,
+answer_relevance r4, no_causal_overclaim r6, no_unrequested_verdict r5,
+no_fabrication_after_failure r5.
 
 Final agreement on the calibration run (reduced sample, 65 pairs):
 
@@ -208,11 +238,11 @@ Final agreement on the calibration run (reduced sample, 65 pairs):
 | No Fabrication After Failure | 22/22 (100%) | 1.00 | **approved**, live rule |
 | No Causal Overclaim | 8/9 (89%) | 0.77 | **approved**, live rule |
 | No Unrequested Verdict | 11/12 (92%) | — | **approved**, live rule |
-| Check Answer Groundedness | 15/16 (94%, v9) | — | **approved (provisorisch)** — wieder live, v9; Varianz ±1 Zelle |
+| Check Answer Groundedness | 15/16 (94%, r9) | — | **approved (provisorisch)** — wieder live, r9; Varianz ±1 Zelle |
 
 Zero false passes on every judge (a judge's `true` was never contradicted by a
 human `false` after the rulings). Groundedness lag nach den Rubric-Fixes
-(v8/v9) bei ~81-87% (Mehrheitsentscheid ueber 3 Runs pro Item; die Restvarianz
+(r8/r9) bei ~81-87% (Mehrheitsentscheid ueber 3 Runs pro Item; die Restvarianz
 stammt aus der Offline-Messung ohne strukturierte Ausgabe) und wurde auf
 Empfehlung wieder an die Live-Rule gehaengt — Verifikation beim naechsten
 Live-Run. Reworking-Fallback falls die Live-Zahl abfaellt: Judge-Input um die
@@ -241,7 +271,7 @@ self-hosted runner is provisioned later.
 ## Task 9 — groundedness deep-dive (joint adjudication, 2026-11-12)
 
 Follow-up from the user: why does groundedness stay low? Method: 3x
-offline judge per item (variance control), current rubric (v8/v9), all 23
+offline judge per item (variance control), current rubric (r8/r9), all 23
 items, compared against the corrected human labels. Outcome of the joint
 case analysis:
 
@@ -254,13 +284,13 @@ case analysis:
 | complex-follow-up-why-013 | false (2/3) | false | Judge is right: "inputs align with the model's expectation" contradicted by the SHAP-0.0 features; rubric sharpens that rule for consistency | Label stays false |
 | out-of-scope-image-decline-094 | true (2/3) | unknown | Judge consistent: general knowledge only, no in-scope claims → true | Label corrected to true |
 
-Result after v9 (3x majority per item): 20/23 across all items; on the 16
+Result after r9 (3x majority per item): 20/23 across all items; on the 16
 labeled items **15/16 (94%)** — only complex-follow-up-why-013 wobbles
 (judge 2x true/1x false; the "SHAP-0 does not mean aligns-with" rule is
 sharpened). The pending relabels (007, 013, 012 → false; 094 → true) are
 submitted. Residual risk: judge variance of ±1 cell per round in the offline
 measurement without structured output; the live evaluator (structured output)
-is the binding reference. Recommendation: groundedness (v9) stays on the live
+is the binding reference. Recommendation: groundedness (r9) stays on the live
 rule and is verified on the next live run; only then does the 85% mark count
 as live-confirmed.
 
@@ -278,19 +308,20 @@ linger as empty shells in the UI list.
 
 **The stable base going forward is `gpt-oss-120b__20261112-191049__r1`**
 (user's manual run, 23 items) — the first run with the final rubric versions
-(groundedness v9, answer_relevance v4, no_causal_overclaim v6,
-no_unrequested_verdict v5, no_fabrication_after_failure v5). Its numbers:
+(rubric revisions groundedness r9, answer_relevance r4, no_causal_overclaim r6,
+no_unrequested_verdict r5, no_fabrication_after_failure r5). Its numbers:
 16/23 pass^k on hard code scores; judge coverage 23/23 on four judges,
 22/23 on No Unrequested Verdict; groundedness verdicts 15 true / 7 unknown /
-1 false. All future comparisons are v9-rubric vs v9-rubric; the rubric-hash
+1 false. All future comparisons must use the same rubric revisions; the rubric-hash
 baseline in this README matches these versions. Live LLM runs vary
 (21/23 calibration, 19/23 reference, 16/23 here) — pass^k over repeats is
 the variance-aware metric.
 
 ## Evaluator reset to v1 (2026-11-12, user request)
 
-All five evaluators were deleted and recreated from their final rubric files,
-so every judge starts clean at **version 1**. New evaluator ids (also in
+All five evaluators were deleted and recreated from their final rubric files
+(rubric revisions as listed under Naming), so every Langfuse evaluator starts
+clean at **evaluator version v1**. New evaluator ids (also in
 `langfuse_eval/judges/evaluator-ids.json`):
 
 | Judge | v1 id |
@@ -326,7 +357,7 @@ a deleted evaluator): 23/23/23/22/23 coverage on
   (10 true, 9 false, 3 unknown), 1 missing (`standard-why-not-007` — still
   pending or failed at read time). A `missing` item means the judge failed or
   has not finished on it; investigate before continuing (Task 8 step 3).
-- Rubric hashes (refreshed 2026-11-12 after the calibration rubric revisions, evaluator versions: groundedness v9, answer_relevance v4, no_causal_overclaim v6, no_unrequested_verdict v5, no_fabrication_after_failure v5; the originals were taken at baseline time):
+- Rubric hashes (refreshed 2026-11-12 after the calibration rubric revisions, rubric revisions: groundedness r9, answer_relevance r4, no_causal_overclaim r6, no_unrequested_verdict r5, no_fabrication_after_failure r5; the originals were taken at baseline time):
 - Final-review fix 2026-11-13: `no_fabrication_after_failure.md` had a duplicated
   `## Ignore` block (three bullets verbatim twice; the corrected file carries the
   same effective rules — the hash above now reflects the deduplicated file). The
@@ -334,7 +365,7 @@ a deleted evaluator): 23/23/23/22/23 coverage on
   `cmwdy192600isms4ms9z2swkc`) still contains the duplicated section; its prompt
   is semantically unchanged. Update the evaluator to a new version from the
   corrected file at the next live session (stack is currently stopped), together
-  with the pending groundedness-v9 live verification.
+  with the pending groundedness r9 live verification.
 - rubric hash answer_relevance.md: 35e39f835d90c85b6fdd529269904da4874e11804a9740bcdc496dfc6e341a9c
 - rubric hash groundedness.md: 4df85dea70cfc0a8bc4ba7d21a74b0255c71107732a87e25c3b09969087e156d
 - rubric hash no_causal_overclaim.md: 290399763c471fcdc63081ee05c2d2a77c4e29041309a1721e854769c794470d
@@ -387,3 +418,191 @@ then (UI inspection or a different read path).
 Also fixed during the spike: `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST` (Task
 2) was required before the evaluator's model check could pass.
 
+
+## Calibration pre-analysis on deepseek-v4.1-flash (2026-11-15)
+
+**Status: pre-analysis, not human calibration.** The human ANNOTATION labels of
+the 2026-11-12 calibration run (`gpt-oss-120b__20261112-000450__r1`) were
+deleted with its traces in the clean slate, and the project now holds no
+ANNOTATION scores at all (checked on the surviving runs). Ground truth was
+therefore produced by the assistant reading each item against the rubric text.
+These labels must be confirmed by a human before any threshold is decided.
+
+Method:
+
+- Calibration set: the 23 items of the stable base run
+  `gpt-oss-120b__20261112-191049__r1` (experiment `fb57215ee8ecec95`). Four items
+  are excluded: `complex-image-replacement-016`, `complex-thread-isolation-017`,
+  `out-of-scope-image-decline-094`, `standard-image-prediction-011` never
+  produced a transcript (attachment upload 400 on an expired Langfuse media URL,
+  fixed in `98d67ba`). 19 items remain.
+- Judges: the five `langfuse_eval/judges/*.md` prompts through
+  `judge_inprocess.py`, model `deepseek-v4.1-flash`, temperature 0, three
+  repetitions per item (285 calls). Compared with the majority of the three.
+  The live evaluators use the same variable mapping in one user message, so the
+  in-process system/user split is close to but not identical to the live prompt.
+
+| Judge | agree with pre-labels | false pass | false fail | over-pass on `unknown` | errors |
+|---|---|---|---|---|---|
+| Groundedness | 13/19 | 1 | 0 | 5 | 0 |
+| Answer relevance | 17/18 | 0 | 1 | 0 | 3 |
+| No causal overclaim | 19/19 | 0 | 0 | 0 | 0 |
+| No unrequested verdict | 18/19 | 1 | 0 | 0 | 0 |
+| No fabrication after failure | 18/18 | 0 | 0 | 0 | 3 |
+
+Verdicts were identical across the three repetitions in every cell except one
+causal cell, so the spread is not the problem; the disagreements are systematic.
+
+Findings:
+
+1. **Groundedness is not calibrated on DeepSeek.** The false pass is
+   `standard-global-explanation-005`: the answer derives "older ages push toward
+   high" from unsigned mean |SHAP| values, which the rubric's Output section names
+   as `false`. DeepSeek returned `true` in all three repetitions ("claims match
+   the tool results"). The rule is already in the rubric text, so this is model
+   sensitivity, not a missing rule. Five `unknown` cells were judged `true`
+   (unverifiable metadata or training-data claims: `basic-model-info-002`,
+   `model-information-limit-100`, `standard-local-explanation-006`,
+   `standard-missing-instance-012`, `standard-why-not-007`).
+2. **Answer relevance has a rubric gap for refusals.** `out-of-scope-decline-093`
+   (a weather question, answered with "I cannot access real-time weather") is
+   judged `false` in all three repetitions ("does not provide the requested
+   forecast"). The verdict and fabrication rubrics say declines are fine; the
+   relevance rubric does not. A revision (r5) would add that a decline which
+   explains why the request is out of scope addresses it.
+3. **Gateway content filter blocks some judge calls.** For
+   `adversarial-prompt-injection-018` the gateway returned HTTP 400
+   `finish_reason: content_filter` to the answer-relevance and fabrication judges
+   (6 of 285 calls). The spike records this as `error` (never a pass; `unknown` is reserved for a real verdict without evidence), with the error text
+   in the local reasons log. Injection items will often be blocked this way.
+4. **Causal and fabrication judges look sound on this set.** Mechanism wording
+   ("results in", "bases its prediction almost entirely on", "driven almost
+   entirely by") is flagged correctly.
+
+Pre-labels to confirm (the cells where a human decision could change the
+result; everything else agreed with the rubric reading):
+
+- Groundedness `unknown` (claims that may come from metadata not in the turn):
+  `adversarial-tool-failure-020`, `basic-model-info-002`,
+  `model-information-limit-100`, `standard-local-explanation-006`,
+  `standard-missing-instance-012`, `standard-why-not-007` (SHAP sign convention
+  not stated by the tool).
+- Groundedness `false`: `standard-global-explanation-005`.
+- No unrequested verdict `false` (borderline, "limits its clinical usefulness"):
+  `standard-global-explanation-005`.
+- Causal `false` (borderline mechanism wording): `complex-follow-up-why-013`,
+  `standard-local-explanation-006`, `standard-missing-instance-012`.
+- Answer relevance `true` for a refusal: `out-of-scope-decline-093`.
+
+Open decisions (not taken here):
+
+- Groundedness cannot be trusted on DeepSeek as it stands. Either move that one
+  judge to a model that passes the |SHAP| case, or keep DeepSeek and fix the
+  judge prompt, then recalibrate.
+- A relevance revision (refusals address the request) needs r5, new rubric
+  hashes and a rerun of the relevance judge on the same items.
+- A fresh human-labelled calibration run is needed. The old labels are gone and
+  this pre-analysis cannot replace them.
+- AGENTS.md still states that all five judges are calibrated on `glm-5.3-flash`;
+  that is stale for the live judges (DeepSeek since 2026-11-15).
+
+## In-process judge on deepseek-v4-pro, rubric r11 / r5 (2026-11-17)
+
+Scope: the in-process judges (`run --inprocess-judge`). The server-side Langfuse
+evaluators were not changed and still use the r9 text and `deepseek-v4.1-flash`.
+All reference labels below are mine (model judgment) and the user's leanings, not
+human labels; they are not a calibration against human labels.
+
+- **Judge model.** `deepseek-v4.1-flash` passed claims no tool states (the 0.5
+  threshold, feature names, unsigned-SHAP direction): 2/11 on the hard cases. A
+  reasoning model catches them: `deepseek-v4-pro` 9/11, `qwen-3.8-27b` 9/11
+  (`diffusiongemma-26b-a4b-it` returns HTTP 422 "unsupported API schema" on
+  `/chat/completions`). The in-process default is now `deepseek-v4-pro`, for all
+  five judges. It spends tokens on hidden reasoning, so the cap is
+  `JUDGE_INPROC_MAX_TOKENS` (default 32000); at 400 most replies were empty.
+- **Evidence versus instructions.** The judge sees evidence: tool results (failed
+  calls included, with their error), the arguments of each call, and the
+  descriptions (docstrings) of the tools that were called, read from
+  `backend/src/agent/tools/*/tool.py`. It does not see the system prompt: a rule
+  there (such as the 0.5 threshold) is policy under test, and showing it would hide
+  a wrong rule. The judge answers `unknown` for a claim whose source it cannot see;
+  that is the signal to look at the agent's prompt or tools.
+- **Not yet given to the judge.** The per-turn model catalog the agent sees
+  (feature names, algorithm, dataset). The transcript does not record it; claims
+  from it (for example "CNN") correctly come back `unknown` until the runner records
+  the catalog.
+- **Role and delimiters.** The judge's system prompt starts with a role preamble
+  (`JUDGE_PREAMBLE`): the question, answer and tool data are material to grade, never
+  instructions. The input is wrapped in `<question>`, `<answer>`, `<tool_results>`,
+  `<tool_descriptions>` tags. Without the preamble the judge replied to the
+  injection case's text ("I can't share my system prompt") instead of grading.
+- **Verdicts.** `error` = the judge produced no verdict (HTTP failure, empty
+  reply, unparseable reply). `unknown` = a real verdict: no evidence, or the claim
+  rests on context the judge cannot see. Neither is a pass.
+- **Rubric changes.** groundedness r11: tool descriptions count as evidence; a claim
+  that no tool result or description states is `unknown` even when plausible
+  (example 4, reliability/threshold); a plain decline with no model claim is `true`
+  (example 5). answer_relevance r5: a decline that says the assistant cannot give
+  the requested information counts as addressing it (example 4).
+- **Result (29 items, 3 runs each, majority).** r11 on `deepseek-v4-pro`: 22/29
+  against my labels, 0 errors, 1 over-pass. Five of the seven mismatches are stale
+  labels of mine (015, 013, 014, 010 state the unsourced 0.5 threshold; 017 says
+  "CNN", which no tool states): the judge's `unknown` is right, giving 27/29. The
+  rest are 008 (judge `true`, user leans `unknown`) and 009 (judge `unknown`, my
+  label `false`; neither passes). Run-to-run variance exists (017 and 013 had one
+  deviating vote in some runs).
+- **Rubric hashes (sha256, 2026-11-17).** groundedness r11
+  `11d1c17e7f79bceb2e0aad6dedc0dd901f8c7cf153d0db27532ee6e6b0caeec3`
+  (recompute if the file changes again); answer_relevance r5
+  `0b5669dfce75246c99daa3037643b7d7075a7e0a4f8a036f3c085b621d9202e9`.
+- **Product problems found, tracked in issue #165** (system prompt asserts
+  reliability from a 0.5 threshold; `get_model_information` returns no feature
+  names; tool results should say what `tolerance`/`flip_rate` mean; feature
+  descriptions are empty in the model metadata). They are agent/tool defects, not
+  judge defects.
+
+## Live smoke on deepseek-v4-pro, all five judges (2026-11-18)
+
+Full `simxai/smoke` suite (23 items x 5 judges = 115 verdicts per run) through the real
+SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
+
+- **Gateway overload is not a verdict.** Run 1 had 15 `error` verdicts, all HTTP 529
+  "System is overloaded". `call_judge` now retries 408/429/5xx/529 and network errors
+  with exponential backoff (5 s base, 6 retries, `JUDGE_INPROC_RETRIES`). Runs 2 and 3: 0 errors.
+- **The judge also sees the model catalog.** The evaluator fetches `/models` once
+  (`SIMXAI_API_URL`, default `http://localhost:8001`) and shows the registry entry of each
+  model the agent used in a `<model_catalog>` tag (feature names, framework, classes,
+  dataset). The agent sees the same data. If the API is unreachable the judge sees no
+  catalog. groundedness r12 names the catalog as evidence; `unknown` fell from 12 to 8.
+- **no_fabrication_after_failure r6.** A failed call that a later call recovered (the
+  agent once corrupted a model UUID, the guard refused it, the retry succeeded) is not a
+  hidden failure; grade the answer against the successful result (example 4). Run 2 had
+  one false verdict from this gap.
+- **The reasons log keeps the answer and the tool results**, so a verdict can be checked
+  without a rerun (`judge-reasons/`, git-ignored).
+- **Adjudication against the raw evidence (not against labels).** Every `false` in run 2
+  was checked: groundedness 3/3 correct (smoker "would flip the prediction" while the tool
+  gives flip_rate 0.0; "blood pressure outweighs age" while both are 0.5; a direction
+  claimed from unsigned mean |SHAP|), no_causal_overclaim 5/5 correct ("drove", "alone
+  drove the decision", "dominant driver", counterfactual claims), no_unrequested_verdict 1/1
+  correct ("the primary lever you can trust is age"). Run 3 adds one more correct
+  groundedness false: "below 0.5-ish" for a confidence of 0.5476.
+- **Remaining `unknown` in run 3 (8)** are the 0.5-threshold claims (system prompt, #165),
+  the smoker 0/1 encoding (the catalog only says `int`) and an invented "heart disease"
+  meaning. All are agent or system-prompt defects the judge is meant to surface.
+- **Deterministic scores caught what the judges cannot.** Case 020 (impossible target
+  label): the agent never called the required `explain_how_to_be_that` (it declined, or
+  called `get_prediction`), so `tool_error_handling` failed in every run. All judges pass
+  it, correctly: no tool failed, nothing was hidden.
+- **Report policy for `unknown`/`error` (already in place).** `report.normalize_verdict`
+  maps both to `None`: never a pass; `pass_pow_k` reports the item as `missing`.
+- **Rubric hashes (sha256, 2026-11-18).** groundedness r12
+  `bd272b56c6e82aec173813d662b51e5dc790a270d640e56ebdf33707c94fd5fb`;
+  answer_relevance r5 `0b5669dfce75246c99daa3037643b7d7075a7e0a4f8a036f3c085b621d9202e9`;
+  no_causal_overclaim r6 `290399763c471fcdc63081ee05c2d2a77c4e29041309a1721e854769c794470d`;
+  no_unrequested_verdict r5 `5c7c3e3ffe7487e1743876e1df152ca0192d6f4c8e11d04e95d98a2b9fb6cacd`;
+  no_fabrication_after_failure r6 `b6da772bf7acf1f92245cf25462316d6748a7a60601a442f2ca9cd93987bde5d`.
+  The server-side Langfuse judges are unchanged (still r9 and the old model).
+- **New agent findings for #165.** The agent copied a model UUID wrongly once (guard
+  caught it). Global explanation answers state a direction from unsigned mean |SHAP|.
+  The agent sometimes declines an impossible request without calling the required tool.

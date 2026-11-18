@@ -47,13 +47,24 @@ def _run_run(args: argparse.Namespace) -> int:
     from langfuse_eval.run import start_run
     from langfuse_eval.run_evaluators import make_item_evaluator, make_run_evaluator
 
+    evaluators = [make_item_evaluator()]
     try:
+        if args.inprocess_judge:
+            from langfuse_eval.judge_inprocess import (
+                default_reasons_path,
+                make_judge_item_evaluator,
+            )
+
+            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+            reasons = default_reasons_path(stamp)
+            evaluators.append(make_judge_item_evaluator(reasons_path=reasons))
+            print(f"judge reasons -> {reasons}")
         outcomes = start_run(
             dataset_name=args.dataset,
             dataset_version=args.version,
             repeat=args.repeat,
             limit=args.limit,
-            evaluators=[make_item_evaluator()],
+            evaluators=evaluators,
             run_evaluators=[make_run_evaluator()],
         )
     except (RuntimeError, ValueError) as exc:
@@ -262,6 +273,16 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Slice the dataset to the first N items for a smoke run.",
+    )
+    run.add_argument(
+        "--inprocess-judge",
+        action="store_true",
+        help=(
+            "Spike: also run the five LLM judges in-process as item evaluators "
+            "(scores named <rubric>_inproc) and write their reasons to "
+            "langfuse_eval/judge-reasons/. Needs LLM_BASE_URL and LLM_API_KEY; "
+            "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
+        ),
     )
     run.set_defaults(handler=_run_run)
 

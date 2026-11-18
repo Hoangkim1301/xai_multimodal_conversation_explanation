@@ -434,12 +434,15 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 
 - The five LLM-as-a-judge evaluators are Langfuse-native (created via the
   public API, executed by the Langfuse worker through the `simxai-judge` LLM
-  connection, model `glm-5.3-flash`); their prompt sources live in
+  connection, model `glm-5.3-flash` until 2026-11-15, then `deepseek-v4.1-flash`; `glm-5.3-flash` is stopped); their prompt sources live in
   `langfuse_eval/judges/*.md` and the decisions/calibration record in
-  `langfuse_eval/judges/README.md`. All five judges are calibrated against
-  human labels (zero false passes; groundedness re-approved provisionally with
-  rubric v9 after a deep-dive adjudication — its live verification is pending
-  the next live run) and all five are attached to the live evaluation rule.
+  `langfuse_eval/judges/README.md`. The 2026-11-12 calibration ran against
+  human labels on `glm-5.3-flash` (zero false passes; groundedness re-approved provisionally with
+  rubric r9 after a deep-dive adjudication — its live verification is pending
+  the next live run). All five are attached to the live evaluation rule; the DeepSeek
+  switch is not recalibrated against human labels. The in-process judges (`run --inprocess-judge`)
+  use `deepseek-v4-pro` with tool descriptions, call arguments and the model catalog as evidence (retrying gateway 529s), never the system
+  prompt; see the 2026-11-17 section of the judges README.
 - The judge score join is per experiment item: `experiment_item_id` equals the
   scenario id, and scores are fetched with `scores.get_many(trace_id=...)` —
   the embedded `list_items` scores exclude judge/trace-level scores on 4.77.0.
