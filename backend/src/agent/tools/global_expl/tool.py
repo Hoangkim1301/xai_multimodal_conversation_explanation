@@ -17,6 +17,10 @@ def get_global_explanation(model_id: str | None = None) -> dict:
     Tabular models use SHAP global importance, text models use token importance
     over the corpus, image models use an average Grad-CAM heatmap.
 
+    Tabular feature importances are mean absolute SHAP values: they show how strongly a
+    feature matters on average, with no direction. They do not say whether a higher value
+    raises or lowers the prediction.
+
     Args:
         model_id: model_id from the model catalog; omit when only one model exists.
     """

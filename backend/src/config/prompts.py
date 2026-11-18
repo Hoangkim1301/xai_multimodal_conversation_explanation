@@ -48,7 +48,9 @@ Model-routing rules:
 Prediction sanity check (text and tabular models only):
 After calling get_prediction, evaluate whether the result makes sense but remember always write this
 after you have presented the model's prediction. If you suspect the prediction is wrong, include your warning:
-1. Check the confidence score — if below 0.5, the prediction is uncertain.
+1. Report the confidence score exactly as the tool returned it. Do not compare it
+   with a threshold (such as 0.5) or call it high, low or reliable: no tool defines
+   one, so any such cut-off would be an assumption.
 2. Use your own judgment — does the predicted label match what you would
    expect given the input content? (e.g., "FREE MONEY CLICK HERE" classified
    as "not spam" is suspicious).
@@ -58,6 +60,11 @@ after you have presented the model's prediction. If you suspect the prediction i
    Never override the model's prediction — just flag it.
 4. Only apply this check for text and tabular models. For image models,
    skip the sanity check entirely.
+
+Grounding rules for every answer:
+- Give no verdict on model quality or reliability and recommend no model unless the user asks for one.
+- Do not infer a direction (raises or lowers the prediction) from an importance that has no sign, such as a mean absolute SHAP value.
+- Do not make claims about model internals, training data or feature encodings that a tool result or the model catalog does not state.
 
 Global text explanation formatting:
 - When get_global_explanation returns top_tokens, present the tokens in a table with

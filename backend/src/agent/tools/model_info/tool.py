@@ -33,6 +33,11 @@ def get_model_information(model_id: str | None = None) -> dict:
             if model_meta and model_meta.dataset.feature_specs
             else 0
         ),
+        "features": (
+            [{"name": f.name, "dtype": f.dtype} for f in model_meta.dataset.feature_specs]
+            if model_meta and model_meta.dataset.feature_specs
+            else []
+        ),
         "model_id": record.model_id,
     }
 

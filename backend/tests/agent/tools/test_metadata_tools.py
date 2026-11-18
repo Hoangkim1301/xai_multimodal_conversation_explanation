@@ -58,6 +58,13 @@ def test_model_info_returns_populated_dict(iris_record, iris_metadata):
     assert result["n_classes"] == 3
     assert isinstance(result["classes"], list)
     assert result["feature_count"] == 4
+    assert [f["name"] for f in result["features"]] == [
+        "sepal_length",
+        "sepal_width",
+        "petal_length",
+        "petal_width",
+    ]
+    assert result["features"][0]["dtype"] == "float"
     assert result["model_id"] == iris_record.model_id
 
 

@@ -209,7 +209,8 @@ def build_user_message(
     if model_catalog:
         message += (
             "\n<model_catalog>\n"
-            "(registry entry of each model the agent used, as the agent saw it)\n"
+            "(registry entries of all registered models as the agent saw them; "
+            "the models it used come first)\n"
             f"{model_catalog}\n</model_catalog>\n"
         )
     return message
@@ -246,10 +247,15 @@ def called_model_ids(output_payload: Any) -> list[str]:
 
 
 def render_model_catalog(ids: Sequence[str], catalog: Mapping[str, Mapping[str, Any]]) -> str:
+    """Every registered model, the ones the agent used first.
+
+    The agent is shown the whole registry each turn, so an answer that names a model
+    or feature without any tool call can still be checked against it.
+    """
+    ordered = [model_id for model_id in ids if model_id in catalog]
+    ordered += [model_id for model_id in catalog if model_id not in ids]
     return "\n".join(
-        json.dumps(catalog[model_id], ensure_ascii=False, default=str)
-        for model_id in ids
-        if model_id in catalog
+        json.dumps(catalog[model_id], ensure_ascii=False, default=str) for model_id in ordered
     )
 
 

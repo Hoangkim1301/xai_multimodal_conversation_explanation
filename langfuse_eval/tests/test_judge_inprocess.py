@@ -254,7 +254,8 @@ def test_model_catalog_shown_for_the_models_the_agent_used() -> None:
     }
     assert jip.called_model_ids(output) == ["m1"]
     rendered = jip.render_model_catalog(["m1", "zz"], catalog)
-    assert "heart-risk" in rendered and "other" not in rendered
+    assert rendered.splitlines()[0].count("heart-risk") == 1
+    assert "other" in rendered  # unused models are listed after the used ones
     message = jip.build_user_message("q", "a", "ctx", "", rendered)
     assert "<model_catalog>" in message and '"feature_names": ["age"]' in message
     assert "<model_catalog>" not in jip.build_user_message("q", "a", "ctx")

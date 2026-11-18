@@ -15,6 +15,12 @@ def explain_how_to_still_be_this(
     Use when the user asks which changes to an input would keep the same prediction.
     Supported for tabular and text models.
 
+    For tabular models each feature is perturbed on its own, 200 random times, within a
+    fractional range of its current value: `tolerance` is that range (0.3 means plus or
+    minus 30 percent) and `flip_rate` is the share of those perturbations that changed
+    the predicted label. A feature with flip_rate 0.0 never changed the label in the
+    tested range; the result says nothing about values outside that range.
+
     Args:
         instance: The input to analyze. Tabular models take a mapping of feature name to value
             and text models take a mapping with the key "text" holding the string to classify.
