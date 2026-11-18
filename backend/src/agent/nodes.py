@@ -2,14 +2,12 @@ import json
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
-from langchain_core.utils.function_calling import convert_to_openai_tool
+from langchain_openai import ChatOpenAI
 from langgraph.types import StreamWriter
-from openai import OpenAI
 
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import (
     add_llm_name_metadata,
-    build_ai_message_from_openai_payload,
     message_content_to_text,
     normalize_ai_message_content,
 )
@@ -76,47 +74,37 @@ def _serialize_message_for_openai(message: BaseMessage) -> dict | None:
     return serialized
 
 
+class _StreamingChatOpenAI(ChatOpenAI):
+    """Keep vLLM reasoning metadata alongside LangChain's streamed text and tool calls."""
+
+    def _convert_chunk_to_generation_chunk(self, chunk, *args, **kwargs):
+        generation = super()._convert_chunk_to_generation_chunk(chunk, *args, **kwargs)
+        choices = chunk.get("choices")
+        if generation is not None and choices:
+            delta = choices[0].get("delta") or {}
+            reasoning = delta.get("reasoning") or delta.get("reasoning_content")
+            if isinstance(reasoning, str):
+                generation.message.additional_kwargs["reasoning"] = reasoning
+        return generation
+
+
 def _invoke_openai_compatible(messages: list[BaseMessage]) -> AIMessage:
     if not settings.llm_api_key:
         raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
 
-    client = OpenAI(
+    llm = _StreamingChatOpenAI(
+        model=settings.agent_model,
         base_url=settings.llm_base_url,
         api_key=settings.llm_api_key,
-    )
-    serialized_messages = [
+        streaming=True,
+    ).bind_tools(TOOLS, tool_choice="auto")
+    serialized = [
         payload
         for message in messages
         if (payload := _serialize_message_for_openai(message)) is not None
     ]
-    openai_tools = [convert_to_openai_tool(t) for t in TOOLS]
-    response = client.chat.completions.create(
-        model=settings.agent_model,
-        messages=serialized_messages,
-        tools=openai_tools,
-        tool_choice="auto",
-    )
-    choice_message = response.choices[0].message
-
-    # Build AIMessage reasoning extraction is handled by build_ai_message_from_openai_payload
-    # (preserves <think> blocks / reasoning fields from providers like DeepSeek-R1)
-    ai_message = build_ai_message_from_openai_payload(choice_message.model_dump())
-
-    # Attach tool calls to the AIMessage so LangGraph's tools_condition can route correctly
-    raw_tool_calls = choice_message.tool_calls or []
-    if raw_tool_calls:
-        tool_calls = [
-            {
-                "id": tc.id,
-                "name": tc.function.name,
-                "args": json.loads(tc.function.arguments),
-                "type": "tool_call",
-            }
-            for tc in raw_tool_calls
-        ]
-        return ai_message.model_copy(update={"tool_calls": tool_calls})
-
-    return ai_message
+    # LangGraph forwards the model's token callbacks through its messages stream.
+    return llm.invoke(serialized)
 
 
 def call_model(state: AgentState, config: RunnableConfig, writer: StreamWriter) -> dict:

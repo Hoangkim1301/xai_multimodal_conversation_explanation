@@ -400,3 +400,34 @@ async def test_upload_invalid_pkl(client, tmp_path, monkeypatch):
     )
     assert response.status_code == 422
     assert "load" in response.json()["detail"].lower()
+
+
+@pytest.mark.parametrize(
+    ("card", "status"),
+    [
+        (b"---\nlanguage: [en]\n---\n# Iris\nTrained on flowers.", 200),
+        (b"---\nlanguage: [\n---\n# Iris", 422),
+        (b"\xff", 422),
+        (b"x" * (1024 * 1024 + 1), 422),
+    ],
+)
+async def test_model_card_upload(card, status, client, iris_pkl_bytes, tmp_path, monkeypatch):
+    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
+    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
+    response = await client.post(
+        "/upload",
+        files={"file": ("iris.pkl", iris_pkl_bytes), "model_card": ("README.md", card)},
+        data={"metadata": METADATA_JSON},
+    )
+    assert response.status_code == status
+    if status == 200:
+        model_id = response.json()["model_id"]
+        loader.clear_registry()
+        meta_module.clear()
+        loader.restore_registry(tmp_path)
+        assert meta_module.get(model_id).model_card == card.decode()
+        download = await client.get(f"/models/{model_id}/card")
+        assert download.status_code == 200
+        assert download.text == card.decode()
+    else:
+        assert not (tmp_path / "iris.pkl").exists()

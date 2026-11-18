@@ -101,6 +101,7 @@ export default function MetadataForm({
   const imageFile = isImageModel(file);
   const imageModel = imageFile || Boolean(imageMode);
 
+  const modelCardInput = useRef(null);
   const [modelName, setModelName] = useState("");
   const [algorithm, setAlgorithm] = useState("");
   const [description, setDescription] = useState("");
@@ -457,7 +458,7 @@ export default function MetadataForm({
     setLoading(true);
     setError(null);
     try {
-      const result = await uploadModel(file, metadata);
+      const result = await uploadModel(file, metadata, modelCardInput.current?.files[0]);
       const modelId = result.model_id;
 
       if (csvFile && !imageModel) {
@@ -473,6 +474,7 @@ export default function MetadataForm({
         }
       }
 
+      if (modelCardInput.current) modelCardInput.current.value = "";
       onUploadSuccess?.(result);
       onCsvFileClear?.();
       setModelName("");
@@ -503,6 +505,16 @@ export default function MetadataForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <label className="block text-sm">
+        Model card (optional Markdown file, up to 1 MiB)
+        <input
+          type="file"
+          accept=".md,text/markdown"
+          className="mt-1 block w-full"
+          disabled={loading}
+          ref={modelCardInput}
+        />
+      </label>
       {inspecting && (
         <p className="text-xs text-blue-600 dark:text-blue-400">Inspecting model metadata...</p>
       )}

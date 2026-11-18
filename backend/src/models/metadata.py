@@ -1,7 +1,10 @@
 import math
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+import yaml
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+MODEL_CARD_MAX_BYTES = 1024 * 1024
 
 
 class FeatureSpec(BaseModel):
@@ -64,8 +67,29 @@ class ModelMetadata(BaseModel):
     description: str = ""
     algorithm: str = ""  # "RandomForest", "DecisionTree", …
     training_notes: str = ""
+    model_card: str | None = None
     dataset: DatasetMetadata
     image_preprocessing: ImagePreprocessingMetadata | None = None
+
+    @field_validator("model_card")
+    @classmethod
+    def validate_model_card(cls, card: str | None) -> str | None:
+        if card is None:
+            return None
+        if len(card.encode("utf-8")) > MODEL_CARD_MAX_BYTES:
+            raise ValueError("Model card exceeds 1 MiB")
+        if not card.strip() or "\x00" in card:
+            raise ValueError("Model card must contain Markdown text")
+        lines = card.splitlines()
+        if lines[0].rstrip() == "---":
+            try:
+                end = next(i for i in range(1, len(lines)) if lines[i].rstrip() == "---")
+                fields = yaml.compose("\n".join(lines[1:end]), Loader=yaml.SafeLoader)
+            except (StopIteration, yaml.YAMLError, RecursionError) as exc:
+                raise ValueError("Invalid model card YAML front matter") from exc
+            if fields is not None and not isinstance(fields, yaml.MappingNode):
+                raise ValueError("Model card front matter must be a YAML mapping")
+        return card
 
 
 _METADATA_STORE: dict[str, ModelMetadata] = {}

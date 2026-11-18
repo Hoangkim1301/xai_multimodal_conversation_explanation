@@ -4,9 +4,10 @@ const API_BASE = "/api";
 // Model upload
 // ---------------------------------------------------------------------------
 
-export async function uploadModel(file, metadata) {
+export async function uploadModel(file, metadata, modelCard) {
   const formData = new FormData();
   formData.append("file", file);
+  if (modelCard) formData.append("model_card", modelCard);
   formData.append("metadata", JSON.stringify(metadata));
 
   const response = await fetch(`${API_BASE}/upload`, {
