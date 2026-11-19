@@ -833,3 +833,11 @@ def test_bool_and_num_scores_expose_comments() -> None:
     for score in scores:
         assert isinstance(score, BoolScore | NumScore)
         assert isinstance(score.comment, str)
+
+
+def test_normalized_string_ignores_sentence_final_full_stop() -> None:
+    from langfuse_eval.evaluators import _normalized_string
+
+    assert _normalized_string("Awful broken item.") == _normalized_string("awful broken item")
+    # Inner dots stay part of the token.
+    assert _normalized_string("score 3.5 e.g. ok.") == "score 3.5 e.g ok"

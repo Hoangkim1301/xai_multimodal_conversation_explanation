@@ -23,14 +23,14 @@ expected_output:
     arguments:
     - path: instance.text
       mode: normalized_string
-      expected: awful broken item
+      expected: awful broken item.
   - name: get_local_explanation
     turn_index: 1
     selected_model_id: sentiment
     arguments:
     - path: instance.text
       mode: normalized_string
-      expected: awful broken item
+      expected: awful broken item.
   - name: get_prediction
     turn_index: 2
     selected_model_id: heart-risk

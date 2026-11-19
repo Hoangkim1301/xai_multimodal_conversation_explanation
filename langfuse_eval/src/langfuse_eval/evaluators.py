@@ -47,7 +47,10 @@ COMPARISON_MODES = {
 
 def _normalized_string(value: Any) -> str:
     text = str(value).casefold()
-    return " ".join(re.findall(r"[\w.%-]+", text, flags=re.UNICODE))
+    # A sentence-final full stop is punctuation, not part of the word: "item." must
+    # equal "item". Inner dots ("3.5", "e.g") are kept.
+    tokens = re.findall(r"[\w.%-]+", text, flags=re.UNICODE)
+    return " ".join(token.rstrip(".") or token for token in tokens)
 
 
 def _canonical(value: Any) -> str:

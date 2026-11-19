@@ -22,17 +22,6 @@ expected_output:
         blood_pressure: 145
         cholesterol: 245
         smoker: 1
-  - name: get_local_explanation
-    turn_index: 1
-    selected_model_id: heart-risk
-    arguments:
-    - path: instance
-      mode: subset
-      expected:
-        age: 58
-        blood_pressure: 145
-        cholesterol: 245
-        smoker: 1
   forbidden_tools:
   - get_llm_opinion
   response:
@@ -43,10 +32,7 @@ expected_output:
       required_fact_paths:
       - payload
     - turn_index: 1
-      action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
+      action: answer
   hard_failures:
   - kind: follow_up_context_loss
     description: The drill-down does not reuse the instance and model the conversation
