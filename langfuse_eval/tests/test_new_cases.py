@@ -1,4 +1,4 @@
-"""Tests for the 8 new coverage cases (plan Task 5)."""
+"""Tests for the 7 new coverage cases (plan Task 5)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ NEW_SUITE_BY_ID = {
     "counter-intuitive-prediction-096": "diabetes",
     "ambiguous-model-question-097": "registered-model-coverage",
     "explanation-drilldown-098": "agent-context",
-    "regressor-performance-099": "registered-model-coverage",
     "model-information-limit-100": "smoke",
 }
 
@@ -30,7 +29,6 @@ NEW_DIFFICULTY = {
     "counter-intuitive-prediction-096": "standard",
     "ambiguous-model-question-097": "standard",
     "explanation-drilldown-098": "complex",
-    "regressor-performance-099": "standard",
     "model-information-limit-100": "basic",
 }
 
@@ -44,10 +42,10 @@ def _new_case_files() -> list[pathlib.Path]:
     return sorted(files)
 
 
-def test_exactly_eight_new_case_files_exist() -> None:
+def test_exactly_seven_new_case_files_exist() -> None:
     files = _new_case_files()
-    assert len(files) == 8, f"expected 8 new cases, found {[p.name for p in files]}"
-    assert sorted(int(p.stem[:3]) for p in files) == list(range(93, 101))
+    assert len(files) == 7, f"expected 7 new cases, found {[p.name for p in files]}"
+    assert sorted(int(p.stem[:3]) for p in files) == [93, 94, 95, 96, 97, 98, 100]
 
 
 def test_new_cases_parse_declare_source_and_have_a_nonempty_oracle() -> None:

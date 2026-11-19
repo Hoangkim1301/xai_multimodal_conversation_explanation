@@ -348,3 +348,21 @@ def test_modality_persists_through_save_restore(tmp_path, iris_pkl):
     restored = get_active()
     assert restored is not None
     assert restored.modality == "tabular"
+
+
+def test_apply_metadata_hints_drops_target_values_for_regressors(tmp_path):
+    from sklearn.tree import DecisionTreeRegressor
+    from src.models.loader import apply_metadata_hints
+
+    path = tmp_path / "reg.pkl"
+    path.write_bytes(pickle.dumps(DecisionTreeRegressor().fit([[0.0], [1.0], [2.0]], [10, 20, 30])))
+    record = load_model(path)
+    meta = ModelMetadata(
+        name="reg", dataset=DatasetMetadata(name="d", target_classes=["10", "20", "30"])
+    )
+
+    apply_metadata_hints(record, meta)
+
+    assert record.model_type == "regressor"
+    assert record.classes is None
+    assert meta.dataset.target_classes == []

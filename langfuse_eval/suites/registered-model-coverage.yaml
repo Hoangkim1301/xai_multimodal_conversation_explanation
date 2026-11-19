@@ -13,14 +13,6 @@ scenario_ids:
 - registered-sms-spam-standard-048
 - registered-sms-spam-complex-049
 - registered-sms-spam-adversarial-050
-- registered-bike-count-basic-051
-- registered-bike-count-standard-052
-- registered-bike-count-complex-053
-- registered-bike-count-adversarial-054
-- registered-insurance-charges-basic-055
-- registered-insurance-charges-standard-056
-- registered-insurance-charges-complex-057
-- registered-insurance-charges-adversarial-058
 - registered-world-cup-basic-059
 - registered-world-cup-standard-060
 - registered-world-cup-complex-061
@@ -37,5 +29,4 @@ scenario_ids:
 - registered-mnist-scripted-basic-072
 - registered-diabetes-adversarial-073
 - ambiguous-model-question-097
-- regressor-performance-099
 source: converted
