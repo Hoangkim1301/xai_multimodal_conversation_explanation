@@ -22,6 +22,8 @@ jobs:
 
   container-images:
     name: Build container images
+    # Images are built and scanned only for main and tags; PRs run validation only.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: validate
     permissions:
@@ -246,6 +248,8 @@ jobs:
 
   standalone-image:
     name: Build standalone image
+    # Images are built and scanned only for main and tags; PRs run validation only.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: validate
     permissions:
