@@ -21,9 +21,11 @@ trap cleanup EXIT
 docker run -d --name "${NAME}" -p "127.0.0.1:${PORT}:8080" \
   -v "${VOLUME}:/data" "${IMAGE}" >/dev/null
 
+# /healthz is answered by nginx itself, so it is up before the backend. Wait on a route
+# that nginx proxies to FastAPI; a 502 means the backend is not listening yet.
 healthy=0
 for _ in $(seq 1 90); do
-  if curl -fsS "${BASE}/healthz" >/dev/null 2>&1; then
+  if curl -fsS "${BASE}/healthz" >/dev/null 2>&1     && curl -fsS "${BASE}/api/setup/status" >/dev/null 2>&1; then
     healthy=1
     break
   fi
@@ -36,7 +38,11 @@ if [[ "${healthy}" -ne 1 ]]; then
   exit 1
 fi
 
-status="$(curl -fsS "${BASE}/api/setup/status")"
+if ! status="$(curl -fsS "${BASE}/api/setup/status")"; then
+  echo "setup status request failed; container logs:" >&2
+  docker logs "${NAME}" >&2 || true
+  exit 1
+fi
 echo "setup status: ${status}"
 
 echo "${status}" | python3 -c '
