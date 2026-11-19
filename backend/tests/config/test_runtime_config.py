@@ -1,7 +1,6 @@
 import json
 
 import pytest
-
 from src.config import runtime_config
 from src.config.runtime_config import (
     LLMConfig,

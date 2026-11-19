@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from langchain_core.utils.function_calling import convert_to_openai_tool
-
 from src.agent.tools import registry
 from src.agent.tools.registry import TOOLS, discover_tools, parse_tool_names
 from src.config.settings import settings

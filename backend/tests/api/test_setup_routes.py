@@ -1,7 +1,6 @@
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-
 from src.api.app import app
 from src.api.routes import setup as setup_routes
 from src.config import runtime_config

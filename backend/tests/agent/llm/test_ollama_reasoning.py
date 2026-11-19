@@ -10,7 +10,6 @@ import pytest
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_ollama import ChatOllama
-
 from src.agent import llm_factory
 from src.agent.message_utils import message_content_to_text, normalize_ai_message_content
 from src.agent.middleware import TurnContext

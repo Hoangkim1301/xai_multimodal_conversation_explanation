@@ -2,7 +2,6 @@
 
 import pytest
 from langchain_core.utils.function_calling import convert_to_openai_tool
-
 from src.agent.tools.registry import discover_tools
 
 MODEL_ID_DESCRIPTION = "model_id from the model catalog; omit when only one model exists."
@@ -55,7 +54,6 @@ def test_metric_is_an_enum_defaulting_to_all():
 
 def test_metric_values_are_each_computed_by_the_performance_module():
     import numpy as np
-
     from src.xai.performance import compute_performance_from_predictions
 
     y = np.array([0, 1, 0, 1])

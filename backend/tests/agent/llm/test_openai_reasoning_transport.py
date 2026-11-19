@@ -8,7 +8,6 @@ import json
 
 import httpx
 import pytest
-
 from src.agent import llm_factory
 from src.agent.llm.openai_chat import ReasoningChatOpenAI
 from src.agent.llm.reasoning import text_block, thinking_block

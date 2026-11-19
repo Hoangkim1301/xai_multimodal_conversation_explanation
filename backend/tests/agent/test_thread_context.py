@@ -40,9 +40,7 @@ def test_no_thread_attachment_refuses_even_if_tool_call_has_an_id(monkeypatch):
     request = ToolCallRequest(tool_call=call, tool=None, state=state, runtime=None)
     handler_calls = []
 
-    result = XAIToolGuard().wrap_tool_call(
-        request, lambda req: handler_calls.append(req)
-    )
+    result = XAIToolGuard().wrap_tool_call(request, lambda req: handler_calls.append(req))
 
     assert handler_calls == []
     payload = json.loads(result.content)

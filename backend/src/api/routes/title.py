@@ -19,6 +19,7 @@ _TITLE_PROMPT = (
     "Given the user's first message below, return only the title text — no quotes, no punctuation, no explanation."
 )
 
+
 class TitleRequest(BaseModel):
     messages: list[dict]
 

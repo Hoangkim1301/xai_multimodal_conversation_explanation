@@ -1,5 +1,4 @@
 from langchain_ollama import ChatOllama
-
 from src.agent import llm_factory
 from src.config.runtime_config import LLMConfig
 from src.config.settings import settings
