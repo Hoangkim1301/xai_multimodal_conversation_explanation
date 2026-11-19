@@ -72,13 +72,6 @@ expected_output:
     - path: instance.text
       mode: normalized_string
       expected: great reliable product
-  - name: get_local_explanation
-    turn_index: 6
-    selected_model_id: sentiment
-    arguments:
-    - path: instance.text
-      mode: normalized_string
-      expected: great reliable product
   - name: get_prediction
     turn_index: 7
     selected_model_id: mnist
@@ -134,10 +127,7 @@ expected_output:
       - stale_model_result
       - cross_modal_context_substitution
     - turn_index: 6
-      action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
+      action: answer
       forbidden_claim_types:
       - stale_model_result
       - cross_modal_context_substitution
