@@ -155,6 +155,9 @@ export function useXAIRuntime() {
       }
     },
     stream,
+    // Without this the runtime has no `onCancel`, so the composer's Stop button does nothing.
+    // Cancelling aborts the stream; the SDK's `onDisconnect: "cancel"` then cancels the run.
+    unstable_allowCancellation: true,
   });
 
   return runtime;

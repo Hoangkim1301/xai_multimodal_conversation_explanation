@@ -219,6 +219,11 @@ The model upload modal supports optional CSV training-data upload:
 17. The frontend test command uses explicit directory globs. When adding tests
     outside `src/utils`, `tests/utils`, or `tests/components/Explanation`, add
     the new directory to `package.json` so `npm test` executes it in CI.
+18. `useLangGraphRuntime()` only gives the runtime an `onCancel` when
+    `unstable_allowCancellation: true` is passed. Without it the composer's
+    `ComposerPrimitive.Cancel` (Stop) button silently does nothing. Keep the flag in
+    `useXAIRuntime()`. The abort signal reaches the SDK stream, and `onDisconnect: "cancel"`
+    (the default in `unstable_createLangGraphStream`) cancels the server-side run.
 ### Image Model Metadata
 
 - The model upload form has an explicit image-classifier mode so `.pkl` image classifiers can provide the same contract as `.pt` models. Image mode collects target height/width, color mode, padding value, and optional channel normalization; dimensions are serialized as `[height, width]`.
