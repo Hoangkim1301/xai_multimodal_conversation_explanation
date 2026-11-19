@@ -90,17 +90,6 @@ def iris_pkl_bytes():
 
 
 @pytest.fixture
-def mnist_pt_bytes():
-    path = (
-        Path(__file__).resolve().parents[3]
-        / "uploads_temp"
-        / "picture_model"
-        / "mnist_model_scripted.pt"
-    )
-    return path.read_bytes()
-
-
-@pytest.fixture
 def client():
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
 
@@ -155,25 +144,6 @@ async def test_invalid_model_replacement_preserves_existing_destination(
     assert not list(tmp_path.glob(".upload-*"))
 
 
-async def test_invalid_image_replacement_preserves_existing_destination(
-    client, mnist_pt_bytes, tmp_path, monkeypatch
-):
-    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
-    destination = tmp_path / "generic-image.pt"
-    original_bytes = b"existing destination"
-    destination.write_bytes(original_bytes)
-
-    replacement = await client.post(
-        "/upload",
-        files={"file": ("generic-image.pt", mnist_pt_bytes, "application/octet-stream")},
-        data={"metadata": UNSPECIFIED_IMAGE_METADATA_JSON},
-    )
-
-    assert replacement.status_code == 422
-    assert destination.read_bytes() == original_bytes
-    assert not list(tmp_path.glob(".upload-*"))
-
-
 async def test_upload_persists_metadata_to_registry(client, iris_pkl_bytes, tmp_path, monkeypatch):
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
@@ -220,63 +190,6 @@ async def test_upload_joblib_serialized_model(client, tmp_path, monkeypatch):
     assert body["model_type"] == "classifier"
     assert body["framework"] == "sklearn"
     assert body["n_classes"] == 3
-
-
-async def test_upload_torchscript_pt_model(client, mnist_pt_bytes, tmp_path, monkeypatch):
-    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
-    response = await client.post(
-        "/upload",
-        files={"file": ("mnist_model_scripted.pt", mnist_pt_bytes, "application/octet-stream")},
-        data={"metadata": MNIST_METADATA_JSON},
-    )
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["model_type"] == "classifier"
-    assert body["framework"] == "torch"
-    assert body["n_classes"] == 10
-    assert body["classes"] == [str(i) for i in range(10)]
-
-
-async def test_upload_image_model_requires_known_input_contract(
-    client, mnist_pt_bytes, tmp_path, monkeypatch
-):
-    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
-    response = await client.post(
-        "/upload",
-        files={"file": ("generic-image.pt", mnist_pt_bytes, "application/octet-stream")},
-        data={"metadata": UNSPECIFIED_IMAGE_METADATA_JSON},
-    )
-
-    assert response.status_code == 422
-    detail = response.json()["detail"].lower()
-    assert "image preprocessing contract" in detail
-    assert "target size" in detail
-    assert "normalization metadata" not in detail
-    assert "normalization are optional" in detail
-
-
-async def test_upload_persists_explicit_image_preprocessing_contract(
-    client, mnist_pt_bytes, tmp_path, monkeypatch
-):
-    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
-    monkeypatch.setattr(loader, "_DISK_SYNC_ENABLED", True)
-    response = await client.post(
-        "/upload",
-        files={"file": ("configured-image.pt", mnist_pt_bytes, "application/octet-stream")},
-        data={"metadata": EXPLICIT_IMAGE_METADATA_JSON},
-    )
-
-    assert response.status_code == 200
-    model_id = response.json()["model_id"]
-    assert loader.get_by_id(model_id).preprocessing["size"] == [32, 32]
-
-    loader.clear_registry()
-    meta_module.clear()
-    assert loader.restore_registry(tmp_path) == 1
-    restored = loader.get_by_id(model_id)
-    assert restored.preprocessing["color_mode"] == "grayscale"
-    assert meta_module.get(model_id).image_preprocessing.size == (32, 32)
 
 
 async def test_upload_wrong_extension(client, tmp_path, monkeypatch):

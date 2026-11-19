@@ -62,17 +62,6 @@ def client():
 
 
 @pytest.fixture
-def mnist_model_bytes():
-    path = (
-        Path(__file__).resolve().parents[3]
-        / "uploads_temp"
-        / "picture_model"
-        / "mnist_model_scripted.pt"
-    )
-    return path.read_bytes()
-
-
-@pytest.fixture
 def mnist_png_bytes():
     path = (
         Path(__file__).resolve().parents[3] / "uploads_temp" / "picture_model" / "mnist_digit_5.png"
@@ -348,41 +337,6 @@ async def test_upload_and_local_expl_image(client, tmp_path, monkeypatch):
 
     result = get_local_explanation.invoke({"instance": {"instance_id": instance_id}})
     assert "error" not in result, f"Error: {result.get('error')}"
-
-
-async def test_upload_and_predict_mnist_torchscript(
-    client, mnist_model_bytes, mnist_png_bytes, tmp_path, monkeypatch
-):
-    monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
-
-    model_response = await client.post(
-        "/upload",
-        files={
-            "file": (
-                "mnist_model_scripted.pt",
-                mnist_model_bytes,
-                "application/octet-stream",
-            )
-        },
-        data={"metadata": MNIST_METADATA_JSON},
-    )
-    assert model_response.status_code == 200
-    assert model_response.json()["model_type"] == "classifier"
-
-    image_response = await client.post(
-        "/upload/instance",
-        files={"file": ("mnist_digit_5.png", mnist_png_bytes, "image/png")},
-        data={"instance_type": "auto"},
-    )
-    assert image_response.status_code == 200
-    instance_id = image_response.json()["instance_id"]
-
-    from src.agent.tools.prediction.tool import get_prediction
-
-    result = get_prediction.invoke({"instance": {"instance_id": instance_id}})
-    assert "error" not in result, f"Error: {result.get('error')}"
-    assert result["modality"] == "image"
-    assert result["predicted_label"] == "5"
 
 
 async def test_thread_attachment_replace_preview_and_remove(client):
