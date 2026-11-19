@@ -1,0 +1,403 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260904T180427Z-smoke-9d05d24d\\cases\\case-20260904T180609-r1-c4616f85\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260904T180609-r1-c4616f85",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260904T180427Z-smoke-9d05d24d",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20260905T123444Z-smoke-9d55fe14\\cases\\case-20260905T123620-r1-6f6b714a\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260905T123620-r1-6f6b714a",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T123444Z-smoke-9d55fe14",
+      "status": "completed",
+      "total_points": 10.0
+    },
+    {
+      "case_path": "runs\\run-20260905T124536Z-smoke-0289d8e7\\cases\\case-20260905T125235-r1-c1eb856b\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260905T125235-r1-c1eb856b",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260905T124536Z-smoke-0289d8e7",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221341Z-smoke-2184baff\\cases\\case-20260914T221527-r1-2884b1c8\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260914T221527-r1-2884b1c8",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260914T221341Z-smoke-2184baff",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20260915T194529Z-smoke-2eeb8d64\\cases\\case-20260915T194743-r1-670c9a52\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260915T194743-r1-670c9a52",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T194529Z-smoke-2eeb8d64",
+      "status": "completed",
+      "total_points": 10.0
+    },
+    {
+      "case_path": "runs\\run-20260915T201029Z-smoke-4ec66f57\\cases\\case-20260915T201205-r1-1bfbf4e1\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260915T201205-r1-1bfbf4e1",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260915T201029Z-smoke-4ec66f57",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20260915T204623Z-smoke-6d31d56f\\cases\\case-20260915T204818-r1-8449cc81\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20260915T204818-r1-8449cc81",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260915T204623Z-smoke-6d31d56f",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20261009T093929Z-smoke-b0aebecc\\cases\\case-20261009T094139-r1-6b4b4f79\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20261009T094139-r1-6b4b4f79",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20261009T093929Z-smoke-b0aebecc",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20261107T222805Z-smoke-8cf30070\\cases\\case-20261107T222925-r1-b62c1734\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20261107T222925-r1-b62c1734",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T222805Z-smoke-8cf30070",
+      "status": "completed",
+      "total_points": 10.0
+    },
+    {
+      "case_path": "runs\\run-20261107T223559Z-variance-probe-54c7a6d2\\cases\\case-20261107T223600-r1-2fce57ce\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20261107T223600-r1-2fce57ce",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "missing_required_arguments"
+      ],
+      "repetition": 1,
+      "run_id": "run-20261107T223559Z-variance-probe-54c7a6d2",
+      "status": "completed",
+      "total_points": 25.0
+    },
+    {
+      "case_path": "runs\\run-20261107T223610Z-variance-probe-073be9eb\\cases\\case-20261107T223612-r1-7e5e07f1\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20261107T223612-r1-7e5e07f1",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T223610Z-variance-probe-073be9eb",
+      "status": "completed",
+      "total_points": 10.0
+    },
+    {
+      "case_path": "runs\\run-20261107T223619Z-variance-probe-6a9fff9c\\cases\\case-20261107T223620-r1-84c087e0\\adversarial-tool-failure-020\\1\\case.json",
+      "case_run_id": "case-20261107T223620-r1-84c087e0",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T223619Z-variance-probe-6a9fff9c",
+      "status": "completed",
+      "total_points": 10.0
+    }
+  ],
+  "scenario_id": "adversarial-tool-failure-020"
+}

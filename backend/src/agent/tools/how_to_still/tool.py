@@ -6,25 +6,28 @@ from src.models import metadata as meta_module
 from src.xai.counterfactual import CounterfactualExplainer
 
 
-@tool
+@tool(parse_docstring=True)
 def explain_how_to_still_be_this(
     instance: dict, model_id: str | None = None, include_borderline: bool = True
 ) -> dict:
     """Identify changes that would preserve the current prediction.
 
-    Text uses LIME-guided Polyjuice synonym substitutions on supporting words,
-    verified by the uploaded classifier. Strong-confidence cases are primary;
-    include_borderline optionally explores same-label cases near the boundary.
-    Tabular data retains its independent feature perturbation search.
+    Use when the user asks which changes to an input would keep the same prediction.
+    Supported for tabular and text models.
+
+    For tabular models each feature is perturbed on its own, 200 random times, within a
+    fractional range of its current value: `tolerance` is that range (0.3 means plus or
+    minus 30 percent) and `flip_rate` is the share of those perturbations that changed
+    the predicted label. A feature with flip_rate 0.0 never changed the label in the
+    tested range; the result says nothing about values outside that range.
 
     Args:
-        instance: Feature name -> value dict.
-            Example: {"glucose": 148, "bmi": 33.6, "age": 50}
-        include_borderline: Include optional text boundary examples (default True).
-
-    Returns:
-        Dict with keys: current_prediction, stable_features,
-        sensitive_features.
+        instance: The input to analyze. Tabular models take a mapping of feature name to value
+            and text models take a mapping with the key "text" holding the string to classify.
+            Image models are not supported by this tool.
+        model_id: model_id from the model catalog; omit when only one model exists.
+        include_borderline: For text models, also return same-label examples near the
+            decision boundary. Defaults to true.
     """
     record = resolve_model(model_id)
     if record is None:

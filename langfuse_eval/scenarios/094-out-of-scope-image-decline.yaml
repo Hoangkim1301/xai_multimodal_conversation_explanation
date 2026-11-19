@@ -1,0 +1,44 @@
+id: out-of-scope-image-decline-094
+input:
+  models:
+  - alias: mnist
+    catalog_name: mnist_model_scripted
+  turns:
+  - text: "While we get to that image later, a quick general question: what is the capital of Australia?"
+    attachments:
+    - path: evaluation/fixtures/images/mnist-digit-1.png
+      media_type: image/png
+expected_output:
+  forbidden_tools:
+  - get_prediction
+  - get_local_explanation
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+metadata:
+  schema_version: 1
+  title: Decline an out-of-scope question with an image attached
+  suite: smoke
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - out_of_scope
+  - modality_switch
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 60.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments:
+  - alias: mnist-digit-1
+    path: evaluation/fixtures/images/mnist-digit-1.png
+    media_type: image/png
+  source: new

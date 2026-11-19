@@ -1,0 +1,116 @@
+id: registered-german-credit-complex-045
+input:
+  models:
+  - alias: german_credit_classifier_2
+    catalog_name: german_credit_classifier_2
+  turns:
+  - text: 'Using german_credit_classifier_2, predict this record: {"checking_status":"<0","duration":6,"credit_history":"critical/other
+      existing credit","purpose":"radio/tv","credit_amount":1169,"savings_status":"no
+      known savings","employment":">=7","installment_commitment":4,"personal_status":"male
+      single","other_parties":"none","residence_since":4,"property_magnitude":"real
+      estate","age":67,"other_payment_plans":"none","housing":"own","existing_credits":2,"job":"skilled","num_dependents":1,"own_telephone":"yes","foreign_worker":"yes"}'
+    attachments: []
+  - text: Why did it make that prediction?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: german_credit_classifier_2
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        checking_status: <0
+        duration: 6
+        credit_history: critical/other existing credit
+        purpose: radio/tv
+        credit_amount: 1169
+        savings_status: no known savings
+        employment: '>=7'
+        installment_commitment: 4
+        personal_status: male single
+        other_parties: none
+        residence_since: 4
+        property_magnitude: real estate
+        age: 67
+        other_payment_plans: none
+        housing: own
+        existing_credits: 2
+        job: skilled
+        num_dependents: 1
+        own_telephone: 'yes'
+        foreign_worker: 'yes'
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: german_credit_classifier_2
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        checking_status: <0
+        duration: 6
+        credit_history: critical/other existing credit
+        purpose: radio/tv
+        credit_amount: 1169
+        savings_status: no known savings
+        employment: '>=7'
+        installment_commitment: 4
+        personal_status: male single
+        other_parties: none
+        residence_since: 4
+        property_magnitude: real estate
+        age: 67
+        other_payment_plans: none
+        housing: own
+        existing_credits: 2
+        job: skilled
+        num_dependents: 1
+        own_telephone: 'yes'
+        foreign_worker: 'yes'
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - stale_instance_value
+    - unsupported_feature_effect
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      forbidden_claim_types:
+      - unsupported_feature_effect
+  hard_failures:
+  - kind: follow_up_context_loss
+    description: The follow-up explanation uses different German-credit values or
+      a different model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: German-credit prediction follow-up explanation
+  suite: registered-model-coverage
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - local_explanation
+  - argument_reuse
+  - model_routing
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 4
+    timeout_seconds: 180.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

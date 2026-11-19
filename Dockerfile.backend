@@ -6,6 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Pull the Debian security fix for zlib1g (CVE-2026-85091, HIGH) that the slim base image
+# does not carry yet. Remove once python:3.11-slim ships zlib1g 1.3.1-1+deb13u1 or newer.
+RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade zlib1g     && rm -rf /var/lib/apt/lists/*
+
 COPY backend/pyproject.toml /app/backend/pyproject.toml
 COPY backend/src /app/backend/src
 COPY langgraph.json /app/langgraph.json

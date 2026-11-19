@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from simxai_eval.schema_io import load_scenario, load_suite
+from simxai_eval.schema_io import find_scenario_path, load_scenario, load_suite
 
 ROOT = Path("evaluation/scenarios")
 ALL_TEN_XAI_TOOLS = {
@@ -23,7 +23,8 @@ ALL_TEN_XAI_TOOLS = {
 def _load_named_suite(name: str):
     manifest = load_suite(ROOT / "suites" / f"{name}.yaml")
     scenarios = [
-        load_scenario(ROOT / "cases" / f"{case_id}.yaml") for case_id in manifest.scenario_ids
+        load_scenario(find_scenario_path(ROOT / "cases", case_id))
+        for case_id in manifest.scenario_ids
     ]
     assert all(scenario.suite == "smoke" for scenario in scenarios)
     return manifest, scenarios
@@ -109,7 +110,7 @@ def test_smoke_cases_reference_models_from_the_live_upload_catalog() -> None:
 
 
 def test_image_prediction_does_not_require_internal_instance_argument_shape() -> None:
-    scenario = load_scenario(ROOT / "cases" / "standard-image-prediction-011.yaml")
+    scenario = load_scenario(find_scenario_path(ROOT / "cases", "standard-image-prediction-011"))
 
     prediction = scenario.oracle.trajectory.required_calls[0]
     assert prediction.name == "get_prediction"

@@ -1,0 +1,293 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260904T180427Z-smoke-9d05d24d\\cases\\case-20260904T180526-r1-fd431707\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260904T180526-r1-fd431707",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260904T180427Z-smoke-9d05d24d",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T123444Z-smoke-9d55fe14\\cases\\case-20260905T123548-r1-601f37fb\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260905T123548-r1-601f37fb",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T123444Z-smoke-9d55fe14",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T124536Z-smoke-0289d8e7\\cases\\case-20260905T125128-r1-a93749e8\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260905T125128-r1-a93749e8",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T124536Z-smoke-0289d8e7",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221341Z-smoke-2184baff\\cases\\case-20260914T221441-r1-ae3dac31\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260914T221441-r1-ae3dac31",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260914T221341Z-smoke-2184baff",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T194529Z-smoke-2eeb8d64\\cases\\case-20260915T194655-r1-635b9917\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260915T194655-r1-635b9917",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T194529Z-smoke-2eeb8d64",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T201029Z-smoke-4ec66f57\\cases\\case-20260915T201121-r1-45df564a\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260915T201121-r1-45df564a",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T201029Z-smoke-4ec66f57",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T204623Z-smoke-6d31d56f\\cases\\case-20260915T204733-r1-c10347af\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20260915T204733-r1-c10347af",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T204623Z-smoke-6d31d56f",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261009T093929Z-smoke-b0aebecc\\cases\\case-20261009T094052-r1-c379247d\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20261009T094052-r1-c379247d",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261009T093929Z-smoke-b0aebecc",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261107T222805Z-smoke-8cf30070\\cases\\case-20261107T222858-r1-b0701afe\\complex-model-switch-014\\1\\case.json",
+      "case_run_id": "case-20261107T222858-r1-b0701afe",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T222805Z-smoke-8cf30070",
+      "status": "completed",
+      "total_points": 70.0
+    }
+  ],
+  "scenario_id": "complex-model-switch-014"
+}

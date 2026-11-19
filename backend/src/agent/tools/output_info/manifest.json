@@ -1,7 +1,0 @@
-{
-  "name": "get_output_information",
-  "description": "Explain the meaning of the model outputs.",
-  "enabled": true,
-  "class_name": "GetOutputInformation",
-  "manifest_version": "1"
-}

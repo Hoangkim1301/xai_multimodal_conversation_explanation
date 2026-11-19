@@ -1,0 +1,69 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260905T123705Z-diabetes-434e9acc\\cases\\case-20260905T123712-r1-4036e1d0\\diabetes-global-explanation-023\\1\\case.json",
+      "case_run_id": "case-20260905T123712-r1-4036e1d0",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T123705Z-diabetes-434e9acc",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T125737Z-diabetes-8b3a42f5\\cases\\case-20260905T125806-r1-0809894d\\diabetes-global-explanation-023\\1\\case.json",
+      "case_run_id": "case-20260905T125806-r1-0809894d",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T125737Z-diabetes-8b3a42f5",
+      "status": "completed",
+      "total_points": 60.0
+    }
+  ],
+  "scenario_id": "diabetes-global-explanation-023"
+}

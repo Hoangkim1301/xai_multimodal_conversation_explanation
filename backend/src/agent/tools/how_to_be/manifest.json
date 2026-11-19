@@ -1,7 +1,0 @@
-{
-  "name": "explain_how_to_be_that",
-  "description": "Explain original-label terms and classifier-tested replacements; text uses LIME, Polyjuice and protected named entities to find verified target-class sentences.",
-  "enabled": true,
-  "class_name": "ExplainHowToBeThat",
-  "manifest_version": "1"
-}

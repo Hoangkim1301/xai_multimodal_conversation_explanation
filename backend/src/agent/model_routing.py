@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 
 from langchain_core.messages import AIMessage
-from pydantic import BaseModel, Field
 
 from src.models import loader
 from src.models.catalog import build_model_catalog
@@ -23,19 +22,6 @@ MODEL_SENSITIVE_TOOLS = {
     "explain_how_to_be_that",
     "explain_how_to_still_be_this",
 }
-
-
-class RoutingCandidate(BaseModel):
-    model_id: str
-    reason: str = ""
-
-
-class RoutingDecision(BaseModel):
-    decision: Literal["select", "clarify", "stay"]
-    selected_model_id: str | None = None
-    confidence: Literal["low", "medium", "high"] = "medium"
-    reason: str = ""
-    candidate_models: list[RoutingCandidate] = Field(default_factory=list)
 
 
 def build_runtime_model_catalog() -> list[dict[str, Any]]:
@@ -140,6 +126,3 @@ def _candidate_payloads(model_ids, catalog_by_id):
         for model_id in model_ids
         if model_id in catalog_by_id
     ]
-
-
-route_model_for_state = resolve_model_for_state

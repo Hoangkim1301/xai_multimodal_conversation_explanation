@@ -1,0 +1,167 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260905T110010Z-case031-660ad5cc\\cases\\case-20260905T110011-r1-0a6b331f\\context-clarification-recovery-031\\1\\case.json",
+      "case_run_id": "case-20260905T110011-r1-0a6b331f",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T110010Z-case031-660ad5cc",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T111849Z-case031-5c5d0ad0\\cases\\case-20260905T111850-r1-f79e7dcf\\context-clarification-recovery-031\\1\\case.json",
+      "case_run_id": "case-20260905T111850-r1-f79e7dcf",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T111849Z-case031-5c5d0ad0",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T121104Z-agent-context-0aeed75f\\cases\\case-20260905T121235-r1-fd0546d9\\context-clarification-recovery-031\\1\\case.json",
+      "case_run_id": "case-20260905T121235-r1-fd0546d9",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T121104Z-agent-context-0aeed75f",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T125306Z-agent-context-61fad509\\cases\\case-20260905T125558-r1-f6e69124\\context-clarification-recovery-031\\1\\case.json",
+      "case_run_id": "case-20260905T125558-r1-f6e69124",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "execution_before_required_clarification"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260905T125306Z-agent-context-61fad509",
+      "status": "completed",
+      "total_points": 60.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221713Z-agent-context-1b778cf7\\cases\\case-20260914T221747-r1-bfbe6783\\context-clarification-recovery-031\\1\\case.json",
+      "case_run_id": "case-20260914T221747-r1-bfbe6783",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260914T221713Z-agent-context-1b778cf7",
+      "status": "completed",
+      "total_points": 40.0
+    }
+  ],
+  "scenario_id": "context-clarification-recovery-031"
+}

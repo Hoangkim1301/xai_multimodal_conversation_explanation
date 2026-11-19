@@ -6,11 +6,10 @@ No LangGraph graph node needed — a standalone FastAPI endpoint.
 
 from fastapi import APIRouter
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_ollama import ChatOllama
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
-from src.config.settings import settings
+from src.agent.llm_factory import create_llm
+from src.agent.message_utils import message_content_to_text
 
 router = APIRouter()
 
@@ -19,28 +18,6 @@ _TITLE_PROMPT = (
     "The title must be minimal (2-6 words), readable, and convey the context of the conversation. "
     "Given the user's first message below, return only the title text — no quotes, no punctuation, no explanation."
 )
-
-_OPENAI_COMPATIBLE_PROVIDERS = {"openai", "openai-compatible", "openai_compatible"}
-
-
-def _create_llm():
-    provider = settings.llm_provider.lower().strip()
-    if provider in _OPENAI_COMPATIBLE_PROVIDERS:
-        if not settings.llm_api_key:
-            raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai-compatible")
-        return ChatOpenAI(
-            model=settings.agent_model,
-            base_url=settings.llm_base_url,
-            api_key=settings.llm_api_key,
-        )
-    client_kwargs = {}
-    if settings.llm_api_key:
-        client_kwargs["headers"] = {"Authorization": f"Bearer {settings.llm_api_key}"}
-    return ChatOllama(
-        model=settings.agent_model,
-        base_url=settings.llm_base_url,
-        client_kwargs=client_kwargs,
-    )
 
 
 class TitleRequest(BaseModel):
@@ -82,15 +59,14 @@ async def generate_title(req: TitleRequest) -> TitleResponse:
         return TitleResponse(title="New conversation")
 
     try:
-        llm = _create_llm()
-        title = str(
-            llm.invoke(
-                [
-                    SystemMessage(content=_TITLE_PROMPT),
-                    HumanMessage(content=user_text),
-                ]
-            ).content
-        ).strip()
+        llm = create_llm(reasoning=False)
+        reply = llm.invoke(
+            [
+                SystemMessage(content=_TITLE_PROMPT),
+                HumanMessage(content=user_text),
+            ]
+        ).content
+        title = message_content_to_text(reply).strip()
         if title:
             return TitleResponse(title=title)
     except Exception:  # noqa: S110 — title generation is best-effort; fall back to user text.

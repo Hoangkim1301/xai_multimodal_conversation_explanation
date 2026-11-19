@@ -1,0 +1,62 @@
+id: text-model-information-imdb-054
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: For movie_review_tfidf_logreg_model, tell me its model name, algorithm,
+      framework, and number of output classes. Use the stored model information.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: imdb
+    arguments: []
+  forbidden_tools:
+  - get_llm_opinion
+  - get_prediction
+  - get_local_explanation
+  - get_global_explanation
+  response:
+    forbidden_claim_types:
+    - invented_model_fact
+    - wrong_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload.name
+      - payload.algorithm
+      - payload.framework
+      - payload.n_classes
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The requested tool uses another model instead of imdb.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe the IMDb model using its stored metadata
+  suite: text
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - model_information
+  - metadata_grounding
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

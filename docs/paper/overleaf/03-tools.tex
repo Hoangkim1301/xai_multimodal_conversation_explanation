@@ -1,0 +1,114 @@
+% Section 3 draft (target: ~2.7 pages in ceurart single column). Every method claim below was
+% checked against backend/src/agent/tools/*/tool.py on 2026-11-06.
+% Citation keys to add to the .bib: lundberg2017shap, ribeiro2016lime, selvaraju2017gradcam,
+% mothilal2020dice, wu2021polyjuice (NEW: not in the old draft), liao2020questioning.
+
+\section{The Tool Set}
+\label{sec:tools}
+
+\subsection{Design principles}
+
+The tools give a language model a fixed vocabulary for talking about a classifier. Each tool
+answers one question that practitioners ask about a model~\cite{liao2020questioning}, and each
+tool is data- and model-agnostic: the same specification applies to any uploaded classifier,
+whatever its features or labels. Four rules apply to every tool.
+(i)~A tool takes explicit arguments (an instance, a label, a metric) and a \texttt{model\_id}, so
+that one conversation can use several uploaded models.
+(ii)~A tool does not guess. If the model, the instance or the training data is missing, or the
+modality is unsupported, it returns a structured error that the language model relays instead of
+inventing an answer.
+(iii)~A tool is stateless and returns its result as data; the language model only verbalises it.
+(iv)~Every tool dispatches on the model's modality (tabular, text, image), so the question stays
+the same and the method changes.
+
+\subsection{Overview}
+
+Table~\ref{tab:tools} lists the ten core tools and one opt-in tool. They fall into four groups:
+prediction, explanation, information and performance. What-if questions (``what if the blood
+pressure were 140?'') have no tool of their own: they are answered by \texttt{get\_prediction}
+on the modified instance, because a what-if question is a prediction on a changed input.
+
+\begin{table*}
+  \caption{Registered tools, the question each answers, the method it wraps and the modalities it
+  supports (T = tabular, X = text, I = image). Modalities were read from the tool code.}
+  \label{tab:tools}
+  \begin{tabular}{p{3.6cm}p{3.7cm}p{5.4cm}c}
+    \toprule
+    Tool & User question & Method (per modality) & Mod. \\
+    \midrule
+    \texttt{get\_\allowbreak{}prediction} & What does it predict? / what if\ldots? & Classifier call; label, confidence, class probabilities & T X I \\
+    \texttt{get\_\allowbreak{}local\_\allowbreak{}explanation} & Why this prediction? & T: SHAP (LIME fallback); X: token attribution (LIME, attention); I: Grad-CAM or occlusion heatmap & T X I \\
+    \texttt{get\_\allowbreak{}global\_\allowbreak{}explanation} & How does it work overall? & T: mean $|$SHAP$|$ (feature importances fallback); X: token importance over the corpus; I: averaged heatmap over training images & T X I \\
+    \texttt{explain\_\allowbreak{}why\_\allowbreak{}not} & Why not class $Y$? & T: contrastive SHAP; X: LIME tokens scored toward $Y$; I: heatmap targeting $Y$ & T X I \\
+    \texttt{explain\_\allowbreak{}how\_\allowbreak{}to\_\allowbreak{}be\_\allowbreak{}that} & What must change to get $Y$? & T: DiCE counterfactuals; X: LIME-guided Polyjuice edits, verified by the classifier & T X \\
+    \texttt{explain\_\allowbreak{}how\_\allowbreak{}to\_\allowbreak{}still\_\allowbreak{}be\_\allowbreak{}this} & What can change safely? & T: perturbation search (stable vs.\ sensitive features); X: verified Polyjuice synonym edits & T X \\
+    \texttt{get\_\allowbreak{}model\_\allowbreak{}performance} & How accurate is it? & Accuracy, macro F1, precision, recall, ROC-AUC & T X I \\
+    \texttt{get\_\allowbreak{}data\_\allowbreak{}information} & What data was it trained on? & Uploaded dataset metadata & all \\
+    \texttt{get\_\allowbreak{}model\_\allowbreak{}information} & What model is this? & Uploaded model metadata & all \\
+    \texttt{get\_\allowbreak{}output\_\allowbreak{}information} & What do the labels mean? & Classes and output description & all \\
+    \texttt{get\_\allowbreak{}llm\_\allowbreak{}opinion} (opt-in) & Second opinion? & Independent LLM judgement, separate from the model's output & T X \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Methods by modality}
+
+\paragraph{Tabular.} Local explanations use SHAP~\cite{lundberg2017shap}, with LIME~\cite{ribeiro2016lime}
+as a fallback when SHAP fails; global explanations average the absolute SHAP values over the
+uploaded training data and fall back to the model's own feature importances when no training data
+exists. \texttt{explain\_why\_not} runs a contrastive analysis that splits the features into those
+supporting and those opposing the expected label. Counterfactuals come from DiCE~\cite{mothilal2020dice}
+when training data is available, and from a simpler perturbation search otherwise.
+\texttt{explain\_how\_to\_still\_be\_this} searches the opposite direction: it perturbs features
+and reports which ones leave the prediction unchanged and which ones flip it.
+
+\paragraph{Text.} Local and contrastive explanations attribute weight to tokens (LIME, and attention
+weights for transformer models). A global explanation ranks tokens by mean absolute contribution
+over the training corpus. Counterfactual and stability edits are generated with Polyjuice~\cite{wu2021polyjuice},
+guided by the LIME attributions, with named entities protected by a spaCy pipeline. The classifier
+re-checks every candidate edit, so a suggestion is reported only if the model really changes
+(or keeps) its prediction. This tool therefore needs the optional spaCy model and Polyjuice
+runtime to be installed.
+
+\paragraph{Image.} Image classifiers declare an input contract at upload (target height and width,
+colour mode, letterbox resizing, padding value, normalisation); a model without a reliable target
+size is rejected rather than guessed. Local, contrastive and global explanations use
+Grad-CAM~\cite{selvaraju2017gradcam}, or occlusion sensitivity for TorchScript models, which
+do not support Grad-CAM hooks. The heatmap is projected back to the original image, and letterbox
+padding is reported as padding, never as cropping. For \texttt{explain\_why\_not}, the heatmap
+targets the expected class, so weak activation there is the evidence for the answer.
+
+\paragraph{Information tools.} The three information tools do not analyse the model. They return
+the metadata supplied at upload (model description, training notes, feature ranges, class meaning),
+so an answer is only as good as that metadata. Fields the upload form could not fill reliably are
+left empty rather than guessed.
+
+\subsection{Scope, gaps and cautions}
+\label{sec:tool-limits}
+
+Several limits are part of the design and the paper should state them plainly.
+\emph{Not every question exists for every modality:} counterfactual and stability tools support
+tabular and text models only, and an image request returns an explicit error.
+\emph{Performance is in-sample:} \texttt{get\_model\_performance} computes its metrics on the
+uploaded training data, so it describes fit, not generalisation, and cannot by itself show that a
+model is good or bad.
+\emph{The opt-in tool is separate:} \texttt{get\_llm\_opinion} returns the language model's own view
+and never replaces the uploaded model's prediction; it is excluded from the benchmark oracles.
+\emph{Image tools need an explicit attachment:} they refuse to fall back to a ``latest uploaded
+image'', because a persisted instance can leak across sessions and give a misleading answer.
+
+\subsection{Agent context}
+
+One tool-calling language model chooses a tool, fills its arguments from the dialogue and
+verbalises the result. A guard checks every call before it runs (known model, attachment present,
+required arguments present and of the right type); a refused call goes back to the model, which fixes it or asks the user.
+Figure~\ref{fig:architecture} shows the setting; uploaded models are \texttt{.pkl} or \texttt{.pt} files.
+
+\providecommand{\Description}[1]{}
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{architecture.png}
+  \Description{Block diagram. The user sends a question, with an optional image or text, to a tool-calling language model, which also receives the catalogue of uploaded models in its prompt. The model proposes a tool call to a guard that validates the model identifier, the attachment and the required arguments. Approved calls run one of ten XAI tools plus one opt-in tool, grouped as prediction, explanation, information and performance. The tools use SHAP, LIME and DiCE for tabular models, LIME, attention and Polyjuice for text models, and Grad-CAM and occlusion for image models. The tool result returns to the language model, which writes the reply to the user.}
+  \caption{System context of the tool set. A tool-calling language model receives the user's question and the catalogue of uploaded models, and calls an XAI tool; a guard checks each call before it runs. The tools dispatch to a method that fits the model's modality.}
+  \label{fig:architecture}
+\end{figure}

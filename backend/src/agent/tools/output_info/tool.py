@@ -5,16 +5,15 @@ from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 
 
-@tool
+@tool(parse_docstring=True)
 def get_output_information(model_id: str | None = None) -> dict:
     """Explain the meaning of the model outputs.
 
-    Use when the user asks what the output means: what are the classes,
-    what does a probability represent, etc.
+    Use when the user asks what the output means: what the classes are or what a
+    probability represents.
 
-    Returns:
-        Dict with keys: model_type, classes, output_description,
-        has_probabilities.
+    Args:
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

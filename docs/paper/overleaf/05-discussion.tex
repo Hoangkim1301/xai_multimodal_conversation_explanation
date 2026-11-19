@@ -1,0 +1,38 @@
+% Discussion and limitations (~0.5 page) and Conclusion (~0.2 page).
+
+\section{Discussion and Limitations}
+
+\paragraph{What the results show.} Prediction and local-explanation tools score highest for
+both language models; most losses come from filling in arguments for follow-up and
+model-switch turns, from acting before asking, and from long dialogues in which the metadata
+tools are never chosen. A larger agent model helps most in long dialogues, but not uniformly: the
+smaller model was ahead on one suite. For tool design, this suggests that a tool's arguments should be
+simple and recoverable from context, and that missing information should produce an explicit error the
+agent can act on.
+
+\paragraph{Strict scoring.} The deterministic layer is deliberately strict: a single wrong turn, such as executing before a
+required clarification, can cost a whole component or, in a diagnostic run, a whole scenario. This
+answers ``is this run release-safe?'' well and ``how much worked?'' poorly. A two-part scorecard, with
+zero-tolerance safety gates separated from diagnostic scores with partial credit, would report both.
+
+\paragraph{Limitations.} The evidence is preliminary.
+(1)~Scoring is deterministic only; the optional semantic layer was not run, so no release verdict exists.
+(2)~Each scenario ran once per model, so we report no repeated-trial measure of reliability.
+(3)~Most tools appear in one to three scenarios, so only two tools have scores.
+(4)~Two suites that cover each text tool and eleven registered models across all three modalities exist
+but have not been run, so \texttt{get\_llm\_opinion} and most image and text tools lack evidence.
+(5)~The runs date from 2026-09-05 and predate our current agent loop, so the numbers describe the
+earlier version of the system.
+(6)~\texttt{get\_model\_performance} reports in-sample metrics, so it cannot show that a model generalises.
+(7)~There is no user study of the tool layer; the user-study evidence for SIMXAI itself comes from
+prior work~\cite{nguyen2026simxai}.
+(8)~Uploaded model files are executable, so the deployment is limited to a trusted network.
+
+\section{Conclusion}
+
+We described the tool set of a conversational XAI agent for user-uploaded classifiers: ten core tools
+and one opt-in tool, each with its purpose, method, supported modalities and known limits. A
+black-box benchmark of two agent language models shows that prediction and local-explanation tools score
+highest, while argument extraction, clarification before execution and long-dialogue tool choice
+remain the weak points. Next steps are to run the existing per-tool suites, to add repeated trials and a
+semantic judge, and to re-run the benchmark on the current agent loop.

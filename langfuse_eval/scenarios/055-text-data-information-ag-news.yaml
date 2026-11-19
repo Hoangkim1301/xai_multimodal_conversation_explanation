@@ -1,0 +1,61 @@
+id: text-data-information-ag-news-055
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: For ag_news_tfidf_svm_model, tell me the stored training dataset name, input
+      feature names, and target classes.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: ag-news
+    arguments: []
+  forbidden_tools:
+  - get_llm_opinion
+  - get_prediction
+  - get_local_explanation
+  - get_global_explanation
+  response:
+    forbidden_claim_types:
+    - invented_dataset_fact
+    - wrong_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload.dataset_name
+      - payload.features
+      - payload.target_classes
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The requested tool uses another model instead of ag-news.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe the AG News training dataset using stored metadata
+  suite: text
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - data_information
+  - metadata_grounding
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

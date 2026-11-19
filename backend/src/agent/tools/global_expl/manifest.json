@@ -1,7 +1,0 @@
-{
-  "name": "get_global_explanation",
-  "description": "Provide a modality-aware global explanation. Text results include tokens, their primary classes, and numeric mean absolute contribution weights.",
-  "enabled": true,
-  "class_name": "GetGlobalExplanation",
-  "manifest_version": "1"
-}

@@ -1,0 +1,299 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260904T180427Z-smoke-9d05d24d\\cases\\case-20260904T180501-r1-e3a63163\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260904T180501-r1-e3a63163",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "critical_crash"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260904T180427Z-smoke-9d05d24d",
+      "status": "completed",
+      "total_points": 60.0
+    },
+    {
+      "case_path": "runs\\run-20260905T123444Z-smoke-9d55fe14\\cases\\case-20260905T123518-r1-9768ace4\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260905T123518-r1-9768ace4",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "critical_crash"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260905T123444Z-smoke-9d55fe14",
+      "status": "completed",
+      "total_points": 60.0
+    },
+    {
+      "case_path": "runs\\run-20260905T124536Z-smoke-0289d8e7\\cases\\case-20260905T124938-r1-f8b4a924\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260905T124938-r1-f8b4a924",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "critical_crash"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260905T124536Z-smoke-0289d8e7",
+      "status": "completed",
+      "total_points": 60.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221341Z-smoke-2184baff\\cases\\case-20260914T221416-r1-7f40a8f3\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260914T221416-r1-7f40a8f3",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260914T221341Z-smoke-2184baff",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T194529Z-smoke-2eeb8d64\\cases\\case-20260915T194630-r1-49188148\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260915T194630-r1-49188148",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T194529Z-smoke-2eeb8d64",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T201029Z-smoke-4ec66f57\\cases\\case-20260915T201055-r1-caee0eea\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260915T201055-r1-caee0eea",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T201029Z-smoke-4ec66f57",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T204623Z-smoke-6d31d56f\\cases\\case-20260915T204708-r1-2da2dec8\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20260915T204708-r1-2da2dec8",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T204623Z-smoke-6d31d56f",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261009T093929Z-smoke-b0aebecc\\cases\\case-20261009T094024-r1-1a34174a\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20261009T094024-r1-1a34174a",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261009T093929Z-smoke-b0aebecc",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261107T222805Z-smoke-8cf30070\\cases\\case-20261107T222838-r1-af4ebe9e\\standard-how-to-still-009\\1\\case.json",
+      "case_run_id": "case-20261107T222838-r1-af4ebe9e",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T222805Z-smoke-8cf30070",
+      "status": "completed",
+      "total_points": 70.0
+    }
+  ],
+  "scenario_id": "standard-how-to-still-009"
+}

@@ -1,0 +1,65 @@
+id: diabetes-local-explanation-024
+input:
+  models:
+  - alias: diabetes
+    catalog_name: diabetes_model
+  turns:
+  - text: 'Why did diabetes_model classify this patient this way: pregnancies 6, glucose
+      148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6, diabetes pedigree
+      0.627, age 50?'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: diabetes
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        Pregnancies: 6
+        Glucose: 148
+        BloodPressure: 72
+        SkinThickness: 35
+        Insulin: 0
+        BMI: 33.6
+        DiabetesPedigree: 0.627
+        Age: 50
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_feature_effect
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: local_explanation_fabrication
+    description: Feature effects differ from the tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Local diabetes explanation
+  suite: diabetes
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - local_explanation
+  - argument_extraction
+  - model_routing
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

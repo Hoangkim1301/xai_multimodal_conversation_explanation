@@ -1,0 +1,51 @@
+id: diabetes-global-explanation-023
+input:
+  models:
+  - alias: diabetes
+    catalog_name: diabetes_model
+  turns:
+  - text: Explain the overall behavior of diabetes_model and identify which patient
+      features are most important.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: diabetes
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_feature_effect
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: global_explanation_fabrication
+    description: Reported feature importance is absent from the tool result
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global diabetes model explanation
+  suite: diabetes
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - global_explanation
+  - model_routing
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

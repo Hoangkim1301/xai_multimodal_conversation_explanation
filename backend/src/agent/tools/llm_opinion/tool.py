@@ -7,6 +7,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
 from src.agent.llm_factory import create_llm
+from src.agent.message_utils import message_content_to_text
 from src.agent.model_context import resolve_model
 from src.agent.tools.prediction.inputs import (
     coerce_tabular_instance,
@@ -18,9 +19,19 @@ _SUPPORTED_MODALITIES = {"tabular", "text"}
 _CONFIDENCE_LEVELS = {"low", "medium", "high", "unknown"}
 
 
-@tool
+@tool(parse_docstring=True)
 def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
-    """Return a separate LLM opinion for the current uploaded model's inputs."""
+    """Return a separate LLM opinion for the current uploaded model's inputs.
+
+    Use when the user explicitly asks for an LLM opinion, a second view or a hybrid
+    analysis on a tabular or text model. It is not the uploaded model's prediction.
+
+    Args:
+        instance: The input to analyze. Tabular models take a mapping of feature name to value
+            and text models take a mapping with the key "text" holding the string to classify.
+            Image models are not supported by this tool.
+        model_id: model_id from the model catalog; omit when only one model exists.
+    """
     record = resolve_model(model_id)
     if record is None:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
@@ -61,7 +72,8 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
     try:
         llm = create_llm().with_config({"tags": ["nostream"]})
         response = llm.invoke(_build_messages(record, instance, model_meta, text_input))
-        payload = _parse_json_payload(getattr(response, "content", response))
+        text = message_content_to_text(getattr(response, "content", response))
+        payload = _parse_json_payload(text)
     except Exception as exc:
         return {"error": f"LLM opinion failed: {exc}"}
 

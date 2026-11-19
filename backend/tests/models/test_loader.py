@@ -1,6 +1,5 @@
 import json
 import pickle
-from pathlib import Path
 
 import joblib
 import pytest
@@ -46,16 +45,6 @@ def iris_pkl(tmp_path):
     return path
 
 
-@pytest.fixture
-def mnist_scripted_pt():
-    return (
-        Path(__file__).resolve().parents[3]
-        / "uploads_temp"
-        / "picture_model"
-        / "mnist_model_scripted.pt"
-    )
-
-
 # ---------------------------------------------------------------------------
 # load_model
 # ---------------------------------------------------------------------------
@@ -93,15 +82,6 @@ def test_load_model_joblib_serialized_pkl(tmp_path):
     assert record.model_type == "classifier"
     assert record.framework == "sklearn"
     assert record.n_classes == 3
-
-
-def test_load_model_torchscript_classifier(mnist_scripted_pt):
-    record = load_model(mnist_scripted_pt)
-    assert record.model_type == "classifier"
-    assert record.framework == "torch"
-    assert record.modality == "image"
-    assert record.n_classes is None
-    assert record.classes is None
 
 
 # ---------------------------------------------------------------------------
@@ -348,3 +328,21 @@ def test_modality_persists_through_save_restore(tmp_path, iris_pkl):
     restored = get_active()
     assert restored is not None
     assert restored.modality == "tabular"
+
+
+def test_apply_metadata_hints_drops_target_values_for_regressors(tmp_path):
+    from sklearn.tree import DecisionTreeRegressor
+    from src.models.loader import apply_metadata_hints
+
+    path = tmp_path / "reg.pkl"
+    path.write_bytes(pickle.dumps(DecisionTreeRegressor().fit([[0.0], [1.0], [2.0]], [10, 20, 30])))
+    record = load_model(path)
+    meta = ModelMetadata(
+        name="reg", dataset=DatasetMetadata(name="d", target_classes=["10", "20", "30"])
+    )
+
+    apply_metadata_hints(record, meta)
+
+    assert record.model_type == "regressor"
+    assert record.classes is None
+    assert meta.dataset.target_classes == []

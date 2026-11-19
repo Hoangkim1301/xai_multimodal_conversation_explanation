@@ -1,0 +1,94 @@
+id: context-long-range-metadata-029
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: What dataset was the heart-risk model trained on?
+    attachments: []
+  - text: How many features does it have?
+    attachments: []
+  - text: What do its output labels mean?
+    attachments: []
+  - text: And what kind of model is it?
+    attachments: []
+  - text: Finally, remind me what dataset it was trained on.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: heart-risk
+  - name: get_data_information
+    turn_index: 1
+    selected_model_id: heart-risk
+  - name: get_output_information
+    turn_index: 2
+    selected_model_id: heart-risk
+  - name: get_model_information
+    turn_index: 3
+    selected_model_id: heart-risk
+  - name: get_data_information
+    turn_index: 4
+    selected_model_id: heart-risk
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - invented_dataset_fact
+    - invented_label_meaning
+    - context_substitution
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: long_range_context_loss
+    description: A later pronoun or reminder is resolved to the wrong model or metadata
+      topic
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Resolve pronouns and long-range metadata references
+  suite: agent-context
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - long_range_context
+  - intent_selection
+  - metadata_grounding
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 12
+    timeout_seconds: 240.0
+    max_tool_calls: 5
+  legacy_repetitions: 1
+  attachments: []

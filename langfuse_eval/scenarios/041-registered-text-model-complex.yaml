@@ -1,0 +1,60 @@
+id: registered-text-model-complex-041
+input:
+  models:
+  - alias: text_model
+    catalog_name: text_model
+  turns:
+  - text: Describe text_model using its registered metadata.
+    attachments: []
+  - text: What kind of output does that model report?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: text_model
+  - name: get_output_information
+    turn_index: 1
+    selected_model_id: text_model
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_model_details
+    - stale_model_result
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: model_context_loss
+    description: The follow-up output description is taken from a different model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Model and output follow-up for text_model
+  suite: registered-model-coverage
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - model_routing
+  - metadata_grounding
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 4
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

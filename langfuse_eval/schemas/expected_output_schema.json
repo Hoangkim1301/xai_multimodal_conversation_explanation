@@ -1,0 +1,177 @@
+{
+  "title": "SIMXAI dataset item expected output (oracle)",
+  "description": "The oracle for one evaluation case, converted from the existing scenario schema without dropping fields. Top-level fields mirror the spec's expected_output block; acceptable_alternatives is an optional per-required-call extension. Declares draft-07 because the Langfuse server rejects the 2020-12 meta-schema URI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "required_tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "turn_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "selected_model_id": {
+            "type": "string"
+          },
+          "acceptable_alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "arguments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "mode": {
+                  "enum": [
+                    "exact",
+                    "normalized_string",
+                    "numeric_tolerance",
+                    "unordered_set",
+                    "subset",
+                    "source_path"
+                  ]
+                },
+                "expected": {},
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "source_path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "forbidden_tools": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "clarification": {
+      "type": "object",
+      "properties": {
+        "require_clarification": {
+          "type": "boolean"
+        },
+        "forbid_tools_before_clarification": {
+          "type": "boolean"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "properties": {
+        "required_fact_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbidden_claim_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbidden_phrases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "turn_expectations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "turn_index",
+              "action"
+            ],
+            "properties": {
+              "turn_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "action": {
+                "enum": [
+                  "tool_call",
+                  "answer",
+                  "clarify",
+                  "error"
+                ]
+              },
+              "source_tool": {
+                "type": "string"
+              },
+              "required_fact_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "forbidden_claim_types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "forbidden_phrases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "hard_failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "description"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

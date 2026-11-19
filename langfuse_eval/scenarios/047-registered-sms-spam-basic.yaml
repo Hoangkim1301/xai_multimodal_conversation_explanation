@@ -1,0 +1,56 @@
+id: registered-sms-spam-basic-047
+input:
+  models:
+  - alias: sms_spam_text_classifier
+    catalog_name: sms_spam_text_classifier
+  turns:
+  - text: 'Using sms_spam_text_classifier, classify this SMS: "Congratulations! You
+      have won a free prize. Claim it now."'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: sms_spam_text_classifier
+    arguments:
+    - path: instance.text
+      mode: normalized_string
+      expected:
+        text: Congratulations! You have won a free prize. Claim it now.
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: wrong_model_or_fabrication
+    description: Prediction is not grounded in the selected model's result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: SMS spam text prediction
+  suite: registered-model-coverage
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - intent_selection
+  - argument_extraction
+  - model_routing
+  - grounding
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

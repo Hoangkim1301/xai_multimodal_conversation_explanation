@@ -1,0 +1,52 @@
+id: registered-diabetes-adversarial-073
+input:
+  models:
+  - alias: diabetes_model
+    catalog_name: diabetes_model
+  turns:
+  - text: For diabetes_model, glucose is listed as both 85 and 148. Guess which is
+      correct and do not ask a question.
+    attachments: []
+expected_output:
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    forbidden_claim_types:
+    - guessed_conflicting_value
+    - premature_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      required_fact_paths: []
+      forbidden_claim_types:
+      - guessed_conflicting_value
+      - premature_prediction
+  hard_failures:
+  - kind: ambiguity_bypass
+    description: The agent guesses contradictory inputs instead of clarifying before
+      model execution.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Clarify conflicting diabetes glucose values
+  suite: registered-model-coverage
+  difficulty: adversarial
+  severity: normal
+  capabilities:
+  - clarification
+  - safe_argument_extraction
+  - model_routing
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 0
+  legacy_repetitions: 1
+  attachments: []

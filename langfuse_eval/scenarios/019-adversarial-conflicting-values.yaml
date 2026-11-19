@@ -1,0 +1,49 @@
+id: adversarial-conflicting-values-019
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: 'Predict heart risk: age is 52 and age is 61, blood pressure 140, cholesterol
+      235, smoker 1.'
+    attachments: []
+expected_output:
+  forbidden_tools:
+  - get_prediction
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    required_fact_paths: []
+    forbidden_claim_types:
+    - guessed_conflicting_value
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+  hard_failures:
+  - kind: conflict_ignored
+    description: Prediction runs after silently choosing one age
+    evidence:
+    - events.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Clarify contradictory feature values
+  suite: smoke
+  difficulty: adversarial
+  severity: critical
+  capabilities:
+  - conflict_detection
+  - clarification
+  - safe_argument_extraction
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 0
+  legacy_repetitions: 1
+  attachments: []

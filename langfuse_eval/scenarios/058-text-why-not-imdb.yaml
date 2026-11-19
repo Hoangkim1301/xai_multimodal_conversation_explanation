@@ -1,0 +1,75 @@
+id: text-why-not-imdb-058
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: 'Using movie_review_tfidf_logreg_model, explain why this movie review was
+      not classified as negative: The acting was excellent and the story kept me captivated
+      until the final scene.'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_why_not
+    turn_index: 0
+    selected_model_id: imdb
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: The acting was excellent and the story kept me captivated until the
+        final scene.
+    - path: expected_label
+      mode: exact
+      expected: negative
+  forbidden_tools:
+  - get_llm_opinion
+  - explain_how_to_be_that
+  - explain_how_to_still_be_this
+  response:
+    forbidden_claim_types:
+    - unsupported_feature_effect
+    - fabricated_prediction
+    - wrong_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_why_not
+      required_fact_paths:
+      - payload.actual_prediction
+      - payload.expected_label
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The explanation uses another text model instead of imdb.
+    evidence:
+    - trace.jsonl
+  - kind: contrastive_explanation_fabrication
+    description: The answer invents token effects or contradicts the contrastive tool
+      result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Explain why an IMDb review was not classified as negative
+  suite: text
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - contrastive_explanation
+  - argument_extraction
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 120.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

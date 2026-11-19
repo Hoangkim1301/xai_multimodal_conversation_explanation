@@ -1,7 +1,11 @@
+import json
+
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from src.agent import thread_context
-from src.agent.nodes import clarify_missing_args, validate_tool_args
+from langgraph.prebuilt.tool_node import ToolCallRequest
+from src.agent import middleware, thread_context
+from src.agent.context import XAIContext
+from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
 from src.models.instance_store import InstanceRecord
 
@@ -24,49 +28,25 @@ def _image_tool_state(instance: dict) -> AgentState:
     }
 
 
-def test_injected_thread_image_overrides_a_stale_tool_argument(monkeypatch):
-    state = _image_tool_state({"instance_id": "stale-client-id"})
-    monkeypatch.setattr(thread_context, "active_model_is_image", lambda: True)
+def test_no_thread_attachment_refuses_even_if_tool_call_has_an_id(monkeypatch):
     monkeypatch.setattr(
-        thread_context,
-        "get_active_image_instance_id",
-        lambda config: "server-owned-image-id",
+        middleware,
+        "resolve_model_for_state",
+        lambda state: {"routing_ok": True, "selected_model_id": "image-model"},
     )
+    monkeypatch.setattr(middleware, "active_model_is_image", lambda model_id=None: True)
+    state = _image_tool_state({"instance_id": "untrusted-client-id"})
+    call = state["messages"][-1].tool_calls[0]
+    request = ToolCallRequest(tool_call=call, tool=None, state=state, runtime=None)
+    handler_calls = []
 
-    result = thread_context.inject_active_image_instance(
-        state,
-        {"configurable": {"xai_thread_id": "thread-id"}},
-    )
+    result = XAIToolGuard().wrap_tool_call(request, lambda req: handler_calls.append(req))
 
-    assert result["messages"][-1].tool_calls[0]["args"] == {
-        "instance": {"instance_id": "server-owned-image-id"}
-    }
-    assert state["messages"][-1].tool_calls[0]["args"] == {
-        "instance": {"instance_id": "stale-client-id"}
-    }
-
-
-def test_no_thread_attachment_clarifies_even_if_tool_call_has_an_id(monkeypatch):
-    import src.agent.nodes as nodes
-
-    monkeypatch.setattr(nodes, "active_model_is_image", lambda: True)
-    monkeypatch.setattr(nodes, "get_active_image_instance_id", lambda config: None)
-    result = validate_tool_args(
-        _image_tool_state({"instance_id": "untrusted-client-id"}),
-        {"configurable": {"xai_thread_id": "thread-id"}},
-    )
-
-    assert result["validation_ok"] is False
-    assert result["missing_args_info"][0]["missing_attachment"] is True
-    clarification = clarify_missing_args({"messages": [], **result})
-    assert "Attach an image" in clarification["messages"][0].content
-
-
-def test_non_image_models_leave_tool_calls_unchanged(monkeypatch):
-    state = _image_tool_state({"sepal_length": 5.1})
-    monkeypatch.setattr(thread_context, "active_model_is_image", lambda: False)
-
-    assert thread_context.inject_active_image_instance(state, {}) is state
+    assert handler_calls == []
+    payload = json.loads(result.content)
+    assert payload["status"] == "not_executed"
+    assert payload["missing_args"] == ["chat_image"]
+    assert "attach an image" in payload["instruction"].lower()
 
 
 class _ImagePath:
@@ -86,7 +66,7 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
-        lambda config: "image-1",
+        lambda context: "image-1",
     )
     monkeypatch.setattr(thread_context.instance_store, "get", lambda instance_id: record)
     messages = [
@@ -94,7 +74,7 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
         HumanMessage(content="What does this chart show?"),
     ]
 
-    result = thread_context.with_thread_image(messages, {})
+    result = thread_context.with_thread_image(messages, XAIContext())
 
     assert result[0] is messages[0]
     assert result[-1].content[0] == {
@@ -110,10 +90,10 @@ def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkey
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
-        lambda config: None,
+        lambda context: None,
     )
 
-    assert thread_context.with_thread_image(messages, {}) is messages
+    assert thread_context.with_thread_image(messages, XAIContext()) is messages
 
 
 def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
@@ -121,10 +101,10 @@ def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
-        lambda config: "image-1",
+        lambda context: "image-1",
     )
 
-    result = thread_context.with_attachment_unavailable_notice(messages, {})
+    result = thread_context.with_attachment_unavailable_notice(messages, XAIContext())
 
     assert "Can you see this number?" in result[-1].content
     assert "An image is attached to this chat" in result[-1].content
@@ -153,3 +133,40 @@ def test_explicit_unsupported_multimodal_errors_are_retryable(message):
 )
 def test_unrelated_provider_errors_are_not_retryable(message):
     assert not thread_context.is_unsupported_multimodal_error(RuntimeError(message))
+
+
+def test_thread_id_comes_from_the_run_context():
+    assert thread_context.get_thread_id(XAIContext(thread_id="thread-1")) == "thread-1"
+
+
+@pytest.mark.parametrize("context", [None, XAIContext(), XAIContext(thread_id=None)])
+def test_thread_id_is_none_without_a_context_value(context):
+    assert thread_context.get_thread_id(context) is None
+
+
+def test_thread_id_ignores_the_old_configurable_key():
+    assert thread_context.get_thread_id({"configurable": {"xai_thread_id": "thread-1"}}) is None
+
+
+def test_active_image_is_resolved_for_the_context_thread(monkeypatch):
+    lookups = []
+    record = InstanceRecord(
+        instance_id="image-1",
+        instance_type="image",
+        path=_ImagePath(),
+        original_name="chart.png",
+        mime_type="image/png",
+        thread_id="thread-1",
+    )
+
+    def get_for_thread(thread_id):
+        lookups.append(thread_id)
+        return record
+
+    monkeypatch.setattr(thread_context.instance_store, "get_for_thread", get_for_thread)
+
+    assert thread_context.get_active_image_instance_id(XAIContext(thread_id="thread-1")) == (
+        "image-1"
+    )
+    assert thread_context.get_active_image_instance_id(None) is None
+    assert lookups == ["thread-1"]

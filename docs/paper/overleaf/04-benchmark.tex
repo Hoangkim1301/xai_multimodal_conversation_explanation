@@ -1,0 +1,128 @@
+% Section 4 draft (target: ~2.4 pages). Numbers come from
+% evaluation/model-comparison-gpt-oss-120b-vs-20b.md and docs/paper/per-tool-results.json
+% (six runs of 2026-09-05). Sources for every claim are listed in docs/paper/outline.md.
+% Citation key to add: anthropic2026evals.
+
+\section{Benchmark}
+\label{sec:benchmark}
+
+\subsection{Protocol}
+
+The benchmark observes the running application from outside. A runner connects to the live
+agent and backend, reads the existing model catalogue, sends each scenario's user turns (with
+declared image attachments) and records everything a user could see: messages, tool calls with
+their arguments, tool results, errors and timing. It never starts services, changes models or
+datasets, or reads the language model's hidden reasoning. The events form one ordered trace per
+scenario, and scoring works on that trace, in line with trace-level grading of tool-calling
+agents~\cite{anthropic2026evals}. A scenario is a YAML file that declares its turns, the exact
+models it needs, the tool calls it expects, when the agent must ask for clarification, and which
+behaviours count as hard failures. Uploaded model identifiers are replaced by stable aliases, so
+routing can be checked while the agent still chooses the model itself.
+
+The corpus has 92 scenarios in six suites (smoke 20, diabetes 6, agent-context 6, extreme 10, text 15,
+registered-model-coverage 35); by difficulty, 16 are basic, 34 standard, 20 complex and 22
+adversarial. The \emph{text} suite contains one scenario for each text tool, and the
+\emph{registered-model-coverage} suite spans 11 registered models in all three modalities. This
+paper reports only the first three suites (smoke, agent-context, diabetes), the ones with complete
+runs: 32 scenarios, 33 executions, because the thread-isolation scenario runs twice.
+The extreme-suite runs we have ended in evaluator failures, so we treat them as diagnostics and not
+as results; the text and registered-model-coverage suites have not been run yet.
+
+A deterministic scorer awards up to 70 points per scenario in five components: tool selection and
+order (20), argument extraction (15), model routing (15), clarification and context handling (10)
+and exact grounding of the answer in the tool payload (10). An optional semantic layer (30
+points) was not configured, so no scenario received a release verdict and every number below is
+deterministic-only.
+
+\subsection{Overall results}
+
+We ran the same scenarios with two agent language models on the same endpoint, checkout, model
+catalogue and scorer: \texttt{gpt-oss:120b-cloud} and \texttt{gpt-oss:20b} (2026-09-05).
+Table~\ref{tab:overall} shows the totals. The larger model scores 5.0 percentage points higher
+and reaches full credit in 21 of 33 executions against 16 of 33. The gap depends on the suite:
+it is largest in long multi-turn dialogues (agent-context, 71.4\% vs.\ 61.9\%), and the smaller model is
+marginally ahead on the diabetes suite (79.8\% vs.\ 78.6\%). The 20B model improved three
+scenarios and regressed on eight. The average recorded case runtime was 12.15\,s for 120B and
+26.14\,s for 20B; we do not read this as a property of model size, because cloud scheduling,
+output length and provider queueing were not isolated.
+
+\begin{table}
+  \caption{Deterministic score of two agent language models over 33 executions (2026-09-05).
+  No semantic layer, so no release verdict.}
+  \label{tab:overall}
+  \begin{tabular}{lrr}
+    \toprule
+    Measure & 120B & 20B \\
+    \midrule
+    Overall score & 84.0\% & 79.0\% \\
+    Smoke (21 executions) & 89.1\% & 83.7\% \\
+    Agent-context (6) & 71.4\% & 61.9\% \\
+    Diabetes (6) & 78.6\% & 79.8\% \\
+    Full-credit executions & 21/33 & 16/33 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Results by tool}
+\label{sec:bench-tools}
+
+Scenarios were written around user intents, not around single tools, so a per-tool view needs
+care: we credit a scenario to every tool it requires, and most tools appear in only one to three
+scenarios. We therefore give scores only for the two tools with enough scenarios and describe the
+others by what we observed (Table~\ref{tab:pertool}). \texttt{get\_prediction} (15 scenarios)
+scores 91.4\% (120B) and 87.6\% (20B); \texttt{get\_local\_explanation} (10 scenarios) scores 87.1\%
+and 80.0\%. For both, argument extraction is the weakest component (60--73\% for 120B, 50--67\% for 20B),
+while model routing and clarification stay near the maximum for 120B.
+
+\begin{table*}
+  \caption{Observed behaviour per tool. $n$ is the number of scenarios that require the tool
+  (a scenario counts for every tool it requires). Scores are given only where $n\geq 10$; all other
+  rows are descriptive and must not be read as rates.}
+  \label{tab:pertool}
+  \begin{tabular}{p{3.6cm}rp{9.4cm}}
+    \toprule
+    Tool & $n$ & Observation (both models unless stated) \\
+    \midrule
+    \texttt{get\_\allowbreak{}prediction} & 15 & 91.4\% / 87.6\% (120B / 20B); argument extraction weakest \\
+    \texttt{get\_\allowbreak{}local\_\allowbreak{}explanation} & 10 & 87.1\% / 80.0\%; argument extraction weakest \\
+    \texttt{get\_\allowbreak{}global\_\allowbreak{}explanation} & 2 & Full credit for 120B; 20B lost grounding points on the diabetes case \\
+    \texttt{explain\_\allowbreak{}why\_\allowbreak{}not} & 2 & 120B passed the standard case; both missed required arguments on the diabetes case; 20B failed the standard case (missing arguments, execution on the wrong modality) \\
+    \texttt{explain\_\allowbreak{}how\_\allowbreak{}to\_\allowbreak{}be\_\allowbreak{}that} & 2 & Both lost grounding points: answers were not fully supported by the tool payload; in one of the two scenarios 120B also missed tool-selection and argument points \\
+    \texttt{explain\_\allowbreak{}how\_\allowbreak{}to\_\allowbreak{}still\_\allowbreak{}be\_\allowbreak{}this} & 1 & Failed by both: tool-selection and trace failure \\
+    \texttt{get\_\allowbreak{}model\_\allowbreak{}performance} & 1 & Full credit for both \\
+    \texttt{get\_\allowbreak{}model\_\allowbreak{}information}, \texttt{get\_\allowbreak{}data\_\allowbreak{}information}, \texttt{get\_\allowbreak{}output\_\allowbreak{}information} & 3, 2, 2 & Model information passed in every short scenario; 120B failed the basic data/output scenario (tool order, grounding) that 20B passed; both failed to select the metadata tools in the long-dialogue scenario \\
+    \texttt{get\_\allowbreak{}llm\_\allowbreak{}opinion} & 0 & No scenario in these suites (covered by the unrun text suite) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Failure modes}
+
+The failures fall into a few recurring classes (Table~\ref{tab:failures}). The most serious is
+\emph{premature execution}: the agent runs a tool when it should first ask the user. In three
+scenarios (missing instance, conflicting values, clarification recovery) the 20B model executed
+before the required clarification while the 120B model earned full credit, and both models
+executed in the ambiguous-model scenario. The scorer penalises this, and in a diagnostic run of
+the extreme suite it contributed to a zero score for a ten-turn dialogue whose other turns were
+largely correct; that run is not a complete result, but it shows how strictly the deterministic
+layer judges one wrong turn. A second class is argument and modality errors: on the
+contrastive \emph{why-not} scenario the 20B model missed required arguments and executed on
+the wrong modality, and lost the whole case (70 to 0 points). Long-range context is the
+weakest shared capability: in the long-dialogue scenario neither model selected the metadata
+tools.
+
+\begin{table}
+  \caption{Recurring failure classes in the 33 executions.}
+  \label{tab:failures}
+  \begin{tabular}{p{2.6cm}p{4.6cm}}
+    \toprule
+    Class & Where observed \\
+    \midrule
+    Premature execution & 20B in three scenarios; both in the ambiguous-model scenario \\
+    Wrong-modality execution & 20B: why-not scenario, missing arguments \\
+    Argument extraction & Missing or wrong values in follow-up and model-switch turns \\
+    Grounding & Answers not fully supported by the payload (how-to-be, data/output info) \\
+    Long-range context & Metadata tools never selected in long dialogues \\
+    \bottomrule
+  \end{tabular}
+\end{table}

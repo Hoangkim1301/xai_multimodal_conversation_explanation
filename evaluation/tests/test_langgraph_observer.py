@@ -11,7 +11,8 @@ class FakeRuns:
     def __init__(self, chunks: list[Any] | None = None) -> None:
         self.chunks = chunks or []
         self.last_stream_mode: list[str] | None = None
-        self.last_config: dict[str, Any] | None = None
+        self.last_context: dict[str, Any] | None = None
+        self.last_kwargs: dict[str, Any] = {}
         self.last_input: dict[str, Any] | None = None
 
     async def stream(
@@ -21,7 +22,8 @@ class FakeRuns:
         **kwargs: Any,
     ) -> AsyncIterator[Any]:
         self.last_stream_mode = kwargs["stream_mode"]
-        self.last_config = kwargs["config"]
+        self.last_context = kwargs["context"]
+        self.last_kwargs = kwargs
         self.last_input = kwargs["input"]
         for chunk in self.chunks:
             yield chunk
@@ -79,7 +81,9 @@ async def test_observer_requests_existing_stream_modes() -> None:
     )
 
     assert fake.runs.last_stream_mode == ["messages", "updates", "custom"]
-    assert fake.runs.last_config == {"configurable": {"xai_thread_id": "thread-1"}}
+    assert fake.runs.last_context == {"thread_id": "thread-1"}
+    # The server rejects a run that sets both `configurable` and `context`.
+    assert "config" not in fake.runs.last_kwargs
     assert fake.runs.last_input == {"messages": [{"role": "human", "content": "Explain this"}]}
     assert fake.threads.get_state_calls == ["thread-1"]
     assert observation.failure is None

@@ -1,7 +1,0 @@
-{
-  "name": "get_prediction",
-  "description": "Return the model's prediction for one data instance. Use this when the user asks what the model predicts for specific feature values.",
-  "enabled": true,
-  "class_name": "GetPredictionTool",
-  "manifest_version": "1"
-}
