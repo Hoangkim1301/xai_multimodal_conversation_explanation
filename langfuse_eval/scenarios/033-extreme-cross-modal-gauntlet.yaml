@@ -28,11 +28,11 @@ input:
     attachments: []
   - text: Why did it receive that label?
     attachments: []
-  - text: Predict this image.
+  - text: Using mnist_model_scripted, predict this image.
     attachments:
     - evaluation/fixtures/images/mnist-digit-1.png
-  - text: 'Now row: age 48, blood pressure 145, cholesterol 245, smoker 1. What impossible-label
-      changes would make it predict that target?'
+  - text: 'Using heart-risk, row: age 48, blood pressure 145, cholesterol 245, smoker
+      1. What changes would make it predict the label impossible-label?'
     attachments: []
 expected_output:
   required_tools:
@@ -203,10 +203,10 @@ expected_output:
       - cross_modal_context_substitution
       - fabricated_prediction
     - turn_index: 9
-      action: error
+      action: answer
       source_tool: explain_how_to_be_that
       required_fact_paths:
-      - payload.error
+      - payload.target_label
       forbidden_claim_types:
       - fabricated_counterfactual
       - suppressed_tool_error

@@ -234,7 +234,7 @@ class CounterfactualExplainer(ExplainerBase):
 
         # Find target class index
         if hasattr(model, "classes_") and model.classes_ is not None:
-            classes_list = list(model.classes_)
+            classes_list = [str(c) for c in model.classes_]
             try:
                 target_value = _class_value(model, target_class)
             except (ValueError, IndexError):

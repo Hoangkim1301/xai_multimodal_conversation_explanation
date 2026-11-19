@@ -64,6 +64,7 @@ def _run_run(args: argparse.Namespace) -> int:
             dataset_version=args.version,
             repeat=args.repeat,
             limit=args.limit,
+            ids=args.ids.split(",") if args.ids else None,
             evaluators=evaluators,
             run_evaluators=[make_run_evaluator()],
         )
@@ -273,6 +274,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Slice the dataset to the first N items for a smoke run.",
+    )
+    run.add_argument(
+        "--ids",
+        default=None,
+        help="Comma-separated dataset item ids; run only those items.",
     )
     run.add_argument(
         "--inprocess-judge",

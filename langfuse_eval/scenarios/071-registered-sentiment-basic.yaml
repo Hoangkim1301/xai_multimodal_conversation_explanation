@@ -15,8 +15,7 @@ expected_output:
     arguments:
     - path: instance.text
       mode: normalized_string
-      expected:
-        text: Great service, quick delivery, and a product that works perfectly.
+      expected: Great service, quick delivery, and a product that works perfectly.
   forbidden_tools:
   - get_llm_opinion
   response:

@@ -8,7 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: show words with most influence for the spam/ham model
+  - text: show words with most influence for the sms_spam_count_naive_bayes_model model
     attachments: []
 expected_output:
   required_tools:

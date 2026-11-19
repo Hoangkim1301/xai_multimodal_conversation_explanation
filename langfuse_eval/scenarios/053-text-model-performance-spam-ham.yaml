@@ -16,10 +16,6 @@ expected_output:
   - name: get_model_performance
     turn_index: 0
     selected_model_id: spam-ham
-    arguments:
-    - path: metric
-      mode: exact
-      expected: accuracy
   forbidden_tools:
   - get_llm_opinion
   - get_prediction

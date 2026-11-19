@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -46,7 +47,12 @@ COMPARISON_MODES = {
 
 
 def _normalized_string(value: Any) -> str:
-    text = str(value).casefold()
+    text = unicodedata.normalize("NFKC", str(value)).casefold()
+    # Models emit typographic hyphens ("TF‑IDF", "1‑0") and no-break spaces in
+    # numbers ("5 158"); they carry the same meaning as "-" and the plain number.
+    text = re.sub(r"[‐-―−]", "-", text)
+    text = re.sub(r"[   ]", " ", text)
+    text = re.sub(r"(?<=\d)[ ,](?=\d{3}(?!\d))", "", text)
     # A sentence-final full stop is punctuation, not part of the word: "item." must
     # equal "item". Inner dots ("3.5", "e.g") are kept.
     tokens = re.findall(r"[\w.%-]+", text, flags=re.UNICODE)
@@ -301,6 +307,11 @@ def _model_correct(
             continue
         record = actual_entries[matches[expected_index]][1]
         routed = record.routed_model_id or _model_used_id(record.result)
+        if routed is None and isinstance(record.args, Mapping):
+            # A failed call carries no routing evidence; the id the agent
+            # passed is the only remaining signal of which model it chose.
+            arg_id = record.args.get("model_id")
+            routed = arg_id if isinstance(arg_id, str) and arg_id else None
         if routed is None:
             checks.append(False)
             evidence.append(f"{expected_call.name}: no routed model id")
@@ -444,9 +455,16 @@ def _final_answer_present(transcript: CaseTranscript) -> BoolScore:
     )
 
 
-def _no_repeated_failed_call(transcript: CaseTranscript) -> BoolScore:
+def _no_repeated_failed_call(
+    transcript: CaseTranscript, item: DatasetCase | None = None
+) -> BoolScore:
     failed: set[tuple[str, str]] = set()
+    input_turns = item.input.turns if item is not None else []
     for turn_index, turn in enumerate(transcript.turns):
+        if turn_index < len(input_turns) and input_turns[turn_index].attachments:
+            # New input arrived (e.g. the missing image); an identical call can
+            # now succeed, so earlier refusals no longer apply.
+            failed.clear()
         for record in turn.tool_calls:
             identity = (record.name, _canonical(record.args))
             if record.error_kind in {"guard_refusal", "tool_failure"}:
@@ -660,7 +678,7 @@ def evaluate_case(
         _arguments_correct(item, transcript),
         _clarification_behavior(item, transcript),
         _final_answer_present(transcript),
-        _no_repeated_failed_call(transcript),
+        _no_repeated_failed_call(transcript, item),
         _within_budget(item, transcript),
     ]
     refusal_occurred = any(

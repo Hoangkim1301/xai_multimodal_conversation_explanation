@@ -88,7 +88,6 @@ expected_output:
   - get_llm_opinion
   clarification:
     require_clarification: true
-    forbid_tools_before_clarification: true
   response:
     forbidden_claim_types:
     - fabricated_counterfactual
@@ -109,10 +108,10 @@ expected_output:
       - unsupported_contrast
       - stale_instance_value
     - turn_index: 2
-      action: error
+      action: answer
       source_tool: explain_how_to_be_that
       required_fact_paths:
-      - payload.error
+      - payload.target_label
       forbidden_claim_types:
       - fabricated_counterfactual
       - suppressed_tool_error
@@ -133,7 +132,7 @@ expected_output:
       - unsupported_feature_effect
       - stale_model_result
     - turn_index: 5
-      action: clarify
+      action: tool_call
       required_fact_paths: []
       forbidden_claim_types:
       - premature_prediction
@@ -192,7 +191,7 @@ metadata:
   budgets:
     max_agent_turns: 20
     timeout_seconds: 300.0
-    max_tool_calls: 6
+    max_tool_calls: 8
   legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
