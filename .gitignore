@@ -125,3 +125,4 @@ paper/*.synctex.gz
 
 # Local per-run judge reason logs (langfuse_eval --inprocess-judge)
 langfuse_eval/judge-reasons/
+langfuse_eval/snapshots/

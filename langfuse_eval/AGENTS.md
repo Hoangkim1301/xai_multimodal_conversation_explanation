@@ -174,3 +174,12 @@ machine (a permission-denied junction); set
 - Smoke-run scores are read from the `evaluate` observations of the experiment
   items; late OTel exports can carry older runs' items with newer timestamps, so
   take the newest 23 for one run.
+
+## Snapshots (2026-11-19)
+
+- `simxai-langfuse-eval snapshot` exports the newest stored run of every scenario (input, full
+  transcript, expected output, all scores) to `langfuse_eval/snapshots/<timestamp>.json`
+  (git-ignored). Experiment items keep the whole transcript in `output`, so judges and code
+  scores can be recomputed from a snapshot without running the agent. A snapshot mixes run
+  times; read `snapshots/README.md` for what each local file contains.
+- `run --ids a,b,c` runs only the named dataset items (use it to re-run just failed cases).

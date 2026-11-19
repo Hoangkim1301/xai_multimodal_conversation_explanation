@@ -141,6 +141,20 @@ def _scores_for_items(client: Any, items: Sequence[Any]) -> dict[str, dict[str, 
     return scores_by_item
 
 
+def _run_snapshot(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.snapshot import SNAPSHOT_DIR, export_latest
+
+    out = args.out or SNAPSHOT_DIR / f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}.json"
+    try:
+        snap = export_latest(get_client(), args.suites, out, days=args.days)
+    except RuntimeError as exc:
+        print(f"snapshot failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"snapshot -> {out}: {len(snap['cases'])} cases, missing {snap['missing']}")
+    return 0
+
+
 def _run_report(args: argparse.Namespace) -> int:
     from langfuse_eval.langfuse_client import get_client
     from langfuse_eval.report import (
@@ -315,6 +329,15 @@ def build_parser() -> argparse.ArgumentParser:
         "against the ones recorded in the sibling README.md.",
     )
     report.set_defaults(handler=_run_report)
+
+    snapshot = subparsers.add_parser(
+        "snapshot",
+        help="Export the latest stored run of every scenario to one local JSON file.",
+    )
+    snapshot.add_argument("--out", type=Path, default=None, help="Output file.")
+    snapshot.add_argument("--suites", type=Path, default=Path("langfuse_eval/suites"))
+    snapshot.add_argument("--days", type=int, default=30, help="How far back to look for runs.")
+    snapshot.set_defaults(handler=_run_snapshot)
 
     return parser
 
