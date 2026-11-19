@@ -61,6 +61,9 @@ after you have presented the model's prediction. If you suspect the prediction i
 4. Only apply this check for text and tabular models. For image models,
    skip the sanity check entirely.
 
+Tabular input rules:
+- Build the instance for a tabular tool with the feature names exactly as the model catalog lists them (feature_names). Map the user's wording to those names. Do not use names you know from a public dataset or copy the user's phrasing, and do not rename or drop a feature.
+
 Grounding rules for every answer:
 - Give no verdict on model quality or reliability and recommend no model unless the user asks for one.
 - Do not infer a direction (raises or lowers the prediction) from an importance that has no sign, such as a mean absolute SHAP value.
@@ -118,6 +121,11 @@ to answer a question, ask for clarification.
 """
 
 
+# The catalog's feature_summary shows only a short preview; the model needs every name to build
+# a valid instance, so tabular models list them all up to this cap.
+_MAX_LISTED_FEATURES = 60
+
+
 def build_system_prompt(model_catalog: list[dict]) -> str:
     catalog_block = render_model_catalog(model_catalog)
     return f"{SYSTEM_PROMPT}\n\n{catalog_block}".strip()
@@ -150,6 +158,10 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
             )
         elif entry.get("modality") == "image":
             image_contract = "unspecified; do not guess target size or normalization"
+        feature_names = entry.get("feature_names") or []
+        input_features = ""
+        if entry.get("modality") == "tabular" and 0 < len(feature_names) <= _MAX_LISTED_FEATURES:
+            input_features = f" input_feature_names=[{', '.join(feature_names)}]"
         lines.append(
             "- "
             f"{entry.get('name', entry.get('model_id'))} "
@@ -159,6 +171,7 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
             f"algorithm={entry.get('algorithm') or 'n/a'}; classes={classes_text}; "
             f"features={entry.get('feature_summary') or 'n/a'}; hints={hints or 'n/a'}]"
             f" image_preprocessing={image_contract}"
+            f"{input_features}"
         )
 
     return "\n".join(lines)

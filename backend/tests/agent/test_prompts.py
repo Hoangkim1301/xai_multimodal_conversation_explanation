@@ -67,6 +67,27 @@ def test_render_model_catalog_marks_unknown_image_contract():
     assert "do not guess" in prompt
 
 
+def test_render_model_catalog_lists_every_tabular_feature_name():
+    names = [f"feature_{i}" for i in range(8)]
+    entry = {
+        "model_id": "tab",
+        "name": "Tabular model",
+        "modality": "tabular",
+        "model_type": "classifier",
+        "framework": "sklearn",
+        "classes": ["0", "1"],
+        "feature_names": names,
+        "feature_summary": "8 features. Preview: feature_0, feature_1...",
+        "routing_hints": [],
+    }
+
+    prompt = render_model_catalog([entry])
+
+    assert f"input_feature_names=[{', '.join(names)}]" in prompt
+    text_prompt = render_model_catalog([{**entry, "modality": "text"}])
+    assert "input_feature_names" not in text_prompt
+
+
 def test_prompt_and_tool_description_agree_on_single_model_omission():
     from src.agent.tools.registry import discover_tools
     from src.config.prompts import SYSTEM_PROMPT, build_system_prompt

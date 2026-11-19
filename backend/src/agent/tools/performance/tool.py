@@ -104,10 +104,14 @@ def get_model_performance(
         text_col = feature_names[0] if feature_names else df.columns[0]
         X = df[text_col].astype(str).tolist()
     else:
-        X = df[feature_names].values if feature_names else df.iloc[:, :-1].values
+        # Keep a DataFrame: pipelines that select columns by name fail on a bare ndarray.
+        X = df[feature_names] if feature_names else df.iloc[:, :-1]
     y = df[target_cols[0]].values if target_cols else df.iloc[:, -1].values
 
-    return compute_performance(record.model, X, y, metric=metric, classes=record.classes)
+    try:
+        return compute_performance(record.model, X, y, metric=metric, classes=record.classes)
+    except Exception as exc:
+        return {"error": f"Performance evaluation failed: {exc}"}
 
 
 __all__ = ["get_model_performance"]
