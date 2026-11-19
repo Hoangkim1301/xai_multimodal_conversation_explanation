@@ -606,3 +606,15 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
 - **New agent findings for #165.** The agent copied a model UUID wrongly once (guard
   caught it). Global explanation answers state a direction from unsigned mean |SHAP|.
   The agent sometimes declines an impossible request without calling the required tool.
+
+## 2026-11-19 — no_unrequested_verdict rubric tightened
+
+- Audit of 90 stored runs: the old rubric exempted "verdicts scoped to the prediction" and passed 90/90,
+  although 16 answers held explicit phrases ("sanity check", "may be unreliable") and, on re-judging,
+  34 of 90 answers held an unrequested prediction-level verdict ("appears reasonable", "no reliability
+  warning is needed", "very high confidence").
+- The rubric now treats any unrequested judgement of a prediction or explanation as a verdict. Reporting
+  label and confidence as returned, or saying the catalog gives no accuracy, is not a verdict.
+- The rubric hash changed: runs judged before this date are not comparable on this score. The old and
+  new verdicts on the 90 stored transcripts are in `snapshots/rejudge-20261119.json` and
+  `snapshots/rejudge-verdict-v2-20261119.json` (local, git-ignored).
