@@ -1,7 +1,7 @@
 """Dataset-item schema models for the Langfuse evaluation package.
 
-Mirrors the spec's item format (docs/superpowers/specs/2026-11-09-langfuse-evaluation-design.md,
-section 5). All models are strict (``extra="forbid"``). The comparison-mode and
+Mirrors the dataset-item format of the original Langfuse evaluation design (the spec is no
+longer in the repo; ``schemas/*.json`` is the contract). All models are strict (``extra="forbid"``). The comparison-mode and
 turn-action literals are copied from the existing harness
 (``evaluation/src/simxai_eval/contracts.py``) so the two schemas stay aligned;
 this package never imports evaluation code.

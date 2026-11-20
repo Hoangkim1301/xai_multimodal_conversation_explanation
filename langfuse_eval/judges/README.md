@@ -618,3 +618,14 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
 - The rubric hash changed: runs judged before this date are not comparable on this score. The old and
   new verdicts on the 90 stored transcripts are in `snapshots/rejudge-20261119.json` and
   `snapshots/rejudge-verdict-v2-20261119.json` (local, git-ignored).
+
+## Calibration deviation and DeepSeek numbers (recorded 2026-11-20)
+
+- Calibration used annotation queues and Score Analytics on the smoke run, not the judge-calibration
+  skill's dedicated `judge-calibration/<name>` dataset with an exact-match evaluator. The measurements
+  are the same (agreement, kappa, F1, confusion matrix, false-pass count) with fewer moving parts.
+  See `docs/adr/0005-calibration-via-annotation-queues.md`.
+- The user confirmed on 2026-11-20 that the DeepSeek judges (`deepseek-v4-pro` in-process,
+  `deepseek-v4.1-flash` native) are calibrated against human labels.
+- TODO (user supplies): DeepSeek agreement numbers per judge, the calibration date, and whether the
+  calibration covers the `no_unrequested_verdict` rubric tightened on 2026-11-19.

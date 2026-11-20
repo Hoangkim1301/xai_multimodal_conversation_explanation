@@ -345,6 +345,20 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Evaluation dependencies installed into the project `.venv` must keep `langgraph-sdk>=0.3,<0.4`; `langgraph 1.2.0` rejects SDK 0.4.x. Run `python -m pip check` after changing evaluation dependencies.
 - AssistantUI's LangGraph message converter exposes per-message custom metadata from `AIMessage.additional_kwargs["metadata"]`; store UI-facing message metadata such as `llm_name` in that nested object rather than directly in `additional_kwargs`.
 
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for `Hoangkim1301/xai_multimodel_conversation_explaination`; prefer the GitHub MCP tools over `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Langfuse (local observability and evaluation)
 
 - A local, pinned, localhost-only Langfuse stack lives in `langfuse/` (`compose.yaml`,
@@ -370,7 +384,8 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   `taskkill /PID <pid> /T /F`: `Stop-Process` leaves orphaned `multiprocessing.spawn` worker
   children that keep serving port 8123 with the old app.
 - Spike results and the open questions they answered are in `langfuse/SPIKE-NOTES.md`. The design
-  is in `docs/superpowers/specs/2026-11-09-langfuse-evaluation-design.md` (local, git-ignored).
+  decisions are recorded in `docs/adr/0001`-`0005` and `langfuse_eval/judges/README.md` (the
+  original design spec was a local, git-ignored file and no longer exists).
   Labels reach traces via run metadata (`langfuse_session_id` becomes the Langfuse Session;
   both `metadata=` and `config={"metadata": ...}` work); unlabeled runs get no session.
 - The `langfuse_eval/` package (own `pyproject.toml`, Python 3.11+, editable-installed as
