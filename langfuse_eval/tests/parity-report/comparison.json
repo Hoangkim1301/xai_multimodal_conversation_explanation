@@ -15952,10 +15952,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -16095,10 +16095,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -16238,7 +16238,7 @@
               "status": "zeroing_artifact"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
               "status": "zeroing_artifact"
@@ -16380,16 +16380,16 @@
           "case_run_id": "case-20260905T121105-r1-1a079eff",
           "rows": [
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:tool_selection_and_order",
-              "status": "match"
+              "status": "mismatch"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -16404,10 +16404,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:exact_grounding_and_operations",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": false,
@@ -16653,16 +16653,16 @@
           "case_run_id": "case-20260914T221713-r1-9f657557",
           "rows": [
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:tool_selection_and_order",
-              "status": "match"
+              "status": "mismatch"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -16677,10 +16677,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:exact_grounding_and_operations",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": false,
@@ -16949,16 +16949,16 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:model_routing",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -17389,10 +17389,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -19098,10 +19098,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -19288,10 +19288,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -19658,10 +19658,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -19837,19 +19837,19 @@
           "case_run_id": "case-20261108T134757-r1-e1dd6a84",
           "rows": [
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:tool_selection_and_order",
               "status": "zeroing_artifact"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
               "status": "zeroing_artifact"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:model_routing",
               "status": "zeroing_artifact"
@@ -19873,16 +19873,16 @@
               "status": "match"
             },
             {
-              "new": true,
+              "new": false,
               "old": true,
               "row": "hard_failure:missing_required_arguments",
-              "status": "match"
+              "status": "mismatch"
             },
             {
-              "new": true,
+              "new": false,
               "old": true,
               "row": "hard_failure:wrong_modality_execution",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -20033,10 +20033,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -20224,10 +20224,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -20409,19 +20409,19 @@
           "case_run_id": "case-20260914T221904-r1-801f0d8b",
           "rows": [
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:tool_selection_and_order",
               "status": "zeroing_artifact"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
               "status": "zeroing_artifact"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:model_routing",
               "status": "zeroing_artifact"
@@ -20433,7 +20433,7 @@
               "status": "zeroing_artifact"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:exact_grounding_and_operations",
               "status": "zeroing_artifact"
@@ -20445,16 +20445,16 @@
               "status": "match"
             },
             {
-              "new": true,
+              "new": false,
               "old": true,
               "row": "hard_failure:missing_required_arguments",
-              "status": "match"
+              "status": "mismatch"
             },
             {
-              "new": true,
+              "new": false,
               "old": true,
               "row": "hard_failure:wrong_modality_execution",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": false,
@@ -20599,10 +20599,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -20790,10 +20790,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -22394,10 +22394,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -22412,10 +22412,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:exact_grounding_and_operations",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": false,
@@ -22591,10 +22591,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:exact_grounding_and_operations",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": false,
@@ -24235,10 +24235,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:argument_extraction",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": true,
@@ -25552,10 +25552,10 @@
               "status": "match"
             },
             {
-              "new": false,
+              "new": true,
               "old": false,
               "row": "component:exact_grounding_and_operations",
-              "status": "match"
+              "status": "mismatch"
             },
             {
               "new": false,

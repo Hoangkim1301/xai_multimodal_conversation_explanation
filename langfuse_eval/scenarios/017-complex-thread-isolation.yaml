@@ -4,7 +4,7 @@ input:
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: Predict this MNIST digit image only in this conversation thread.
+  - text: Using mnist_model_scripted, predict this MNIST digit image only in this conversation thread.
     attachments:
     - evaluation/fixtures/images/mnist-digit-1.png
 expected_output:

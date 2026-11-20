@@ -8,7 +8,7 @@ input:
     attachments: []
   - text: The row is age 58, blood pressure 145, cholesterol 245, smoker 1.
     attachments: []
-  - text: What did the model predict for that same row?
+  - text: Now predict that same row again with the model.
     attachments: []
 expected_output:
   required_tools:

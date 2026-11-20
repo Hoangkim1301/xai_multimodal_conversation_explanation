@@ -6,8 +6,7 @@ input:
   - alias: sentiment
     catalog_name: sentiment
   turns:
-  - text: With heart-risk predict age 32, blood pressure 112, cholesterol 175, smoker
-      0.
+  - text: With heart-risk predict age 32, blood pressure 112, cholesterol 175, smoker 0.
     attachments: []
   - text: 'Switch to sentiment and classify: awful broken item'
     attachments: []
