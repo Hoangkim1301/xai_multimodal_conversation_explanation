@@ -313,12 +313,13 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Feature branches: `feat/short-name`, `fix/short-name`
 - Conventional commit messages
 - **Never `git add .`** — commit specific files only
-- **Use the GitHub MCP tools** (`github_list_issues`, `github_create_pull_request`, etc.) instead of the `gh` CLI. The `gh` CLI may be authenticated to a different account.
-  Fallback (verified 2026-11-20): if the MCP token fails (`403 Resource not accessible by personal
-  access token`, or `not all refs are readable` on PR creation), run `gh auth status` first. If the
-  active account is `Hoangkim1301`, `gh pr create --repo Hoangkim1301/xai_multimodel_conversation_explaination
-  --base main --head <branch> --body-file <file>` works. The second keyring account
-  (`kim-x-long-hoang_SAGCP`) has an invalid token; never switch to it.
+- **Use the `gh` CLI for GitHub operations** (PRs, issues, checks), always with
+  `--repo Hoangkim1301/xai_multimodel_conversation_explaination`. Run `gh auth status` first: the
+  active account must be `Hoangkim1301`. The second keyring account (`kim-x-long-hoang_SAGCP`) has
+  an invalid token; never switch to it. Example (verified 2026-11-20):
+  `gh pr create --repo Hoangkim1301/xai_multimodel_conversation_explaination --base main --head <branch> --body-file <file>`.
+  The GitHub MCP tools are no longer the default: their token failed on branch listing and PR
+  creation (`403 Resource not accessible by personal access token`, `not all refs are readable`).
 
 ## Security
 
@@ -354,7 +355,7 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `Hoangkim1301/xai_multimodel_conversation_explaination`; prefer the GitHub MCP tools over `gh`. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `Hoangkim1301/xai_multimodel_conversation_explaination`; use the `gh` CLI (see Git Rules). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

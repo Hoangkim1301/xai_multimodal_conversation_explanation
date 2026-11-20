@@ -4,7 +4,7 @@ Issues and specs for this repo live as GitHub issues in `Hoangkim1301/xai_multim
 
 ## Which tool to use
 
-Prefer the GitHub MCP tools (`mcp__plugin_github_github__*`, for example `issue_write`, `issue_read`, `list_issues`, `add_issue_comment`, `sub_issue_write`) over the `gh` CLI. The repo's Git Rules say `gh` may be authenticated to a different account. Use `gh` only when no MCP tool covers the operation, and run `gh repo view --json nameWithOwner` first to confirm it targets this repo.
+Use the `gh` CLI (for example `gh issue create`, `gh issue view`, `gh issue comment`) with `--repo Hoangkim1301/xai_multimodel_conversation_explaination`. Run `gh auth status` first and confirm the active account is `Hoangkim1301`. The GitHub MCP tools are no longer the default because their token failed on branch listing and PR creation.
 
 ## Conventions (`gh` equivalents)
 
