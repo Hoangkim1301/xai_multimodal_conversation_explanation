@@ -1,5 +1,7 @@
 % Section 3 draft (target: ~2.7 pages in ceurart single column). Every method claim below was
-% checked against backend/src/agent/tools/*/tool.py on 2026-11-06.
+% checked against backend/src/agent/tools/*/tool.py and backend/src/xai/*.py on 2026-11-06 and
+% again on 2026-11-19 (modalities, SHAP/LIME and DiCE fallbacks, Grad-CAM/occlusion, Polyjuice+spaCy,
+% metrics, instance_id rule).
 % Citation keys to add to the .bib: lundberg2017shap, ribeiro2016lime, selvaraju2017gradcam,
 % mothilal2020dice, wu2021polyjuice (NEW: not in the old draft), liao2020questioning.
 
@@ -42,7 +44,7 @@ on the modified instance, because a what-if question is a prediction on a change
     \texttt{explain\_\allowbreak{}why\_\allowbreak{}not} & Why not class $Y$? & T: contrastive SHAP; X: LIME tokens scored toward $Y$; I: heatmap targeting $Y$ & T X I \\
     \texttt{explain\_\allowbreak{}how\_\allowbreak{}to\_\allowbreak{}be\_\allowbreak{}that} & What must change to get $Y$? & T: DiCE counterfactuals; X: LIME-guided Polyjuice edits, verified by the classifier & T X \\
     \texttt{explain\_\allowbreak{}how\_\allowbreak{}to\_\allowbreak{}still\_\allowbreak{}be\_\allowbreak{}this} & What can change safely? & T: perturbation search (stable vs.\ sensitive features); X: verified Polyjuice synonym edits & T X \\
-    \texttt{get\_\allowbreak{}model\_\allowbreak{}performance} & How accurate is it? & Accuracy, macro F1, precision, recall, ROC-AUC & T X I \\
+    \texttt{get\_\allowbreak{}model\_\allowbreak{}performance} & How accurate is it? & Accuracy, macro F1, precision, recall, ROC-AUC (if probabilities exist) & T X I \\
     \texttt{get\_\allowbreak{}data\_\allowbreak{}information} & What data was it trained on? & Uploaded dataset metadata & all \\
     \texttt{get\_\allowbreak{}model\_\allowbreak{}information} & What model is this? & Uploaded model metadata & all \\
     \texttt{get\_\allowbreak{}output\_\allowbreak{}information} & What do the labels mean? & Classes and output description & all \\
@@ -58,7 +60,7 @@ as a fallback when SHAP fails; global explanations average the absolute SHAP val
 uploaded training data and fall back to the model's own feature importances when no training data
 exists. \texttt{explain\_why\_not} runs a contrastive analysis that splits the features into those
 supporting and those opposing the expected label. Counterfactuals come from DiCE~\cite{mothilal2020dice}
-when training data is available, and from a simpler perturbation search otherwise.
+when training data is available, and from a random-perturbation search toward the target class when it is not or when DiCE fails.
 \texttt{explain\_how\_to\_still\_be\_this} searches the opposite direction: it perturbs features
 and reports which ones leave the prediction unchanged and which ones flip it.
 
@@ -67,8 +69,10 @@ weights for transformer models). A global explanation ranks tokens by mean absol
 over the training corpus. Counterfactual and stability edits are generated with Polyjuice~\cite{wu2021polyjuice},
 guided by the LIME attributions, with named entities protected by a spaCy pipeline. The classifier
 re-checks every candidate edit, so a suggestion is reported only if the model really changes
-(or keeps) its prediction. This tool therefore needs the optional spaCy model and Polyjuice
-runtime to be installed.
+(or keeps) its prediction. The classifier check guards the label, not the meaning: in our benchmark the
+stability tool, which draws candidates from WordNet, accepted weak substitutions such as ``planet'' for ``satellite''.
+The text tools therefore need the optional spaCy model, the Polyjuice runtime, 	exttt{lemminflect} and the WordNet
+corpus to be installed; without them the tool returns an error and no explanation.
 
 \paragraph{Image.} Image classifiers declare an input contract at upload (target height and width,
 colour mode, letterbox resizing, padding value, normalisation); a model without a reliable target
@@ -102,13 +106,4 @@ image'', because a persisted instance can leak across sessions and give a mislea
 One tool-calling language model chooses a tool, fills its arguments from the dialogue and
 verbalises the result. A guard checks every call before it runs (known model, attachment present,
 required arguments present and of the right type); a refused call goes back to the model, which fixes it or asks the user.
-Figure~\ref{fig:architecture} shows the setting; uploaded models are \texttt{.pkl} or \texttt{.pt} files.
-
-\providecommand{\Description}[1]{}
-\begin{figure}
-  \centering
-  \includegraphics[width=\linewidth]{architecture.png}
-  \Description{Block diagram. The user sends a question, with an optional image or text, to a tool-calling language model, which also receives the catalogue of uploaded models in its prompt. The model proposes a tool call to a guard that validates the model identifier, the attachment and the required arguments. Approved calls run one of ten XAI tools plus one opt-in tool, grouped as prediction, explanation, information and performance. The tools use SHAP, LIME and DiCE for tabular models, LIME, attention and Polyjuice for text models, and Grad-CAM and occlusion for image models. The tool result returns to the language model, which writes the reply to the user.}
-  \caption{System context of the tool set. A tool-calling language model receives the user's question and the catalogue of uploaded models, and calls an XAI tool; a guard checks each call before it runs. The tools dispatch to a method that fits the model's modality.}
-  \label{fig:architecture}
-\end{figure}
+Figure~\ref{fig:system-eval} (Section~\ref{sec:benchmark}) shows the setting and where each score attaches; uploaded models are \texttt{.pkl} or \texttt{.pt} files.
