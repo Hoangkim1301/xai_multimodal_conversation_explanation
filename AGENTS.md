@@ -314,6 +314,11 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Conventional commit messages
 - **Never `git add .`** — commit specific files only
 - **Use the GitHub MCP tools** (`github_list_issues`, `github_create_pull_request`, etc.) instead of the `gh` CLI. The `gh` CLI may be authenticated to a different account.
+  Fallback (verified 2026-11-20): if the MCP token fails (`403 Resource not accessible by personal
+  access token`, or `not all refs are readable` on PR creation), run `gh auth status` first. If the
+  active account is `Hoangkim1301`, `gh pr create --repo Hoangkim1301/xai_multimodel_conversation_explaination
+  --base main --head <branch> --body-file <file>` works. The second keyring account
+  (`kim-x-long-hoang_SAGCP`) has an invalid token; never switch to it.
 
 ## Security
 
