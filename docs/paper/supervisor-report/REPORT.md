@@ -70,7 +70,7 @@ the judges accept. The gap is in the answers, not the tool choice.
 
 ## 5. Validity caveats (important)
 - Scenarios, checker and prompt were tuned on these same 90 cases: this is a development-set result, not generalisation.
-- One agent model, one judge model. Judge spot check (2026-11-20): a blind second reading by another model on 254 verdicts (220 runs; all non-pass plus a sample of passes) agrees with the judge on 229 (90%), and on 80 of the 91 judge failures; a person adjudicated the 7 most important disagreements and the judge was right on 2 (too strict 3, too lenient 1, unknown instead of false 1). This is not a calibration against human labels; those numbers: authors to add. The
+- One agent model, one judge model. Judge spot check (2026-11-20): a blind second reading by another model on 254 verdicts (220 runs; all non-pass plus a sample of passes) agrees with the judge on 229 (90%), and on 80 of the 91 judge failures; a person adjudicated the 7 most important disagreements and the judge was right on 2 (too strict 3, too lenient 1, unknown instead of false 1). The spot check is separate from the calibration: the judges were calibrated with a human annotator (an author) on deepseek-v4-pro; the per-judge agreement figures of that session were not kept. The
   `no_unrequested_verdict` rubric was tightened on 2026-11-19 (old rubric passed 90/90 but missed 16 explicit verdicts; the new one flagged 34/90
   on old runs) so it is not comparable with earlier runs.
 - Code checks measure tool use and routing, not answer correctness (mutation test: a junk answer "Okay." still passes 20 scenarios,

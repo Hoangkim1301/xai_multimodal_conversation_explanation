@@ -627,8 +627,10 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   See `docs/adr/0005-calibration-via-annotation-queues.md`.
 - The user confirmed on 2026-11-20 that the DeepSeek judges (`deepseek-v4-pro` in-process,
   `deepseek-v4.1-flash` native) are calibrated against human labels.
-- TODO (user supplies): DeepSeek agreement numbers per judge, the calibration date, and whether the
-  calibration covers the `no_unrequested_verdict` rubric tightened on 2026-11-19.
+- Record: the user states the judges were calibrated with them (human) on `deepseek-v4-pro`. The
+  per-judge agreement numbers, the date and whether it covers the `no_unrequested_verdict` rubric
+  tightened on 2026-11-19 were not kept (Langfuse holds no ANNOTATION scores). Do not quote numbers
+  for it; recalibrate with a fresh labelled sample if numbers are needed.
 
 ## Judge spot check by a blind second reading (2026-11-20)
 

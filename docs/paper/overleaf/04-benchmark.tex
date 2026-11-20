@@ -205,9 +205,9 @@ disagreements that mattered most; the judge was right on two. It was too strict 
 \texttt{no\_unrequested\_verdict} and one groundedness case), too lenient on one over-claim case, and answered
 \emph{unknown} where the answer contained an invented claim. We also found one groundedness pass on an inverted
 reading of attribution signs, and two empty answers that passed the groundedness and over-claim judges because
-there was nothing to judge. This is a spot check of the hardest cases, not a calibration against human labels.
-\textbf{[TBD authors: agreement of the DeepSeek judges with the human labels from the earlier calibration, and
-whether it covers the tightened unrequested-verdict rubric]}.
+there was nothing to judge. This spot check is separate from the calibration: the judges were calibrated with
+a human annotator (an author) on \texttt{deepseek-v4-pro}, before the frozen run. The per-judge agreement figures
+of that session were not kept, so we do not report them.
 Agreement of a judge with itself on repeated scoring (85 to 90 of 90 on the stored transcripts, by rubric) shows
 stability, not accuracy. We treat the groundedness and over-claim rates as a measured warning sign, not as exact rates.
 

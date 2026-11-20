@@ -455,7 +455,7 @@ Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.
   human labels on `glm-5.3-flash` (zero false passes; groundedness re-approved provisionally with
   rubric r9 after a deep-dive adjudication — its live verification is pending
   the next live run). All five are attached to the live evaluation rule; the DeepSeek
-  switch is not recalibrated against human labels. The in-process judges (`run --inprocess-judge`)
+  switch was calibrated with the user on `deepseek-v4-pro` (numbers not kept, see the judges README). The in-process judges (`run --inprocess-judge`)
   use `deepseek-v4-pro` with tool descriptions, call arguments and the model catalog as evidence (retrying gateway 529s), never the system
   prompt; see the 2026-11-17 section of the judges README.
 - The judge score join is per experiment item: `experiment_item_id` equals the
