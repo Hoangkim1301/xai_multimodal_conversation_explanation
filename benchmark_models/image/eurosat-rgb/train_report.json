@@ -1,0 +1,209 @@
+{
+  "slug": "eurosat-rgb",
+  "dataset": "EuroSAT RGB (Sentinel-2, 64x64 native)",
+  "classes": 10,
+  "split_sizes": {
+    "train": 21600,
+    "test": 5400
+  },
+  "epochs": 10,
+  "params": 288746,
+  "file_mb": 1.143,
+  "train_seconds": 309.7,
+  "total_seconds": 316.7,
+  "torch_threads": 8,
+  "metrics": {
+    "n_train": 21600,
+    "n_test": 5400,
+    "test_acc": 0.9455555555555556
+  },
+  "scripted_vs_eager_max_abs_diff": 0.0,
+  "epoch_logs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.1837,
+      "seconds": 23.9,
+      "test_acc": 0.7059
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.7144,
+      "seconds": 21.2,
+      "test_acc": 0.6263
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.5992,
+      "seconds": 27.2,
+      "test_acc": 0.5837
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.4646,
+      "seconds": 22.8,
+      "test_acc": 0.8496
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.395,
+      "seconds": 35.4,
+      "test_acc": 0.7835
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.3035,
+      "seconds": 25.2,
+      "test_acc": 0.8874
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.2421,
+      "seconds": 53.0,
+      "test_acc": 0.9237
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.2002,
+      "seconds": 30.5,
+      "test_acc": 0.9356
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.159,
+      "seconds": 20.7,
+      "test_acc": 0.9448
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.1442,
+      "seconds": 20.9,
+      "test_acc": 0.9456
+    }
+  ],
+  "verification": {
+    "loader_deserialize_ok": true,
+    "model_type": "RecursiveScriptModule",
+    "first_conv_in_channels": 3,
+    "samples": [
+      {
+        "file": "sample_images/img_01.png",
+        "predicted_class": "HerbaceousVegetation",
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/img_02.png",
+        "predicted_class": "River",
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/img_03.png",
+        "predicted_class": "Pasture",
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/img_04.png",
+        "predicted_class": "River",
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/img_05.png",
+        "predicted_class": "Forest",
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/img_06.png",
+        "predicted_class": "Residential",
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      }
+    ]
+  },
+  "timings_ms": {
+    "forward_scripted_batch1": {
+      "median_ms": 1.47,
+      "min_ms": 0.9,
+      "repeats": 50
+    },
+    "backward_input_gradient_scripted_batch1": {
+      "median_ms": 5.56,
+      "min_ms": 4.06,
+      "repeats": 20
+    },
+    "gradcam_style_backward_eager_batch1": {
+      "median_ms": 7.29,
+      "min_ms": 5.29,
+      "repeats": 20
+    }
+  }
+}

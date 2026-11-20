@@ -1,0 +1,235 @@
+{
+  "slug": "gtsrb",
+  "dataset": "GTSRB (German Traffic Sign Recognition Benchmark)",
+  "classes": 43,
+  "split_sizes": {
+    "train": 26640,
+    "test": 12630
+  },
+  "epochs": 12,
+  "params": 99019,
+  "file_mb": 0.41,
+  "train_seconds": 172.6,
+  "total_seconds": 212.1,
+  "torch_threads": 8,
+  "metrics": {
+    "n_train": 26640,
+    "n_test": 12630,
+    "test_acc": 0.8807600950118765
+  },
+  "scripted_vs_eager_max_abs_diff": 0.0,
+  "epoch_logs": [
+    {
+      "epoch": 1,
+      "train_loss": 3.2849,
+      "seconds": 11.7,
+      "test_acc": 0.2257
+    },
+    {
+      "epoch": 2,
+      "train_loss": 2.4522,
+      "seconds": 12.2,
+      "test_acc": 0.3143
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.7256,
+      "seconds": 14.3,
+      "test_acc": 0.4587
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.2146,
+      "seconds": 12.8,
+      "test_acc": 0.4724
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.8703,
+      "seconds": 12.2,
+      "test_acc": 0.631
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.5902,
+      "seconds": 12.8,
+      "test_acc": 0.674
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.4443,
+      "seconds": 14.1,
+      "test_acc": 0.7675
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.3432,
+      "seconds": 12.0,
+      "test_acc": 0.8352
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.2628,
+      "seconds": 12.6,
+      "test_acc": 0.8604
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.2251,
+      "seconds": 11.6,
+      "test_acc": 0.8737
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.2042,
+      "seconds": 13.9,
+      "test_acc": 0.8799
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.1869,
+      "seconds": 11.6,
+      "test_acc": 0.8808
+    }
+  ],
+  "verification": {
+    "loader_deserialize_ok": true,
+    "model_type": "RecursiveScriptModule",
+    "first_conv_in_channels": 3,
+    "samples_correct": 3,
+    "samples_total": 6,
+    "samples": [
+      {
+        "file": "sample_images/speed_limit_100_km_h_1.png",
+        "true_class": "speed limit 100 km/h",
+        "predicted_class": "speed limit 100 km/h",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 1
+        }
+      },
+      {
+        "file": "sample_images/speed_limit_120_km_h_2.png",
+        "true_class": "speed limit 120 km/h",
+        "predicted_class": "speed limit 80 km/h",
+        "correct": false,
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/double_curve_3.png",
+        "true_class": "double curve",
+        "predicted_class": "traffic signals",
+        "correct": false,
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/road_narrows_on_the_right_4.png",
+        "true_class": "road narrows on the right",
+        "predicted_class": "road narrows on the right",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 2,
+          "right": 0,
+          "bottom": 2
+        }
+      },
+      {
+        "file": "sample_images/children_crossing_5.png",
+        "true_class": "children crossing",
+        "predicted_class": "bicycles crossing",
+        "correct": false,
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 1,
+          "right": 0,
+          "bottom": 1
+        }
+      },
+      {
+        "file": "sample_images/go_straight_or_right_6.png",
+        "true_class": "go straight or right",
+        "predicted_class": "go straight or right",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          32,
+          32
+        ],
+        "resize_applied": true,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      }
+    ]
+  },
+  "timings_ms": {
+    "forward_scripted_batch1": {
+      "median_ms": 1.72,
+      "min_ms": 0.61,
+      "repeats": 50
+    },
+    "backward_input_gradient_scripted_batch1": {
+      "median_ms": 3.73,
+      "min_ms": 2.19,
+      "repeats": 20
+    },
+    "gradcam_style_backward_eager_batch1": {
+      "median_ms": 3.57,
+      "min_ms": 2.47,
+      "repeats": 20
+    }
+  }
+}

@@ -126,3 +126,9 @@ paper/*.synctex.gz
 # Local per-run judge reason logs (langfuse_eval --inprocess-judge)
 langfuse_eval/judge-reasons/
 langfuse_eval/snapshots/
+
+# benchmark model raw downloads
+benchmark_models/**/_raw/
+benchmark_models/**/*.pt
+benchmark_models/_private/
+benchmark_models/_replaced/

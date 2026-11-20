@@ -1,0 +1,40 @@
+{
+  "name": "eurosat-rgb_cnn",
+  "algorithm": "CNN",
+  "description": "A small three-block CNN that classifies Sentinel-2 RGB satellite image patches into 10 land-use and land-cover classes. The 64x64 native patches are downscaled to 32x32.",
+  "training_notes": "Trained from scratch on CPU (8 torch threads, seed 20260915). Split: stratified 80/20 split of the 27,000 labeled images (seed). Train images: 21600. Held-out test accuracy after 10 epochs (final epoch, no checkpoint selection): 94.56% on 5400 test images. Optimizer AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3 before the linear head. Inputs are letterboxed to 32x32 (pad 0) and normalized with the declared mean/std; the TorchScript model takes the normalized NCHW tensor.",
+  "dataset_name": "EuroSAT RGB (Sentinel-2, 64x64 native)",
+  "dataset_url": "https://zenodo.org/records/7711810/files/EuroSAT_RGB.zip?download=1",
+  "license": "MIT",
+  "class_labels": [
+    "AnnualCrop",
+    "Forest",
+    "HerbaceousVegetation",
+    "Highway",
+    "Industrial",
+    "Pasture",
+    "PermanentCrop",
+    "Residential",
+    "River",
+    "SeaLake"
+  ],
+  "image_preprocessing": {
+    "size": [
+      32,
+      32
+    ],
+    "color_mode": "rgb",
+    "resize_mode": "letterbox",
+    "pad_value": 0.0,
+    "normalize_mean": [
+      0.345,
+      0.3809,
+      0.4084
+    ],
+    "normalize_std": [
+      0.1976,
+      0.1314,
+      0.1098
+    ]
+  }
+}

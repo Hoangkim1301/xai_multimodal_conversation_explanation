@@ -1,0 +1,65 @@
+{
+  "name": "Car evaluation",
+  "algorithm": "MultinomialNB (scikit-learn, default alpha=1.0) on one-hot encoded categorical features",
+  "description": "Classifies car acceptability as unacc, acc, good or vgood from six categorical attributes such as buying price, safety and luggage-boot size. The data was derived from a hierarchical decision model and has 1728 rows, one per combination of attribute values.",
+  "training_notes": "Full dataset: 1728 rows, 6 input features. Split: 80/20 stratified on the target, random_state=0: 1382 training rows, 346 held-out rows. Held-out test accuracy: 0.8526 (training accuracy 0.8792). Majority-class baseline on the same held-out rows: 0.6994 (always predicting 'unacc'). model.pkl is fitted on the training split only, so the held-out accuracy applies to the saved model. training.csv: 1382 rows, all training-split rows (the training split has fewer than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. All six attributes are categorical; their values are kept as strings (for example doors '5more' and persons 'more'). No missing values. No columns were dropped.",
+  "dataset_name": "Car Evaluation, UCI ID 19",
+  "dataset_url": "https://archive.ics.uci.edu/dataset/19/car+evaluation",
+  "license": "CC BY 4.0",
+  "feature_names": [
+    "buying",
+    "maint",
+    "doors",
+    "persons",
+    "lug_boot",
+    "safety"
+  ],
+  "feature_types": {
+    "buying": "categorical",
+    "maint": "categorical",
+    "doors": "categorical",
+    "persons": "categorical",
+    "lug_boot": "categorical",
+    "safety": "categorical"
+  },
+  "class_labels": [
+    "unacc",
+    "acc",
+    "good",
+    "vgood"
+  ],
+  "example_instances": [
+    {
+      "buying": "high",
+      "maint": "low",
+      "doors": "4",
+      "persons": "2",
+      "lug_boot": "med",
+      "safety": "med"
+    },
+    {
+      "buying": "high",
+      "maint": "high",
+      "doors": "2",
+      "persons": "4",
+      "lug_boot": "big",
+      "safety": "high"
+    },
+    {
+      "buying": "low",
+      "maint": "high",
+      "doors": "3",
+      "persons": "4",
+      "lug_boot": "big",
+      "safety": "high"
+    }
+  ],
+  "column_mapping": {
+    "buying": "buying",
+    "maint": "maint",
+    "doors": "doors",
+    "persons": "persons",
+    "lug_boot": "lug_boot",
+    "safety": "safety"
+  }
+}
