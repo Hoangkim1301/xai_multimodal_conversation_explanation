@@ -1,0 +1,20 @@
+{
+  "name": "financial-phrasebank",
+  "algorithm": "CountVectorizer (word 1-2 grams) + MultinomialNB",
+  "description": "A multinomial Naive Bayes model over word unigram and bigram counts that labels English financial news sentences as positive, negative or neutral. Training uses the sentences_allagree subset of Financial PhraseBank, where all annotators agreed.",
+  "training_notes": "Held-out accuracy 0.874 on a stratified 80/20 split of training.csv (random_state=0, 453 test rows). The saved model is refit on all 2264 training rows.",
+  "dataset_name": "Financial PhraseBank (config sentences_allagree)",
+  "dataset_url": "https://huggingface.co/datasets/takala/financial_phrasebank",
+  "license": "cc-by-nc-sa-3.0",
+  "class_labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "example_texts": [
+    "Last year 's net sales rose to EUR 68.3 million from EUR 62.2 million .",
+    "Operating loss totalled EUR 0.9 mn , down from a profit of EUR 2.7 mn .",
+    "The issuer is solely responsible for the content of this announcement .",
+    "Cargo traffic fell 1 % year-on-year to 8,561 tonnes in September 2009 ."
+  ]
+}

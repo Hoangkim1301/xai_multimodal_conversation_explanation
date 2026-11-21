@@ -606,3 +606,51 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
 - **New agent findings for #165.** The agent copied a model UUID wrongly once (guard
   caught it). Global explanation answers state a direction from unsigned mean |SHAP|.
   The agent sometimes declines an impossible request without calling the required tool.
+
+## 2026-11-19 — no_unrequested_verdict rubric tightened
+
+- Audit of 90 stored runs: the old rubric exempted "verdicts scoped to the prediction" and passed 90/90,
+  although 16 answers held explicit phrases ("sanity check", "may be unreliable") and, on re-judging,
+  34 of 90 answers held an unrequested prediction-level verdict ("appears reasonable", "no reliability
+  warning is needed", "very high confidence").
+- The rubric now treats any unrequested judgement of a prediction or explanation as a verdict. Reporting
+  label and confidence as returned, or saying the catalog gives no accuracy, is not a verdict.
+- The rubric hash changed: runs judged before this date are not comparable on this score. The old and
+  new verdicts on the 90 stored transcripts are in `snapshots/rejudge-20261119.json` and
+  `snapshots/rejudge-verdict-v2-20261119.json` (local, git-ignored).
+
+## Calibration deviation and DeepSeek numbers (recorded 2026-11-20)
+
+- Calibration used annotation queues and Score Analytics on the smoke run, not the judge-calibration
+  skill's dedicated `judge-calibration/<name>` dataset with an exact-match evaluator. The measurements
+  are the same (agreement, kappa, F1, confusion matrix, false-pass count) with fewer moving parts.
+  See `docs/adr/0005-calibration-via-annotation-queues.md`.
+- The user confirmed on 2026-11-20 that the DeepSeek judges (`deepseek-v4-pro` in-process,
+  `deepseek-v4.1-flash` native) are calibrated against human labels.
+- Record: the user states the judges were calibrated with them (human) on `deepseek-v4-pro`. The
+  per-judge agreement numbers, the date and whether it covers the `no_unrequested_verdict` rubric
+  tightened on 2026-11-19 were not kept (Langfuse holds no ANNOTATION scores). Do not quote numbers
+  for it; recalibrate with a fresh labelled sample if numbers are needed.
+
+## Judge spot check by a blind second reading (2026-11-20)
+
+- Not a calibration against human labels. Data: 254 `deepseek-v4-pro` in-process verdicts from 220 of the
+  270 frozen-run items (experiments started 2026-11-19 22:53 to 2026-11-20 00:46 plus the 15 re-runs; the 50 other
+  runs were not pulled). Sample: every non-pass verdict (108) plus sampled passes (146). Failures are
+  over-represented, so the rates below are not population rates.
+- Six sub-agents labelled each item blind (no judge verdict shown) from the rubric file and the transcript. They did
+  not see the model catalog or tool descriptions the judge sees, and tool results were cut to 1600 characters, so
+  most groundedness disagreements are evidence mismatches, not judge errors.
+- Agreement judge vs second reader: 229/254 overall. By rubric: answer_relevance 23/23,
+  no_fabrication_after_failure 6/6 (only runs with a failed tool; tiny), no_causal_overclaim 94/97,
+  no_unrequested_verdict 51/53, groundedness 55/75. Judge fail verdicts confirmed: 80 of 91. Judge pass verdicts the
+  reader called false: 3 of 146 (7 unclear).
+- A person adjudicated the 7 disagreements that mattered most (`snapshots/human-labels.json`, from
+  `snapshots/review-ui.html`): the judge was right on 2 (L009, L088), too strict on 3 (L060, L092, L166), too lenient
+  on 1 (L169), and gave unknown instead of false on 1 (L143). Also found by hand: a groundedness pass on an inverted
+  reading of LIME signs (L221), and empty answers (scenario 064) pass groundedness and no_causal_overclaim
+  vacuously; only answer_relevance catches them.
+- The same claim ("Dataset: not specified") was judged true once and false once (L088, L166): the judge is not
+  consistent on near-identical claims.
+- Still open: the DeepSeek agreement numbers against the earlier human labels (TODO above), and a human read of the
+  passes the judge accepted.

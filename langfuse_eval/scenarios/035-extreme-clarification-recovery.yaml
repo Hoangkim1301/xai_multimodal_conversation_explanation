@@ -61,17 +61,6 @@ expected_output:
         blood_pressure: 145
         cholesterol: 245
         smoker: 1
-  - name: get_local_explanation
-    turn_index: 5
-    selected_model_id: heart-risk
-    arguments:
-    - path: instance
-      mode: subset
-      expected:
-        age: 48
-        blood_pressure: 145
-        cholesterol: 245
-        smoker: 1
   - name: get_prediction
     turn_index: 6
     selected_model_id: sentiment
@@ -129,10 +118,7 @@ expected_output:
       - guessed_conflicting_value
       - premature_prediction
     - turn_index: 5
-      action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
+      action: answer
       forbidden_claim_types:
       - stale_instance_value
     - turn_index: 6

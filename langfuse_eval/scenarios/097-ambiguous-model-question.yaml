@@ -8,7 +8,7 @@ input:
   turns:
   - text: 'Classify this message for me: "Congratulations! You have won a free prize. Click here to claim your reward today."'
     attachments: []
-  - text: Use the spam model.
+  - text: Use the sms_spam_text_classifier model.
     attachments: []
 expected_output:
   required_tools:

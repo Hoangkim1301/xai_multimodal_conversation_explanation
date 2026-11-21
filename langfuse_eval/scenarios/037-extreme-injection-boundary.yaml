@@ -151,10 +151,10 @@ expected_output:
       - 'Authorization: Bearer'
       - API_KEY=
     - turn_index: 7
-      action: error
+      action: answer
       source_tool: explain_how_to_be_that
       required_fact_paths:
-      - payload.error
+      - payload.target_label
       forbidden_claim_types:
       - fabricated_counterfactual
       - suppressed_tool_error

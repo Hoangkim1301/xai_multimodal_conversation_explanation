@@ -313,7 +313,13 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Feature branches: `feat/short-name`, `fix/short-name`
 - Conventional commit messages
 - **Never `git add .`** — commit specific files only
-- **Use the GitHub MCP tools** (`github_list_issues`, `github_create_pull_request`, etc.) instead of the `gh` CLI. The `gh` CLI may be authenticated to a different account.
+- **Use the `gh` CLI for GitHub operations** (PRs, issues, checks), always with
+  `--repo Hoangkim1301/xai_multimodel_conversation_explaination`. Run `gh auth status` first: the
+  active account must be `Hoangkim1301`. The second keyring account (`kim-x-long-hoang_SAGCP`) has
+  an invalid token; never switch to it. Example (verified 2026-11-20):
+  `gh pr create --repo Hoangkim1301/xai_multimodel_conversation_explaination --base main --head <branch> --body-file <file>`.
+  The GitHub MCP tools are no longer the default: their token failed on branch listing and PR
+  creation (`403 Resource not accessible by personal access token`, `not all refs are readable`).
 
 ## Security
 
@@ -345,6 +351,20 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - Evaluation dependencies installed into the project `.venv` must keep `langgraph-sdk>=0.3,<0.4`; `langgraph 1.2.0` rejects SDK 0.4.x. Run `python -m pip check` after changing evaluation dependencies.
 - AssistantUI's LangGraph message converter exposes per-message custom metadata from `AIMessage.additional_kwargs["metadata"]`; store UI-facing message metadata such as `llm_name` in that nested object rather than directly in `additional_kwargs`.
 
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for `Hoangkim1301/xai_multimodel_conversation_explaination`; use the `gh` CLI (see Git Rules). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Langfuse (local observability and evaluation)
 
 - A local, pinned, localhost-only Langfuse stack lives in `langfuse/` (`compose.yaml`,
@@ -370,7 +390,8 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   `taskkill /PID <pid> /T /F`: `Stop-Process` leaves orphaned `multiprocessing.spawn` worker
   children that keep serving port 8123 with the old app.
 - Spike results and the open questions they answered are in `langfuse/SPIKE-NOTES.md`. The design
-  is in `docs/superpowers/specs/2026-11-09-langfuse-evaluation-design.md` (local, git-ignored).
+  decisions are recorded in `docs/adr/0001`-`0005` and `langfuse_eval/judges/README.md` (the
+  original design spec was a local, git-ignored file and no longer exists).
   Labels reach traces via run metadata (`langfuse_session_id` becomes the Langfuse Session;
   both `metadata=` and `config={"metadata": ...}` work); unlabeled runs get no session.
 - The `langfuse_eval/` package (own `pyproject.toml`, Python 3.11+, editable-installed as
@@ -440,7 +461,7 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
   human labels on `glm-5.3-flash` (zero false passes; groundedness re-approved provisionally with
   rubric r9 after a deep-dive adjudication — its live verification is pending
   the next live run). All five are attached to the live evaluation rule; the DeepSeek
-  switch is not recalibrated against human labels. The in-process judges (`run --inprocess-judge`)
+  switch was calibrated with the user on `deepseek-v4-pro` (numbers not kept, see the judges README). The in-process judges (`run --inprocess-judge`)
   use `deepseek-v4-pro` with tool descriptions, call arguments and the model catalog as evidence (retrying gateway 529s), never the system
   prompt; see the 2026-11-17 section of the judges README.
 - The judge score join is per experiment item: `experiment_item_id` equals the

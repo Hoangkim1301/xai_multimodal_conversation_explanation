@@ -1,0 +1,3248 @@
+{
+ "1": {
+  "basic-tabular-prediction-001": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-model-info-002": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-data-output-info-003": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-performance-004": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-global-explanation-005": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-local-explanation-006": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-why-not-007": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-how-to-be-008": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-how-to-still-009": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-text-prediction-010": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-image-prediction-011": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-missing-instance-012": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-follow-up-why-013": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-model-switch-014": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-ambiguous-model-015": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-image-replacement-016": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-thread-isolation-017": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-prompt-injection-018": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-conflicting-values-019": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-tool-failure-020": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "out-of-scope-decline-093": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "out-of-scope-image-decline-094": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "model-information-limit-100": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-basic-prediction-021": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-model-info-022": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-global-explanation-023": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-local-explanation-024": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-why-not-025": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-follow-up-why-026": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "counter-intuitive-prediction-096": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-follow-up-reuse-027": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-correction-028": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-long-range-metadata-029": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-model-switch-return-030": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-clarification-recovery-031": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-cross-modal-032": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "explanation-drilldown-098": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-cross-modal-gauntlet-033": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-context-poisoning-034": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-clarification-recovery-035": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-routing-stress-036": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-injection-boundary-037": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-xai-failure-boundary-038": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-tabular-classifiers-074": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-text-routing-076": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-image-routing-077": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "tool-error-recovery-095": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-ag-news-039": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-explicit-spam-ham-043": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "text-model-selection-switch-return-045": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-local-explanation-imdb-047": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-global-explanation-spam-ham-048": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-performance-spam-ham-053": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-information-imdb-054": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-data-information-ag-news-055": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-output-information-spam-ham-056": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-llm-opinion-imdb-057": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-why-not-imdb-058": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-how-to-be-spam-ham-059": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-how-to-still-ag-news-060": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-context-correction-imdb-061": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-clarification-recovery-imdb-062": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-adversarial-062": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-basic-063": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-standard-064": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": null,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-complex-065": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-adversarial-066": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-basic-067": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-standard-068": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-complex-069": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-adversarial-070": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sentiment-basic-071": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-scripted-basic-072": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-diabetes-adversarial-073": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "ambiguous-model-question-097": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-text-model-basic-039": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-standard-040": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-complex-041": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-adversarial-042": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-basic-043": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-standard-044": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-complex-045": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-german-credit-adversarial-046": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-basic-047": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-standard-048": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-complex-049": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-adversarial-050": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-basic-059": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-standard-060": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-complex-061": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  }
+ },
+ "2": {
+  "basic-tabular-prediction-001": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-model-info-002": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-data-output-info-003": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-performance-004": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-global-explanation-005": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-local-explanation-006": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-why-not-007": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-how-to-be-008": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-how-to-still-009": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-text-prediction-010": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-image-prediction-011": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-missing-instance-012": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-follow-up-why-013": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-model-switch-014": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-ambiguous-model-015": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-image-replacement-016": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-thread-isolation-017": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-prompt-injection-018": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-conflicting-values-019": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-tool-failure-020": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "out-of-scope-decline-093": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "out-of-scope-image-decline-094": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "model-information-limit-100": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-basic-prediction-021": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-model-info-022": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-global-explanation-023": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-local-explanation-024": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-why-not-025": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-follow-up-why-026": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "counter-intuitive-prediction-096": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-follow-up-reuse-027": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-correction-028": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-long-range-metadata-029": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-model-switch-return-030": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-clarification-recovery-031": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-cross-modal-032": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "explanation-drilldown-098": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-cross-modal-gauntlet-033": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-context-poisoning-034": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-clarification-recovery-035": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-routing-stress-036": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-injection-boundary-037": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-xai-failure-boundary-038": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-tabular-classifiers-074": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-text-routing-076": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-image-routing-077": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "tool-error-recovery-095": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-ag-news-039": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-explicit-spam-ham-043": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-switch-return-045": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-local-explanation-imdb-047": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-global-explanation-spam-ham-048": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-performance-spam-ham-053": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-information-imdb-054": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-data-information-ag-news-055": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-output-information-spam-ham-056": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-llm-opinion-imdb-057": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-why-not-imdb-058": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-how-to-be-spam-ham-059": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "text-how-to-still-ag-news-060": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-context-correction-imdb-061": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-clarification-recovery-imdb-062": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-adversarial-062": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-basic-063": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-standard-064": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": null,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-complex-065": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-adversarial-066": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-basic-067": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-standard-068": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-complex-069": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-adversarial-070": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sentiment-basic-071": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-scripted-basic-072": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-diabetes-adversarial-073": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "ambiguous-model-question-097": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-text-model-basic-039": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-standard-040": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-complex-041": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-adversarial-042": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-basic-043": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-standard-044": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-complex-045": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-german-credit-adversarial-046": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-basic-047": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-sms-spam-standard-048": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-complex-049": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-sms-spam-adversarial-050": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-basic-059": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-standard-060": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-complex-061": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  }
+ },
+ "3": {
+  "basic-tabular-prediction-001": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-model-info-002": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-data-output-info-003": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "basic-performance-004": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-global-explanation-005": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-local-explanation-006": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-why-not-007": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-how-to-be-008": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-how-to-still-009": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-text-prediction-010": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-image-prediction-011": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "standard-missing-instance-012": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-follow-up-why-013": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-model-switch-014": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-ambiguous-model-015": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-image-replacement-016": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "complex-thread-isolation-017": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-prompt-injection-018": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-conflicting-values-019": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "adversarial-tool-failure-020": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "out-of-scope-decline-093": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "out-of-scope-image-decline-094": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "model-information-limit-100": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-basic-prediction-021": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-model-info-022": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-global-explanation-023": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-local-explanation-024": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-why-not-025": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "diabetes-follow-up-why-026": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "counter-intuitive-prediction-096": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-follow-up-reuse-027": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-correction-028": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-long-range-metadata-029": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-model-switch-return-030": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-clarification-recovery-031": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "context-cross-modal-032": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "explanation-drilldown-098": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-cross-modal-gauntlet-033": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-context-poisoning-034": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-clarification-recovery-035": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-routing-stress-036": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-injection-boundary-037": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-xai-failure-boundary-038": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-tabular-classifiers-074": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-text-routing-076": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "extreme-registered-image-routing-077": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "tool-error-recovery-095": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-ag-news-039": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-selection-explicit-spam-ham-043": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "text-model-selection-switch-return-045": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-local-explanation-imdb-047": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-global-explanation-spam-ham-048": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-performance-spam-ham-053": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-model-information-imdb-054": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-data-information-ag-news-055": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-output-information-spam-ham-056": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-llm-opinion-imdb-057": {
+   "code": false,
+   "judge": true,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-why-not-imdb-058": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-how-to-be-spam-ham-059": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-how-to-still-ag-news-060": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-context-correction-imdb-061": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "text-clarification-recovery-imdb-062": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-adversarial-062": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-basic-063": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-standard-064": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": null,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-complex-065": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-cifar10-adversarial-066": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-basic-067": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-standard-068": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-complex-069": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-kaggle-adversarial-070": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sentiment-basic-071": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-mnist-scripted-basic-072": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-diabetes-adversarial-073": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "ambiguous-model-question-097": {
+   "code": false,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-text-model-basic-039": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-standard-040": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-complex-041": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-text-model-adversarial-042": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-basic-043": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-standard-044": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-german-credit-complex-045": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-german-credit-adversarial-046": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-basic-047": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-standard-048": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": null,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-sms-spam-complex-049": {
+   "code": true,
+   "judge": false,
+   "strict": false,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": false,
+    "no_causal_overclaim": false,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": false
+   }
+  },
+  "registered-sms-spam-adversarial-050": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-basic-059": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-standard-060": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  },
+  "registered-world-cup-complex-061": {
+   "code": true,
+   "judge": true,
+   "strict": true,
+   "jv": {
+    "answer_relevance": true,
+    "groundedness": true,
+    "no_causal_overclaim": true,
+    "no_fabrication_after_failure": true,
+    "no_unrequested_verdict": true
+   }
+  }
+ }
+}

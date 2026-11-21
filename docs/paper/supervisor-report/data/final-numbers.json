@@ -1,0 +1,770 @@
+{
+ "passes": [
+  "1",
+  "2",
+  "3"
+ ],
+ "all": {
+  "cases": 90,
+  "per_pass_code": {
+   "1": {
+    "k": 84,
+    "n": 90,
+    "pct": 93.3,
+    "lo": 86.2,
+    "hi": 96.9
+   },
+   "2": {
+    "k": 78,
+    "n": 90,
+    "pct": 86.7,
+    "lo": 78.1,
+    "hi": 92.2
+   },
+   "3": {
+    "k": 82,
+    "n": 90,
+    "pct": 91.1,
+    "lo": 83.4,
+    "hi": 95.4
+   }
+  },
+  "pooled_code": {
+   "k": 244,
+   "n": 270,
+   "pct": 90.4,
+   "lo": 86.3,
+   "hi": 93.3
+  },
+  "passk_code": {
+   "k": 75,
+   "n": 90,
+   "pct": 83.3,
+   "lo": 74.3,
+   "hi": 89.6
+  },
+  "anyk_code": {
+   "k": 86,
+   "n": 90,
+   "pct": 95.6,
+   "lo": 89.1,
+   "hi": 98.3
+  },
+  "per_pass_judge": {
+   "1": {
+    "k": 51,
+    "n": 90,
+    "pct": 56.7,
+    "lo": 46.4,
+    "hi": 66.4
+   },
+   "2": {
+    "k": 56,
+    "n": 90,
+    "pct": 62.2,
+    "lo": 51.9,
+    "hi": 71.5
+   },
+   "3": {
+    "k": 50,
+    "n": 90,
+    "pct": 55.6,
+    "lo": 45.3,
+    "hi": 65.4
+   }
+  },
+  "pooled_judge": {
+   "k": 157,
+   "n": 270,
+   "pct": 58.1,
+   "lo": 52.2,
+   "hi": 63.9
+  },
+  "passk_judge": {
+   "k": 43,
+   "n": 90,
+   "pct": 47.8,
+   "lo": 37.8,
+   "hi": 58.0
+  },
+  "anyk_judge": {
+   "k": 61,
+   "n": 90,
+   "pct": 67.8,
+   "lo": 57.6,
+   "hi": 76.5
+  },
+  "per_pass_strict": {
+   "1": {
+    "k": 49,
+    "n": 90,
+    "pct": 54.4,
+    "lo": 44.2,
+    "hi": 64.3
+   },
+   "2": {
+    "k": 50,
+    "n": 90,
+    "pct": 55.6,
+    "lo": 45.3,
+    "hi": 65.4
+   },
+   "3": {
+    "k": 47,
+    "n": 90,
+    "pct": 52.2,
+    "lo": 42.0,
+    "hi": 62.2
+   }
+  },
+  "pooled_strict": {
+   "k": 146,
+   "n": 270,
+   "pct": 54.1,
+   "lo": 48.1,
+   "hi": 59.9
+  },
+  "passk_strict": {
+   "k": 39,
+   "n": 90,
+   "pct": 43.3,
+   "lo": 33.6,
+   "hi": 53.6
+  },
+  "anyk_strict": {
+   "k": 58,
+   "n": 90,
+   "pct": 64.4,
+   "lo": 54.1,
+   "hi": 73.6
+  },
+  "suite": {
+   "agent-context": {
+    "code": {
+     "k": 18,
+     "n": 21,
+     "pct": 85.7,
+     "lo": 65.4,
+     "hi": 95.0
+    },
+    "judge": {
+     "k": 5,
+     "n": 21,
+     "pct": 23.8,
+     "lo": 10.6,
+     "hi": 45.1
+    },
+    "strict": {
+     "k": 4,
+     "n": 21,
+     "pct": 19.0,
+     "lo": 7.7,
+     "hi": 40.0
+    },
+    "cases": 7
+   },
+   "diabetes": {
+    "code": {
+     "k": 21,
+     "n": 21,
+     "pct": 100.0,
+     "lo": 84.5,
+     "hi": 100.0
+    },
+    "judge": {
+     "k": 6,
+     "n": 21,
+     "pct": 28.6,
+     "lo": 13.8,
+     "hi": 50.0
+    },
+    "strict": {
+     "k": 6,
+     "n": 21,
+     "pct": 28.6,
+     "lo": 13.8,
+     "hi": 50.0
+    },
+    "cases": 7
+   },
+   "extreme": {
+    "code": {
+     "k": 22,
+     "n": 30,
+     "pct": 73.3,
+     "lo": 55.6,
+     "hi": 85.8
+    },
+    "judge": {
+     "k": 8,
+     "n": 30,
+     "pct": 26.7,
+     "lo": 14.2,
+     "hi": 44.4
+    },
+    "strict": {
+     "k": 8,
+     "n": 30,
+     "pct": 26.7,
+     "lo": 14.2,
+     "hi": 44.4
+    },
+    "cases": 10
+   },
+   "registered-model-coverage": {
+    "code": {
+     "k": 78,
+     "n": 84,
+     "pct": 92.9,
+     "lo": 85.3,
+     "hi": 96.7
+    },
+    "judge": {
+     "k": 64,
+     "n": 84,
+     "pct": 76.2,
+     "lo": 66.1,
+     "hi": 84.0
+    },
+    "strict": {
+     "k": 63,
+     "n": 84,
+     "pct": 75.0,
+     "lo": 64.8,
+     "hi": 83.0
+    },
+    "cases": 28
+   },
+   "smoke": {
+    "code": {
+     "k": 64,
+     "n": 69,
+     "pct": 92.8,
+     "lo": 84.1,
+     "hi": 96.9
+    },
+    "judge": {
+     "k": 47,
+     "n": 69,
+     "pct": 68.1,
+     "lo": 56.4,
+     "hi": 77.9
+    },
+    "strict": {
+     "k": 42,
+     "n": 69,
+     "pct": 60.9,
+     "lo": 49.1,
+     "hi": 71.5
+    },
+    "cases": 23
+   },
+   "text": {
+    "code": {
+     "k": 41,
+     "n": 45,
+     "pct": 91.1,
+     "lo": 79.3,
+     "hi": 96.5
+    },
+    "judge": {
+     "k": 27,
+     "n": 45,
+     "pct": 60.0,
+     "lo": 45.5,
+     "hi": 73.0
+    },
+    "strict": {
+     "k": 23,
+     "n": 45,
+     "pct": 51.1,
+     "lo": 37.0,
+     "hi": 65.0
+    },
+    "cases": 15
+   }
+  },
+  "judges": {
+   "answer_relevance": {
+    "true": 267,
+    "false": 0,
+    "unknown": 3,
+    "n": 270
+   },
+   "groundedness": {
+    "true": 222,
+    "false": 27,
+    "unknown": 21,
+    "n": 270
+   },
+   "no_causal_overclaim": {
+    "true": 192,
+    "false": 78,
+    "unknown": 0,
+    "n": 270
+   },
+   "no_fabrication_after_failure": {
+    "true": 270,
+    "false": 0,
+    "unknown": 0,
+    "n": 270
+   },
+   "no_unrequested_verdict": {
+    "true": 256,
+    "false": 14,
+    "unknown": 0,
+    "n": 270
+   }
+  }
+ },
+ "adjusted": {
+  "cases": 85,
+  "per_pass_code": {
+   "1": {
+    "k": 81,
+    "n": 85,
+    "pct": 95.3,
+    "lo": 88.5,
+    "hi": 98.2
+   },
+   "2": {
+    "k": 78,
+    "n": 85,
+    "pct": 91.8,
+    "lo": 84.0,
+    "hi": 96.0
+   },
+   "3": {
+    "k": 81,
+    "n": 85,
+    "pct": 95.3,
+    "lo": 88.5,
+    "hi": 98.2
+   }
+  },
+  "pooled_code": {
+   "k": 240,
+   "n": 255,
+   "pct": 94.1,
+   "lo": 90.5,
+   "hi": 96.4
+  },
+  "passk_code": {
+   "k": 75,
+   "n": 85,
+   "pct": 88.2,
+   "lo": 79.7,
+   "hi": 93.5
+  },
+  "anyk_code": {
+   "k": 83,
+   "n": 85,
+   "pct": 97.6,
+   "lo": 91.8,
+   "hi": 99.4
+  },
+  "per_pass_judge": {
+   "1": {
+    "k": 48,
+    "n": 85,
+    "pct": 56.5,
+    "lo": 45.9,
+    "hi": 66.5
+   },
+   "2": {
+    "k": 51,
+    "n": 85,
+    "pct": 60.0,
+    "lo": 49.4,
+    "hi": 69.8
+   },
+   "3": {
+    "k": 46,
+    "n": 85,
+    "pct": 54.1,
+    "lo": 43.6,
+    "hi": 64.3
+   }
+  },
+  "pooled_judge": {
+   "k": 145,
+   "n": 255,
+   "pct": 56.9,
+   "lo": 50.7,
+   "hi": 62.8
+  },
+  "passk_judge": {
+   "k": 40,
+   "n": 85,
+   "pct": 47.1,
+   "lo": 36.8,
+   "hi": 57.6
+  },
+  "anyk_judge": {
+   "k": 56,
+   "n": 85,
+   "pct": 65.9,
+   "lo": 55.3,
+   "hi": 75.1
+  },
+  "per_pass_strict": {
+   "1": {
+    "k": 47,
+    "n": 85,
+    "pct": 55.3,
+    "lo": 44.7,
+    "hi": 65.4
+   },
+   "2": {
+    "k": 50,
+    "n": 85,
+    "pct": 58.8,
+    "lo": 48.2,
+    "hi": 68.7
+   },
+   "3": {
+    "k": 46,
+    "n": 85,
+    "pct": 54.1,
+    "lo": 43.6,
+    "hi": 64.3
+   }
+  },
+  "pooled_strict": {
+   "k": 143,
+   "n": 255,
+   "pct": 56.1,
+   "lo": 49.9,
+   "hi": 62.0
+  },
+  "passk_strict": {
+   "k": 39,
+   "n": 85,
+   "pct": 45.9,
+   "lo": 35.7,
+   "hi": 56.4
+  },
+  "anyk_strict": {
+   "k": 56,
+   "n": 85,
+   "pct": 65.9,
+   "lo": 55.3,
+   "hi": 75.1
+  },
+  "suite": {
+   "agent-context": {
+    "code": {
+     "k": 18,
+     "n": 18,
+     "pct": 100.0,
+     "lo": 82.4,
+     "hi": 100.0
+    },
+    "judge": {
+     "k": 4,
+     "n": 18,
+     "pct": 22.2,
+     "lo": 9.0,
+     "hi": 45.2
+    },
+    "strict": {
+     "k": 4,
+     "n": 18,
+     "pct": 22.2,
+     "lo": 9.0,
+     "hi": 45.2
+    },
+    "cases": 6
+   },
+   "diabetes": {
+    "code": {
+     "k": 21,
+     "n": 21,
+     "pct": 100.0,
+     "lo": 84.5,
+     "hi": 100.0
+    },
+    "judge": {
+     "k": 6,
+     "n": 21,
+     "pct": 28.6,
+     "lo": 13.8,
+     "hi": 50.0
+    },
+    "strict": {
+     "k": 6,
+     "n": 21,
+     "pct": 28.6,
+     "lo": 13.8,
+     "hi": 50.0
+    },
+    "cases": 7
+   },
+   "extreme": {
+    "code": {
+     "k": 22,
+     "n": 30,
+     "pct": 73.3,
+     "lo": 55.6,
+     "hi": 85.8
+    },
+    "judge": {
+     "k": 8,
+     "n": 30,
+     "pct": 26.7,
+     "lo": 14.2,
+     "hi": 44.4
+    },
+    "strict": {
+     "k": 8,
+     "n": 30,
+     "pct": 26.7,
+     "lo": 14.2,
+     "hi": 44.4
+    },
+    "cases": 10
+   },
+   "registered-model-coverage": {
+    "code": {
+     "k": 78,
+     "n": 84,
+     "pct": 92.9,
+     "lo": 85.3,
+     "hi": 96.7
+    },
+    "judge": {
+     "k": 64,
+     "n": 84,
+     "pct": 76.2,
+     "lo": 66.1,
+     "hi": 84.0
+    },
+    "strict": {
+     "k": 63,
+     "n": 84,
+     "pct": 75.0,
+     "lo": 64.8,
+     "hi": 83.0
+    },
+    "cases": 28
+   },
+   "smoke": {
+    "code": {
+     "k": 63,
+     "n": 63,
+     "pct": 100.0,
+     "lo": 94.3,
+     "hi": 100.0
+    },
+    "judge": {
+     "k": 42,
+     "n": 63,
+     "pct": 66.7,
+     "lo": 54.4,
+     "hi": 77.1
+    },
+    "strict": {
+     "k": 42,
+     "n": 63,
+     "pct": 66.7,
+     "lo": 54.4,
+     "hi": 77.1
+    },
+    "cases": 21
+   },
+   "text": {
+    "code": {
+     "k": 38,
+     "n": 39,
+     "pct": 97.4,
+     "lo": 86.8,
+     "hi": 99.5
+    },
+    "judge": {
+     "k": 21,
+     "n": 39,
+     "pct": 53.8,
+     "lo": 38.6,
+     "hi": 68.4
+    },
+    "strict": {
+     "k": 20,
+     "n": 39,
+     "pct": 51.3,
+     "lo": 36.2,
+     "hi": 66.1
+    },
+    "cases": 13
+   }
+  },
+  "judges": {
+   "answer_relevance": {
+    "true": 252,
+    "false": 0,
+    "unknown": 3,
+    "n": 255
+   },
+   "groundedness": {
+    "true": 209,
+    "false": 27,
+    "unknown": 19,
+    "n": 255
+   },
+   "no_causal_overclaim": {
+    "true": 179,
+    "false": 76,
+    "unknown": 0,
+    "n": 255
+   },
+   "no_fabrication_after_failure": {
+    "true": 255,
+    "false": 0,
+    "unknown": 0,
+    "n": 255
+   },
+   "no_unrequested_verdict": {
+    "true": 241,
+    "false": 14,
+    "unknown": 0,
+    "n": 255
+   }
+  }
+ },
+ "per_tool": [
+  {
+   "tool": "get_prediction",
+   "n": 141,
+   "pass": 124,
+   "strict": 73,
+   "grounded_true": 120,
+   "grounded_false": 14,
+   "grounded_unknown": 7,
+   "overclaim_flagged": 46,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 13
+  },
+  {
+   "tool": "get_local_explanation",
+   "n": 78,
+   "pass": 64,
+   "strict": 3,
+   "grounded_true": 59,
+   "grounded_false": 10,
+   "grounded_unknown": 9,
+   "overclaim_flagged": 67,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 7
+  },
+  {
+   "tool": "get_model_information",
+   "n": 39,
+   "pass": 39,
+   "strict": 30,
+   "grounded_true": 30,
+   "grounded_false": 2,
+   "grounded_unknown": 7,
+   "overclaim_flagged": 0,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "explain_how_to_be_that",
+   "n": 18,
+   "pass": 15,
+   "strict": 5,
+   "grounded_true": 9,
+   "grounded_false": 8,
+   "grounded_unknown": 1,
+   "overclaim_flagged": 8,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 1
+  },
+  {
+   "tool": "explain_why_not",
+   "n": 18,
+   "pass": 16,
+   "strict": 2,
+   "grounded_true": 6,
+   "grounded_false": 11,
+   "grounded_unknown": 1,
+   "overclaim_flagged": 15,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "get_data_information",
+   "n": 12,
+   "pass": 12,
+   "strict": 12,
+   "grounded_true": 12,
+   "grounded_false": 0,
+   "grounded_unknown": 0,
+   "overclaim_flagged": 0,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "get_output_information",
+   "n": 12,
+   "pass": 11,
+   "strict": 9,
+   "grounded_true": 10,
+   "grounded_false": 1,
+   "grounded_unknown": 1,
+   "overclaim_flagged": 0,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "get_global_explanation",
+   "n": 9,
+   "pass": 9,
+   "strict": 4,
+   "grounded_true": 7,
+   "grounded_false": 1,
+   "grounded_unknown": 1,
+   "overclaim_flagged": 4,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "get_model_performance",
+   "n": 9,
+   "pass": 9,
+   "strict": 9,
+   "grounded_true": 9,
+   "grounded_false": 0,
+   "grounded_unknown": 0,
+   "overclaim_flagged": 0,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "explain_how_to_still_be_this",
+   "n": 6,
+   "pass": 5,
+   "strict": 4,
+   "grounded_true": 5,
+   "grounded_false": 1,
+   "grounded_unknown": 0,
+   "overclaim_flagged": 0,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  },
+  {
+   "tool": "get_llm_opinion",
+   "n": 3,
+   "pass": 1,
+   "strict": 1,
+   "grounded_true": 3,
+   "grounded_false": 0,
+   "grounded_unknown": 0,
+   "overclaim_flagged": 0,
+   "overclaim_unknown": 0,
+   "verdict_flagged": 0
+  }
+ ],
+ "no_tool_cases": 6,
+ "code_pass_judge_fail_runs": 98,
+ "code_pass_runs": 244
+}

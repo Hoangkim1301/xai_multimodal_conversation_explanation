@@ -1,0 +1,23 @@
+{
+  "name": "emotion",
+  "algorithm": "TfidfVectorizer (word 1-2 grams) + LogisticRegression",
+  "description": "A TF-IDF logistic regression that assigns one of six emotions (sadness, joy, love, anger, fear, surprise) to short English Twitter messages. Labels are mapped from the dataset's integer ids using the id order on the dataset card.",
+  "training_notes": "Held-out accuracy 0.661 on a stratified 80/20 split of training.csv (random_state=0, 1000 test rows). The saved model is refit on all 5000 training rows.",
+  "dataset_name": "Emotion (dair-ai/emotion, train split)",
+  "dataset_url": "https://huggingface.co/datasets/dair-ai/emotion",
+  "license": "other (as stated on the dataset card)",
+  "class_labels": [
+    "anger",
+    "fear",
+    "joy",
+    "love",
+    "sadness",
+    "surprise"
+  ],
+  "example_texts": [
+    "im feeling quite sad and sorry for myself but ill snap out of it soon",
+    "i start to feel more appreciative of what god has done for me",
+    "i am just feeling cranky and blue",
+    "i feel like a faithful servant"
+  ]
+}

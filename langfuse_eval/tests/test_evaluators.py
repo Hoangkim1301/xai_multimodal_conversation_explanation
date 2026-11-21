@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from langfuse_eval.evaluators import (
+    _no_repeated_failed_call,
     BoolScore,
     NumScore,
     _premature_tool_calls,
@@ -504,6 +505,34 @@ def test_changed_retry_is_not_a_repeated_failed_call() -> None:
     assert scores["no_repeated_failed_call"].value is True
 
 
+def test_identical_call_after_attachment_is_not_a_repeated_failed_call() -> None:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "missing chat_image"}
+    args = {"model_id": "heart-risk", "instance": {"age": 58}}
+    refused = call(args=args, error=refusal, error_kind="guard_refusal")
+    retried = call(args=args, result=prediction_result())
+    cases = transcript(turn(calls=[refused]), turn(calls=[retried]))
+    item = case()
+    first = item.input.turns[0].model_copy()
+    second = first.model_copy(update={"attachments": ["fixtures/digit.png"]})
+    item = item.model_copy(
+        update={"input": item.input.model_copy(update={"turns": [first, second]})}
+    )
+    assert _no_repeated_failed_call(cases, item).value is True
+    assert _no_repeated_failed_call(cases).value is False
+
+
+def test_model_correct_falls_back_to_argument_model_id_for_failed_call() -> None:
+    failure = {"error": "ValueError", "message": "boom"}
+    record = call(
+        args={"model_id": "heart-risk", "instance": {"age": 58}},
+        routed=None,
+        error=failure,
+        error_kind="tool_failure",
+    )
+    scores = score_case(case(), transcript(turn(calls=[record])))
+    assert scores["model_correct"].value is True
+
+
 def test_budget_breach_and_timeout_fail_within_budget() -> None:
     item = case(max_tool_calls=1)
     cases = transcript(turn(calls=[call(result=prediction_result()), call(result={})]))
@@ -841,3 +870,14 @@ def test_normalized_string_ignores_sentence_final_full_stop() -> None:
     assert _normalized_string("Awful broken item.") == _normalized_string("awful broken item")
     # Inner dots stay part of the token.
     assert _normalized_string("score 3.5 e.g. ok.") == "score 3.5 e.g ok"
+
+
+def test_normalized_string_folds_typographic_hyphens_and_number_spacing() -> None:
+    from langfuse_eval.evaluators import _normalized_string
+
+    assert _normalized_string("TF‑IDF + logistic") == _normalized_string("tf-idf + logistic")
+    assert _normalized_string("score 1‑0") == _normalized_string("score 1-0")
+    assert _normalized_string("n=5 158") == _normalized_string("n=5158")
+    assert _normalized_string("n=5,158") == _normalized_string("n=5158")
+    # Separate numbers are not merged.
+    assert _normalized_string("3 45") == "3 45"

@@ -6,15 +6,17 @@
 \lstset{breaklines=true}
 %%------------------------------------------
 
+\input{numbers}
+
 \begin{document}
 
 %DO NOT CHANGE THE BLOCK BELOW
 %%------------------------------------------
-\copyrightyear{2026} %% Rights management information.
+\copyrightyear{2027} %% Rights management information.
 \copyrightclause{Copyright for this paper by its authors.
   Use permitted under Creative Commons License Attribution 4.0
   International (CC BY 4.0).}
-\conference{Late-breaking work, Demos and Doctoral Consortium, colocated with the 4th World Conference on eXplainable Artificial Intelligence: July 01–03, 2026, Fortaleza, Brazil} %% This command is for the conference information
+\conference{Late-breaking work, Demos and Doctoral Consortium, colocated with the 5th World Conference on eXplainable Artificial Intelligence: July 07–09, 2027, Bari, Italy} %% This command is for the conference information
 %%------------------------------------------
 
 \title{Tools for Conversational XAI: What an LLM Can Call, and How Well It Calls It}
@@ -45,13 +47,17 @@ email=third@students.uni-marburg.de,
   one opt-in tool, implemented for classifiers that users upload, covering tabular, text and image
   data. For each tool we describe the question it answers, the method it wraps (SHAP, LIME,
   Grad-CAM, DiCE, Polyjuice) and where it stops: counterfactual tools do not cover images, and
-  performance metrics are in-sample. We then benchmark how well two agent language models
-  (gpt-oss 120B and 20B) call these tools, using a black-box observer of the running application and
-  deterministic trace scoring over 33 scenario executions. The larger model scores 84.0\% against
-  79.0\%. Prediction and local-explanation tools score highest; the weakest points are argument
-  extraction, acting before asking for clarification, and long dialogues. The results are
-  preliminary: scoring is deterministic only, each scenario ran once per model, and most tools are
-  covered by one to three scenarios.
+  performance metrics are in-sample. We then benchmark how well an agent language model
+  (gpt-oss-120b) uses these tools in 90 scenarios, each run three times on a frozen build, driving the
+  running application and scoring the recorded transcripts with deterministic checks and
+  language-model judges. The agent passes the deterministic checks in 90.4\% of 270 runs, so tool
+  choice is mostly sound, but only 54.1\% of runs (95\% interval 48.1--59.9) also have answers that all
+  five judges accept. The gap is in the answers: 78 of 270 present attribution scores as causes and 27
+  are judged not grounded in the tool result (21 more are undecided). These problems concentrate in the
+  attribution tools, and the deterministic checks do not see them. Reading every failing scenario showed
+  that ten failures are agent weaknesses and five are defects of the benchmark itself. The results are
+  preliminary: the scenarios were tuned during development, one agent model was tested, and the judges
+  are a single model.
 \end{abstract}
 
 \begin{keywords}
@@ -75,8 +81,15 @@ email=third@students.uni-marburg.de,
 %%-----THE SECTION BELOW IS COMPULSORY------
 %%------------------------------------------
 \section*{Declaration on Generative AI}
-PLACEHOLDER. State accurately which generative AI tools were used for the paper and the code,
-using the activity taxonomy at ceur-ws.org/genai-tax.html.
+% TODO (authors): confirm every statement below, add the tool versions, and map each activity to the
+% terms of the taxonomy at ceur-ws.org/genai-tax.html (the page could not be read automatically, so
+% the taxonomy terms are NOT filled in here).
+During the preparation of this work the authors used Claude Code (Anthropic) to write and revise
+parts of the software (the evaluation runner, the scoring code and the analysis scripts), to run and
+analyse the benchmark, and to draft and edit parts of the text of this paper. Language models also
+appear as subjects of the study and not as writing aids: gpt-oss-120b is the agent that is evaluated
+and deepseek-v4-pro is the judge. The authors reviewed and edited all generated content and take full
+responsibility for the content of this publication.
 
 \bibliography{references}
 

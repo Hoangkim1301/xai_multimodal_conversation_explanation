@@ -297,6 +297,7 @@ def start_run(
     dataset_version: str | None = None,
     repeat: int = 1,
     limit: int | None = None,
+    ids: Sequence[str] | None = None,
     deps: RunnerDeps | None = None,
     client: Any | None = None,
     task: Any | None = None,
@@ -315,6 +316,13 @@ def start_run(
         client = get_client()
     version = parse_dataset_version(dataset_version)
     dataset = client.get_dataset(dataset_name, version=version)
+    if ids:
+        wanted = set(ids)
+        selected = [item for item in dataset.items if item.id in wanted]
+        missing = wanted - {item.id for item in selected}
+        if missing:
+            raise ValueError(f"unknown item ids in {dataset_name}: {sorted(missing)}")
+        dataset.items = selected
     if limit is not None:
         # run_experiment captures ``items`` at call time (DatasetClient passes
         # ``data=self.items``), so the smoke-run slice happens on the client.

@@ -1,0 +1,2 @@
+# False positive: a LaTeX comment ("Citation key: ...") matched generic-api-key
+a3278a9a96f39b83fee1779d796c73ee073cdc8c:docs/paper/overleaf/04-benchmark.tex:generic-api-key:5

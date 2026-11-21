@@ -1,0 +1,63 @@
+{
+  "name": "AI4I 2020 predictive maintenance",
+  "algorithm": "RandomForestClassifier (scikit-learn, 100 trees, random_state=0); product type one-hot encoded, numeric features passed through",
+  "description": "Predicts whether an industrial machine fails from its product type and operating readings (air and process temperature, rotational speed, torque and tool wear). The AI4I 2020 dataset is synthetic and has 10000 rows.",
+  "training_notes": "Full dataset: 10000 rows, 6 input features. Split: 80/20 stratified on the target, random_state=0: 8000 training rows, 2000 held-out rows. Held-out test accuracy: 0.9790 (training accuracy 1.0000). Majority-class baseline on the same held-out rows: 0.9660 (always predicting 'no_failure'). model.pkl is fitted on the training split only, so the held-out accuracy applies to the saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training split. Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped UDI and Product ID (row number and product identifier). Dropped the failure-mode columns TWF, HDF, PWF, OSF and RNF because they are label leakage for 'Machine failure'. Target 'Machine failure' (0/1) was mapped to no_failure/failure. No missing values.",
+  "dataset_name": "AI4I 2020 Predictive Maintenance Dataset, UCI ID 601",
+  "dataset_url": "https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset",
+  "license": "CC BY 4.0",
+  "feature_names": [
+    "type",
+    "air_temperature_k",
+    "process_temperature_k",
+    "rotational_speed_rpm",
+    "torque_nm",
+    "tool_wear_min"
+  ],
+  "feature_types": {
+    "type": "categorical",
+    "air_temperature_k": "numeric",
+    "process_temperature_k": "numeric",
+    "rotational_speed_rpm": "numeric",
+    "torque_nm": "numeric",
+    "tool_wear_min": "numeric"
+  },
+  "class_labels": [
+    "failure",
+    "no_failure"
+  ],
+  "example_instances": [
+    {
+      "type": "L",
+      "air_temperature_k": 296.9,
+      "process_temperature_k": 307.7,
+      "rotational_speed_rpm": 1550,
+      "torque_nm": 39.7,
+      "tool_wear_min": 124
+    },
+    {
+      "type": "L",
+      "air_temperature_k": 302.4,
+      "process_temperature_k": 310.3,
+      "rotational_speed_rpm": 1374,
+      "torque_nm": 51.2,
+      "tool_wear_min": 163
+    },
+    {
+      "type": "M",
+      "air_temperature_k": 300.5,
+      "process_temperature_k": 311.5,
+      "rotational_speed_rpm": 1370,
+      "torque_nm": 56.1,
+      "tool_wear_min": 7
+    }
+  ],
+  "column_mapping": {
+    "Type": "type",
+    "Air temperature [K]": "air_temperature_k",
+    "Process temperature [K]": "process_temperature_k",
+    "Rotational speed [rpm]": "rotational_speed_rpm",
+    "Torque [Nm]": "torque_nm",
+    "Tool wear [min]": "tool_wear_min"
+  }
+}

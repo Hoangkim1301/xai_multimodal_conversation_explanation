@@ -1,0 +1,40 @@
+{
+  "name": "clothing-small_cnn",
+  "algorithm": "CNN",
+  "description": "A small three-block CNN that classifies photographs of clothing items into 10 categories (dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt). Images are letterboxed to 48x48.",
+  "training_notes": "Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official train/validation/test folders. Train images: 3068. Held-out test accuracy after 30 epochs (final epoch, no checkpoint selection): 72.04% on 372 test images. Validation accuracy: 80.94% on 341 images. Optimizer AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 128, no data augmentation, dropout 0.3 before the linear head. Inputs are letterboxed to 48x48 (pad 0) and normalized with the declared mean/std; the TorchScript model takes the normalized NCHW tensor.",
+  "dataset_name": "Clothing Dataset Small (alexeygrigorev)",
+  "dataset_url": "https://github.com/alexeygrigorev/clothing-dataset-small/archive/refs/heads/master.zip",
+  "license": "CC0 1.0",
+  "class_labels": [
+    "dress",
+    "hat",
+    "longsleeve",
+    "outwear",
+    "pants",
+    "shirt",
+    "shoes",
+    "shorts",
+    "skirt",
+    "t-shirt"
+  ],
+  "image_preprocessing": {
+    "size": [
+      48,
+      48
+    ],
+    "color_mode": "rgb",
+    "resize_mode": "letterbox",
+    "pad_value": 0.0,
+    "normalize_mean": [
+      0.4126,
+      0.3526,
+      0.3382
+    ],
+    "normalize_std": [
+      0.3172,
+      0.2905,
+      0.2777
+    ]
+  }
+}

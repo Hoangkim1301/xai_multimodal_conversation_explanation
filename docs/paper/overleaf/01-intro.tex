@@ -23,11 +23,13 @@ a black-box evaluation of the running application. This paper contributes:
 answers, the method it wraps and the modalities it supports (Section~\ref{sec:tools});
 \item a description of what each tool does and where it stops, including gaps that are easy to
 overlook (counterfactual tools do not cover images; performance metrics are in-sample);
-\item preliminary benchmark results for two agent language models, reported per suite and per
-tool, with the limits of that evidence stated (Section~\ref{sec:benchmark}).
+\item preliminary benchmark results for one agent language model over 90 scenarios run three times each, reported per
+suite and per tool, with a root-cause analysis of every failing scenario, that separate whether the right tool is called from whether the answer built on
+its result is supported, with the limits of that evidence stated (Section~\ref{sec:benchmark}).
 \end{enumerate}
-The results are preliminary: scoring is deterministic only, each scenario ran once per model, and
-several tools are covered by one to three scenarios.
+The agent calls the right tool in most runs, but fewer than 60\% of runs also give an answer that is supported by
+the tool result. The results are preliminary: the scenarios were tuned during development, only one agent
+model was tested, the judges are a single model, and most tools are covered by fewer than ten scenarios.
 
 \section{Background}
 

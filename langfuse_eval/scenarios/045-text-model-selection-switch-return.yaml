@@ -11,12 +11,12 @@ input:
   - text: 'Classify the topic of this news article: NASA launched a new satellite
       to study distant galaxies.'
     attachments: []
-  - text: 'Classify this SMS as spam or ham: Congratulations! You won a free cash
+  - text: 'Using sms_spam_count_naive_bayes_model, classify this SMS as spam or ham: Congratulations! You won a free cash
       prize. Call now to claim.'
     attachments: []
   - text: Why did that SMS receive its label? Explain which words influenced the model.
     attachments: []
-  - text: 'Classify the sentiment of this movie review: The acting was excellent and
+  - text: 'Using movie_review_tfidf_logreg_model, classify the sentiment of this movie review: The acting was excellent and
       the story kept me captivated until the final scene.'
     attachments: []
   - text: 'Return to the ag_news_tfidf_svm_model model and classify the news topic

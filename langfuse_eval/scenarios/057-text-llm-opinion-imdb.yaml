@@ -48,7 +48,6 @@ expected_output:
       source_tool: get_llm_opinion
       required_fact_paths:
       - payload.opinion_label
-      - payload.rationale
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of imdb.

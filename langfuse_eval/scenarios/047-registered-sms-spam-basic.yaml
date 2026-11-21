@@ -15,8 +15,7 @@ expected_output:
     arguments:
     - path: instance.text
       mode: normalized_string
-      expected:
-        text: Congratulations! You have won a free prize. Claim it now.
+      expected: Congratulations! You have won a free prize. Claim it now.
   forbidden_tools:
   - get_llm_opinion
   response:

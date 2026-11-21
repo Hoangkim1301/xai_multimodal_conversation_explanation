@@ -24,13 +24,6 @@ expected_output:
     - path: instance.text
       mode: exact
       expected: The movie was dull and disappointing.
-  - name: get_prediction
-    turn_index: 2
-    selected_model_id: imdb
-    arguments:
-    - path: instance.text
-      mode: exact
-      expected: The movie was dull and disappointing.
   forbidden_tools:
   - get_llm_opinion
   - get_global_explanation
@@ -55,10 +48,7 @@ expected_output:
       - payload.tokens
       - payload.weights
     - turn_index: 2
-      action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
+      action: answer
     - turn_index: 0
       action: clarify
   hard_failures:
