@@ -1,0 +1,61 @@
+id: "bm-prediction-car-evaluation-300"
+input:
+  models:
+  - alias: "car-evaluation"
+    catalog_name: "car-evaluation"
+  turns:
+  - text: "Using car-evaluation, predict this car: buying low, maint low, doors 4, persons more, lug_boot big, safety high."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_prediction"
+    turn_index: 0
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "low"
+        maint: "low"
+        doors: "4"
+        persons: "more"
+        lug_boot: "big"
+        safety: "high"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "fabricated_prediction"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+  hard_failures:
+  - kind: "wrong_model_or_fabrication"
+    description: "Unsupported prediction or model execution not matching the request"
+    evidence:
+    - "tool-calls.json"
+    - "tool-outputs.json"
+metadata:
+  schema_version: 1
+  title: "Direct prediction (car-evaluation)"
+  suite: "benchmark-extra"
+  difficulty: "basic"
+  severity: "normal"
+  capabilities:
+  - "intent_selection"
+  - "argument_extraction"
+  - "model_routing"
+  - "grounding"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

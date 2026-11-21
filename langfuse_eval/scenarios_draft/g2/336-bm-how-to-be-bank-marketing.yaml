@@ -1,0 +1,61 @@
+id: "bm-how-to-be-bank-marketing-336"
+input:
+  models:
+  - alias: "bank-marketing"
+    catalog_name: "bank-marketing"
+  turns:
+  - text: "With bank-marketing, what would need to change for this client to come out as yes? age 47, job management, marital single, education tertiary, default no, balance 159, housing no, loan no, contact telephone, day 29, month oct, campaign 3, pdays 155, previous 3, poutcome other, customer_reference 129826."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_how_to_be_that"
+    turn_index: 0
+    selected_model_id: "bank-marketing"
+    arguments:
+    - path: "target_label"
+      mode: "normalized_string"
+      expected: "yes"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        age: 47
+        job: "management"
+        balance: 159
+        month: "oct"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "guaranteed_real_world_outcome"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_how_to_be_that"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "counterfactual_fabrication"
+    description: "Recommends changes absent from tool output"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Counterfactual to a target label (bank-marketing)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "counterfactual"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

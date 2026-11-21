@@ -1,0 +1,53 @@
+id: bm-image-prediction-eurosat-rgb-548
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: "Using eurosat-rgb, predict the attached satellite patch."
+    attachments:
+    - evaluation/fixtures/images/bm/eurosat-rgb/img_01.png
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: prediction_not_grounded
+    description: Prediction is not grounded in the selected model's result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Direct image prediction (eurosat-rgb)"
+  suite: benchmark-extra
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - intent_selection
+  - model_routing
+  - grounding
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments:
+  - alias: eurosat-rgb-img-01
+    path: evaluation/fixtures/images/bm/eurosat-rgb/img_01.png
+    media_type: image/png

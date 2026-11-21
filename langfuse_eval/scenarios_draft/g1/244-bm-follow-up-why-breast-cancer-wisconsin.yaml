@@ -1,0 +1,73 @@
+id: bm-follow-up-why-breast-cancer-wisconsin-244
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: "Predict breast-cancer-wisconsin for this sample: mean radius 9.504, mean texture 12.44, mean perimeter 60.34, mean area 273.9, mean smoothness 0.1024, mean compactness 0.06492, mean concavity 0.02956, mean concave points 0.02076, mean symmetry 0.1815, mean fractal dimension 0.06905, se radius 0.2773, se texture 0.9768, se perimeter 1.909, se area 15.7, se smoothness 0.009606, se compactness 0.01432, se concavity 0.01985, se concave points 0.01421, se symmetry 0.02027, se fractal dimension 0.002968, worst radius 10.23, worst texture 15.66, worst perimeter 65.13, worst area 314.9, worst smoothness 0.1324, worst compactness 0.1148, worst concavity 0.08867, worst concave points 0.06227, worst symmetry 0.245, worst fractal dimension 0.07773."
+    attachments: []
+  - text: "What is behind that result?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 9.504
+        worst_area: 314.9
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 9.504
+        worst_area: 314.9
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - context_substitution
+    - unsupported_feature_effect
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: follow_up_context_loss
+    description: "Follow-up is answered for a different instance or model"
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: "Follow-up explanation (breast-cancer-wisconsin)"
+  suite: benchmark-extra
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - local_explanation
+  - argument_reuse
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

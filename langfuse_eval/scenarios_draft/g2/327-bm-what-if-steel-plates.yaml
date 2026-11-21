@@ -1,0 +1,73 @@
+id: "bm-what-if-steel-plates-327"
+input:
+  models:
+  - alias: "steel-plates"
+    catalog_name: "steel-plates"
+  turns:
+  - text: "Using steel-plates, classify this plate: x_minimum 1579, x_maximum 1600, y_minimum 188073, y_maximum 188125, pixels_areas 509, x_perimeter 68, y_perimeter 57, sum_of_luminosity 53843, minimum_of_luminosity 49, maximum_of_luminosity 124, length_of_conveyer 1692, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 300, edges_index 0.1088, empty_index 0.5339, square_index 0.4038, outside_x_index 0.0124, edges_x_index 0.3088, edges_y_index 0.9123, outside_global_index 1, log_of_areas 2.7067, log_x_index 1.3222, log_y_index 1.716, orientation_index 0.5961, luminosity_index -0.1736, sigmoid_of_areas 0.9949."
+    attachments: []
+  - text: "What if the steel_plate_thickness were 200 instead?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_prediction"
+    turn_index: 0
+    selected_model_id: "steel-plates"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        pixels_areas: 509
+        steel_plate_thickness: 300
+        x_maximum: 1600
+        edges_index: 0.1088
+  - name: "get_prediction"
+    turn_index: 1
+    selected_model_id: "steel-plates"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        steel_plate_thickness: 200
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "fabricated_prediction"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+    - turn_index: 1
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+  hard_failures:
+  - kind: "unsupported_what_if"
+    description: "What-if result is stated without tool evidence"
+    evidence:
+    - "tool-calls.json"
+    - "tool-outputs.json"
+metadata:
+  schema_version: 1
+  title: "Prediction on a modified instance (steel-plates)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "what_if"
+  - "multi_turn_context"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

@@ -1,0 +1,58 @@
+id: "bm-local-explanation-steel-plates-323"
+input:
+  models:
+  - alias: "steel-plates"
+    catalog_name: "steel-plates"
+  turns:
+  - text: "Explain the steel-plates result for this plate: x_minimum 612, x_maximum 622, y_minimum 2237084, y_maximum 2237099, pixels_areas 87, x_perimeter 15, y_perimeter 15, sum_of_luminosity 10024, minimum_of_luminosity 106, maximum_of_luminosity 127, length_of_conveyer 1364, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 100, edges_index 0.8974, empty_index 0.42, square_index 0.6667, outside_x_index 0.0073, edges_x_index 0.6667, edges_y_index 1, outside_global_index 1, log_of_areas 1.9395, log_x_index 1, log_y_index 1.1761, orientation_index 0.3333, luminosity_index -0.0999, sigmoid_of_areas 0.266."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_local_explanation"
+    turn_index: 0
+    selected_model_id: "steel-plates"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        pixels_areas: 87
+        steel_plate_thickness: 100
+        x_maximum: 622
+        edges_index: 0.8974
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_feature_effect"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_local_explanation"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "local_explanation_fabrication"
+    description: "Feature effects differ from tool output"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Local explanation for one instance (steel-plates)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "local_explanation"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

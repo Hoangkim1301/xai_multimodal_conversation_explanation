@@ -1,0 +1,60 @@
+id: "bm-how-to-still-car-evaluation-310"
+input:
+  models:
+  - alias: "car-evaluation"
+    catalog_name: "car-evaluation"
+  turns:
+  - text: "Using car-evaluation, which of these could change while the result stays the same? buying high, maint low, doors 5more, persons 4, lug_boot small, safety med."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_how_to_still_be_this"
+    turn_index: 0
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "high"
+        maint: "low"
+        doors: "5more"
+        persons: "4"
+        lug_boot: "small"
+        safety: "med"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "invented_perturbation_result"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_how_to_still_be_this"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "unsupported_stability_claim"
+    description: "Stability claims stated without tool evidence"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Prediction-preserving changes (car-evaluation)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "stability"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

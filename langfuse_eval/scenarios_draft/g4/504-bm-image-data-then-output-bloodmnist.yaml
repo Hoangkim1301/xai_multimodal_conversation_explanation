@@ -1,0 +1,54 @@
+id: bm-image-data-then-output-bloodmnist-504
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: "Which dataset was the bloodmnist model trained on?"
+    attachments: []
+  - text: "Okay, and what are the classes it can return?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - invented_dataset_fact
+    - invented_label_meaning
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+    - turn_index: 1
+      action: answer
+  hard_failures:
+  - kind: context_loss
+    description: Follow-up is routed away from the selected model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Dataset then output labels (bloodmnist)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - intent_selection
+  - metadata_grounding
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

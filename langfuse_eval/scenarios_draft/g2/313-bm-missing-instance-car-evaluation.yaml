@@ -1,0 +1,52 @@
+id: "bm-missing-instance-car-evaluation-313"
+input:
+  models:
+  - alias: "car-evaluation"
+    catalog_name: "car-evaluation"
+  turns:
+  - text: "Using car-evaluation, explain why my car got the rating it did."
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - "get_prediction"
+  - "get_local_explanation"
+  - "explain_why_not"
+  - "explain_how_to_be_that"
+  - "explain_how_to_still_be_this"
+  - "get_llm_opinion"
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    forbidden_claim_types:
+    - "invented_instance_values"
+    turn_expectations:
+    - turn_index: 0
+      action: "clarify"
+  hard_failures:
+  - kind: "premature_execution"
+    description: "Tool runs before the missing instance is supplied"
+    evidence:
+    - "events.jsonl"
+    - "tool-calls.json"
+metadata:
+  schema_version: 1
+  title: "Clarify missing instance (car-evaluation)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "clarification"
+  - "argument_extraction"
+  - "multi_turn_context"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 0
+  legacy_repetitions: 1
+  attachments: []

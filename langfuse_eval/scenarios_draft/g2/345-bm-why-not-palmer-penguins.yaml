@@ -1,0 +1,60 @@
+id: "bm-why-not-palmer-penguins-345"
+input:
+  models:
+  - alias: "palmer-penguins"
+    catalog_name: "palmer-penguins"
+  turns:
+  - text: "For this penguin, why was it not Gentoo in palmer-penguins? island Dream, bill_length_mm 39.7, bill_depth_mm 17.9, flipper_length_mm 193, body_mass_g 4250, sex male."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_why_not"
+    turn_index: 0
+    selected_model_id: "palmer-penguins"
+    arguments:
+    - path: "expected_label"
+      mode: "normalized_string"
+      expected: "Gentoo"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        island: "Dream"
+        bill_length_mm: 39.7
+        body_mass_g: 4250
+        sex: "male"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_contrast"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_why_not"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "wrong_contrast_label"
+    description: "Contrast uses a label other than the one requested"
+    evidence:
+    - "tool-calls.json"
+metadata:
+  schema_version: 1
+  title: "Contrastive why-not explanation (palmer-penguins)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "contrastive_explanation"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
