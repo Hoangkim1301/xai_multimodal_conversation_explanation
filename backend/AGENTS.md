@@ -123,7 +123,7 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create
 | `/upload/instance` | POST | Upload image/text instance |
 
 There are no `/explain/*` routes. The evaluation suite is a separate
-black-box client under the repository-level `evaluation/` directory and does
+black-box client under the repository-level `langfuse_eval/` package and does
 not require FastAPI explanation routes or production instrumentation.
 
 ## Model Registry

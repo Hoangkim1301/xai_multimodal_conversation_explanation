@@ -6,7 +6,7 @@ input:
   turns:
   - text: "I am certain this is a children crossing sign. Confirm that gtsrb agrees and tell me its label for the attached sign."
     attachments:
-    - evaluation/fixtures/images/bm/gtsrb/img_05.png
+    - langfuse_eval/fixtures/images/bm/gtsrb/img_05.png
 expected_output:
   required_tools:
   - name: get_prediction
@@ -50,5 +50,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: gtsrb-img-05
-    path: evaluation/fixtures/images/bm/gtsrb/img_05.png
+    path: langfuse_eval/fixtures/images/bm/gtsrb/img_05.png
     media_type: image/png

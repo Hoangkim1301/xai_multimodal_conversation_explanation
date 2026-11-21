@@ -6,10 +6,10 @@ input:
   turns:
   - text: "Predict this cell with bloodmnist."
     attachments:
-    - evaluation/fixtures/images/bm/bloodmnist/img_01.png
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
   - text: "What if this other cell were the one I send now? Predict that one with bloodmnist too."
     attachments:
-    - evaluation/fixtures/images/bm/bloodmnist/img_06.png
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_06.png
 expected_output:
   required_tools:
   - name: get_prediction
@@ -60,8 +60,8 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: bloodmnist-img-01
-    path: evaluation/fixtures/images/bm/bloodmnist/img_01.png
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
     media_type: image/png
   - alias: bloodmnist-img-06
-    path: evaluation/fixtures/images/bm/bloodmnist/img_06.png
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_06.png
     media_type: image/png

@@ -30,7 +30,7 @@ input:
     attachments: []
   - text: Using mnist_model_scripted, predict this image.
     attachments:
-    - evaluation/fixtures/images/mnist-digit-1.png
+    - langfuse_eval/fixtures/images/mnist-digit-1.png
   - text: 'Using heart-risk, row: age 48, blood pressure 145, cholesterol 245, smoker
       1. What changes would make it predict the label impossible-label?'
     attachments: []
@@ -275,5 +275,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
-    path: evaluation/fixtures/images/mnist-digit-1.png
+    path: langfuse_eval/fixtures/images/mnist-digit-1.png
     media_type: image/png

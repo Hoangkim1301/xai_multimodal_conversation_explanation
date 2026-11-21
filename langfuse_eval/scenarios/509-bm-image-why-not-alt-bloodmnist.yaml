@@ -6,7 +6,7 @@ input:
   turns:
   - text: "Could you explain why bloodmnist did not choose monocyte for this cell image?"
     attachments:
-    - evaluation/fixtures/images/bm/bloodmnist/img_05.png
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
 expected_output:
   required_tools:
   - name: explain_why_not
@@ -53,5 +53,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: bloodmnist-img-05
-    path: evaluation/fixtures/images/bm/bloodmnist/img_05.png
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
     media_type: image/png

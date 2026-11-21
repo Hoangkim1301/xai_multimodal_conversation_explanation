@@ -6,7 +6,7 @@ Rules enforced before any write (plan Task 4):
 2. Case ids are unique across all pushed datasets.
 3. The prompt-leak rule: no turn text contains any tool name from that case's
    oracle (case-insensitive word match).
-4. Every attachment path exists under ``evaluation/fixtures/``.
+4. Every attachment path exists under ``langfuse_eval/fixtures/``.
 5. Per-suite manifest parity: the set of case ids per suite equals the
    manifest's ``scenario_ids``.
 
@@ -38,7 +38,7 @@ _MEDIA_TYPES_BY_SUFFIX = {
     ".webp": "image/webp",
 }
 
-_FIXTURES_PREFIX = "evaluation/fixtures/"
+_FIXTURES_PREFIX = "langfuse_eval/fixtures/"
 
 
 class PushError(Exception):

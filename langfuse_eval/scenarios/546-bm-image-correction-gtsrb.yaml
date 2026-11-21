@@ -6,10 +6,10 @@ input:
   turns:
   - text: "Predict the attached sign with gtsrb."
     attachments:
-    - evaluation/fixtures/images/bm/gtsrb/img_01.png
+    - langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
   - text: "Correction: I attached the other photo by mistake. Predict this one instead."
     attachments:
-    - evaluation/fixtures/images/bm/gtsrb/img_06.png
+    - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
   - text: "Why did gtsrb say that for the corrected photo?"
     attachments: []
 expected_output:
@@ -72,8 +72,8 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: gtsrb-img-01
-    path: evaluation/fixtures/images/bm/gtsrb/img_01.png
+    path: langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
     media_type: image/png
   - alias: gtsrb-img-06
-    path: evaluation/fixtures/images/bm/gtsrb/img_06.png
+    path: langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
     media_type: image/png

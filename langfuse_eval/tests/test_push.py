@@ -13,7 +13,7 @@ from langfuse_eval.langfuse_client import get_client
 from langfuse_eval import push
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-FIXTURE_PATH = "evaluation/fixtures/images/mnist-digit-1.png"
+FIXTURE_PATH = "langfuse_eval/fixtures/images/mnist-digit-1.png"
 
 
 def _tabular_case(case_id: str = "demo-tabular-001") -> dict[str, Any]:
@@ -206,7 +206,7 @@ def test_validation_failures_write_nothing(tmp_path) -> None:
     client2 = FakeLangfuseClient()
     missing_fixture = _image_case()
     missing_fixture["input"]["turns"][0]["attachments"] = [
-        {"path": "evaluation/fixtures/images/not-there.png", "media_type": "image/png"}
+        {"path": "langfuse_eval/fixtures/images/not-there.png", "media_type": "image/png"}
     ]
     with pytest.raises(push.PushError):
         _run(tmp_path, [missing_fixture], client2)

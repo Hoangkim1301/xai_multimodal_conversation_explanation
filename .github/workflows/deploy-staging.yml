@@ -184,41 +184,6 @@ jobs:
             echo "- Frontend image: \\`${{ steps.resolve-digests.outputs.frontend_image_ref }}\\`"
             echo "- Source revision: \\`${DEPLOY_SHA}\\`"
             echo "- Health, service-state, and in-container LLM model checks passed."
-            echo "- Full browser/SSE/XAI evaluation is enabled separately after the staging model catalog is provisioned."
-          } >> "${GITHUB_STEP_SUMMARY}"
-
-      - name: Set up Python for canonical staging evaluation
-        if: vars.STAGING_EVALUATION_ENABLED == 'true'
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: "3.11"
-
-      - name: Run canonical staging evaluation through the proxy
-        if: vars.STAGING_EVALUATION_ENABLED == 'true'
-        env:
-          STAGING_LANGGRAPH_URL: ${{ vars.STAGING_LANGGRAPH_URL }}
-          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${STAGING_LANGGRAPH_URL}"
-          test -n "${STAGING_API_URL}"
-          python -m pip install --upgrade "./evaluation[dev]"
-          simxai-eval validate --suite smoke
-          simxai-eval run --suite smoke --profile live_server \
-            --langgraph-url "${STAGING_LANGGRAPH_URL}" \
-            --api-url "${STAGING_API_URL}" 2>&1 | tee staging-evaluation-run.log
-          run_id=$(sed -n 's/^Created evaluation run: //p' staging-evaluation-run.log | tail -n 1)
-          test -n "${run_id}"
-          simxai-eval score --run-id "${run_id}"
-          simxai-eval report --run-id "${run_id}"
-          {
-            echo "## Canonical staging evaluation"
-            echo
-            echo "- Evaluation run ID: \\`${run_id}\\`"
-            echo "- LangGraph URL: \\`${STAGING_LANGGRAPH_URL}\\`"
-            echo "- API URL: \\`${STAGING_API_URL}\\`"
-            echo "- The evaluation used the real frontend proxy paths."
           } >> "${GITHUB_STEP_SUMMARY}"
 
   deploy-production:

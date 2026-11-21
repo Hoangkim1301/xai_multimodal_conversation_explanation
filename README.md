@@ -161,7 +161,7 @@ frontend/src/
 ├── lib/           # LangGraph client configuration
 └── services/      # Direct FastAPI requests
 
-evaluation/        # Black-box evaluation harness (simxai-eval)
+langfuse_eval/     # Benchmark scenarios, runner, evaluators and judges (Langfuse)
 deploy/            # Image-only production Compose + env templates
 scripts/           # Start, test, and evaluation helpers
 langgraph.json     # LangGraph server entry point
@@ -306,16 +306,13 @@ cd backend; pytest
 # Frontend
 npm --prefix frontend run build
 
-# Evaluation harness: run from the repository root
-python -m pytest evaluation/tests -q
-simxai-eval validate --suite smoke
+# Benchmark/evaluation package
+cd langfuse_eval; python -m pytest tests -q
 ```
 
-The [evaluation harness](evaluation/README.md) is a **read-only black-box observer**: 20
-scenarios, deterministic scoring, full observable traces, and optional semantic review. For a
-live run, start the three services, make sure the scenario models exist in the catalog, point to
-a reachable LLM, and run `scripts/run-evaluation.ps1`. It never creates, replaces, or deletes
-models or datasets.
+The [`langfuse_eval`](langfuse_eval/AGENTS.md) package is a **read-only black-box observer**: scenarios, deterministic scoring and
+LLM judges. For a live run, start the three services, make sure the scenario models exist in the catalog, point to
+a reachable LLM, and run `simxai-langfuse-eval run`. It never creates, replaces, or deletes models or datasets.
 
 ## 🩺 Troubleshooting
 

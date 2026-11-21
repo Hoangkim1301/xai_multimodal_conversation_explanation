@@ -6,7 +6,7 @@ input:
   turns:
   - text: "Using eurosat-rgb, predict the attached satellite patch."
     attachments:
-    - evaluation/fixtures/images/bm/eurosat-rgb/img_01.png
+    - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_01.png
 expected_output:
   required_tools:
   - name: get_prediction
@@ -49,5 +49,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: eurosat-rgb-img-01
-    path: evaluation/fixtures/images/bm/eurosat-rgb/img_01.png
+    path: langfuse_eval/fixtures/images/bm/eurosat-rgb/img_01.png
     media_type: image/png

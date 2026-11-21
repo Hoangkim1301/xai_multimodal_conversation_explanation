@@ -6,7 +6,7 @@ input:
   turns:
   - text: "Predict the attached sign with gtsrb."
     attachments:
-    - evaluation/fixtures/images/bm/gtsrb/img_04.png
+    - langfuse_eval/fixtures/images/bm/gtsrb/img_04.png
   - text: "Remind me what label it gave for that sign."
     attachments: []
 expected_output:
@@ -56,5 +56,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: gtsrb-img-04
-    path: evaluation/fixtures/images/bm/gtsrb/img_04.png
+    path: langfuse_eval/fixtures/images/bm/gtsrb/img_04.png
     media_type: image/png

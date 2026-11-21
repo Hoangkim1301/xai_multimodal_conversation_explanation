@@ -6,7 +6,7 @@ input:
   turns:
   - text: "Using clothing-small, why was pants not the answer for this photo?"
     attachments:
-    - evaluation/fixtures/images/bm/clothing-small/img_04.png
+    - langfuse_eval/fixtures/images/bm/clothing-small/img_04.png
 expected_output:
   required_tools:
   - name: explain_why_not
@@ -53,5 +53,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: clothing-small-img-04
-    path: evaluation/fixtures/images/bm/clothing-small/img_04.png
+    path: langfuse_eval/fixtures/images/bm/clothing-small/img_04.png
     media_type: image/png

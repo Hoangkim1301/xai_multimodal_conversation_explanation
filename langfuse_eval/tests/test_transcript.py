@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 from langfuse_eval.transcript import (
     STEP_LIMIT_MARKER,
     build_transcript_from_state,
@@ -615,51 +614,3 @@ def test_recorded_model_used_disagreement_flags_the_turn(model_used: dict[str, A
     # The recorded routed model stays the LLM's own choice; the flag records it.
     assert turn.tool_calls[0].routed_model_id == "heart-risk"
     assert turn.model_id_mismatch == ("model_id" in model_used)
-
-
-def _multi_turn_trace_path() -> Path:
-    known = REPO_ROOT / "evaluation" / "results" / _KNOWN_MULTI_TURN_TRACE
-    if known.is_file():
-        return known
-    for path in sorted((_results_runs_root()).glob("*/cases/*/*/*/trace.jsonl")):
-        with path.open(encoding="utf-8") as handle:
-            if sum(1 for line in handle if '"user_message"' in line) >= 2:
-                return path
-    raise AssertionError("no recorded multi-turn trace under evaluation/results/runs")
-
-
-def _results_runs_root() -> Path:
-    return REPO_ROOT / "evaluation" / "results" / "runs"
-
-
-def _scenario_path_for(scenario_id: str) -> Path:
-    slug, _, number = scenario_id.rpartition("-")
-    return REPO_ROOT / "langfuse_eval" / "scenarios" / f"{number}-{slug}.yaml"
-
-
-def test_real_recorded_multi_turn_trace_replays_to_the_scenario_turns() -> None:
-    trace_path = _multi_turn_trace_path()
-    events = [json.loads(line) for line in trace_path.open(encoding="utf-8")]
-    transcript = build_transcript_from_trace_events(events)
-
-    case_dir = trace_path.parents[1]
-    scenario_id = case_dir.name
-    scenario_path = _scenario_path_for(scenario_id)
-    scenario = yaml.safe_load(scenario_path.read_text(encoding="utf-8"))
-    expected_turns = len(scenario["input"]["turns"])
-
-    assert transcript.turns, f"no turns replayed from {trace_path}"
-    assert len(transcript.turns) == expected_turns, (
-        f"{scenario_id}: transcript has {len(transcript.turns)} turns, "
-        f"scenario declares {expected_turns}"
-    )
-    called = [call for turn in transcript.turns for call in turn.tool_calls]
-    assert called, f"{scenario_id}: no tool calls replayed"
-    for call in called:
-        assert isinstance(call.args, dict)
-    with_args = [call for call in called if call.args.get("model_id")]
-    assert with_args, f"{scenario_id}: no routed model recorded in any call arguments"
-    for call in with_args:
-        assert call.routed_model_id == call.args["model_id"]
-    answers = [turn.answer for turn in transcript.turns]
-    assert any(answer.strip() for answer in answers), f"{scenario_id}: no answer text replayed"

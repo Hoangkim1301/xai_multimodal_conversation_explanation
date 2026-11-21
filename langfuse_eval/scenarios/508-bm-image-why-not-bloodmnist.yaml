@@ -6,7 +6,7 @@ input:
   turns:
   - text: "Using bloodmnist, why did it not predict neutrophil for the attached cell image?"
     attachments:
-    - evaluation/fixtures/images/bm/bloodmnist/img_01.png
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
 expected_output:
   required_tools:
   - name: explain_why_not
@@ -53,5 +53,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: bloodmnist-img-01
-    path: evaluation/fixtures/images/bm/bloodmnist/img_01.png
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
     media_type: image/png

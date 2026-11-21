@@ -6,7 +6,7 @@ input:
   turns:
   - text: "Using clothing-small, predict the attached photo."
     attachments:
-    - evaluation/fixtures/images/bm/clothing-small/img_03.png
+    - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
 expected_output:
   required_tools:
   - name: get_prediction
@@ -49,5 +49,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: clothing-small-img-03
-    path: evaluation/fixtures/images/bm/clothing-small/img_03.png
+    path: langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
     media_type: image/png

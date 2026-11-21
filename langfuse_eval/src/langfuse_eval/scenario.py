@@ -9,8 +9,10 @@ this package never imports evaluation code.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Literal
 
+import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ComparisonMode = Literal[
@@ -191,3 +193,16 @@ class DatasetCase(StrictModel):
         if self.expected_output.clarification.require_clarification and not self.input.turns:
             raise ValueError("require_clarification=true needs at least one input turn")
         return self
+
+
+def scenario_file(scenarios_dir: Path, scenario_id: str) -> Path:
+    """``<slug>-<NNN>`` ids map to ``<NNN>-<slug>.yaml`` file names."""
+    slug, _, number = scenario_id.rpartition("-")
+    return Path(scenarios_dir) / f"{number}-{slug}.yaml"
+
+
+def load_converted_scenario(scenarios_dir: Path, scenario_id: str) -> DatasetCase:
+    """Load one scenario file as a strict ``DatasetCase``."""
+    path = scenario_file(scenarios_dir, scenario_id)
+    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return DatasetCase.model_validate(payload)
