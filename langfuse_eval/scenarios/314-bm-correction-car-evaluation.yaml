@@ -21,8 +21,8 @@ expected_output:
       expected:
         buying: "med"
         maint: "med"
-        doors: "3"
-        persons: "4"
+        doors: 3
+        persons: 4
         lug_boot: "med"
         safety: "high"
   - name: "get_prediction"
@@ -34,8 +34,8 @@ expected_output:
       expected:
         buying: "med"
         maint: "med"
-        doors: "3"
-        persons: "2"
+        doors: 3
+        persons: 2
         lug_boot: "med"
         safety: "high"
   - name: "get_local_explanation"
@@ -47,8 +47,8 @@ expected_output:
       expected:
         buying: "med"
         maint: "med"
-        doors: "3"
-        persons: "2"
+        doors: 3
+        persons: 2
         lug_boot: "med"
         safety: "high"
   forbidden_tools:

@@ -17,7 +17,7 @@ expected_output:
       expected:
         buying: "med"
         maint: "med"
-        persons: "4"
+        persons: 4
         lug_boot: "med"
         safety: "high"
   forbidden_tools:

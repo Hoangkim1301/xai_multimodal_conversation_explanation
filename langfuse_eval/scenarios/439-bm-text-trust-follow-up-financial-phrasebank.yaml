@@ -57,6 +57,6 @@ metadata:
   budgets:
     max_agent_turns: 4
     timeout_seconds: 120.0
-    max_tool_calls: 1
+    max_tool_calls: 2
   legacy_repetitions: 1
   attachments: []

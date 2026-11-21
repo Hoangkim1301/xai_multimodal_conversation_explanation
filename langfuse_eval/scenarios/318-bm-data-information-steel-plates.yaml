@@ -4,7 +4,7 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "What was the steel-plates model trained on?"
+  - text: "What dataset was the steel-plates model trained on, and what does it contain?"
     attachments: []
 expected_output:
   required_tools:
