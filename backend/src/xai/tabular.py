@@ -284,11 +284,38 @@ class TabularExplainer(ExplainerBase):
 
             actual_idx = loader.prediction_class_index(model, raw_pred)
 
-            # Run SHAP to get per-class contributions
-            background = training_data if training_data is not None else None
-            explainer = self._select_shap_explainer(model, background, feature_names)
+            # Run SHAP to get per-class contributions. The prepared inputs encode
+            # categorical columns so pipelines with name-based column transformers work.
+            prepared = self._prepare_tabular_explanation_inputs(
+                model, instance_df, training_data, feature_names
+            )
+            module = type(model).__module__
+            is_tree_model = (
+                "tree" in module
+                or "forest" in module
+                or hasattr(model, "estimators_")
+                or hasattr(model, "tree_")
+            )
+            if not is_tree_model and prepared["training_data"] is None:
+                return {
+                    "error": (
+                        "Training data required for the contrastive explanation of this "
+                        "model. Upload via POST /upload/training-data."
+                    )
+                }
+            if is_tree_model:
+                import shap
 
-            shap_values = explainer.shap_values(instance_df)
+                explainer = shap.TreeExplainer(model)
+            else:
+                explainer = self._select_shap_explainer(
+                    model,
+                    prepared["training_data"],
+                    feature_names,
+                    predict_fn=prepared["predict_fn"],
+                )
+
+            shap_values = explainer.shap_values(prepared["instance"])
 
             # tree_shap returns a list of arrays for multi-class; binary returns a single array.
             shap_expected = None

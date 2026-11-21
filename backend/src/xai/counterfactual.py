@@ -30,6 +30,56 @@ def _class_value(model: Any, target_class: str) -> Any:
     raise ValueError(f"Target class '{target_class}' not found")
 
 
+def _needs_frame(model: Any) -> bool:
+    """True when a pipeline selects columns by name, so it only accepts a DataFrame."""
+    for _, step in getattr(model, "steps", []):
+        for _, _, columns in getattr(step, "transformers", []):
+            if isinstance(columns, str) or (
+                isinstance(columns, (list, tuple)) and any(isinstance(c, str) for c in columns)
+            ):
+                return True
+    return False
+
+
+def _is_mixed(instance: Any, feature_names: list[str] | None, model: Any = None) -> bool:
+    """True when the row cannot go through a numeric array.
+
+    That is the case when any value is a string, or when the model is a pipeline that
+    selects its columns by name.
+    """
+    rows = [instance] if isinstance(instance, dict) else list(instance)
+    names = feature_names or list(rows[0].keys())
+    if any(isinstance(row.get(name), str) for row in rows for name in names):
+        return True
+    return _needs_frame(model)
+
+
+def _training_frame(training_data: Any, feature_names: list[str]) -> Any:
+    """Training rows as a DataFrame with numeric columns restored to numbers."""
+    import pandas as pd
+
+    if training_data is None:
+        return None
+    frame = (
+        training_data[feature_names].copy()
+        if isinstance(training_data, pd.DataFrame)
+        else pd.DataFrame(training_data, columns=feature_names)
+    )
+    for name in feature_names:
+        converted = pd.to_numeric(frame[name], errors="coerce")
+        if converted.notna().all():
+            frame[name] = converted
+    # Rows with missing values cannot supply allowed replacement values.
+    return frame.dropna().reset_index(drop=True)
+
+
+def _predict_rows(model: Any, rows: list[dict], feature_names: list[str]) -> Any:
+    """Predict dict rows through a DataFrame so name-based column transformers work."""
+    import pandas as pd
+
+    return model.predict(pd.DataFrame(rows, columns=feature_names))
+
+
 class CounterfactualExplainer(ExplainerBase):
     """DiCE counterfactual with automatic synthetic dataset fallback."""
 
@@ -65,6 +115,11 @@ class CounterfactualExplainer(ExplainerBase):
 
         try:
             import numpy as np
+
+            if feature_names and _is_mixed(instance, feature_names, model):
+                return self._mixed_counterfactual(
+                    model, instance, target_class, training_data, feature_names, n_cf
+                )
 
             instance_arr = np.array(
                 [
@@ -207,6 +262,183 @@ class CounterfactualExplainer(ExplainerBase):
             return None
 
     # ------------------------------------------------------------------
+    # Mixed numeric/categorical path (DataFrame pipelines)
+    # ------------------------------------------------------------------
+
+    def _mixed_candidates(
+        self,
+        instance: dict,
+        train: Any,
+        feature_names: list[str],
+        count: int,
+        max_changes: int,
+        rng: Any,
+    ) -> list[dict]:
+        """Random single-row edits: numbers and categories are resampled from training rows."""
+        candidates = []
+        for _ in range(count):
+            row = dict(instance)
+            n_edit = int(rng.integers(1, min(max_changes, len(feature_names)) + 1))
+            for name in rng.choice(feature_names, size=n_edit, replace=False):
+                original = instance[name]
+                value = train[name].iloc[int(rng.integers(0, len(train)))]
+                if isinstance(original, str):
+                    value = str(value)
+                elif isinstance(original, int) and not isinstance(original, bool):
+                    value = int(round(float(value)))
+                else:
+                    value = float(value)
+                row[str(name)] = value
+            candidates.append(row)
+        return candidates
+
+    def _mixed_counterfactual(
+        self,
+        model: Any,
+        instance: dict | list[dict],
+        target_class: str | None,
+        training_data: Any,
+        feature_names: list[str],
+        n_cf: int,
+    ) -> dict:
+        """Counterfactuals for rows with categorical values, verified by the model.
+
+        Candidates change one to three features to values seen in the training data;
+        each hit is shrunk by reverting changes that are not needed, so the reported
+        changes are minimal for that candidate. Every result is checked with the model.
+        """
+        import numpy as np
+
+        row = instance[0] if isinstance(instance, list) else instance
+        current_label = _prediction_label(model, _predict_rows(model, [row], feature_names)[0])
+        if target_class is None:
+            others = [str(c) for c in getattr(model, "classes_", []) if str(c) != current_label]
+            target_class = others[0] if others else current_label
+        base = {
+            "original_prediction": current_label,
+            "target_label": target_class,
+            "method": "synthetic",
+            "data_source": "real",
+        }
+        try:
+            target_value = _class_value(model, target_class)
+        except (ValueError, IndexError):
+            classes = [str(c) for c in getattr(model, "classes_", [])]
+            return {
+                **base,
+                "counterfactuals": [],
+                "n_found": 0,
+                "warning": f"Target class '{target_class}' not found. Available: {classes}",
+            }
+        train = _training_frame(training_data, feature_names)
+        if train is None or len(train) == 0:
+            return {
+                **base,
+                "data_source": "synthetic",
+                "counterfactuals": [],
+                "n_found": 0,
+                "warning": (
+                    "This model has categorical features, so counterfactuals need its "
+                    "training data to know the allowed values. Upload it via "
+                    "POST /upload/training-data."
+                ),
+            }
+
+        rng = np.random.default_rng(0)
+        found: list[dict] = []
+        seen: set[tuple] = set()
+        for max_changes in (1, 2, 3):
+            candidates = self._mixed_candidates(row, train, feature_names, 1500, max_changes, rng)
+            predictions = _predict_rows(model, candidates, feature_names)
+            for candidate, prediction in zip(candidates, predictions, strict=True):
+                if prediction != target_value:
+                    continue
+                for name in feature_names:  # drop edits that are not needed
+                    if candidate[name] == row[name]:
+                        continue
+                    trial = {**candidate, name: row[name]}
+                    if _predict_rows(model, [trial], feature_names)[0] == target_value:
+                        candidate = trial
+                changed = tuple((n, candidate[n]) for n in feature_names if candidate[n] != row[n])
+                if not changed or changed in seen:
+                    continue
+                seen.add(changed)
+                changes = {}
+                for name, new_value in changed:
+                    entry = {"original": row[name], "counterfactual": new_value}
+                    if not isinstance(new_value, str):
+                        entry["difference"] = round(float(new_value) - float(row[name]), 4)
+                    changes[name] = entry
+                found.append({"feature_changes": changes, "predicted_label": target_class})
+            if len(found) >= n_cf:
+                break
+        found.sort(key=lambda cf: len(cf["feature_changes"]))
+        return {
+            **base,
+            "counterfactuals": found[:n_cf],
+            "n_found": len(found),
+            "warning": (
+                "Counterfactuals come from random search over values seen in the training "
+                "data, verified with the model."
+                if found
+                else "No counterfactual found within the search budget. Try a different target."
+            ),
+        }
+
+    def _mixed_stability(
+        self,
+        model: Any,
+        row: dict,
+        tolerance: float,
+        n_samples: int,
+        feature_names: list[str],
+        training_data: Any,
+    ) -> dict:
+        """Per-feature stability for rows with categorical values."""
+        import numpy as np
+
+        current_pred = _predict_rows(model, [row], feature_names)[0]
+        current_label = _prediction_label(model, current_pred)
+        train = _training_frame(training_data, feature_names)
+        rng = np.random.default_rng(0)
+        stable, sensitive = [], []
+        for name in feature_names:
+            original = row[name]
+            variants = []
+            for _ in range(n_samples):
+                variant = dict(row)
+                if isinstance(original, str):
+                    pool = [] if train is None else [str(v) for v in train[name].unique()]
+                    pool = [v for v in pool if v != original]
+                    if not pool:
+                        break
+                    variant[name] = pool[int(rng.integers(0, len(pool)))]
+                else:
+                    delta = abs(original) * tolerance if original else tolerance
+                    value = original + rng.uniform(-delta, delta)
+                    variant[name] = (
+                        int(round(value))
+                        if isinstance(original, int) and not isinstance(original, bool)
+                        else float(value)
+                    )
+                variants.append(variant)
+            if not variants:
+                continue
+            flipped = int((_predict_rows(model, variants, feature_names) != current_pred).sum())
+            entry = {
+                "feature": name,
+                "original_value": original,
+                "flip_rate": round(flipped / len(variants), 4),
+                "tolerance": tolerance,
+            }
+            (stable if flipped == 0 else sensitive).append(entry)
+        return {
+            "current_prediction": current_label,
+            "stable_features": stable,
+            "sensitive_features": sorted(sensitive, key=lambda x: x["flip_rate"], reverse=True),
+        }
+
+    # ------------------------------------------------------------------
     # Synthetic fallback
     # ------------------------------------------------------------------
 
@@ -322,6 +554,7 @@ class CounterfactualExplainer(ExplainerBase):
         tolerance: float = 0.3,
         n_samples: int = 200,
         feature_names: list[str] | None = None,
+        training_data: Any = None,
     ) -> dict:
         """Find features that can vary without changing the prediction.
 
@@ -346,6 +579,10 @@ class CounterfactualExplainer(ExplainerBase):
             instance = [instance]
 
         fnames = feature_names or list(instance[0].keys())
+        if _is_mixed(instance, fnames, model):
+            return self._mixed_stability(
+                model, instance[0], tolerance, n_samples, fnames, training_data
+            )
         instance_arr = np.array([[inst.get(fn, 0) for fn in fnames] for inst in instance])
 
         current_pred = model.predict(instance_arr)[0]

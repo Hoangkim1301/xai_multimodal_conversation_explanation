@@ -92,3 +92,25 @@ def test_normalize_keeps_one_thinking_block_for_streamed_message():  # Review fo
         {"type": "text", "text": "51"},
     ]
     assert message_content_to_text(normalized.content) == "51"
+
+
+def test_without_image_payloads_replaces_base64_fields_and_keeps_the_stored_message():
+    import json
+
+    from langchain_core.messages import ToolMessage
+    from src.agent.message_utils import IMAGE_PAYLOAD_NOTICE, without_image_payloads
+
+    original = ToolMessage(
+        content=json.dumps(
+            {"predicted_label": "dress", "overlay_b64": "A" * 5000, "top_regions": [{"x": 1}]}
+        ),
+        tool_call_id="call-1",
+    )
+
+    cleaned = without_image_payloads([original])[0]
+
+    payload = json.loads(cleaned.content)
+    assert payload["overlay_b64"] == IMAGE_PAYLOAD_NOTICE
+    assert payload["predicted_label"] == "dress"
+    assert payload["top_regions"] == [{"x": 1}]
+    assert "A" * 100 in original.content

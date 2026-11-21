@@ -44,11 +44,22 @@ def explain_how_to_still_be_this(
         else list(instance.keys())
     )
 
+    training_data = None
+    if record.training_data_path:
+        import pandas as pd
+
+        try:
+            frame = pd.read_csv(record.training_data_path)
+            training_data = frame[feature_names] if feature_names else frame
+        except Exception:
+            training_data = None
+
     explainer = CounterfactualExplainer()
     return explainer.stability_search(
         record.model,
         instance,
         feature_names=feature_names,
+        training_data=training_data,
     )
 
 
