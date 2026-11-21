@@ -1,6 +1,0 @@
-schema_version: 1
-name: benchmark-extra
-scenario_ids:
-- bm-tabular-prediction-adult-income-101
-- bm-text-prediction-financial-phrasebank-102
-- bm-image-prediction-bloodmnist-103

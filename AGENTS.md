@@ -173,25 +173,17 @@ Image-facing tools (`get_prediction`, `get_local_explanation`, `explain_why_not`
 
 Transformer text attention explanations may need an eager-attention retry. Recent Hugging Face / PyTorch defaults can return no attentions under SDPA for `output_attentions=True`, so `src/xai/text.py` includes an eager fallback via `set_attn_implementation("eager")`.
 
-The canonical evaluation suite is implemented under `evaluation/`. It is an
-external black-box observer of the normal application, so it does not require
-`routes/explain.py` or production instrumentation. Run its tests from the
-repository root with `python -m pytest evaluation/tests -q`; running them from
-inside `evaluation/` breaks tests that intentionally use root-relative paths.
-If the local `simxai_eval` package is not installed in the active interpreter,
-set `PYTHONPATH=evaluation/src` for that test command; the installed
-`simxai-eval` CLI remains usable independently.
-
-The evaluation suite is release-gated rather than release-complete. What-if
-scenarios use `get_prediction` with a modified instance; a live release verdict
-also requires a reachable configured LLM endpoint plus the exact uploaded model
-catalog declared by the scenarios.
+The benchmark and evaluation pipeline lives in `langfuse_eval/` (scenarios in
+`langfuse_eval/scenarios/`, suites in `langfuse_eval/suites/`, image fixtures in
+`langfuse_eval/fixtures/`). The former `evaluation/` harness was removed; it stays in git
+history. It is an external black-box observer of the normal application, so it does not
+require `routes/explain.py` or production instrumentation. What-if scenarios use
+`get_prediction` with a modified instance; a live run needs a reachable configured LLM
+endpoint plus the exact uploaded model catalog declared by the scenarios.
 
 The Docker deployment is limited-user, single-node production. It uses the
 LangGraph in-memory runtime with file-backed persistence and must run exactly
-one agent container. Reconcile the canonical evaluation branch with newer
-`main` deployment changes carefully: a merge that removes `evaluation/` loses
-the canonical harness.
+one agent container. 
 
 ### Image-only server deployment
 
@@ -215,7 +207,7 @@ Required-check names for branch protection are `validate / <job>` plus
 `--config backend/pyproject.toml`, otherwise it reports false errors.
 
 The separate `.github/workflows/quality-security.yml` workflow runs full-scope
-Ruff lint and formatting checks over `backend/`, `evaluation/`, and `scripts/`;
+Ruff lint and formatting checks over `backend/` and `scripts/`;
 `compileall` and `pip check` also run globally. Frontend ESLint, tests, and
 build run repository-wide, while npm audit currently covers production
 dependencies only. Python/frontend type checks and all-dependency audits are
@@ -395,16 +387,12 @@ Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.
   Labels reach traces via run metadata (`langfuse_session_id` becomes the Langfuse Session;
   both `metadata=` and `config={"metadata": ...}` work); unlabeled runs get no session.
 - The `langfuse_eval/` package (own `pyproject.toml`, Python 3.11+, editable-installed as
-  `simxai-langfuse-eval`) holds the Langfuse dataset pipeline: `convert` (one-time conversion of
-  the 92 old scenarios into the new dataset-item schema, lossless round-trip tested), `push`
-  (validates everything, then idempotently upserts one dataset per suite `simxai/<suite>` with
-  dataset-item ids = scenario ids, which must be unique across the whole Langfuse project), and
-  the parity golden harness (`langfuse_eval/tests/golden/`, keyed by scenario id, per-run records
-  keyed by `case_run_id`). See `langfuse_eval/AGENTS.md` for package conventions and the
-  server quirks it works around (draft-07-compatible dataset schemas without `$schema`, no
-  nested `additionalProperties`, no dataset-delete endpoint). Tests that import `simxai_eval`
-  need `PYTHONPATH=evaluation/src`; the read-only rule for `evaluation/` applies to this package
-  too. The aggregate suite manifests `nightly`/`release` are deliberately not converted.
+  `simxai-langfuse-eval`) holds the Langfuse dataset pipeline: `push` (validates everything, then idempotently
+  upserts one dataset per suite `simxai/<suite>` with dataset-item ids = scenario ids, which must
+  be unique across the whole Langfuse project). See `langfuse_eval/AGENTS.md` for package
+  conventions and the server quirks it works around (draft-07-compatible dataset schemas without
+  `$schema`, no nested `additionalProperties`, no dataset-delete endpoint). The old `convert`
+  and parity-golden tooling was removed together with `evaluation/`.
 
 - The official Langfuse CLI is `@langfuse/cli` (npm, generated from the OpenAPI spec,
   `npx @langfuse/cli api <resource> <action>`). There is no Python-SDK CLI; the Python venv
@@ -435,15 +423,12 @@ Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.
 ## Langfuse Runner (Plan 3, langfuse_eval)
 
 - The Langfuse runner stack lives in `langfuse_eval/` (`transcript.py`,
-  `runner.py`, `evaluators.py`, `run.py`, `run_evaluators.py`, `parity.py`).
+  `runner.py`, `evaluators.py`, `run.py`, `run_evaluators.py`).
   It drives the real SSE path per dataset item (`simxai-langfuse-eval run`),
   builds the per-turn transcript from final thread state, computes the
   deterministic code scores, and starts k experiments (`{llm}__{date}__r{i}`,
   `max_concurrency=1`, pinned dataset versions). See `langfuse_eval/AGENTS.md`
-  for package conventions and the parity mapping decisions.
-- Parity is complete: the new scores reproduce the Plan 2 goldens at 100%
-  agreement over 39 goldens × 270 recorded runs (2640 compared rows);
-  `langfuse_eval/tests/parity-report/` holds the derived report artifacts.
+  for package conventions.
 - The live smoke test is opt-in (`SIMXAI_RUN_LIVE_SMOKE=1`) and derives its LLM
   config from `GET /setup/status`; it reuses `simxai/smoke` sliced to one item.
   A live verification still requires a configured, *chat-capable* LLM endpoint —
@@ -480,21 +465,11 @@ Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.
 
 ## Agent Evaluation Harness
 
-- The harness is a read-only observer of the normal app. Start the frontend, FastAPI, and LangGraph services with `scripts/start-system.ps1`, upload/select models and datasets in the app, then run `scripts/run-evaluation.ps1`.
-- The runner connects to ports 8123/8001, reads the existing `/models` catalog by exact name, sends scenario prompts, attaches declared images, and records the external stream. It does not launch a second coding-agent evaluator. It never generates, uploads, replaces, or deletes models/datasets.
-- Uploaded model UUIDs are normalized to scenario aliases in canonical `trace.jsonl` tool-call and tool-result events; the agent still chooses the model autonomously, and incorrect routing fails the case.
-- Keep internal evaluation case-run directory names bounded because duplicated scenario IDs can exceed the Windows 260-character path limit.
-- A live evaluation still needs a reachable configured LLM endpoint. Service health alone does not prove the graph can call the LLM; an unavailable default Ollama endpoint appears as streamed `ConnectError` events.
-- The intended 10-function evaluation matrix represents what-if behavior with `get_prediction` on a modified instance; do not add a separate `explain_what_if` tool unless the product decision changes.
-- Image evaluation cases use the existing `mnist_model_scripted` upload and deterministic MNIST-style digit-1/digit-9 attachments. The TinyCNN fixture is not part of the live evaluation suite.
-- Canonical evaluation artifacts are version 2: each case keeps only `case.json` plus the complete observable `trace.jsonl`; run-level files are `evaluation.md`, reference-only `run-index.json`, and `score-summary.json`. Do not write `summary.json`.
-- `simxai-eval report --run-id <id>` also writes `human-review.md` into the run folder (built by `simxai_eval/human_review.py` from `case.json` + `trace.jsonl` + the scenario YAML; failed cases first). It shows per case the question, required models, expected vs. actual tool calls, the generated answer and the verdict. It is a derived view, not a canonical artifact: never put it in `run-index.json`.
-- Scenario files in `evaluation/scenarios/cases/` are named `NNN-<slug>.yaml` (number first) but the `id:` inside stays `<slug>-NNN`. Cases are resolved by `id` via `schema_io.find_scenario_path`, never by building `cases/{id}.yaml`. Case numbers are not unique (15 numbers are shared), so the slug is what makes a file name unique.
-- `run-index.json` must contain only compact case metadata and relative `case.json` references. Never embed observations, traces, tool outputs, model catalogs, datasets, or LangGraph state/history.
-- Raw LangGraph events/state-history are written only below `cases/.../raw/` when `simxai-eval run --debug` is explicitly requested. Hidden chain-of-thought is not captured or inferred.
-- In scenario YAML inline mappings, quote `description` values that contain commas or other mapping punctuation; otherwise the YAML parser can interpret parts of the prose as extra fields.
-- The evaluation runner enforces `budgets.max_tool_calls` after each observed turn. A breach stops subsequent turns, records a `budget_exceeded` case failure, and preserves the partial canonical trace.
-- The opt-in agent-only LLM proof is `backend/tests/agent/test_agent_only_llm_poc.py`; it keeps the production graph, prompt, tool definitions, and configured LLM, while replacing only the tool executor and model catalog with test fixtures. It needs no uploaded model and is skipped unless `SIMXAI_RUN_AGENT_ONLY_LLM_POC=1` is set.
+- The harness (`langfuse_eval/`) is a read-only observer of the normal app. Start the frontend, FastAPI and LangGraph services with `scripts/start-system.ps1`, upload/select the benchmark models in the app, then run `simxai-langfuse-eval run`. It never creates, replaces or deletes models or datasets.
+- Uploaded model UUIDs are normalized to scenario aliases; the agent still chooses the model itself, and wrong routing fails the case. Service health alone does not prove the graph can call the LLM.
+- Scenario files in `langfuse_eval/scenarios/` are named `NNN-<slug>.yaml` (number first) but the `id:` inside is `<slug>-NNN`; look cases up with `scenario_file()` / `load_converted_scenario()` in `langfuse_eval/scenario.py`.
+- Image cases attach files from `langfuse_eval/fixtures/images/`; `push` checks every attachment path exists.
+- The opt-in agent-only LLM proof is `backend/tests/agent/test_agent_only_llm_poc.py`; it needs no uploaded model and is skipped unless `SIMXAI_RUN_AGENT_ONLY_LLM_POC=1` is set.
 
 ## Image Input Contract
 

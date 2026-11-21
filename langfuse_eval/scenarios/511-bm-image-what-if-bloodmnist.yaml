@@ -1,0 +1,67 @@
+id: bm-image-what-if-bloodmnist-511
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: "Predict this cell with bloodmnist."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
+  - text: "What if this other cell were the one I send now? Predict that one with bloodmnist too."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_06.png
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: bloodmnist
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - stale_attachment_result
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: stale_attachment
+    description: A later prediction reuses an earlier image instance.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "What-if with a second cell image (bloodmnist)"
+  suite: benchmark-extra
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - attachment_replacement
+  - thread_context
+  - image_routing
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments:
+  - alias: bloodmnist-img-01
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
+    media_type: image/png
+  - alias: bloodmnist-img-06
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_06.png
+    media_type: image/png

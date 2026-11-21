@@ -1,0 +1,60 @@
+id: bm-why-not-adult-income-208
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  turns:
+  - text: "For a 22 year old Private-sector worker (fnlwgt 201000), HS-grad (education_num 9), Never-married, Sales, Own-child, White, Female, no capital gain or loss, 25 hours per week, United-States: why did adult-income not return >50K?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_why_not
+    turn_index: 0
+    selected_model_id: adult-income
+    arguments:
+    - path: expected_label
+      mode: normalized_string
+      expected: ">50K"
+    - path: instance
+      mode: subset
+      expected:
+        age: 22
+        education_num: 9
+        hours_per_week: 25
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_contrast
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_why_not
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: contrast_label_mismatch
+    description: "Uses a contrast label other than the requested one"
+    evidence:
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: "Why-not explanation (adult-income)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - tool_equivalence_local_ok
+  - contrastive_explanation
+  - argument_extraction
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

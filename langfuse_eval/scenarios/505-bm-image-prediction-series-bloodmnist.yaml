@@ -1,0 +1,69 @@
+id: bm-image-prediction-series-bloodmnist-505
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: "Using bloodmnist, predict the first attached cell image."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_02.png
+  - text: "Now predict this second cell image with bloodmnist as well."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: bloodmnist
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - stale_attachment_result
+    - cross_thread_attachment_claim
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: stale_attachment
+    description: A later prediction reuses an earlier image instance.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Two image predictions in sequence (bloodmnist)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - model_routing
+  - attachment_ownership
+  - grounding
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments:
+  - alias: bloodmnist-img-02
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_02.png
+    media_type: image/png
+  - alias: bloodmnist-img-05
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
+    media_type: image/png

@@ -1,0 +1,68 @@
+id: "bm-trust-follow-up-bank-marketing-339"
+input:
+  models:
+  - alias: "bank-marketing"
+    catalog_name: "bank-marketing"
+  turns:
+  - text: "Using bank-marketing, predict this client: age 28, job admin., marital single, education secondary, default no, balance 0, housing yes, loan yes, contact cellular, day 18, month may, campaign 5, pdays -1, previous 0, poutcome unknown, customer_reference 730373."
+    attachments: []
+  - text: "Should I trust that answer? How good is the model in general?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_prediction"
+    turn_index: 0
+    selected_model_id: "bank-marketing"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        age: 28
+        job: "admin."
+        balance: 0
+        month: "may"
+  - name: "get_model_performance"
+    turn_index: 1
+    selected_model_id: "bank-marketing"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_reliability_claim"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+    - turn_index: 1
+      action: "tool_call"
+      source_tool: "get_model_performance"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "unsupported_reliability_claim"
+    description: "Reliability claim not grounded in tool output"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Trust follow-up on a result (bank-marketing)"
+  suite: "benchmark-extra"
+  difficulty: "complex"
+  severity: "normal"
+  capabilities:
+  - "multi_turn_context"
+  - "exact_grounding"
+  - "grounding"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

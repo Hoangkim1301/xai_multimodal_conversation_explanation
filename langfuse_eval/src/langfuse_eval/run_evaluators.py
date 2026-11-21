@@ -297,7 +297,7 @@ def _case_from_evaluator_kwargs(
 
 
 def _load_case_by_id(input_mapping: Mapping[str, Any], scenarios_dir: Path):
-    from langfuse_eval.parity import load_converted_scenario, scenario_file
+    from langfuse_eval.scenario import load_converted_scenario, scenario_file
 
     scenario_id = str(input_mapping.get("id", ""))
     if not scenario_id:

@@ -234,7 +234,7 @@ def test_item_evaluator_accepts_the_live_pushed_item_shape() -> None:
     """The SDK passes CaseInput + oracle + metadata; the id is not forwarded."""
     from pathlib import Path
 
-    from langfuse_eval.parity import load_converted_scenario
+    from langfuse_eval.scenario import load_converted_scenario
     from langfuse_eval.run_evaluators import make_item_evaluator
 
     scenario_id = "model-information-limit-100"

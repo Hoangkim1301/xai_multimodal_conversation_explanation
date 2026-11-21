@@ -6,10 +6,10 @@ input:
   turns:
   - text: Predict the attached CIFAR image with cifar10_eager_cnn.
     attachments:
-    - evaluation/fixtures/images/cifar10-cat.png
+    - langfuse_eval/fixtures/images/cifar10-cat.png
   - text: Replace it with this second image and predict again.
     attachments:
-    - evaluation/fixtures/images/cifar10-dog.png
+    - langfuse_eval/fixtures/images/cifar10-dog.png
 expected_output:
   required_tools:
   - name: get_prediction
@@ -64,8 +64,8 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: cifar10-cat
-    path: evaluation/fixtures/images/cifar10-cat.png
+    path: langfuse_eval/fixtures/images/cifar10-cat.png
     media_type: image/png
   - alias: cifar10-dog
-    path: evaluation/fixtures/images/cifar10-dog.png
+    path: langfuse_eval/fixtures/images/cifar10-dog.png
     media_type: image/png

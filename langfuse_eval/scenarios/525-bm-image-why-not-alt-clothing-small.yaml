@@ -1,0 +1,57 @@
+id: bm-image-why-not-alt-clothing-small-525
+input:
+  models:
+  - alias: clothing-small
+    catalog_name: clothing-small
+  turns:
+  - text: "Could you explain why clothing-small did not pick shoes for this one?"
+    attachments:
+    - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
+expected_output:
+  required_tools:
+  - name: explain_why_not
+    turn_index: 0
+    selected_model_id: clothing-small
+    arguments:
+    - path: expected_label
+      mode: normalized_string
+      expected: "shoes"
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_contrast
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_why_not
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: contrast_target_mismatch
+    description: Contrast uses a target other than the requested label.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Second why-not for an image (clothing-small)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - contrastive_explanation
+  - argument_extraction
+  - faithfulness
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments:
+  - alias: clothing-small-img-03
+    path: langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
+    media_type: image/png

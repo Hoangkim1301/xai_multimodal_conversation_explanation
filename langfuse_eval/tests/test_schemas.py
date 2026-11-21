@@ -35,7 +35,7 @@ def test_attachment_entries_accept_strings_and_objects() -> None:
     instance = {
         "models": [],
         "turns": [
-            {"text": "hi", "attachments": ["evaluation/fixtures/images/x.png"]},
+            {"text": "hi", "attachments": ["langfuse_eval/fixtures/images/x.png"]},
             {"text": "ho", "attachments": [{"mediaId": "abc"}]},
         ],
     }

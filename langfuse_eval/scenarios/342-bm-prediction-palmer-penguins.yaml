@@ -1,0 +1,59 @@
+id: "bm-prediction-palmer-penguins-342"
+input:
+  models:
+  - alias: "palmer-penguins"
+    catalog_name: "palmer-penguins"
+  turns:
+  - text: "Using palmer-penguins, predict this penguin: island Biscoe, bill_length_mm 50.4, bill_depth_mm 15.7, flipper_length_mm 222, body_mass_g 5750, sex male."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_prediction"
+    turn_index: 0
+    selected_model_id: "palmer-penguins"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        island: "Biscoe"
+        bill_length_mm: 50.4
+        body_mass_g: 5750
+        sex: "male"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "fabricated_prediction"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+  hard_failures:
+  - kind: "wrong_model_or_fabrication"
+    description: "Unsupported prediction or model execution not matching the request"
+    evidence:
+    - "tool-calls.json"
+    - "tool-outputs.json"
+metadata:
+  schema_version: 1
+  title: "Direct prediction (palmer-penguins)"
+  suite: "benchmark-extra"
+  difficulty: "basic"
+  severity: "normal"
+  capabilities:
+  - "intent_selection"
+  - "argument_extraction"
+  - "model_routing"
+  - "grounding"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

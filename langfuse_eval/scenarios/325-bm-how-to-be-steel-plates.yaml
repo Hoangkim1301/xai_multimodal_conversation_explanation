@@ -1,0 +1,61 @@
+id: "bm-how-to-be-steel-plates-325"
+input:
+  models:
+  - alias: "steel-plates"
+    catalog_name: "steel-plates"
+  turns:
+  - text: "With steel-plates, what would need to change in this plate for it to be read as Bumps? x_minimum 312, x_maximum 319, y_minimum 1013642, y_maximum 1013647, pixels_areas 16, x_perimeter 9, y_perimeter 5, sum_of_luminosity 1967, minimum_of_luminosity 115, maximum_of_luminosity 133, length_of_conveyer 1356, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 50, edges_index 0.4602, empty_index 0.5429, square_index 0.7143, outside_x_index 0.0052, edges_x_index 0.7778, edges_y_index 1, outside_global_index 0, log_of_areas 1.2041, log_x_index 0.8451, log_y_index 0.699, orientation_index -0.2857, luminosity_index -0.0395, sigmoid_of_areas 0.1441."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_how_to_be_that"
+    turn_index: 0
+    selected_model_id: "steel-plates"
+    arguments:
+    - path: "target_label"
+      mode: "normalized_string"
+      expected: "Bumps"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        pixels_areas: 16
+        steel_plate_thickness: 50
+        x_maximum: 319
+        edges_index: 0.4602
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "guaranteed_real_world_outcome"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_how_to_be_that"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "counterfactual_fabrication"
+    description: "Recommends changes absent from tool output"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Counterfactual to a target label (steel-plates)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "counterfactual"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

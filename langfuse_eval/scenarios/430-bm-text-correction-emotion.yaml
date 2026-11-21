@@ -1,0 +1,93 @@
+id: bm-text-correction-emotion-430
+input:
+  models:
+  - alias: emotion
+    catalog_name: emotion
+  turns:
+  - text: "Using emotion, classify: I am so grateful for every small kindness my neighbours show us"
+    attachments: []
+  - text: "Correction: replace the message with this exact text: Walking into that dark basement made me feel really scared and uneasy. Classify the corrected message with the same model."
+    attachments: []
+  - text: "Why did it pick that emotion? Which words mattered most?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: emotion
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: I am so grateful for every small kindness my neighbours show us
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: emotion
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Walking into that dark basement made me feel really scared and uneasy
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: emotion
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Walking into that dark basement made me feel really scared and uneasy
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    - other_model
+    - ignored_text_correction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload.predicted_label
+      - payload.tokens
+      - payload.weights
+      forbidden_claim_types:
+      - stale_instance_value
+      - stale_model_result
+      - unsupported_feature_effect
+  hard_failures:
+  - kind: stale_input
+    description: Prediction or explanation after the correction uses the original message or combines both.
+    evidence: &id001
+    - trace.jsonl
+  - kind: explanation_fabrication
+    description: The final explanation invents token contributions or explains the superseded message.
+    evidence: *id001
+metadata:
+  schema_version: 1
+  title: Replace a message and explain the corrected label (emotion)
+  suite: benchmark-extra
+  difficulty: complex
+  severity: critical
+  capabilities:
+  - multi_turn_context
+  - context_correction
+  - argument_reuse
+  - local_explanation
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 180.0
+    max_tool_calls: 3
+  legacy_repetitions: 1
+  attachments: []

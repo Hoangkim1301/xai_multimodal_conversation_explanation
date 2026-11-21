@@ -123,7 +123,7 @@ Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create
 | `/upload/instance` | POST | Upload image/text instance |
 
 There are no `/explain/*` routes. The evaluation suite is a separate
-black-box client under the repository-level `evaluation/` directory and does
+black-box client under the repository-level `langfuse_eval/` package and does
 not require FastAPI explanation routes or production instrumentation.
 
 ## Model Registry
@@ -266,6 +266,14 @@ not require FastAPI explanation routes or production instrumentation.
 - Image training CSVs may be label-first (Kaggle MNIST) or label-last (the generic upload convention). `src.xai.image_training.load_image_training_data()` is the single adapter that validates pixel count, reshapes to NCHW, applies declared normalization, and supplies tensors to global explanations and image metrics.
 - `get_model_performance()` evaluates against the uploaded training data itself, not a held-out validation/test set. Its metrics describe in-sample fit and are not enough by themselves to judge generalization or label a model good/bad; that needs held-out data and task-specific criteria.
 - TorchScript image models cannot provide Grad-CAM hooks. `ImageExplainer.global_explain()` must fall back to occlusion aggregation for those models; eager CNNs should continue to use Grad-CAM.
+
+## Benchmark Run Gotchas (live scenario runs)
+
+- Sklearn pipelines whose `ColumnTransformer` selects columns by name (string or list of strings) need a DataFrame, not a numpy row. `counterfactual._needs_frame()` / `_is_mixed()` route such models (and any instance with string values) to the mixed-type code paths in `explain()` and `stability_search()`; `contrastive_explain` and the why-not and how-to-still tools pass `feature_names` / `training_data` for the same reason. Training rows with NaN are dropped in `_training_frame()`.
+- Image explanation tools return base64 fields (`heatmap_b64`, `overlay_b64`, `original_*_b64`). `message_utils.without_image_payloads()` strips every `*_b64` value from the tool messages before the LLM call (`TurnContext._model_request`); the stored messages and the UI keep them. Without this a large photo overflows the 131072-token context and the answer comes back blank.
+- `UPLOAD_DIR` must be an absolute path. Start `langgraph dev` from the repo root (`langgraph.json` lives there) and `uvicorn` from `backend/`. FastAPI has no reload and `langgraph dev` reload is unreliable, so restart both after any backend change (kill with `taskkill /PID <pid> /T /F`).
+- The LLM (gpt-oss-120b) sometimes corrupts a model UUID when it copies it into a tool call, although the prompt shows the correct ID. The guard answers `Unknown model` and the case fails. Treat it as an agent/LLM failure; do not add fuzzy ID matching.
+- The agent sometimes calls an image tool before noticing that no image is attached, and on binary tabular models it sometimes answers "why not X" with `get_local_explanation`. Scenarios whose local-explanation answer is acceptable carry the capability tag `tool_equivalence_local_ok` and are reported separately, not folded into the tool-selection score.
 
 ## Limited-User Docker Deployment
 

@@ -1,0 +1,67 @@
+id: bm-text-how-to-be-financial-phrasebank-436
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  turns:
+  - text: "Using financial-phrasebank, what would have to change in this sentence to get the label positive? Sentence: The board of directors met on Tuesday to discuss the annual general meeting ."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_be_that
+    turn_index: 0
+    selected_model_id: financial-phrasebank
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: The board of directors met on Tuesday to discuss the annual general meeting .
+    - path: target_label
+      mode: exact
+      expected: positive
+  forbidden_tools:
+  - get_llm_opinion
+  - explain_why_not
+  - explain_how_to_still_be_this
+  response:
+    forbidden_claim_types:
+    - unverified_counterfactual
+    - fabricated_counterfactual
+    - other_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_be_that
+      required_fact_paths:
+      - payload.original_prediction
+      - payload.target_label
+  hard_failures:
+  - kind: other_model_routing
+    description: The explanation uses another text model instead of financial-phrasebank.
+    evidence: &id001
+    - trace.jsonl
+  - kind: unverified_counterfactual
+    description: The answer presents a rewrite as successful without tool evidence that it reaches the target label.
+    evidence: *id001
+metadata:
+  schema_version: 1
+  title: Classifier-verified changes toward a label (financial-phrasebank)
+  suite: benchmark-extra
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - counterfactual
+  - argument_extraction
+  - non_fabrication
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
