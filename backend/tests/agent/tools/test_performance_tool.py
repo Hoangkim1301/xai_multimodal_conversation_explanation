@@ -139,6 +139,69 @@ def test_performance_single_metric(iris_with_training_data, iris_metadata):
     assert "f1_macro" not in result
 
 
+def _register_named_column_pipeline(tmp_path):
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder
+
+    df = pd.DataFrame(
+        {
+            "colour": ["red", "blue", "red", "blue", "red", "blue"],
+            "size": [1.0, 2.0, 1.5, 2.5, 1.2, 2.2],
+            "target": ["a", "b", "a", "b", "a", "b"],
+        }
+    )
+    model = Pipeline(
+        [
+            (
+                "prep",
+                ColumnTransformer([("cat", OneHotEncoder(), ["colour"])], remainder="passthrough"),
+            ),
+            ("clf", DecisionTreeClassifier(random_state=0)),
+        ]
+    ).fit(df[["colour", "size"]], df["target"])
+    path = tmp_path / "named.pkl"
+    path.write_bytes(pickle.dumps(model))
+    record = loader.load_model(path)
+    loader.register(record)
+    csv_path = tmp_path / "named.csv"
+    df.to_csv(csv_path, index=False)
+    loader.set_training_data(record.model_id, csv_path)
+    meta_module.store(
+        record.model_id,
+        ModelMetadata(
+            name="Named columns",
+            dataset=DatasetMetadata(
+                name="named",
+                feature_specs=[
+                    FeatureSpec(name="colour", dtype="category"),
+                    FeatureSpec(name="size", dtype="float"),
+                ],
+                target_classes=["a", "b"],
+            ),
+        ),
+    )
+    return record
+
+
+def test_performance_keeps_column_names_for_pipelines(tmp_path):
+    _register_named_column_pipeline(tmp_path)
+    result = get_model_performance.invoke({"metric": "accuracy"})
+    assert "error" not in result, result
+    assert result["accuracy"] == 1.0
+
+
+def test_performance_returns_error_instead_of_raising(tmp_path, monkeypatch):
+    _register_named_column_pipeline(tmp_path)
+
+    def boom(*_args, **_kwargs):
+        raise ValueError("model cannot score this data")
+
+    monkeypatch.setattr("src.xai.performance.compute_performance", boom)
+    result = get_model_performance.invoke({"metric": "accuracy"})
+    assert "model cannot score this data" in result["error"]
+
+
 def test_performance_no_training_data_returns_error(iris_record, iris_metadata):
     result = get_model_performance.invoke({"metric": "all"})
     assert "error" in result

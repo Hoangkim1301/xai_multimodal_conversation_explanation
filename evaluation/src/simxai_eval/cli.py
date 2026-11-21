@@ -25,10 +25,11 @@ from simxai_eval.evaluators.command import (
     load_evaluator_specs,
 )
 from simxai_eval.events import TraceEvent, load_observed_trace
+from simxai_eval.human_review import CaseReview, write_human_review
 from simxai_eval.langgraph_observer import LangGraphObserver
 from simxai_eval.reports import write_run_report
 from simxai_eval.runner import run_suite
-from simxai_eval.schema_io import load_scenario, load_suite
+from simxai_eval.schema_io import find_scenario_path, load_scenario, load_suite
 from simxai_eval.scoring.aggregate import aggregate_case, aggregate_run
 from simxai_eval.scoring.deterministic import score_deterministic
 
@@ -54,7 +55,7 @@ SEMANTIC_SCHEMA = EVALUATION_ROOT / "schemas" / "semantic-evaluation.schema.json
 def load_named_suite(name: str) -> tuple[object, list[Scenario]]:
     manifest = load_suite(SCENARIO_ROOT / "suites" / f"{name}.yaml")
     scenarios = [
-        load_scenario(SCENARIO_ROOT / "cases" / f"{scenario_id}.yaml")
+        load_scenario(find_scenario_path(SCENARIO_ROOT / "cases", scenario_id))
         for scenario_id in manifest.scenario_ids
     ]
     allowed_suites = {manifest.name}
@@ -284,7 +285,7 @@ def _score_command(args: argparse.Namespace) -> int:
 
 
 def _report_command(args: argparse.Namespace) -> int:
-    run_root, _ = _read_run_index(args.run_id)
+    run_root, index = _read_run_index(args.run_id)
     score_path = run_root / "score-summary.json"
     summary = RunSummary.model_validate_json(score_path.read_text(encoding="utf-8"))
     report_path = write_run_report(
@@ -293,7 +294,32 @@ def _report_command(args: argparse.Namespace) -> int:
         reproduce_command=f"simxai-eval report --run-id {args.run_id}",
     )
     print(f"Report: {report_path}")
+    review_path = write_human_review(
+        summary, _collect_case_reviews(run_root, index, summary), run_root
+    )
+    print(f"Human review: {review_path}")
     return 0
+
+
+def _collect_case_reviews(run_root: Path, index: RunIndex, summary: RunSummary) -> list[CaseReview]:
+    _, scenarios = _validate_suite(index.suite)
+    scenarios_by_id = {scenario.id: scenario for scenario in scenarios}
+    results = {(case.scenario_id, case.repetition): case for case in summary.cases}
+    reviews = []
+    for entry in index.cases:
+        result = results.get((entry.scenario_id, entry.repetition))
+        if result is None or entry.scenario_id not in scenarios_by_id:
+            continue
+        _, events = _load_case_trace(_resolve_relative_path(run_root, entry.case_path))
+        reviews.append(
+            CaseReview(
+                scenario=scenarios_by_id[entry.scenario_id],
+                result=result,
+                trace=load_observed_trace(events),
+                repetition=entry.repetition,
+            )
+        )
+    return reviews
 
 
 def build_parser() -> argparse.ArgumentParser:

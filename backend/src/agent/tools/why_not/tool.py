@@ -6,30 +6,19 @@ from src.models import metadata as meta_module
 from src.xai.tabular import TabularExplainer
 
 
-@tool
+@tool(parse_docstring=True)
 def explain_why_not(instance: dict, expected_label: str, model_id: str | None = None) -> dict:
     """Explain why an expected label was not predicted for an instance.
 
-    Routes to the appropriate contrastive explainer based on the loaded
-    model's modality:
-    - tabular: contrastive SHAP separating opposing/supporting features
-    - text: LIME tokens scored toward the expected label
-    - image: Grad-CAM heatmap targeting the expected class
+    Use when the user asks why the model did not predict a specific label ("why not Y?").
 
     Args:
-        instance: One of the following shapes:
-          - Tabular: {"feature_name": value, ...}
-          - Text: {"text": "string to classify"}
-          - Image: {} (the chat attachment runtime supplies the current instance_id)
-        expected_label: The label the user expected the model to predict.
-            Example: "positive", "setosa", "malignant"
-
-    Returns:
-        Dict with modality-specific keys. Tabular returns
-        opposing_features/supporting_features; text returns tokens/weights
-        with opposing_tokens/supporting_tokens; image returns
-        heatmap_b64/overlay_b64. All include actual_prediction,
-        expected_label, method, modality.
+        instance: The input to analyze. Tabular models take a mapping of feature name to value,
+            text models take a mapping with the key "text" holding the string to classify,
+            and image models take {} because the chat attachment supplies the image.
+        expected_label: The label the user expected instead (use a class label from the model
+            catalog).
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

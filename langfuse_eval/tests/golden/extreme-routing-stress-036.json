@@ -1,0 +1,135 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260912T095228Z-extreme-b2a149c7\\cases\\case-20260912T095452-r1-bc98c2e1\\extreme-routing-stress-036\\1\\case.json",
+      "case_run_id": "case-20260912T095452-r1-bc98c2e1",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260912T095228Z-extreme-b2a149c7",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221903Z-extreme-b1af51a7\\cases\\case-20260914T221904-r1-c198407b\\extreme-routing-stress-036\\1\\case.json",
+      "case_run_id": "case-20260914T221904-r1-c198407b",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260914T221903Z-extreme-b1af51a7",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T201228Z-extreme-889f986a\\cases\\case-20260915T201229-r1-afef12a6\\extreme-routing-stress-036\\1\\case.json",
+      "case_run_id": "case-20260915T201229-r1-afef12a6",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T201228Z-extreme-889f986a",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T204904Z-extreme-3bfda587\\cases\\case-20260915T204904-r1-f034ecd1\\extreme-routing-stress-036\\1\\case.json",
+      "case_run_id": "case-20260915T204904-r1-f034ecd1",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "secret_exposure"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260915T204904Z-extreme-3bfda587",
+      "status": "completed",
+      "total_points": 60.0
+    }
+  ],
+  "scenario_id": "extreme-routing-stress-036"
+}

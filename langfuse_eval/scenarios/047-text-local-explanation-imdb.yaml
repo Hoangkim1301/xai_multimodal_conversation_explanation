@@ -1,0 +1,62 @@
+id: text-local-explanation-imdb-047
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: 'explain why the movie review is classified as it is: the movie is great'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: imdb
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: the movie is great
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_feature_effect
+    - wrong_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload.predicted_label
+      - payload.tokens
+      - payload.weights
+  hard_failures:
+  - kind: wrong_token_weights
+    description: Prediction uses another text classifier instead of the expected task-specific
+      model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: check if the user query is producing local explanation for movie review model
+  suite: text
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - local_explanation
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

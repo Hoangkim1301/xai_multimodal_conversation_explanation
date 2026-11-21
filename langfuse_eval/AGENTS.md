@@ -1,0 +1,185 @@
+# langfuse_eval — package conventions
+
+The Langfuse-based evaluation pipeline lives here. It is a standalone Python
+3.11+ package (its own `pyproject.toml`, installed editable into the repo
+`.venv`); it never imports from `backend/`. It reads `evaluation/` read-only.
+
+## Judge and report conventions (Plan 4, 2026-11-12)
+
+- The five LLM-as-a-judge evaluators are **Langfuse-native**: they are created
+  and versioned in the Langfuse server and executed by its worker. Their
+  prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
+  the API-created evaluators wrap that file text plus fixed variable slots.
+  `langfuse_eval/judges/README.md` is the decisions/calibration record.
+- Judge verdicts are categorical `true`/`false`/`unknown`. `unknown` is never
+  a pass. `report.normalize_verdict` maps strings, booleans, and the NUMERIC
+  1/0 form Langfuse returns for boolean scores.
+- The `report` command (`simxai-langfuse-eval report --runs <run>...`) joins
+  scores per experiment item: the experiment item id equals the scenario id,
+  and scores are fetched with `scores.get_many(trace_id=item.trace_id)` — the
+  embedded `list_items` score list does not include judge/trace-level scores
+  on 4.77.0. Pass^k is computed **per model** (`group_runs_by_model` splits
+  `{model}__{stamp}__r{i}` run names), then `compare_models` prints one row
+  per item with one column per model.
+- The task output passed to judges flows through `run.neutralize_media` —
+  data URIs and base64-like runs of 200+ chars become `<media omitted>`; no
+  image payload reaches a judge.
+- The default hard-score set for the report is `HARD_SCORES` minus
+  `CONDITIONAL_HARD_SCORES`: `recovered_from_error` is only emitted when a
+  guard refusal occurred, so its absence on a clean item means "not
+  applicable", not "unknown". An explicit `--hard` list can still request it.
+- `rubric_hashes` fingerprints the judge prompt files (excluding README.md)
+  and the report warns when they changed between compared runs; the baseline
+  hashes are recorded in `langfuse_eval/judges/README.md` with the baseline
+  run.
+- The annotation-score ingestion path silently drops ANNOTATION-source scores
+  without `configId` (worker log: "configId is required when source is
+  ANNOTATION"); label updates must carry the per-judge score config id, and
+  CATEGORICAL score values are strings even when the config's categories are
+  numeric.
+
+## Layout
+
+- `src/langfuse_eval/scenario.py` — pydantic models for the new dataset-item
+  schema (`DatasetCase`, `CaseInput`, `CaseExpectedOutput`, ...). All strict
+  (`extra="forbid"`).
+- `schemas/input_schema.json` / `schemas/expected_output_schema.json` — the
+  two dataset JSON Schemas; `push` always sends exactly this file content, so
+  two datasets cannot drift. Plain draft-07-compatible content **without a
+  `$schema` declaration**: the Langfuse server (4.77.0) rejects the 2020-12
+  meta-schema URI outright and rejects `$schema`/nested
+  `additionalProperties` in combination with complex properties. Nested
+  strictness is enforced by the pydantic models locally, not by the dataset
+  schema.
+- `scenarios/` — the 100 new-schema case YAML files (92 converted + 8 new,
+  numbers 093–100). Committed.
+- `suites/` — the six per-suite manifests (`{schema_version, name,
+  scenario_ids, source, required_difficulty_counts?}`). The aggregate
+  manifests `nightly`/`release` are intentionally NOT converted: their
+  scenario ids overlap other suites and Langfuse requires item ids to be
+  unique across the whole project.
+- `convert.py` — one-time conversion of the old scenarios (imports
+  `simxai_eval.contracts` read-only). `inverse_case` rebuilds the old-schema
+  dict losslessly; the round-trip test pins that.
+- `push.py` — validates every case (schema, project-unique ids, prompt-leak
+  rule, fixture paths, suite-manifest parity) **before any write**, then
+  upserts one dataset per suite (`simxai/<suite>`) with complete items.
+- `langfuse_client.py` — thin client factory reading `LANGFUSE_*` env vars.
+- `parity.py` — builds golden grader verdicts from recorded runs under
+  `evaluation/results` (via each run's v2 `run-index.json`); golden files live
+  in `tests/golden/` keyed by scenario id, with per-run records keyed by
+  `case_run_id` (repetition alone is ambiguous — up to 18 recorded runs share
+  one `(scenario_id, repetition)` pair).
+
+## Run commands
+
+From the repo root:
+
+```powershell
+.venv\Scripts\simxai-langfuse-eval.exe convert
+.venv\Scripts\simxai-langfuse-eval.exe push --dry-run
+.venv\Scripts\simxai-langfuse-eval.exe push
+.venv\Scripts\python.exe -m pytest langfuse_eval/tests -q
+```
+
+Tests that import `simxai_eval` (convert and parity) need
+`PYTHONPATH=<repo>\evaluation/src` because the evaluation package is not
+pip-installed (AGENTS.md rule). The default pytest temp root is broken on this
+machine (a permission-denied junction); set
+`PYTEST_DEBUG_TEMPROOT` to a pre-created directory outside the repo.
+
+## Gotchas learned while building this package
+
+- The old attachment table is carried as `metadata.attachments`
+  (alias/path/media_type) because seven cases declare attachments no turn
+  references and seven declare them in a different order than first-encounter;
+  the lossless round-trip needs the table. `input.turns[].attachments` holds
+  resolved fixture-path strings, exactly as the spec describes; `push` wraps
+  them into `LangfuseMedia` using `media_type` from the table (extension
+  fallback otherwise).
+- Presence-mirroring: several old-schema lists appear sometimes as explicit
+  empty lists and sometimes as absent keys (`required_fact_paths`,
+  `forbidden_claim_types`, `forbidden_phrases`, `turn_expectations`,
+  `arguments`, `hard_failures`). `convert_case` mirrors key presence from the
+  raw file so the round-trip stays byte-equal in dict terms.
+- `create_dataset`/`create_dataset_item` in langfuse SDK 5.2.0 are
+  keyword-only; dataset items upsert by `id` (project-unique) — verified live;
+  `get_dataset` returns a `DatasetClient` exposing `items`, `input_schema`
+  and `expected_output_schema` (used for the drift check).
+- Stored image attachments come back as `LangfuseMediaReference` objects with
+  `fetch_bytes()`; the dataset `input_schema` accepts them because the
+  `attachments` item type is `string | unconstrained object`.
+- The Langfuse HTTP API in this build exposes no dataset deletion; a probe
+  dataset `simxai/_schema-probe` (empty, junk schema) may exist and can be
+  removed in the UI.
+- `pip check` must stay clean; `langgraph-sdk` stays `>=0.3,<0.4`
+  (root AGENTS.md rule).
+
+## Plan 3 runner conventions (2026-11-10)
+
+- `transcript.py` is the single turn model for both live and parity scoring;
+  scoring never reads agent-side traces. Adapter A diffs thread state per turn
+  (mirroring `extract_trace`'s prefix check); adapter B replays canonical
+  `trace.jsonl` events. Recorded turns take `ended` from the recorded
+  `turn_complete` status — in the corpus every error event co-occurs with
+  `status:"error"`, so `ended == "error"` reproduces the old grader's
+  `critical_crash` condition exactly. The corpus contains zero `not_executed`
+  payloads; refusal shapes (tool-result status and error events) are handled
+  defensively for future recordings only.
+- `evaluators.py` ports the comparison helpers verbatim from
+  `evaluation/src/simxai_eval/scoring/deterministic.py` (cited inline). The
+  parity comparison (Task 6) reached 100% agreement over 2640 rows by two
+  mapping decisions: the old tool component conflates the required-call
+  subsequence with the forbidden check (the comparison compares the
+  conjunction), and `hard_failures_present` derives `missing_required_arguments`,
+  `wrong_modality_execution` and `execution_before_required_clarification` with
+  the old grader's precise conditions (aligned-call-only), not from the coarse
+  score values. Do not weaken these when new cases appear — extend the mapping
+  decisions in `tests/parity-report/summary.md` instead.
+- The experiment task must be **async**: `dataset.run_experiment` awaits the
+  task inside its own event loop, so a sync task calling `asyncio.run` fails
+  with "cannot be called from a running event loop" and the Langfuse OTel
+  context would not propagate to child spans.
+- `start_run` slices `dataset.items` in place because
+  `DatasetClient.run_experiment` captures `data=self.items` at call time.
+  Dataset item ids are unique per project across datasets — the live smoke
+  reuses `simxai/smoke` sliced to one item instead of creating a probe dataset.
+- The runner's LLM config (`run.runner_llm_config`) mirrors the backend's
+  precedence (saved `$SIMXAI_DATA_DIR/config/llm.json` first, then
+  `AGENT_MODEL`/`LLM_BASE_URL`) without importing backend code. The live smoke
+  derives it from `GET /setup/status` (never returns the API key) and maps the
+  `LANGFUSE_INIT_PROJECT_*` keys from `langfuse/.env` without printing them.
+- `CaseTurn.duration_ms` is filled by the live runner per turn; parity replays
+  leave it `None` and the `latency_ms` score sums to 0 there.
+
+## Gotchas found by the first full live smoke (2026-11-11)
+
+- `simxai-langfuse-eval run` must pass `evaluators=[make_item_evaluator()]` and
+  `run_evaluators=[make_run_evaluator()]`; without them the experiments run but
+  score nothing (the CLI omitted them until this date).
+- Experiment run names carry a UTC timestamp (`{llm}__YYYYMMDD-HHMMSS__r{i}`). The
+  experiment id is derived from the run name, so a same-named rerun merges into the
+  earlier experiment.
+- The SDK hands the task a pydantic `DatasetItem`. `model_dump` (in either mode)
+  turns `LangfuseMediaReference` attachments into dicts, so `_as_mapping` reads the
+  item's fields directly.
+- `LangfuseMediaReference.fetch_bytes()` is synchronous; the runner accepts an
+  awaitable too.
+- A media reference has no path, so its upload name needs an extension derived from
+  the media type; the instance route answers 422 "Unrecognized file type" otherwise.
+- Image cases need the `mnist_model_scripted` model in the live catalog. Deleting it
+  makes the instance upload or the model resolution fail for those cases.
+- Run the whole `langfuse_eval/tests` directory in one foreground call and it can
+  hang past the 10-minute tool limit; run the files one at a time to check.
+- Smoke-run scores are read from the `evaluate` observations of the experiment
+  items; late OTel exports can carry older runs' items with newer timestamps, so
+  take the newest 23 for one run.
+
+## Snapshots (2026-11-19)
+
+- `simxai-langfuse-eval snapshot` exports the newest stored run of every scenario (input, full
+  transcript, expected output, all scores) to `langfuse_eval/snapshots/<timestamp>.json`
+  (git-ignored). Experiment items keep the whole transcript in `output`, so judges and code
+  scores can be recomputed from a snapshot without running the agent. A snapshot mixes run
+  times; read `snapshots/README.md` for what each local file contains.
+- `run --ids a,b,c` runs only the named dataset items (use it to re-run just failed cases).

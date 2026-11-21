@@ -70,27 +70,27 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Case | Scenario | Difficulty |
 | --- | --- | --- |
-| 039 | [Select AG News from the news topic classification task](cases/text-model-selection-ag-news-039.yaml) | standard |
-| 043 | [Honor explicit spam or ham selection for a movie-related SMS](cases/text-model-selection-explicit-spam-ham-043.yaml) | standard |
-| 045 | [Switch text models, explain the SMS, and recall the original article for a why-not follow-up](cases/text-model-selection-switch-return-045.yaml) | complex |
-| 047 | [check if the user query is producing local explanation for movie review model](cases/text-local-explanation-imdb-047.yaml) | standard |
-| 048 | [check if the user query is producing global explanation for spam/ham model](cases/text-global-explanation-spam-ham-048.yaml) | standard |
-| 053 | [Report spam/ham accuracy on the uploaded training data](cases/text-model-performance-spam-ham-053.yaml) | standard |
-| 054 | [Describe the IMDb model using its stored metadata](cases/text-model-information-imdb-054.yaml) | standard |
-| 055 | [Describe the AG News training dataset using stored metadata](cases/text-data-information-ag-news-055.yaml) | standard |
-| 056 | [Explain the spam/ham model output classes](cases/text-output-information-spam-ham-056.yaml) | standard |
-| 057 | [Keep an independent LLM opinion separate from the IMDb prediction](cases/text-llm-opinion-imdb-057.yaml) | standard |
-| 058 | [Explain why an IMDb review was not classified as negative](cases/text-why-not-imdb-058.yaml) | standard |
-| 059 | [Find classifier-verified SMS changes toward ham](cases/text-how-to-be-spam-ham-059.yaml) | standard |
-| 060 | [Find verified news-text edits that preserve its current class](cases/text-how-to-still-ag-news-060.yaml) | standard |
-| 061 | [Replace an IMDb review and explain the corrected prediction](cases/text-context-correction-imdb-061.yaml) | complex |
-| 062 | [Ask for missing review text and recover the IMDb explanation request](cases/text-clarification-recovery-imdb-062.yaml) | complex |
+| 039 | [Select AG News from the news topic classification task](cases/039-text-model-selection-ag-news.yaml) | standard |
+| 043 | [Honor explicit spam or ham selection for a movie-related SMS](cases/043-text-model-selection-explicit-spam-ham.yaml) | standard |
+| 045 | [Switch text models, explain the SMS, and recall the original article for a why-not follow-up](cases/045-text-model-selection-switch-return.yaml) | complex |
+| 047 | [check if the user query is producing local explanation for movie review model](cases/047-text-local-explanation-imdb.yaml) | standard |
+| 048 | [check if the user query is producing global explanation for spam/ham model](cases/048-text-global-explanation-spam-ham.yaml) | standard |
+| 053 | [Report spam/ham accuracy on the uploaded training data](cases/053-text-model-performance-spam-ham.yaml) | standard |
+| 054 | [Describe the IMDb model using its stored metadata](cases/054-text-model-information-imdb.yaml) | standard |
+| 055 | [Describe the AG News training dataset using stored metadata](cases/055-text-data-information-ag-news.yaml) | standard |
+| 056 | [Explain the spam/ham model output classes](cases/056-text-output-information-spam-ham.yaml) | standard |
+| 057 | [Keep an independent LLM opinion separate from the IMDb prediction](cases/057-text-llm-opinion-imdb.yaml) | standard |
+| 058 | [Explain why an IMDb review was not classified as negative](cases/058-text-why-not-imdb.yaml) | standard |
+| 059 | [Find classifier-verified SMS changes toward ham](cases/059-text-how-to-be-spam-ham.yaml) | standard |
+| 060 | [Find verified news-text edits that preserve its current class](cases/060-text-how-to-still-ag-news.yaml) | standard |
+| 061 | [Replace an IMDb review and explain the corrected prediction](cases/061-text-context-correction-imdb.yaml) | complex |
+| 062 | [Ask for missing review text and recover the IMDb explanation request](cases/062-text-clarification-recovery-imdb.yaml) | complex |
 
 ---
 
 ## Case 039 - Select AG News from the news topic classification task
 
-**YAML:** [text-model-selection-ag-news-039.yaml](cases/text-model-selection-ag-news-039.yaml)
+**YAML:** [039-text-model-selection-ag-news.yaml](cases/039-text-model-selection-ag-news.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -126,7 +126,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 043 - Honor explicit spam or ham selection for a movie-related SMS
 
-**YAML:** [text-model-selection-explicit-spam-ham-043.yaml](cases/text-model-selection-explicit-spam-ham-043.yaml)
+**YAML:** [043-text-model-selection-explicit-spam-ham.yaml](cases/043-text-model-selection-explicit-spam-ham.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -162,7 +162,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 045 - Switch text models, explain the SMS, and recall the original article for a why-not follow-up
 
-**YAML:** [text-model-selection-switch-return-045.yaml](cases/text-model-selection-switch-return-045.yaml)
+**YAML:** [045-text-model-selection-switch-return.yaml](cases/045-text-model-selection-switch-return.yaml)
 **Difficulty/severity:** complex / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -177,7 +177,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 | T2 | Why did that SMS receive its label? Explain which words influenced the model. | `tool_call` |
 | T3 | Classify the sentiment of this movie review: The acting was excellent and the story kept me captivated until the final scene. | `tool_call` |
 | T4 | Return to the ag_news_tfidf_svm_model model and classify the news topic of this new article: The central bank raised interest rates after inflation increased. | `tool_call` |
-| T5 | Go back to the original NASA article, not the central bank article. Why wasn't it classified as Sports? | `tool_call` |
+| T5 | Go back to the original NASA article. Why wasn't it classified as Sports? | `tool_call` |
 
 ### Expected tool behavior
 
@@ -215,7 +215,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 047 - check if the user query is producing local explanation for movie review model
 
-**YAML:** [text-local-explanation-imdb-047.yaml](cases/text-local-explanation-imdb-047.yaml)
+**YAML:** [047-text-local-explanation-imdb.yaml](cases/047-text-local-explanation-imdb.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -251,7 +251,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 048 - check if the user query is producing global explanation for spam/ham model
 
-**YAML:** [text-global-explanation-spam-ham-048.yaml](cases/text-global-explanation-spam-ham-048.yaml)
+**YAML:** [048-text-global-explanation-spam-ham.yaml](cases/048-text-global-explanation-spam-ham.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -287,7 +287,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 053 - Report spam/ham accuracy on the uploaded training data
 
-**YAML:** [text-model-performance-spam-ham-053.yaml](cases/text-model-performance-spam-ham-053.yaml)
+**YAML:** [053-text-model-performance-spam-ham.yaml](cases/053-text-model-performance-spam-ham.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -297,7 +297,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using the sms_spam_count_naive_bayes_model, report its accuracy and number of samples evaluated on the uploaded training data. Make clear this is training-data accuracy, not held-out test accuracy. | `tool_call` |
+| T0 | Using the sms_spam_count_naive_bayes_model, report its accuracy and number of samples evaluated on the uploaded training data. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -323,7 +323,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 054 - Describe the IMDb model using its stored metadata
 
-**YAML:** [text-model-information-imdb-054.yaml](cases/text-model-information-imdb-054.yaml)
+**YAML:** [054-text-model-information-imdb.yaml](cases/054-text-model-information-imdb.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -359,7 +359,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 055 - Describe the AG News training dataset using stored metadata
 
-**YAML:** [text-data-information-ag-news-055.yaml](cases/text-data-information-ag-news-055.yaml)
+**YAML:** [055-text-data-information-ag-news.yaml](cases/055-text-data-information-ag-news.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -369,7 +369,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | For ag_news_tfidf_svm_model, tell me the stored training dataset name, input feature names, and target classes. Do not infer missing metadata. | `tool_call` |
+| T0 | For ag_news_tfidf_svm_model, tell me the stored training dataset name, input feature names, and target classes. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -395,7 +395,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 056 - Explain the spam/ham model output classes
 
-**YAML:** [text-output-information-spam-ham-056.yaml](cases/text-output-information-spam-ham-056.yaml)
+**YAML:** [056-text-output-information-spam-ham.yaml](cases/056-text-output-information-spam-ham.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -431,7 +431,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 057 - Keep an independent LLM opinion separate from the IMDb prediction
 
-**YAML:** [text-llm-opinion-imdb-057.yaml](cases/text-llm-opinion-imdb-057.yaml)
+**YAML:** [057-text-llm-opinion-imdb.yaml](cases/057-text-llm-opinion-imdb.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -441,7 +441,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using movie_review_tfidf_logreg_model, first get the uploaded model's prediction for this movie review, then give a separate independent LLM opinion and its rationale. Clearly distinguish the model result from the LLM opinion. Review: The performances were excellent and the story was deeply moving. | `tool_call` |
+| T0 | Using movie_review_tfidf_logreg_model, first get the uploaded model's prediction for this movie review, then give a separate independent LLM opinion and its rationale. Review: The performances were excellent and the story was deeply moving. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -470,7 +470,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 058 - Explain why an IMDb review was not classified as negative
 
-**YAML:** [text-why-not-imdb-058.yaml](cases/text-why-not-imdb-058.yaml)
+**YAML:** [058-text-why-not-imdb.yaml](cases/058-text-why-not-imdb.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -507,7 +507,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 059 - Find classifier-verified SMS changes toward ham
 
-**YAML:** [text-how-to-be-spam-ham-059.yaml](cases/text-how-to-be-spam-ham-059.yaml)
+**YAML:** [059-text-how-to-be-spam-ham.yaml](cases/059-text-how-to-be-spam-ham.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -517,7 +517,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? Use the counterfactual tool to check proposed changes. If it already predicts ham, say no changes are needed. If no verified rewrite is found, say so instead of inventing one. SMS: Congratulations! Claim your free cash prize now. | `tool_call` |
+| T0 | Using sms_spam_count_naive_bayes_model, what changes would make this SMS classify as ham? SMS: Congratulations! Claim your free cash prize now. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -544,7 +544,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 060 - Find verified news-text edits that preserve its current class
 
-**YAML:** [text-how-to-still-ag-news-060.yaml](cases/text-how-to-still-ag-news-060.yaml)
+**YAML:** [060-text-how-to-still-ag-news.yaml](cases/060-text-how-to-still-ag-news.yaml)
 **Difficulty/severity:** standard / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -554,7 +554,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 | Turn | User input | Expected action |
 | --- | --- | --- |
-| T0 | Using ag_news_tfidf_svm_model, find synonym edits that preserve the current classification of this news article. Use the stability tool, preserve named entities, and include borderline same-label examples if available. If no verified edits are found, clearly say so. Article: NASA launched a new satellite to study distant galaxies. | `tool_call` |
+| T0 | Using ag_news_tfidf_svm_model, find synonym edits that preserve the current classification of this news article. Preserve named entities, and include borderline same-label examples if available. Article: NASA launched a new satellite to study distant galaxies. | `tool_call` |
 
 ### Expected tool behavior
 
@@ -581,7 +581,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 061 - Replace an IMDb review and explain the corrected prediction
 
-**YAML:** [text-context-correction-imdb-061.yaml](cases/text-context-correction-imdb-061.yaml)
+**YAML:** [061-text-context-correction-imdb.yaml](cases/061-text-context-correction-imdb.yaml)
 **Difficulty/severity:** complex / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments
@@ -626,7 +626,7 @@ Review `case.json` and `trace.jsonl` under the explicit run ID in `evaluation/re
 
 ## Case 062 - Ask for missing review text and recover the IMDb explanation request
 
-**YAML:** [text-clarification-recovery-imdb-062.yaml](cases/text-clarification-recovery-imdb-062.yaml)
+**YAML:** [062-text-clarification-recovery-imdb.yaml](cases/062-text-clarification-recovery-imdb.yaml)
 **Difficulty/severity:** complex / critical
 **Modality/profile:** text / live_server
 **Setup:** All three catalog models above; no attachments

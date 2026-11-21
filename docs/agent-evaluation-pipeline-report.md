@@ -148,7 +148,7 @@ Before starting a live run, validate:
 - Unique IDs and bounded artifact paths.
 - Attachment existence and declared modality.
 - Model aliases against the actual catalog.
-- Tool names against the discoverable manifest.
+- Tool names against the discovered tool set.
 - Required arguments and invalid-label fixtures.
 - Suite membership and release-gate status.
 - Whether the expected behavior is deterministic enough for exact comparison.

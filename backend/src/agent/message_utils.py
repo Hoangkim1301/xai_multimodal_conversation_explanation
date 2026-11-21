@@ -82,23 +82,6 @@ def message_content_to_text(content: Any) -> str:
     return str(content).strip()
 
 
-def build_ai_message_from_openai_payload(payload: dict[str, Any]) -> AIMessage:
-    additional_kwargs: dict[str, Any] = {}
-
-    refusal = payload.get("refusal")
-    if refusal is not None:
-        additional_kwargs["refusal"] = refusal
-
-    reasoning = _stringify_reasoning_payload(payload.get("reasoning"))
-    if reasoning:
-        additional_kwargs["reasoning"] = reasoning
-
-    return AIMessage(
-        content=payload.get("content") or "",
-        additional_kwargs=additional_kwargs,
-    )
-
-
 def normalize_ai_message_content(message: AIMessage) -> AIMessage:
     """Normalize provider reasoning into explicit thinking/text content blocks."""
     reasoning_parts: list[str] = []

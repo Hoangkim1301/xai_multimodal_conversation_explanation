@@ -1,0 +1,73 @@
+id: text-how-to-still-ag-news-060
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  turns:
+  - text: 'Using ag_news_tfidf_svm_model, find synonym edits that preserve the current
+      classification of this news article. Preserve named entities, and include borderline
+      same-label examples if available. Article: NASA launched a new satellite to
+      study distant galaxies.'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_still_be_this
+    turn_index: 0
+    selected_model_id: ag-news
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: NASA launched a new satellite to study distant galaxies.
+  forbidden_tools:
+  - get_llm_opinion
+  - explain_why_not
+  - explain_how_to_be_that
+  response:
+    forbidden_claim_types:
+    - unverified_stability
+    - fabricated_rewrite
+    - unsupported_robustness_claim
+    - wrong_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_still_be_this
+      required_fact_paths:
+      - payload.current_prediction
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The explanation uses another text model instead of ag-news.
+    evidence:
+    - trace.jsonl
+  - kind: unverified_stability
+    description: The answer claims a rewrite preserves the label without supporting
+      tool verification.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Find verified news-text edits that preserve its current class
+  suite: text
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - stability
+  - argument_extraction
+  - non_fabrication
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

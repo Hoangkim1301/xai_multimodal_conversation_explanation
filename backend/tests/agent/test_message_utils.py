@@ -1,7 +1,6 @@
 from langchain_core.messages import AIMessage
 from src.agent.message_utils import (
     add_llm_name_metadata,
-    build_ai_message_from_openai_payload,
     message_content_to_text,
     normalize_ai_message_content,
 )
@@ -79,14 +78,17 @@ def test_message_content_to_text_ignores_reasoning_parts():
     assert flattened == "Visible answer"
 
 
-def test_build_ai_message_from_openai_payload_preserves_reasoning_metadata():
-    message = build_ai_message_from_openai_payload(
-        {
-            "content": "4",
-            "reasoning": "Reasoning content",
-            "refusal": None,
-        },
-    )
+def test_normalize_keeps_one_thinking_block_for_streamed_message():  # Review focus 5
+    from langchain_core.messages import AIMessage
+    from src.agent.llm.reasoning import text_block, thinking_block
+    from src.agent.message_utils import message_content_to_text, normalize_ai_message_content
 
-    assert message.content == "4"
-    assert message.additional_kwargs == {"reasoning": "Reasoning content"}
+    message = AIMessage(content=[thinking_block("Plan done."), text_block("51")])
+
+    normalized = normalize_ai_message_content(message)
+
+    assert normalized.content == [
+        {"type": "thinking", "thinking": "Plan done."},
+        {"type": "text", "text": "51"},
+    ]
+    assert message_content_to_text(normalized.content) == "51"

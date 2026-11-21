@@ -244,3 +244,37 @@ def test_llm_opinion_rejects_invalid_json(string_label_record, monkeypatch):
     )
     assert "error" in result
     assert "opinion" in result["error"].lower()
+
+
+def test_llm_opinion_parses_text_when_reasoning_blocks_present(
+    string_label_record, monkeypatch
+):  # Review focus 5
+    payload = json.dumps(
+        {
+            "opinion_label": "setosa",
+            "confidence_level": "high",
+            "rationale": "The feature pattern resembles setosa.",
+            "alternatives": [],
+        }
+    )
+    llm = FakeLLM(
+        [
+            {"type": "thinking", "thinking": "Weighing the features.", "index": 0},
+            {"type": "text", "text": payload, "index": 1},
+        ]
+    )
+    monkeypatch.setattr("src.agent.tools.llm_opinion.tool.create_llm", lambda: llm)
+
+    result = get_llm_opinion.invoke(
+        {
+            "instance": {
+                "sepal_length": 5.1,
+                "sepal_width": 3.5,
+                "petal_length": 1.4,
+                "petal_width": 0.2,
+            }
+        }
+    )
+
+    assert "error" not in result
+    assert result["opinion_label"] == "setosa"

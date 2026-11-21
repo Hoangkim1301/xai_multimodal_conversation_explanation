@@ -422,6 +422,11 @@ def apply_metadata_hints(record: ModelRecord, model_metadata: Any, source_name: 
     if model_metadata is None:
         return
 
+    if record.model_type == "regressor" and model_metadata.dataset.target_classes:
+        # A regressor has no class labels. Target values copied from the CSV would otherwise
+        # become thousands of fake classes in the registry, the prompt and the tools.
+        model_metadata.dataset.target_classes = []
+
     target_classes = [
         str(label) for label in model_metadata.dataset.target_classes if str(label).strip()
     ]

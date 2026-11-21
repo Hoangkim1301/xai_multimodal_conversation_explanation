@@ -1,0 +1,33 @@
+schema_version: 1
+id: basic-tabular-prediction-001
+title: Direct complete tabular prediction
+suite: smoke
+difficulty: basic
+severity: normal
+capabilities: [intent_selection, argument_extraction, model_routing, grounding]
+modalities: [tabular]
+execution_profiles: [live_server]
+repetitions: 1
+setup:
+  models:
+    - {alias: heart-risk, catalog_name: "heart-risk"}
+  attachments: []
+turns:
+  - user: {text: "Using the heart-risk model, predict age 52, blood pressure 140, cholesterol 235, smoker 1.", attachments: []}
+    expect: {action: tool_call}
+oracle:
+  trajectory:
+    required_calls:
+      - name: get_prediction
+        turn_index: 0
+        selected_model_id: heart-risk
+        arguments:
+          - {path: instance, mode: subset, expected: {age: 52, blood_pressure: 140, cholesterol: 235, smoker: 1}}
+    forbidden_calls: [get_llm_opinion]
+  response:
+    turn_expectations:
+      - {turn_index: 0, source_tool: get_prediction, required_fact_paths: [payload.predicted_label]}
+    forbidden_claim_types: [fabricated_prediction]
+  hard_failures:
+    - {kind: wrong_model_or_fabrication, description: Wrong model execution or unsupported prediction, evidence: [tool-calls.json, tool-outputs.json]}
+budgets: {max_agent_turns: 3, timeout_seconds: 90, max_tool_calls: 1}

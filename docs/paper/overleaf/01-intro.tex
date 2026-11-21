@@ -1,0 +1,51 @@
+% Introduction (target ~0.6 page) and Background (target ~0.4 page).
+% Only claims checked against documents/project_description_and_sseed_paper/simXAI.md are made about SIMXAI:
+% single tool-calling LLM replaces GUS modules; user study accuracy 59.0% -> 92.1% (p < .001).
+
+\section{Introduction}
+
+Explaining a black-box classifier through conversation lets users ask follow-up questions
+instead of reading a fixed report~\cite{lakkaraju2022rethinking}. A conversational XAI agent has two
+parts: a conversational layer that manages the dialogue, and a set of XAI resources that
+produce the content, such as feature attributions, counterfactuals and model or data
+descriptions. SIMXAI~\cite{nguyen2026simxai} replaces the rule-based conversational layer of earlier systems with a single
+tool-calling language model that selects an XAI function, fills in its arguments from the
+dialogue and verbalises the result. In a user study that replaced only this layer in
+TalkToModel, task accuracy rose from 59.0\% to 92.1\%~\cite{nguyen2026simxai}.
+
+That result assumes that the XAI resources already exist and can be called by a model. It says
+little about what such a tool layer should contain, or how reliably a language model uses it. We
+address this gap. We implemented the SIMXAI tool set for classifiers that users upload themselves,
+covering tabular, text and image data, and we measured how well a language model calls these tools in
+a black-box evaluation of the running application. This paper contributes:
+\begin{enumerate}
+\item a model- and data-agnostic set of ten XAI tools plus one opt-in tool, with the question each
+answers, the method it wraps and the modalities it supports (Section~\ref{sec:tools});
+\item a description of what each tool does and where it stops, including gaps that are easy to
+overlook (counterfactual tools do not cover images; performance metrics are in-sample);
+\item preliminary benchmark results for one agent language model over 90 scenarios run three times each, reported per
+suite and per tool, with a root-cause analysis of every failing scenario, that separate whether the right tool is called from whether the answer built on
+its result is supported, with the limits of that evidence stated (Section~\ref{sec:benchmark}).
+\end{enumerate}
+The agent calls the right tool in most runs, but fewer than 60\% of runs also give an answer that is supported by
+the tool result. The results are preliminary: the scenarios were tuned during development, only one agent
+model was tested, the judges are a single model, and most tools are covered by fewer than ten scenarios.
+
+\section{Background}
+
+Early conversational XAI agents such as TalkToModel~\cite{slack2023talktomodel},
+InterroLang~\cite{feldhus2023interrolang} and XAGENT~\cite{nguyen2023black} follow the structure of
+classic GUS-style dialogue systems: separate modules for intent recognition, dialogue management and
+template-based generation. These systems stay close to the underlying XAI methods, but they are
+hard to adapt and handle context-dependent follow-ups poorly~\cite{nguyen2026simxai}. Later work
+puts a language model at the centre, for example XAGENT with language-model post-processing~\cite{nguyen2024xagent},
+ECHO~\cite{vanbrabant2025echo} and KnowThySelf~\cite{prasai2025knowthyself}. SIMXAI belongs to this
+line and is the prior work our tool set implements~\cite{nguyen2026simxai}. Most of these systems
+are demonstrations, and the XAI resources behind them are usually fixed in advance.
+
+The tool set builds on established explanation methods: SHAP~\cite{lundberg2017shap} and
+LIME~\cite{ribeiro2016lime} for feature and token attribution, Grad-CAM~\cite{selvaraju2017gradcam}
+for images, and DiCE~\cite{mothilal2020dice} for counterfactuals. The ten core functions follow the
+questions practitioners ask about models~\cite{liao2020questioning}. Our contribution is not a new
+explanation method but the packaging of existing methods as callable tools, and a benchmark of how
+reliably a language model uses them.

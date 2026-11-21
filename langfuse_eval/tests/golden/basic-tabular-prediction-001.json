@@ -1,0 +1,389 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260904T180427Z-smoke-9d05d24d\\cases\\case-20260904T180428-r1-6b52b502\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260904T180428-r1-6b52b502",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260904T180427Z-smoke-9d05d24d",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T123444Z-smoke-9d55fe14\\cases\\case-20260905T123444-r1-61165aa8\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260905T123444-r1-61165aa8",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T123444Z-smoke-9d55fe14",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260905T124536Z-smoke-0289d8e7\\cases\\case-20260905T124537-r1-b68f558a\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260905T124537-r1-b68f558a",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T124536Z-smoke-0289d8e7",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221341Z-smoke-2184baff\\cases\\case-20260914T221342-r1-24365fdb\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260914T221342-r1-24365fdb",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260914T221341Z-smoke-2184baff",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T194529Z-smoke-2eeb8d64\\cases\\case-20260915T194531-r1-3330554e\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260915T194531-r1-3330554e",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T194529Z-smoke-2eeb8d64",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T201029Z-smoke-4ec66f57\\cases\\case-20260915T201029-r1-5f79149d\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260915T201029-r1-5f79149d",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T201029Z-smoke-4ec66f57",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20260915T204623Z-smoke-6d31d56f\\cases\\case-20260915T204624-r1-5d7aca5c\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20260915T204624-r1-5d7aca5c",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260915T204623Z-smoke-6d31d56f",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261009T093929Z-smoke-b0aebecc\\cases\\case-20261009T093931-r1-a6b25161\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20261009T093931-r1-a6b25161",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261009T093929Z-smoke-b0aebecc",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261009T094255Z-case-basic-tabular-prediction-001-ac32293a\\cases\\case-20261009T094257-r1-abb54153\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20261009T094257-r1-abb54153",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261009T094255Z-case-basic-tabular-prediction-001-ac32293a",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261009T095730Z-focused-single-case-71fe7cfd\\cases\\case-20261009T095732-r1-ea59acaf\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20261009T095732-r1-ea59acaf",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261009T095730Z-focused-single-case-71fe7cfd",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261107T222640Z-smoke-7a5429e6\\cases\\case-20261107T222641-r1-b7d17065\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20261107T222641-r1-b7d17065",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T222640Z-smoke-7a5429e6",
+      "status": "completed",
+      "total_points": 70.0
+    },
+    {
+      "case_path": "runs\\run-20261107T222805Z-smoke-8cf30070\\cases\\case-20261107T222806-r1-a0cbccbd\\basic-tabular-prediction-001\\1\\case.json",
+      "case_run_id": "case-20261107T222806-r1-a0cbccbd",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20261107T222805Z-smoke-8cf30070",
+      "status": "completed",
+      "total_points": 70.0
+    }
+  ],
+  "scenario_id": "basic-tabular-prediction-001"
+}

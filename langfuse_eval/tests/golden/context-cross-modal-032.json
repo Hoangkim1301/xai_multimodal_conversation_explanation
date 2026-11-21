@@ -1,0 +1,103 @@
+{
+  "runs": [
+    {
+      "case_path": "runs\\run-20260905T121104Z-agent-context-0aeed75f\\cases\\case-20260905T121251-r1-1ece46ae\\context-cross-modal-032\\1\\case.json",
+      "case_run_id": "case-20260905T121251-r1-1ece46ae",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T121104Z-agent-context-0aeed75f",
+      "status": "completed",
+      "total_points": 55.0
+    },
+    {
+      "case_path": "runs\\run-20260905T125306Z-agent-context-61fad509\\cases\\case-20260905T125635-r1-55e74797\\context-cross-modal-032\\1\\case.json",
+      "case_run_id": "case-20260905T125635-r1-55e74797",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 10.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 15.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 20.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [],
+      "repetition": 1,
+      "run_id": "run-20260905T125306Z-agent-context-61fad509",
+      "status": "completed",
+      "total_points": 55.0
+    },
+    {
+      "case_path": "runs\\run-20260914T221713Z-agent-context-1b778cf7\\cases\\case-20260914T221759-r1-d061ad2a\\context-cross-modal-032\\1\\case.json",
+      "case_run_id": "case-20260914T221759-r1-d061ad2a",
+      "components": {
+        "argument_extraction": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "clarification_and_context": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "exact_grounding_and_operations": {
+          "max_points": 10.0,
+          "points": 0.0
+        },
+        "model_routing": {
+          "max_points": 15.0,
+          "points": 0.0
+        },
+        "tool_selection_and_order": {
+          "max_points": 20.0,
+          "points": 0.0
+        }
+      },
+      "excluded": false,
+      "hard_failure_kinds": [
+        "wrong_modality_execution"
+      ],
+      "repetition": 1,
+      "run_id": "run-20260914T221713Z-agent-context-1b778cf7",
+      "status": "completed",
+      "total_points": 0.0
+    }
+  ],
+  "scenario_id": "context-cross-modal-032"
+}

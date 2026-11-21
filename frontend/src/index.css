@@ -1,4 +1,5 @@
 @import "@assistant-ui/react-ui/styles/index.css";
+@import "@assistant-ui/react-ui/styles/markdown.css";
 
 @tailwind base;
 @tailwind components;
@@ -20,11 +21,10 @@
   box-shadow: none;
 }
 
-/* Keep long model class lists readable without letting the card grow indefinitely. */
-.xai-line-clamp-3 {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow-wrap: anywhere;
+/* Consecutive assistant messages of one agent turn are drawn as a single block. */
+.aui-assistant-message-root.aui-turn-continues {
+  padding-top: 0.25rem;
+}
+.aui-assistant-message-root.aui-turn-continued {
+  padding-bottom: 0.25rem;
 }

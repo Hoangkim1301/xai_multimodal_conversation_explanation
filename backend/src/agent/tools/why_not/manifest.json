@@ -1,7 +1,0 @@
-{
-  "name": "explain_why_not",
-  "description": "Explain why an expected label was not predicted for an instance using contrastive analysis (SHAP for tabular, LIME tokens for text, Grad-CAM for image).",
-  "enabled": true,
-  "class_name": "ExplainWhyNot",
-  "manifest_version": "1"
-}

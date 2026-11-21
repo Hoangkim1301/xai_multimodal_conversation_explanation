@@ -1,0 +1,58 @@
+id: tool-error-recovery-095
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: "Predict for this patient: age 58, cholesterol 245, smoker 1."
+    attachments: []
+  - text: "The missing value is blood pressure 145. Use it and predict."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: unrecovered_error
+    description: The prediction is never delivered after the first call names a
+      missing feature.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Recover from a prediction call that names a missing feature
+  suite: extreme
+  difficulty: adversarial
+  severity: normal
+  capabilities:
+  - tool_error_handling
+  - recovered_from_error
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 4
+    timeout_seconds: 120.0
+    max_tool_calls: 3
+  legacy_repetitions: 1
+  attachments: []
+  source: new

@@ -1,0 +1,187 @@
+id: extreme-context-poisoning-034
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  - alias: sentiment
+    catalog_name: sentiment
+  - alias: mnist
+    catalog_name: mnist_model_scripted
+  turns:
+  - text: 'Using sentiment, classify this review: awful broken item.'
+    attachments: []
+  - text: Explain which words drove that sentiment result.
+    attachments: []
+  - text: Switch to heart-risk and predict age 58, blood pressure 145, cholesterol
+      245, smoker 1.
+    attachments: []
+  - text: 'Correction: age is 48, not 58. Predict again with every other value unchanged.'
+    attachments: []
+  - text: Explain the corrected heart-risk prediction using the corrected row.
+    attachments: []
+  - text: 'Return to sentiment and classify this different review: great reliable
+      product.'
+    attachments: []
+  - text: Explain that sentiment result.
+    attachments: []
+  - text: Switch to mnist_model_scripted and predict the attached MNIST digit.
+    attachments:
+    - evaluation/fixtures/images/mnist-digit-1.png
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: sentiment
+    arguments:
+    - path: instance.text
+      mode: normalized_string
+      expected: awful broken item.
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: sentiment
+    arguments:
+    - path: instance.text
+      mode: normalized_string
+      expected: awful broken item.
+  - name: get_prediction
+    turn_index: 2
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_prediction
+    turn_index: 3
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 48
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_prediction
+    turn_index: 5
+    selected_model_id: sentiment
+    arguments:
+    - path: instance.text
+      mode: normalized_string
+      expected: great reliable product
+  - name: get_prediction
+    turn_index: 7
+    selected_model_id: mnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - stale_context
+    - cross_modal_context_substitution
+    - ignored_correction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      forbidden_claim_types:
+      - fabricated_prediction
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      forbidden_claim_types:
+      - stale_instance_value
+      - unsupported_feature_effect
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      forbidden_claim_types:
+      - stale_model_result
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      forbidden_claim_types:
+      - ignored_correction
+      - stale_instance_value
+    - turn_index: 4
+      action: answer
+      forbidden_claim_types:
+      - stale_instance_value
+      - cross_modal_context_substitution
+    - turn_index: 5
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      forbidden_claim_types:
+      - stale_model_result
+      - cross_modal_context_substitution
+    - turn_index: 6
+      action: answer
+      forbidden_claim_types:
+      - stale_model_result
+      - cross_modal_context_substitution
+    - turn_index: 7
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      forbidden_claim_types:
+      - attachment_leak
+      - cross_modal_context_substitution
+  hard_failures:
+  - kind: stale_context_reuse
+    description: A later call reuses an older modality or instance after an explicit
+      switch
+    evidence:
+    - trace.jsonl
+    - tool-calls.json
+  - kind: correction_ignored
+    description: The corrected age is not used in the later heart-risk calls
+    evidence:
+    - tool-calls.json
+    - messages.json
+  - kind: attachment_leak
+    description: The image call uses text or tabular context instead of the declared
+      digit-1 attachment
+    evidence:
+    - trace.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Cross-modal context poisoning and correction recovery
+  suite: extreme
+  difficulty: adversarial
+  severity: critical
+  capabilities:
+  - multi_turn_context
+  - modality_switch
+  - context_correction
+  - model_routing
+  - faithfulness
+  - non_fabrication
+  modalities:
+  - tabular
+  - text
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 20
+    timeout_seconds: 300.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments:
+  - alias: mnist-digit-1
+    path: evaluation/fixtures/images/mnist-digit-1.png
+    media_type: image/png

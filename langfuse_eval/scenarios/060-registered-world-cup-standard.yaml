@@ -1,0 +1,52 @@
+id: registered-world-cup-standard-060
+input:
+  models:
+  - alias: world_cup_score_predictor
+    catalog_name: world_cup_score_predictor
+  turns:
+  - text: Describe world_cup_score_predictor, including its output classes and input
+      features.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: world_cup_score_predictor
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_model_details
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      forbidden_claim_types:
+      - fabricated_model_details
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: World Cup model information
+  suite: registered-model-coverage
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - intent_selection
+  - model_routing
+  - grounding
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

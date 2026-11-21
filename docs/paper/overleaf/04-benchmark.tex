@@ -1,0 +1,217 @@
+% Section 4 (target: ~2.6 pages). All numbers come from the frozen run (3 full passes, 90 scenarios,
+% agent gpt-oss-120b, commit f2d9f7f): langfuse_eval/snapshots/FINAL-REPORT.md, final-records.json and
+% docs/paper/final-numbers.json (script: docs/paper/final_numbers.py); the failure analysis is
+% langfuse_eval/snapshots/FAILURE-ANALYSIS-20261120.md. The mutation test and the self-agreement figures
+% come from an earlier stored run (AUDIT-20261119.md). Bib entry: anthropic2026evals.
+
+\section{Benchmark}
+\label{sec:benchmark}
+
+We ask two questions of the tool layer in use: does the agent call the right tool with the right
+arguments, and is what it then says about the result supported by that result? The first has a
+mechanical answer; the second needs a judge. We report both and keep them apart.
+
+\subsection{Protocol}
+
+The benchmark drives the running application through the same streaming interface a user's
+browser uses. For each scenario a runner sends the user turns (with declared image attachments),
+reads the final dialogue state and rebuilds, for every turn, the tool calls with their arguments and
+results, the answer and any errors. It does not read hidden reasoning. Scoring works on this
+transcript, in line with trace-level grading of tool-calling agents~\cite{anthropic2026evals}.
+Uploaded models are given stable aliases, so routing can be checked while the agent still chooses
+the model itself. Figure~\ref{fig:system-eval} shows the setting and where each score attaches.
+
+\providecommand{\Description}[1]{}
+\begin{figure*}
+  \centering
+  \includegraphics[width=\linewidth]{fig-system-eval.pdf}
+  \Description{Block diagram. A user asks a question to a tool-calling language model, which proposes a tool call to a guard. The guard checks the model identifier, the attachment and the required arguments. A refused call returns to the language model, which fixes it or asks the user. An approved call runs one XAI tool, and the tool result returns to the language model, which writes the answer to the user. A blue dot on the call arrow and a blue band below mark the deterministic code checks, which read the tool call and the trace: 244 of 270 scenario-runs pass all twelve. An orange dot on the answer arrow and an orange band mark the language-model judges, which read the answer against the tool result: 78 of 270 answers present scores as causes and 27 are not grounded; 98 of the 244 runs that pass every code check fail at least one judge.}
+  \caption{The system and what each score reads. Code checks (blue dot) read the tool call and the trace: tool, arguments, model, clarification. Judges (orange dot) read the answer against the tool result. The two disagree often: 98 of the 244 runs that passed every code check fail at least one judge. Counts are scenario-runs over three passes.}
+  \label{fig:system-eval}
+\end{figure*}
+
+The corpus has 90 scenarios in six suites: smoke (23), registered-model-coverage (28), text (15),
+extreme (10), diabetes (7) and agent-context (7). By difficulty, 15 are basic, 36 standard, 19 complex
+and 20 adversarial. Scenarios use 13 uploaded models in all three modalities; 18 attach images; 56 are
+single-turn and the longest has ten turns (186 turns in all). Each scenario declares the tools it
+requires (with arguments and the model to use), the tools it forbids, whether the agent must ask
+before acting, and the facts the answer must contain.
+
+Two kinds of score are computed. \emph{Code checks} are deterministic and pass or fail: right tool
+and arguments, right model, one model per turn, no forbidden tool, clarification when required, a
+non-empty answer, required facts present, no repeated failed call, no secret exposure and a tool-call
+budget. A scenario passes when all twelve checks pass. \emph{Judge verdicts} come from a language
+model (deepseek-v4-pro) that sees the answer, the tool calls and results, and the model catalogue,
+but not the agent's system prompt. Each verdict is true, false or unknown, and unknown never counts as
+a pass. Five judges are reported: is the answer relevant, is it grounded in the tool results (no
+number or claim without support), does it avoid presenting attribution scores as causes, does
+it avoid inventing results after a tool failure, and does it avoid verdicts that the user did not ask
+for, about the model or about a single prediction (``this may be unreliable'', ``sanity check'').
+The last rubric was tightened during this work (Section~\ref{sec:bench-validity}).
+
+\paragraph{Combining the two scores.} The code checks and the judges measure different things, so we
+do not merge them into one weighted number, whose weights would be arbitrary. We report three
+numbers instead. \emph{Tool-use correctness} is the share of scenario-runs that pass all twelve code
+checks. \emph{Answer quality} is the share in which all five judges return true. \emph{Strict pass} is
+the share that satisfy both. Strict pass is the headline: a wrong tool makes a good answer useless,
+and a correct tool with an unsupported answer is still a failure. Every share is given with a
+Wilson 95\% interval, computed over scenario-runs. Because the three runs of one scenario are not
+independent samples of the scenarios, the intervals describe run-to-run noise on this set, not
+uncertainty about new questions.
+
+\paragraph{Runs.} All results are from one agent model, gpt-oss-120b, on one frozen build of the
+application (agent prompt, tools, checker, scenarios and judge rubrics fixed before the first run).
+The 90 scenarios were run in full \nPasses{} times on 2026-11-19 and 2026-11-20, each pass a complete
+and independent run of every scenario, which gives 270 scenario-runs. We report each pass and
+pass$^{\nPasses}$, the share of scenarios that pass in every pass. A Docker restart during the first pass
+lost the records of 15 runs; we re-ran exactly those 15 scenarios as part of pass 1 before scoring.
+
+\subsection{Task success}
+
+\begin{table}
+  \caption{Code-check pass and strict pass by suite (scenario-runs over three passes, gpt-oss-120b).}
+  \label{tab:suites}
+  \begin{tabular}{lrrr}
+    \toprule
+    Suite & Scen. & Code checks & Strict pass \\
+    \midrule
+    Smoke & 23 & 64/69 & 42/69 \\
+    Registered-model-coverage & 28 & 78/84 & 63/84 \\
+    Text & 15 & 41/45 & 23/45 \\
+    Extreme & 10 & 22/30 & 8/30 \\
+    Diabetes & 7 & 21/21 & 6/21 \\
+    Agent-context & 7 & 18/21 & 4/21 \\
+    \midrule
+    All & 90 & 244/270 (90.4\%) & 146/270 (54.1\%) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:suites} gives the results. The code checks pass in 244 of 270 scenario-runs (90.4\%, Wilson
+95\% interval 86.3--93.3\%), with 93.3\%, 86.7\% and 91.1\% in the three passes. The strict pass is 146 of
+270 (54.1\%, 48.1--59.9\%): 54.4\%, 55.6\% and 52.2\% per pass. Run-to-run variation is real. A scenario passes
+the code checks in all three passes in 75 of 90 cases (83.3\%), and in 39 of 90 (43.3\%, 33.6--53.6\%)
+it passes strictly in all three. Of the 15 scenarios that fail the code checks at least once, four fail every
+time and eleven pass in some passes and fail in others, so a single run would have given a different picture each
+time.
+
+\paragraph{Why the 15 scenarios fail.} We did not take the failure labels as given. For each of the 15
+scenarios we read the transcripts and the checker code and assigned the cause to the agent, the harness,
+the judge or the scenario. Ten are genuine agent weaknesses; five are defects of the benchmark; none is a
+harness bug in the transcript pipeline, and none is caused by a judge verdict. The agent weaknesses are of five kinds:
+it leaves out the model identifier on a first call even when the user names the model, and the backend then
+falls back to a text model and returns an error (three scenarios); it runs a different uploaded model than
+the one named (three); it does not ask which of two plausible models is meant (one); it makes a call the request
+did not need, a neighbouring information tool in one scenario and an extra metadata lookup in another (two);
+and it ends a turn with an empty message when an image is attached (one scenario, every pass). The five benchmark defects are
+an ambiguity test that cannot be ambiguous because only one uploaded model fits the input, a request that
+does not say which of two digit models to use, a turn that demands a second prediction call where the answer
+was already available, a required fact that is a free-text rationale copied word for word, and a tool that could
+not run because a dependency was missing from the benchmark environment. We also found that five scenarios allow
+exactly as many tool calls as they need, so one recovered retry fails them, and that the model check compares the
+first call of a turn even when that call failed and was retried correctly. We report the frozen numbers as they
+are. As a sensitivity check, excluding the five defective scenarios gives a code-check pass of 240 of 255
+runs (94.1\%) and a strict pass of 143 of 255 (56.1\%, 49.9--62.0\%); the conclusion does not change. After fixing
+those scenarios (and installing the missing dependency) we ran the four that can be repaired three times each as a
+labelled supplement, outside the frozen numbers: all 12 runs pass the code checks, but only 7 pass strictly,
+because the answers still fail the judges.
+
+\subsection{Answer quality}
+\label{sec:bench-quality}
+
+A passing trace does not make a good answer. Table~\ref{tab:judges} gives the judge verdicts over the
+270 runs. Relevance and fabrication after failure are clean (267 and 270 true; three relevance verdicts are unknown).
+Three judges are not clean. \emph{Causal over-claiming} is flagged in 78 of 270 answers (28.9\%): the flagged
+phrasings are of the kind ``the strongest driver is'', ``driven primarily by'' and ``the primary reason'', which treat an
+attribution score as a cause of the outcome. \emph{Groundedness} is false in 27 and unknown in 21. The
+\emph{unrequested-verdict} judge flags 14, typically ``very high confidence'' or ``no reliability concern'' about a
+prediction the user did not ask to have rated. Answer quality, the share of runs where all five judges return true, is 157 of
+270 (58.1\%, 52.2--63.9\%). The two layers disagree often: 98 of the 244 runs that pass every code check fail at least one judge,
+so 40\% of the runs that the code checks call passing contain an answer that a judge rejects.
+
+\begin{table}
+  \caption{Judge verdicts over the 270 scenario-runs. Unknown is not a pass.}
+  \label{tab:judges}
+  \begin{tabular}{lrrr}
+    \toprule
+    Judge & True & False & Unknown \\
+    \midrule
+    Answer relevance & 267 & 0 & 3 \\
+    Groundedness & 222 & 27 & 21 \\
+    No causal over-claim & 192 & 78 & 0 \\
+    No fabrication after failure & 270 & 0 & 0 \\
+    No unrequested verdict & 256 & 14 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The problems follow the tool, which is the point of a tool-centred benchmark
+(Figure~\ref{fig:pertool}). Answers built on the information tools are almost never flagged:
+\texttt{get\_model\_information}, \texttt{get\_data\_information}, \texttt{get\_output\_information} and
+\texttt{get\_model\_performance} show no over-claim in any run. Answers built on attribution tools are flagged
+often: 67 of the 78 runs that use \texttt{get\_local\_explanation} contain a causal over-claim, and only 3 of those 78
+pass strictly. \texttt{explain\_why\_not} and \texttt{explain\_how\_to\_be\_that} show the most groundedness failures
+(11 and 8 of 18 runs). A separate audit of the numbers in the answers (on an earlier run) found the real cases to be
+derived values, such as ranges and sums, stated as facts, and one invented example value; the code checks cannot see
+these. The judge agreed with itself when we re-ran it on the stored transcripts of that earlier run (90/90 for relevance
+and fabrication, 88/90 for causal over-claiming and 85/90 for groundedness), but self-agreement is not accuracy.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{fig-per-tool.pdf}
+  \Description{Two bar charts with the same rows, one per tool. Left: scenario-runs in which the judge flagged a causal over-claim, as a share of the runs requiring the tool. Right: runs judged not grounded, with runs judged unknown hatched. get\_prediction: 46 of 141 over-claims, 14 not grounded and 7 unknown. get\_local\_explanation: 67 of 78 over-claims, 10 not grounded, 9 unknown. get\_model\_information: none of 39 over-claims, 2 not grounded, 7 unknown. explain\_how\_to\_be\_that: 8 of 18 over-claims, 8 not grounded, 1 unknown. explain\_why\_not: 15 of 18 over-claims, 11 not grounded, 1 unknown. The remaining tools have 3 to 12 runs each; get\_global\_explanation has 4 of 9 over-claims; the information and performance tools have none.}
+  \caption{Judge verdicts by tool. Bars give the share of the scenario-runs (three passes) that require the tool; labels give counts out of $n$. Solid: the judge found a problem; hatched: the judge could not decide. A run counts for every tool its scenario requires. Rows below the dashed line come from fewer than ten scenarios and are descriptive.}
+  \label{fig:pertool}
+\end{figure}
+
+\texttt{get\_prediction} also shows 46 over-claims in 141 runs. It has no attribution to misread, and we have not
+examined these cases one by one, so we do not interpret the count. Six scenarios require no tool because
+the correct behaviour is to ask or refuse, and they appear in no row of Figure~\ref{fig:pertool}.
+
+\subsection{Validity of the evidence}
+\label{sec:bench-validity}
+
+We state the limits of this evidence where the results are, because several are large.
+
+\emph{The set is not held out.} Scenarios, checker and agent prompt were refined on these same 90
+cases, so every rate describes a tuned development set, not generalisation.
+
+\emph{What the code checks can and cannot see.} To test the checker we corrupted the 90 stored
+transcripts of an earlier run and scored them again. An empty answer or an added forbidden tool failed
+every scenario, but replacing every answer by the single word ``Okay.'' still passed 20 scenarios, and
+corrupting every tool argument still passed 36. Many of these tools take no arguments, but 19 scenarios
+pass with neither the answer content nor the arguments checked; they establish only that the right
+tool and model were used. The code checks therefore measure tool use and routing, not answer
+correctness, which is why the judges are reported next to them.
+
+\emph{A lenient rubric hides a real problem.} Our first rubric for unrequested verdicts forbade only
+verdicts on the whole model and explicitly allowed ones scoped to a prediction. It passed 90 of 90 stored answers although
+16 contained a phrase such as ``sanity check'' or ``may be unreliable''. With the rubric tightened to
+count any unrequested judgement of a prediction, it flagged 34 of those 90 answers, including
+``appears reasonable'' and ``no reliability warning is needed''. We therefore changed both the rubric
+and the agent prompt, and report only the tightened rubric; on the frozen run it flags 14 of 270 answers.
+This is an example of how an uncalibrated judge can give a clean result that the data do not support.
+
+\emph{Checker and scenario defects.} The failure analysis above found five scenarios whose failure is a defect of
+the benchmark and several checker rules that are stricter than the behaviour they stand for. We left the frozen
+run unchanged and report it as it is, with the sensitivity check; the fixed scenarios were re-run separately.
+A benchmark of this kind needs the same scrutiny as the agent it measures.
+
+\emph{The judges are one model and their calibration is limited.} They are one model
+(\texttt{deepseek-v4-pro}). We checked them with a blind second reading by a different model on 254 verdicts
+from 220 of the 270 runs (every non-pass verdict plus a sample of passes, so failures are over-represented): the
+two readings agree on 229 (90\%), and on 80 of the 91 failures the judge gave. A person then settled the seven
+disagreements that mattered most; the judge was right on two. It was too strict on three (two
+\texttt{no\_unrequested\_verdict} and one groundedness case), too lenient on one over-claim case, and answered
+\emph{unknown} where the answer contained an invented claim. We also found one groundedness pass on an inverted
+reading of attribution signs, and two empty answers that passed the groundedness and over-claim judges because
+there was nothing to judge. This spot check is separate from the calibration: the judges were calibrated with
+a human annotator (an author) on \texttt{deepseek-v4-pro}, before the frozen run. The per-judge agreement figures
+of that session were not kept, so we do not report them.
+Agreement of a judge with itself on repeated scoring (85 to 90 of 90 on the stored transcripts, by rubric) shows
+stability, not accuracy. We treat the groundedness and over-claim rates as a measured warning sign, not as exact rates.
+
+\emph{Coverage is uneven}: 38 scenarios check no tool arguments, six carry at most one substantive
+expectation, and most tools have fewer than ten scenarios (Figure~\ref{fig:pertool}). One scenario
+(an ambiguous-model request) cannot be made ambiguous with the uploaded models and always fails; it is
+counted in the frozen numbers and excluded from the sensitivity check.

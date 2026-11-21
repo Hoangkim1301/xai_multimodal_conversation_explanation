@@ -15,6 +15,12 @@
 - React 18.3 + Vite 5 + Tailwind CSS
 - AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-ui`
 - LangGraph SDK: `@langchain/langgraph-sdk`
+
+### AssistantUI version constraint (0.14 line)
+
+- Pinned to the **0.14 line**: `@assistant-ui/react` 0.14.29, `react-langgraph` 0.14.29, `react-markdown` 0.14.1 (0.14.8+ peers `@assistant-ui/react@^0.15`), `langgraph-sdk` ^1.12.9.
+- **Do not move to `@assistant-ui/react` 0.15.x yet.** `@assistant-ui/react-ui` 0.2.1 (the latest published) still imports `useAssistantRuntime`, which 0.15 no longer exports, so `vite build` fails with `"useAssistantRuntime" is not exported`. Upgrade 0.15 only after `react-ui` publishes a release that supports it, or after `Thread`/`ToolFallback` etc. are replaced by primitives.
+- Installs print `ERESOLVE overriding peer dependency` warnings for `react-ui`'s `*` peers. These are expected with the current pins; the build and tests still pass.
 - Charts: `react-plotly.js` (for SHAP/LIME plots)
 - No TypeScript, no Redux, no React Router, no Storybook
 
@@ -75,11 +81,32 @@ export default MyToolUI;
 - `result` arrives after tool execution (may be `undefined` initially)
 - **Always show a loading skeleton when `result` is undefined**
 
+### Built-in Markdown, Tool Fallback, Welcome Suggestions
+
+- `components/Chat/MarkdownText.jsx` uses `makeMarkdownText` from `@assistant-ui/react-ui`
+  (styled `aui-md-*` classes, copy button on code blocks). Its rules live in
+  `@assistant-ui/react-ui/styles/markdown.css`, which `src/index.css` imports. Without
+  that import, markdown renders unstyled.
+- The `table` override wraps tables in an `overflow-x-auto` box. Without it, a wide
+  table widens the whole thread and causes page-level horizontal scroll.
+- `components/Chat/ToolFallback.jsx` is registered via
+  `assistantMessage.components.ToolFallback`. `AssistantReasoningMessage` renders it
+  for tool calls with no registered tool UI (`part.toolUI ?? <ToolFallback/>`). It shows
+  name and status only.
+- Empty-chat prompts are `welcome.suggestions` on `<Thread>` in `App.jsx`. Each prompt
+  should map to an existing tool.
+- Reasoning uses the custom `ReasoningDisclosure` in `reasoning.jsx`. Two assistant-ui
+  options were checked and rejected for 0.14:
+  - The core `ChainOfThoughtPrimitive` groups adjacent tool calls with reasoning, so it
+    would hide tool cards when the chain is collapsed. Tool calls stay ungrouped here.
+  - The `Reasoning` element (auto-open, duration, shimmer) is only in the 0.15 line.
+  Replace `ReasoningDisclosure` with that element when `react-ui` supports 0.15.
+
 ### Custom AssistantMessage
 
 `AssistantReasoningMessage` replaces the default to show:
-1. Reasoning blocks (` thinking` content from DeepSeek-R1 style models)
-2. Tool calls/results inline
+1. Reasoning blocks (`thinking` content from the backend), in the collapsible disclosure
+2. One collapsible "Trace" box per turn (on the first assistant message of the turn) holding the reasoning and each tool call's "Tool trace" (arguments, result as JSON), in order; the registered tool cards (from `s.tools.toolUIs`), each with its "Model used for this result" card above it, render right under the trace, above the answer
 3. Markdown text content
 
 Registered via: `<Thread components={{ AssistantMessage: AssistantReasoningMessage }} />`
@@ -94,9 +121,17 @@ Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning i
 - Tool calls render their registered `part.toolUI` card in the normal message
   flow; tool cards own their user-facing inputs and results.
 
-The reasoning collapsible component lives at `src/components/assistant-ui/reasoning.jsx` — a lightweight JSX implementation (no shadcn/ui or lucide-react deps) providing `ReasoningRoot`, `ReasoningTrigger`, `ReasoningContent`, `ReasoningText`.
+The reasoning collapsible lives at `src/components/assistant-ui/reasoning.jsx` — one lightweight JSX component, `ReasoningDisclosure` (no shadcn/ui or lucide-react deps). It uses assistant-ui's `useScrollLock`; the open state is local.
 
 **Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
+
+**Running indicator**: assistant-ui 0.14 has no loader in `react-ui`. Use the built-in
+`indicator` part from `MessagePrimitive.GroupedParts` (emitted only while the message is running,
+default mode `"no-text"`), rendered by `components/Chat/RunningIndicator.jsx`. The custom
+`if (part.type !== "text") return null` filter silently hides it, so keep the `indicator` case
+above that filter. Before the first assistant message exists, nothing is rendered, so
+`PendingRunIndicator` is passed as `Thread` `components.MessagesFooter` in `App.jsx`. It shows
+while `thread.isRunning` and the last message is from the user.
 
 **Intermediate assistant text gotcha**: if the backend streams an `AIMessage`
 that includes both visible text and a `tool-call`, this component renders that
@@ -111,7 +146,7 @@ User types query
   → useXAIRuntime() sends via @langchain/langgraph-sdk Client
   → SSE stream from LangGraph Server (port 8123)
   → Stream chunks: messages, updates, custom events
-  → Custom events: step (→ StepIndicator)
+  → Custom events: step (emitted by the backend, not shown)
   → Tool calls matched to makeAssistantToolUI components
   → Tool results rendered as cards/charts in chat
 ```
@@ -164,14 +199,32 @@ The model upload modal supports optional CSV training-data upload:
 
 - Text-model smoke tests do not require fake tabular `feature_specs`. `DatasetMetadata.feature_specs` defaults to an empty list, so the upload form can submit an empty Features field for text models as long as `datasetName` is filled in and `targetClasses` are provided when useful.
 
-## Step Indicator
+## Agent Run Duration
 
-`StepIndicator.jsx` reads from `agentStep.js` (a `useSyncExternalStore` singleton):
-- Backend emits custom events via `StreamWriter` in nodes: `analyzing`, `tool_selected`, `running_tool`
-- The model router also emits `routing_model`; treat it like the other progress
-  steps so the UI can surface auto-selected model changes without extra message text.
-- Frontend `StepIndicator` shows animated indicator at bottom of chat
-- Consumed by `useLangGraphRuntime.js` stream interceptor
+- The stream wrapper in `useLangGraphRuntime.js` times each run from the send
+  call to the end of the stream (including tool execution) and stores it with
+  `setRunDuration(messageId, ms)` in `lib/runDuration.js`. The ID is the LangGraph
+  message ID of the run's last assistant message.
+- `AssistantMessageActions` renders "Took 4.2 s" next to `LLM: …`. Format with
+  `utils/formatDuration.js`. Values persist in `localStorage` (capped at 500
+  entries), so historical messages keep their time after a refresh.
+- Do not use `useMessageTiming()` from `@assistant-ui/react` for this. Its
+  `metadata.timing` only spans from when the final message first appears, so it
+  leaves out tool execution time and shows a misleadingly short duration on
+  tool-using answers.
+
+## First-Run LLM Setup
+
+- `main.jsx` wraps `<App />` in `components/Setup/SetupGate.jsx`. The gate calls
+  `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
+  `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
+  every 3 s while the backend is still starting.
+- `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
+  from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
+  (tested in `tests/utils/llmSetup.test.js`).
+- The form never displays a saved API key. A blank key field keeps the saved one. If the
+  endpoint is unreachable, the save is rejected unless the user picks "Save anyway" (sends
+  `skip_check: true`).
 
 ## Common Mistakes to Avoid
 
@@ -194,9 +247,6 @@ The model upload modal supports optional CSV training-data upload:
     favor of toolkit-based tool registration. The app still uses the older
     component-registration pattern, so do not mix a migration to toolkits into
     unrelated UI cleanup tasks.
-11. `AssistantReasoningMessage` is the shared tool-call shell. Never render
-    `part.args` or `part.result` as a generic JSON inspector there; tool cards
-    own their structured, user-facing input and result presentation.
 12. The default `Thread` composer uses the `.aui-composer-root:focus-within`
     border state from `@assistant-ui/react-ui`. If the input looks "selected"
     while typing, neutralize that class in `src/index.css` instead of tweaking
@@ -219,6 +269,11 @@ The model upload modal supports optional CSV training-data upload:
 17. The frontend test command uses explicit directory globs. When adding tests
     outside `src/utils`, `tests/utils`, or `tests/components/Explanation`, add
     the new directory to `package.json` so `npm test` executes it in CI.
+18. `useLangGraphRuntime()` only gives the runtime an `onCancel` when
+    `unstable_allowCancellation: true` is passed. Without it the composer's
+    `ComposerPrimitive.Cancel` (Stop) button silently does nothing. Keep the flag in
+    `useXAIRuntime()`. The abort signal reaches the SDK stream, and `onDisconnect: "cancel"`
+    (the default in `unstable_createLangGraphStream`) cancels the server-side run.
 ### Image Model Metadata
 
 - The model upload form has an explicit image-classifier mode so `.pkl` image classifiers can provide the same contract as `.pt` models. Image mode collects target height/width, color mode, padding value, and optional channel normalization; dimensions are serialized as `[height, width]`.
@@ -231,8 +286,11 @@ The model upload modal supports optional CSV training-data upload:
   reloads and is not cleared after sending a message.
 - Before uploading from a new chat, call `aui.threadListItem().initialize()` and
   upload against the returned `remoteId`. The stream wrapper must pass that same
-  ID as `runConfig.configurable.xai_thread_id`; never pass an `instance_id` from
-  the browser into tool calls.
+  ID as the run `context` (`{ thread_id }`, added by `withThreadContext()` in
+  `src/utils/threadContextClient.js`, because `unstable_createLangGraphStream` forwards
+  only `config`, never `context`); never pass an `instance_id` from the browser into
+  tool calls. Do not also set `runConfig.configurable`: LangGraph Server answers 400
+  "Cannot specify both configurable and context".
 - Thread deletion is ordered: delete the backend attachment first, then the
   LangGraph thread. Propagate cleanup errors so the chat is retained when the
   attachment cannot be safely removed.

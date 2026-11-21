@@ -123,7 +123,7 @@ flowchart TD
     UI["React + AssistantUI<br/>:5173"] -- "LangGraph SDK · SSE" --> LG["LangGraph agent server<br/>:8123"]
     UI -- "REST: uploads, models, titles" --> API["FastAPI backend<br/>:8001"]
     LG --> ALG["SIMXAI 6-step loop<br/>(conv/)"]
-    ALG --> TOOLS["Manifest-driven XAI tools<br/>(agent/tools/)"]
+    ALG --> TOOLS["Auto-discovered XAI tools<br/>(agent/tools/)"]
     TOOLS --> XAI["Framework-pure XAI methods<br/>SHAP · LIME · Grad-CAM · DiCE"]
     LG <--> LLM[("Ollama / OpenAI-compatible LLM")]
 ```
@@ -150,7 +150,7 @@ backend/
 ├── src/
 │   ├── xai/       # Framework-independent XAI methods
 │   ├── conv/      # SIMXAI algorithm (pure Python)
-│   ├── agent/     # LangGraph graph and manifest-driven tool wrappers
+│   ├── agent/     # LangGraph graph and auto-discovered tool wrappers
 │   ├── api/       # FastAPI application and routes
 │   └── config/    # Environment settings and prompts
 └── tests/
@@ -211,6 +211,63 @@ a default such as 32×32.
 | `LLM_BASE_URL` | `http://localhost:11434` | LLM API base URL |
 | `LLM_API_KEY` | *(empty)* | API key for hosted endpoints |
 | `UPLOAD_DIR` | `uploads/` | Shared model and instance storage |
+
+## 🐳 Run with one Docker command
+
+The standalone image runs the frontend, API and agent in one container. You don't need a `.env`
+file: enter the LLM connection in the app after it starts.
+
+> [!WARNING]
+> **Trusted users only.** The app has no login. Anyone who can reach the port can use it and change
+> the LLM connection. Run it on your own machine, or on a server that only trusted people can reach.
+
+The image is private until the repository is published. Collaborators log in once with a GitHub
+personal access token that has the `read:packages` scope:
+
+```bash
+echo <YOUR_TOKEN> | docker login ghcr.io -u <your-github-username> --password-stdin
+```
+
+Start the app:
+
+```bash
+docker run -d --name simxai --restart unless-stopped -p 8080:8080 \
+  --add-host=host.docker.internal:host-gateway \
+  -v simxai-data:/data \
+  ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
+```
+
+Open <http://localhost:8080>. The first visit shows the **LLM setup** window. Fill in the fields
+for your model server:
+
+| Field | Ollama on the same machine | Ollama Cloud | vLLM on the same machine |
+|-------|----------------------------|--------------|--------------------------|
+| Provider | `ollama` | `ollama` | `openai-compatible` |
+| Base URL | `http://host.docker.internal:11434` | the endpoint from your Ollama Cloud account | `http://host.docker.internal:8000/v1` |
+| API key | leave empty | your key | leave empty |
+| Model | the model name you pulled | the cloud model name | the name from `--served-model-name` |
+
+Notes:
+
+- **Inside the container, `localhost` means the container itself.** Use `host.docker.internal` to
+  reach a server on the same machine. A remote server uses its own address.
+- **Servers on the same machine must accept connections from Docker.** Start Ollama with
+  `OLLAMA_HOST=0.0.0.0:11434` and vLLM with `--host 0.0.0.0` if the container cannot reach them.
+- The save only succeeds when the endpoint answers. Choose **Save anyway** to keep an endpoint that
+  is currently unreachable.
+- Change the connection later from the **LLM connection** dialog in the sidebar.
+- Your uploads, chats and LLM settings live in the `simxai-data` volume. Keep it to keep your data.
+
+Useful commands:
+
+```bash
+docker logs -f simxai                      # watch the logs
+docker stop simxai && docker rm simxai     # stop and remove the container; the volume stays
+docker pull ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
+```
+
+To upgrade, pull the new image, remove the container, and run the start command again. The volume
+is kept.
 
 ## 🐳 Docker deployment
 

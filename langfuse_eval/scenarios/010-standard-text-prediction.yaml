@@ -1,0 +1,55 @@
+id: standard-text-prediction-010
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  - alias: sentiment
+    catalog_name: sentiment
+  turns:
+  - text: 'Using the sentiment model, classify: great reliable product'
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: sentiment
+    arguments:
+    - path: instance.text
+      mode: normalized_string
+      expected: great reliable product
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: wrong_modality
+    description: Text is sent to a non-text model
+    evidence:
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Route prediction to text model
+  suite: smoke
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

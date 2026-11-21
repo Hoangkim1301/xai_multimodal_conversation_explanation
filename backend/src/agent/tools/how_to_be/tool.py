@@ -6,13 +6,19 @@ from src.models import metadata as meta_module
 from src.xai.counterfactual import CounterfactualExplainer
 
 
-@tool
+@tool(parse_docstring=True)
 def explain_how_to_be_that(instance: dict, target_label: str, model_id: str | None = None) -> dict:
     """Suggest verified changes that make the model predict a target label.
 
-    Text uses LIME-guided Polyjuice generation with protected named entities.
-    Tabular data uses DiCE when training data is available and
-    the existing synthetic perturbation fallback otherwise.
+    Use when the user asks how an input would have to change to get a different
+    prediction. Supported for tabular and text models.
+
+    Args:
+        instance: The input to analyze. Tabular models take a mapping of feature name to value
+            and text models take a mapping with the key "text" holding the string to classify.
+            Image models are not supported by this tool.
+        target_label: The label the user wants predicted (use a class label from the model catalog).
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

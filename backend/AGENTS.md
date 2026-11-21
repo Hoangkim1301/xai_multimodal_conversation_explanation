@@ -24,16 +24,19 @@ If you need to cross a boundary, create an interface/dependency injection point 
 ## LangGraph Gotchas
 
 - **Do NOT pass `checkpointer=` in `graph.py`** when using `langgraph dev`. LangGraph Server manages it automatically. Adding one causes double-persistence bugs.
+- `graph.py` exports `with_tracing(builder.compile())` (`src/agent/tracing.py`). With no Langfuse keys it returns the compiled graph itself; with keys it returns `compiled.with_config({"callbacks": [...]})`, which must stay a `CompiledStateGraph` with its context schema. Server-run tracing further requires `langgraph-api` >= 0.10 (see root AGENTS.md, Langfuse section).
 - `tools_condition` is imported from `langgraph.prebuilt` — it returns `"tools"` or `END`. We wrap it in `route_after_agent()` to route END directly to `END`.
-- The graph is: `START → agent → validate → tools → agent → ...` with `clarify → END` and direct `END` as exits.
-- `StreamWriter` (from `langgraph.types`) is used in nodes to emit custom events (`analyzing`, `tool_selected`, `running_tool`) that the frontend's `StepIndicator` consumes.
-- Multi-model routing is currently resolved inside `validate_tool_args()` via
-  `resolve_model_for_state()`; production `graph.py` does not register a separate
-  `route_model` node. The main agent injects a compact `model_catalog` into the
-  system prompt, and the model may emit `model_id` inside a tool call. Python then
-  validates that ID against the catalog, stores `selected_model_id` in per-turn
-  state, and the tool runner injects it before `ToolNode` execution. Some test
-  graphs still include a separate `route_model` node to model that boundary.
+- The graph is `START → prepare → agent → END`. `prepare_turn` (in `nodes.py`) writes the per-turn `model_catalog` and `active_image_id` into the state and emits the `analyzing` step. `agent` is a `create_agent` graph built once by `build_agent()` (`nodes.py`) and used directly as a node. The LLM loops model → tools → model until it replies without tool calls. Do not call the agent with `invoke` inside a node: its model tokens would not reach the stream.
+- `XAIToolGuard` (`middleware.py`, `wrap_tool_call`) checks each tool call in code before it runs: model conflict or unknown `model_id`, missing image attachment for image tools, then `validate_args`. A refused call returns a `ToolMessage` with `"status": "not_executed"`, a `reason` and an `instruction`; the model then fixes the call or asks the user in its own reply. After `MAX_REJECTED_TOOL_CALLS` (3) refusals in one turn, the instruction tells the model to stop calling tools.
+- `TurnContext` (`middleware.py`) sets the model, system prompt and thread image per request (`wrap_model_call`, via `request.override`), caps a turn at `MAX_MODEL_CALLS` (15) model calls with a fixed reply (`before_model`, `jump_to: end`), and normalizes each reply (`after_model`). Per-turn data is read from the state and the typed run context (`runtime.context`), not closures, so the agent graph can stay static.
+- Model choice is per tool call: the model passes `model_id`, the guard checks it against the catalog and injects the resolved ID. `model_used` is added to JSON tool results from the selected catalog entry; keep it to display-safe fields (name, modality, model type).
+- `stream_writer()` (`middleware.py`, wraps `langgraph.config.get_stream_writer`) emits custom step events (`analyzing`, `tool_selected`, `running_tool`). The frontend ignores them; the trace comes from message parts.
+- Multi-model routing is resolved by `XAIToolGuard` (`middleware.py`) through
+  `resolve_model_for_state()` (`model_routing.py`), which takes and returns plain dicts
+  (`routing_ok`, `selected_model_id`, ...); these keys are not `AgentState` fields.
+  `graph.py` has no `route_model` node. The agent injects a compact `model_catalog` into the
+  system prompt, and the model may emit `model_id` inside a tool call. Python validates that
+  ID against the catalog and the guard injects the resolved ID into the tool call before it runs.
 - The main `call_model()` node can return an `AIMessage` that contains both
   visible text and `tool_calls`. LangGraph will still continue into `tools`,
   so that intermediate text is streamed to the UI before the post-tool
@@ -43,43 +46,55 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - **Title generation is NOT in the graph.** It's handled by a separate `POST /title` endpoint in `src/api/routes/title.py`. The frontend's `generateTitle` adapter calls this endpoint after the first run completes. This avoids `messages/*` event leaks from internal LLM calls inside graph nodes.
 - Internal structured-output LLM calls, such as model routing, can still produce `messages` stream events when invoked inside a graph node. Tag the complete wrapped runnable with `nostream`; the frontend also filters `route_model` message metadata as a defense against provider/version-specific tag propagation issues.
 - `get_llm_opinion()` makes an internal JSON-only LLM call inside `ToolNode`. It must invoke the model with the `nostream` tag so the transient JSON response never reaches the chat before the tool result and final assistant response.
-- `run_tools()` enriches JSON tool results with a small public `model_used` object from the selected catalog entry. Keep it limited to display-safe fields (name, modality, model type); never expose router prompts or structured decisions.
 - Chat attachments are sent to the conversational LLM automatically; do not add a manual
   vision-capability flag. If the provider explicitly rejects image or multimodal
-  input, `call_model()` retries once with text-only attachment metadata. Unrelated
+  input, `TurnContext.wrap_model_call` retries once with text-only attachment metadata. Unrelated
   authentication, network, rate-limit, and model errors must still propagate.
+
+## Run Context (`XAIContext`)
+
+- The client sends `context={"thread_id": ...}` on the run (LangGraph SDK `runs.stream(..., context=...)`); the frontend and the evaluation runner both do. `XAIContext` (`agent/context.py`, a dataclass) is the schema, passed to both `StateGraph(AgentState, context_schema=XAIContext)` and `create_agent(..., context_schema=XAIContext)`. Read it as `runtime.context` (a `Runtime[XAIContext]` parameter in nodes, `request.runtime` in middleware); it is `None` when the client sent no context, so `get_thread_id()` returns `None` then. There is no `configurable["xai_thread_id"]` fallback.
+- The outer graph MUST declare `context_schema`: `langgraph-api` filters the request context by the graph's context JSON schema and silently drops keys it does not list. A dict context is coerced to the dataclass by the outer graph; the nested `create_agent` node inherits it from the parent runtime.
+- The server rejects a run that sets both `config.configurable` and `context` (HTTP 400). Send `context` only.
+- Add new per-run client data as a field on `XAIContext`; never put it in the graph state.
 
 ## Tool Discovery Pattern
 
-Tools are **subdirectories**, not flat files:
+Tools are **subdirectories**, not flat files, and there are no manifests:
 
 ```
 tools/
   prediction/
-    tool.py        ← @tool decorated function
-    manifest.json  ← { name, description, enabled, manifest_version }
+    tool.py        ← module-level @tool(parse_docstring=True) function(s)
   local_expl/
     tool.py
-    manifest.json
 ```
 
-- `registry.py` scans subdirectories, loads manifests, validates, imports tool modules.
-- Duplicate tool names cause a hard startup error.
-- Adding a new tool: create subdir + `tool.py` + `manifest.json`, add import to `__init__.py`. That's it — discovery is automatic.
-- Static fallback list in `_get_static_tools()` exists for bootstrapping but should not be relied on.
+- To add a tool, create `tools/<name>/tool.py` with a `@tool(parse_docstring=True)` function. Discovery is automatic: `registry.py` (`discover_tools()`, result in `TOOLS`) imports `src.agent.tools.<name>.tool` for every folder that has a `tool.py` (names starting with `_` are skipped) and collects each module-level `BaseTool`. No `__init__.py`, manifest or registration is needed (`pkgutil.iter_modules` is not used because most tool folders have no `__init__.py`). `tools/__init__.py` has no re-exports; import a tool from its `<name>.tool` module.
+- Duplicate tool names raise `ValueError` at startup, and an import error in any tool module propagates instead of being skipped.
+- Disable a tool with the `disabled_tools` setting (`DISABLED_TOOLS` env var, comma-separated names). A name that matches no tool only logs a warning.
+- The description the model sees is the docstring. `apply_description()` in `registry.py` is the single seam for a future prompt-management service; it returns the tool unchanged today.
+- `parse_docstring=True` pitfalls (verified against langchain-core 1.4): every line inside `Args:` that contains a colon starts a new argument, so continuation lines must not contain `:` (write prose, not `{"text": ...}` examples, after the first line of an argument). A docstring without an `Args:` section raises `ValueError`; an argument missing from `Args:` silently gets no description, and `tests/agent/tools/test_tool_schemas.py` fails when one is missing. The `Returns:` block is dropped from the description automatically. Document `model_id` with the exact catalog sentence, which the schema test checks.
+- `get_local_explanation(prediction_label=...)` is currently informational: the body never reads it and always explains the model's own prediction. It stays in the schema because it is part of the documented function set (`FUNCTION_SPECS`); its description says so.
+- When a tool's required arguments change, update `FUNCTION_SPECS` (`conv/function_spec.py`) too: `tests/agent/tools/test_tool_name_parity.py` fails if the spec's required arguments, the registry, `MODEL_SENSITIVE_TOOLS` or `IMAGE_INSTANCE_TOOL_NAMES` disagree.
 
 ## LLM Provider Pattern
 
-`nodes.py` handles two providers:
+`create_llm()` in `llm_factory.py` builds the chat model for two providers. `nodes.py`, `title.py` and `get_llm_opinion` all call it:
 
-1. **Ollama** (default): `ChatOllama` from `langchain-ollama`. No API key needed.
-2. **OpenAI-compatible**: `ChatOpenAI` from `langchain-openai` with custom `base_url`. Requires `LLM_API_KEY`.
+1. **`openai-compatible`** (aliases `openai`, `openai_compatible`): `ReasoningChatOpenAI` (`src/agent/llm/openai_chat.py`), a `ChatOpenAI` subclass. `LLM_API_KEY` is optional for servers that need none.
+2. **`ollama`**: plain `ChatOllama` from `langchain_ollama` with `reasoning=True` and `output_version="v1"`. Ollama Cloud needs `LLM_API_KEY`.
 
-Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). The `_create_llm()` function is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
+Reasoning is stored as content blocks in streamed chunks and in full messages: `thinking` blocks from `ReasoningChatOpenAI` (`src/agent/llm/reasoning.py`), `reasoning` blocks from Ollama (see below). Read text from a response with `message_content_to_text()`, never `str(content)`. Streamed chunks always carry a list of blocks (thinking at `index` 0, text at `index` 1) so LangChain merges them; a stream must not mix plain string and block content.
 
-- With `langchain-ollama` 1.1.x, Ollama Cloud reasoning is returned as
-  `AIMessage.additional_kwargs["reasoning_content"]` only when `reasoning` is enabled;
-  normalize that field into the explicit `thinking` content block before AssistantUI renders it.
+Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create_llm()` is called at node invocation time (not module load) so a missing endpoint doesn't block LangGraph Server startup.
+
+**Read LLM settings through `llm_config()` (`src/config/runtime_config.py`), never `settings.llm_*` or `settings.agent_model`.** `llm_config()` returns the setup-window file (`SIMXAI_DATA_DIR/config/llm.json`) when present and otherwise the env/`.env` values. It re-reads the file when its mtime or size changes, so the FastAPI and LangGraph processes both pick up a change without a restart. Tests patch `settings` fields for the fallback path and write a file under `tmp_path` (with `monkeypatch.setattr(settings, "simxai_data_dir", ...)`) for the saved path. `_read_saved_config` and `save_llm_config` are the only writers; the setup routes live in `src/api/routes/setup.py`, and its probe calls the endpoint's model-list route (`/v1/models` or `/api/tags`).
+
+**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Client construction lives only in `create_llm()` (`llm_factory.py`); `nodes.py` and `title.py` call it.
+
+- With `langchain-ollama` 1.1.x, `output_version="v1"` makes `ChatOllama` emit standard `{"type": "reasoning", "reasoning": ...}` blocks (index 0, text at index 1 in streams) when `reasoning` is enabled. There is no Ollama subclass. `TurnContext.after_model` (`normalize_ai_message_content`) turns them into the project's `thinking` blocks; the frontend renders both.
+- Keep `response_metadata["output_version"] == "v1"` on stored AI messages. `ChatOllama` replays history through it; a `thinking` block on a message without it raises `ValueError("Unsupported message content type")` on the next model call of a tool turn. `normalize_ai_message_content` keeps the metadata (`model_copy`), so do not rebuild messages from scratch. Regression tests: `tests/agent/llm/test_ollama_reasoning.py`.
 - For Ollama Cloud, pass `LLM_API_KEY` as an Authorization header through ChatOllama's
   client kwargs; the Ollama client does not read this project's `LLM_API_KEY` name automatically.
 - The repository-root `.env` is shared with Docker Compose and therefore contains deployment
@@ -146,7 +161,7 @@ not require FastAPI explanation routes or production instrumentation.
 1. Importing from `api/` inside `agent/` or `conv/` — breaks layer independence
 2. Adding checkpointer to `graph.py` — causes double-persistence with LangGraph Server
 3. Mocking SHAP/LIME in tests — hides real bugs in XAI method integration
-4. Forgetting `__init__.py` in new tool subdirectories — breaks manifest discovery
+4. Writing a colon inside a continuation line of a tool docstring's `Args:` block — `parse_docstring` reads it as a new argument and the import fails (see Tool Discovery Pattern)
 5. Using `import matplotlib.pyplot as plt` in tool functions — not thread-safe, use explicit figure objects
 6. Uploading categorical feature metadata or a raw CSV does not recreate training-time encoding.
    A tabular pickle must include its preprocessing pipeline, or prediction receives raw strings that
@@ -157,9 +172,6 @@ not require FastAPI explanation routes or production instrumentation.
 8. Do not assume classifier outputs are `0/1` indices. Some models predict labels like
    `"good"/"bad"` or `"pos"/"neg"` directly, so label resolution must use the model's
    `classes_` values or the persisted `record.classes` list.
-9. Some legacy model files use `joblib.dump(...)` but still carry a `.pkl` extension.
-   `pickle.load(...)` can fail on those artifacts with `STACK_GLOBAL requires str`, so
-   model loading should fall back to `joblib.load(...)` for compatibility.
 9. Some legacy model files use `joblib.dump(...)` but still carry a `.pkl` extension.
    `pickle.load(...)` can fail on those artifacts with `STACK_GLOBAL requires str`, so
    model loading should fall back to `joblib.load(...)` for compatibility.
@@ -221,7 +233,7 @@ not require FastAPI explanation routes or production instrumentation.
     second. `get_global_explanation()` currently uses the first CSV column as
     the text corpus, while `get_model_performance()` expects the remaining
     column to be the label.
-24. `get_prediction()` is no longer globally classifier-only. Keep the
+24. `get_prediction()` is not classifier-only. Keep the
     classifier gate inside the image/text branches, and let tabular regressors
     return a numeric `predicted_value` plus compatibility keys such as
     `predicted_label`.

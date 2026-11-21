@@ -1,0 +1,271 @@
+{
+  "slug": "bloodmnist",
+  "dataset": "BloodMNIST (MedMNIST+, 28x28 RGB)",
+  "classes": 8,
+  "split_sizes": {
+    "train": 11959,
+    "val": 1712,
+    "test": 3421
+  },
+  "epochs": 15,
+  "params": 288488,
+  "file_mb": 1.142,
+  "train_seconds": 291.1,
+  "total_seconds": 297.0,
+  "torch_threads": 8,
+  "metrics": {
+    "n_train": 11959,
+    "n_test": 3421,
+    "test_acc": 0.9655071616486407,
+    "n_val": 1712,
+    "val_acc": 0.9667056074766355
+  },
+  "scripted_vs_eager_max_abs_diff": 0.0,
+  "epoch_logs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.1083,
+      "seconds": 15.3,
+      "val_acc": 0.7296,
+      "test_acc": 0.7188
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.4492,
+      "seconds": 19.2,
+      "val_acc": 0.4947,
+      "test_acc": 0.5016
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.3325,
+      "seconds": 15.4,
+      "val_acc": 0.816,
+      "test_acc": 0.7992
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.2906,
+      "seconds": 13.3,
+      "val_acc": 0.8347,
+      "test_acc": 0.831
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.2346,
+      "seconds": 14.2,
+      "val_acc": 0.9077,
+      "test_acc": 0.907
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.1974,
+      "seconds": 60.5,
+      "val_acc": 0.8172,
+      "test_acc": 0.815
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.1658,
+      "seconds": 13.7,
+      "val_acc": 0.92,
+      "test_acc": 0.9094
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.1467,
+      "seconds": 15.6,
+      "val_acc": 0.8446,
+      "test_acc": 0.8454
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.1252,
+      "seconds": 14.6,
+      "val_acc": 0.8773,
+      "test_acc": 0.874
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.0908,
+      "seconds": 15.2,
+      "val_acc": 0.9322,
+      "test_acc": 0.9182
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.0676,
+      "seconds": 13.7,
+      "val_acc": 0.9614,
+      "test_acc": 0.9538
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.0521,
+      "seconds": 13.2,
+      "val_acc": 0.9515,
+      "test_acc": 0.9459
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.0414,
+      "seconds": 13.4,
+      "val_acc": 0.9626,
+      "test_acc": 0.9591
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.0317,
+      "seconds": 11.8,
+      "val_acc": 0.9667,
+      "test_acc": 0.9649
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.0276,
+      "seconds": 11.6,
+      "val_acc": 0.9667,
+      "test_acc": 0.9655
+    }
+  ],
+  "verification": {
+    "loader_deserialize_ok": true,
+    "model_type": "RecursiveScriptModule",
+    "first_conv_in_channels": 3,
+    "samples_correct": 6,
+    "samples_total": 6,
+    "samples": [
+      {
+        "file": "sample_images/eosinophil_1.png",
+        "true_class": "eosinophil",
+        "predicted_class": "eosinophil",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          28,
+          28
+        ],
+        "resize_applied": false,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/erythroblast_2.png",
+        "true_class": "erythroblast",
+        "predicted_class": "erythroblast",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          28,
+          28
+        ],
+        "resize_applied": false,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/immature_granulocytes_3.png",
+        "true_class": "immature granulocytes",
+        "predicted_class": "immature granulocytes",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          28,
+          28
+        ],
+        "resize_applied": false,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/lymphocyte_4.png",
+        "true_class": "lymphocyte",
+        "predicted_class": "lymphocyte",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          28,
+          28
+        ],
+        "resize_applied": false,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/neutrophil_5.png",
+        "true_class": "neutrophil",
+        "predicted_class": "neutrophil",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          28,
+          28
+        ],
+        "resize_applied": false,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      {
+        "file": "sample_images/platelet_6.png",
+        "true_class": "platelet",
+        "predicted_class": "platelet",
+        "correct": true,
+        "input_shape": [
+          1,
+          3,
+          28,
+          28
+        ],
+        "resize_applied": false,
+        "padding": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      }
+    ]
+  },
+  "timings_ms": {
+    "forward_scripted_batch1": {
+      "median_ms": 1.62,
+      "min_ms": 1.3,
+      "repeats": 50
+    },
+    "backward_input_gradient_scripted_batch1": {
+      "median_ms": 5.91,
+      "min_ms": 4.68,
+      "repeats": 20
+    },
+    "gradcam_style_backward_eager_batch1": {
+      "median_ms": 8.11,
+      "min_ms": 5.36,
+      "repeats": 20
+    }
+  }
+}

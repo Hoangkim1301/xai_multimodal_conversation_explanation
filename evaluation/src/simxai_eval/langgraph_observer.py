@@ -89,7 +89,7 @@ class LangGraphObserver:
             self.assistant_id,
             input={"messages": [{"role": "human", "content": text}]},
             stream_mode=["messages", "updates", "custom"],
-            config={"configurable": {"xai_thread_id": thread_id}},
+            context={"thread_id": thread_id},
         )
 
         async def consume() -> None:

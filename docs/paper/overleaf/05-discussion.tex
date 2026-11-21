@@ -1,0 +1,53 @@
+% Discussion and limitations (~0.6 page) and Conclusion (~0.2 page). Numbers: frozen run, see 04-benchmark.tex.
+
+\section{Discussion and Limitations}
+
+\paragraph{What the results show.} On our scenarios the agent calls the right tool with the right
+arguments in 90.4\% of runs, so tool choice is mostly not the weak point; when it fails, it often leaves out the model
+identifier or runs a different uploaded model than the one the user named. The larger gap is the step after the tool
+returns: answers built on attribution tools present scores as causes and sometimes state derived or invented numbers as
+facts, and the deterministic checks miss all of it. Only 54.1\% of runs pass both layers. This may matter for tool
+design, because attribution output is what invites the over-reading; we did not test this. One option is for a
+tool that returns attribution scores to also return the wording that is safe to use (a feature \emph{contributes to} a
+prediction; it does not \emph{cause} the outcome) and, where the agent is likely to combine values, the derived quantities
+themselves. A tool whose output is metadata, such as the information tools, shows no such problem in our data.
+
+\paragraph{Two kinds of score.} Checking the trace answers ``did the agent do the right thing?''
+cheaply and reproducibly. It cannot answer ``is what it told the user true?''. The two disagree often: 98 of
+the 244 runs that pass every code check fail at least one judge. A benchmark for a conversational
+explanation agent therefore needs both, with the judge treated as the less certain of the two.
+
+\paragraph{The benchmark needs its own audit.} Reading the 15 scenarios that failed showed that a third of
+them were not agent failures but defects in the scenarios, the checker or the environment: an ambiguity that
+could not be ambiguous, an under-specified request, a rubric that demanded a verbatim copy of a free-text rationale, tight budgets
+that turn one recovered retry into a failure, and a tool that silently could not run for want of a package.
+Repeating the run also showed that 11 scenarios pass in some passes and fail in others, which a single run would hide.
+We recommend, for tool-calling agent benchmarks, repeated runs and a read of every failure before the rates are trusted.
+
+\paragraph{Limitations.} The evidence is preliminary; Section~\ref{sec:bench-validity} gives the details.
+(1)~The scenarios, checker and prompt were tuned on the same 90 cases, so the pass rate is a development-set
+result and not an estimate of performance on new questions. The three passes give an estimate of run-to-run noise, not of
+generalisation.
+(2)~The frozen numbers include five scenarios that we found to be defective; the sensitivity check without them
+gives the same conclusion (94.1\% code checks, 56.1\% strict), and the repaired scenarios were re-run separately and
+are not part of the frozen result.
+(3)~The judges are one model (\texttt{deepseek-v4-pro}); see Section~\ref{sec:bench-validity} for what is known about
+their agreement with human labels. The unrequested-verdict rubric was tightened during this work and its
+results are not comparable with earlier runs.
+(4)~Only one agent model was evaluated, and most tools appear in fewer than ten scenarios.
+(5)~The code checks measure tool use and routing; 38 scenarios check no tool arguments and 19 pass with neither
+arguments nor answer content checked.
+(6)~\texttt{get\_model\_performance} reports in-sample metrics, so it cannot show that a model generalises.
+(7)~There is no user study of the tool layer; the user-study evidence for SIMXAI itself comes from
+prior work~\cite{nguyen2026simxai}.
+(8)~Uploaded model files are executable, so the deployment is limited to a trusted network.
+
+\section{Conclusion}
+
+We described the tool set of a conversational XAI agent for user-uploaded classifiers: ten core tools
+and one opt-in tool, each with its purpose, method, supported modalities and known limits. A black-box
+benchmark of 90 scenarios, each run three times, shows an agent that picks the right tool in 90.4\% of runs, but whose
+answers over-read attribution output: 78 of 270 present scores as causes and 27 are not grounded in the tool result, so
+only 54.1\% of runs pass both the code checks and the judges. A root-cause analysis of the failing scenarios found ten agent
+weaknesses and five defects in the benchmark itself. Next steps are a held-out scenario set, further agent models,
+calibrating the judges against human labels for every rubric, and an evaluation of tool outputs that carry safe wording by design.

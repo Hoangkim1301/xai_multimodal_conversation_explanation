@@ -44,6 +44,20 @@ def load_scenario(path: Path) -> Scenario:
         raise ValueError(f"Invalid scenario {path}: {exc}") from exc
 
 
+def find_scenario_path(cases_root: Path, scenario_id: str) -> Path:
+    """Resolve a scenario file by its ``id`` field, independent of the file name."""
+    matches = [
+        path
+        for path in sorted(cases_root.glob("*.yaml"))
+        if _load_yaml_mapping(path, "scenario").get("id") == scenario_id
+    ]
+    if not matches:
+        raise ValueError(f"No scenario with id {scenario_id!r} in {cases_root}")
+    if len(matches) > 1:
+        raise ValueError(f"Duplicate scenario id {scenario_id!r}: {[p.name for p in matches]}")
+    return matches[0]
+
+
 def load_suite(path: Path) -> SuiteManifest:
     try:
         suite = SuiteManifest.model_validate(_load_yaml_mapping(path, "suite"))

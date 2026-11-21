@@ -1,0 +1,73 @@
+{
+  "name": "gtsrb_cnn",
+  "algorithm": "CNN",
+  "description": "A small three-block CNN that classifies whole German traffic-sign frames into 43 classes. Frames are letterboxed to 32x32 without cropping to the sign region, which matches how uploaded images are preprocessed by the application.",
+  "training_notes": "Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official torchvision train/test split (no validation split used). Train images: 26640. Held-out test accuracy after 12 epochs (final epoch, no checkpoint selection): 88.08% on 12630 test images. Optimizer AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3 before the linear head. Inputs are letterboxed to 32x32 (pad 0) and normalized with the declared mean/std; the TorchScript model takes the normalized NCHW tensor.",
+  "dataset_name": "GTSRB (German Traffic Sign Recognition Benchmark)",
+  "dataset_url": "torchvision datasets.GTSRB (sid.erda.dk archives, via torchvision)",
+  "license": "research use; no license file in the torchvision archive (verify upstream)",
+  "class_labels": [
+    "speed limit 20 km/h",
+    "speed limit 30 km/h",
+    "speed limit 50 km/h",
+    "speed limit 60 km/h",
+    "speed limit 70 km/h",
+    "speed limit 80 km/h",
+    "end of speed limit 80 km/h",
+    "speed limit 100 km/h",
+    "speed limit 120 km/h",
+    "no passing",
+    "no passing for vehicles over 3.5 t",
+    "right-of-way at next intersection",
+    "priority road",
+    "yield",
+    "stop",
+    "no vehicles",
+    "vehicles over 3.5 t prohibited",
+    "no entry",
+    "general caution",
+    "dangerous curve left",
+    "dangerous curve right",
+    "double curve",
+    "bumpy road",
+    "slippery road",
+    "road narrows on the right",
+    "road work",
+    "traffic signals",
+    "pedestrians",
+    "children crossing",
+    "bicycles crossing",
+    "beware of ice or snow",
+    "wild animals crossing",
+    "end of all speed and passing limits",
+    "turn right ahead",
+    "turn left ahead",
+    "ahead only",
+    "go straight or right",
+    "go straight or left",
+    "keep right",
+    "keep left",
+    "roundabout mandatory",
+    "end of no passing",
+    "end of no passing for vehicles over 3.5 t"
+  ],
+  "image_preprocessing": {
+    "size": [
+      32,
+      32
+    ],
+    "color_mode": "rgb",
+    "resize_mode": "letterbox",
+    "pad_value": 0.0,
+    "normalize_mean": [
+      0.3246,
+      0.2971,
+      0.3058
+    ],
+    "normalize_std": [
+      0.2763,
+      0.2625,
+      0.2682
+    ]
+  }
+}

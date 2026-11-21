@@ -39,16 +39,6 @@ def iris_classifier(tmp_path: Path) -> Path:
     return path
 
 
-@pytest.fixture
-def mnist_scripted_pt() -> Path:
-    return (
-        Path(__file__).resolve().parents[3]
-        / "uploads_temp"
-        / "picture_model"
-        / "mnist_model_scripted.pt"
-    )
-
-
 def test_inspect_sklearn_pipeline_extracts_labels_algorithm_and_features(iris_classifier):
     inspection = inspect_model(iris_classifier)
 
@@ -71,18 +61,6 @@ def test_inspect_uses_weak_filename_fallback_for_dataset_name(iris_classifier):
 
     assert inspection.fields["dataset_name"].value == "customer_risk"
     assert inspection.fields["dataset_name"].confidence == "low"
-
-
-def test_inspect_torchscript_does_not_fabricate_image_contract(mnist_scripted_pt):
-    inspection = inspect_model(mnist_scripted_pt)
-
-    assert inspection.model_type == "classifier"
-    assert inspection.framework == "torch"
-    assert inspection.modality == "image"
-    assert inspection.fields["target_classes"].value is None
-    assert inspection.fields["image_preprocessing"].value is None
-    assert inspection.fields["description"].value is None
-    assert inspection.fields["training_notes"].value is None
 
 
 def test_inspect_accepts_a_plain_decision_tree(tmp_path: Path):

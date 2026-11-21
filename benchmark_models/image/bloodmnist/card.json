@@ -1,0 +1,38 @@
+{
+  "name": "bloodmnist_cnn",
+  "algorithm": "CNN",
+  "description": "A small three-block CNN that classifies 28x28 RGB microscopy images of blood cells into 8 classes from the BloodMNIST benchmark. Trained on the official train split and evaluated on the official test split.",
+  "training_notes": "Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official MedMNIST train/val/test. Train images: 11959. Held-out test accuracy after 15 epochs (final epoch, no checkpoint selection): 96.55% on 3421 test images. Validation accuracy: 96.67% on 1712 images. Optimizer AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3 before the linear head. Inputs are letterboxed to 28x28 (pad 0) and normalized with the declared mean/std; the TorchScript model takes the normalized NCHW tensor.",
+  "dataset_name": "BloodMNIST (MedMNIST+, 28x28 RGB)",
+  "dataset_url": "https://zenodo.org/records/10519652/files/bloodmnist.npz",
+  "license": "CC BY 4.0",
+  "class_labels": [
+    "basophil",
+    "eosinophil",
+    "erythroblast",
+    "immature granulocytes",
+    "lymphocyte",
+    "monocyte",
+    "neutrophil",
+    "platelet"
+  ],
+  "image_preprocessing": {
+    "size": [
+      28,
+      28
+    ],
+    "color_mode": "rgb",
+    "resize_mode": "letterbox",
+    "pad_value": 0.0,
+    "normalize_mean": [
+      0.7943,
+      0.6597,
+      0.6962
+    ],
+    "normalize_std": [
+      0.2156,
+      0.2416,
+      0.1179
+    ]
+  }
+}

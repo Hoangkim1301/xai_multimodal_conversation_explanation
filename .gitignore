@@ -39,7 +39,6 @@ start-system.local.ps1.example
 # =============================================================================
 # AI CODING-AGENT FILES — workspace-specific context, not for version control
 # =============================================================================
-AGENTS.md
 !frontend/AGENTS.md
 CLAUDE.md
 IMPLEMENTATION_PLAN.md
@@ -123,3 +122,13 @@ paper/*.aux
 paper/*.out
 paper/*.log
 paper/*.synctex.gz
+
+# Local per-run judge reason logs (langfuse_eval --inprocess-judge)
+langfuse_eval/judge-reasons/
+langfuse_eval/snapshots/
+
+# benchmark model raw downloads
+benchmark_models/**/_raw/
+benchmark_models/**/*.pt
+benchmark_models/_private/
+benchmark_models/_replaced/

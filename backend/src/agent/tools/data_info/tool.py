@@ -5,17 +5,15 @@ from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 
 
-@tool
+@tool(parse_docstring=True)
 def get_data_information(model_id: str | None = None) -> dict:
     """Provide information about the training and evaluation data.
 
-    Use when the user asks about the dataset: features, sample count,
-    feature ranges, target classes.
+    Use when the user asks about the dataset: features, sample count, feature
+    ranges or target classes.
 
-    Returns:
-        Dict with keys: dataset_name, description, n_samples,
-        features (list of feature specs), target_classes,
-        target_description, training_data_available.
+    Args:
+        model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
     if record is None:

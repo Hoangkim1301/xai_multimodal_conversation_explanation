@@ -5,55 +5,58 @@ import {
 } from "@assistant-ui/react-langgraph";
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
-import { setAgentStep } from "../lib/agentStep";
+import { setRunDuration } from "../lib/runDuration";
 import { deleteThreadInstance } from "../services/api";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
+import { withThreadContext } from "../utils/threadContextClient";
+
+/** LangGraph message ID of an assistant message in a `messages*` stream chunk, or null. */
+function getAssistantMessageId(chunk) {
+  if (typeof chunk?.event !== "string" || !chunk.event.startsWith("messages")) return null;
+  const message = Array.isArray(chunk.data) ? chunk.data[0] : null;
+  if (typeof message?.id !== "string") return null;
+  return message.type === "ai" || message.type === "AIMessageChunk" ? message.id : null;
+}
 
 /**
  * Builds the stream callback using the official assistant-ui helper, wrapped
- * to intercept custom `step` events for the StepIndicator component.
+ * to drop custom events (the backend's step events are not shown; the trace
+ * comes from the message parts) and to record how long each run took
+ * (send -> stream end, including tool execution).
  */
 function createStreamWithStepCapture() {
   const baseStream = unstable_createLangGraphStream({
-    client,
+    // Adds the run context `{ thread_id }` that the backend reads from `runtime.context`.
+    client: withThreadContext(client),
     assistantId: "xai_agent",
     streamMode: ["messages", "updates", "custom"],
+    // The agent runs as a subgraph node; without this its token messages are not streamed.
+    streamSubgraphs: true,
   });
 
   return async (messages, config) => {
-    const { externalId } = await config.initialize();
-    const existingRunConfig = config.runConfig ?? {};
-    const existingConfigurable = existingRunConfig.configurable ?? {};
-
-    const response = await baseStream(messages, {
-      ...config,
-      runConfig: {
-        ...existingRunConfig,
-        configurable: {
-          ...existingConfigurable,
-          xai_thread_id: externalId,
-        },
-      },
-      initialize: async () => ({ externalId, threadId: externalId }),
-    });
+    const runStartedAt = performance.now();
+    const response = await baseStream(messages, config);
 
     return (async function* () {
-      for await (const chunk of response) {
-        if (
-          chunk.event === "custom" &&
-          chunk.data?.ns === "step"
-        ) {
-          const stepData = chunk.data.data;
-          if (stepData) {
-            setAgentStep(stepData);
+      let finalMessageId = null;
+      try {
+        for await (const chunk of response) {
+          if (chunk.event === "custom") {
+            // Agent step events are not shown; the trace comes from the message parts.
+            continue;
+          } else if (isInternalAgentMessage(chunk)) {
+            // Internal LLM calls return structured JSON for agent use only.
+            // Never expose them as assistant messages.
+            continue;
+          } else {
+            // The last assistant message seen is the run's final answer.
+            finalMessageId = getAssistantMessageId(chunk) ?? finalMessageId;
+            yield chunk;
           }
-        } else if (isInternalAgentMessage(chunk)) {
-          // Internal LLM calls return structured JSON for agent use only.
-          // Never expose them as assistant messages.
-          continue;
-        } else {
-          yield chunk;
         }
+      } finally {
+        setRunDuration(finalMessageId, performance.now() - runStartedAt);
       }
     })();
   };
@@ -155,6 +158,9 @@ export function useXAIRuntime() {
       }
     },
     stream,
+    // Without this the runtime has no `onCancel`, so the composer's Stop button does nothing.
+    // Cancelling aborts the stream; the SDK's `onDisconnect: "cancel"` then cancels the run.
+    unstable_allowCancellation: true,
   });
 
   return runtime;

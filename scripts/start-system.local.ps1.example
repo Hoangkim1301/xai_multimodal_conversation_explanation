@@ -1,7 +1,0 @@
-# Optional local overrides for scripts/start-system.ps1
-# Copy this file to scripts/start-system.local.ps1 and fill in your own values.
-
-$ModelName = "gpt-oss-120b"
-$ApiKey = ""
-$LlmBaseUrl = "https://ollama.com/v1"
-$LlmProvider = "openai-compatible"
