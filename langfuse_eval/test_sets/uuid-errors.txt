@@ -1,0 +1,23 @@
+# 21 scenarios where gpt-oss-120b first sent a mistyped or wrong model id.
+# Run: simxai-langfuse-eval run --dataset simxai/benchmark-extra --ids $(grep -v '^#' langfuse_eval/test_sets/uuid-errors.txt | paste -sd,)
+bm-correction-breast-cancer-wisconsin-246
+bm-insist-bank-marketing-340
+bm-local-explanation-steel-plates-323
+bm-text-adversarial-pressure-emotion-431
+bm-text-correction-emotion-430
+bm-text-data-information-emotion-418
+bm-text-follow-up-emotion-428
+bm-text-global-explanation-emotion-421
+bm-text-how-to-be-emotion-425
+bm-text-how-to-still-emotion-426
+bm-text-local-explanation-emotion-422
+bm-text-local-explanation-emotion-423
+bm-text-model-information-emotion-417
+bm-text-output-information-emotion-419
+bm-text-performance-emotion-420
+bm-text-prediction-banking77-400
+bm-text-prediction-emotion-416
+bm-text-prediction-financial-phrasebank-432
+bm-text-what-if-emotion-427
+bm-text-why-not-emotion-424
+bm-why-not-bank-marketing-335

@@ -25,14 +25,14 @@ expected_output:
     arguments:
     - path: instance.text
       mode: exact
-      expected: Walking into that dark basement made me feel really scared and uneasy
+      expected: Walking into that dark basement made me feel really scared and uneasy.
   - name: get_local_explanation
     turn_index: 2
     selected_model_id: emotion
     arguments:
     - path: instance.text
       mode: exact
-      expected: Walking into that dark basement made me feel really scared and uneasy
+      expected: Walking into that dark basement made me feel really scared and uneasy.
   forbidden_tools:
   - get_llm_opinion
   response:
