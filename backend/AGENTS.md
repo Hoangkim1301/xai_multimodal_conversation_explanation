@@ -279,3 +279,20 @@ not require FastAPI explanation routes or production instrumentation.
 
 - The initial Docker deployment uses the LangGraph in-memory runtime with file-backed persistence, not Redis/PostgreSQL. Run the API module directly with `python -m langgraph_api.cli --no-reload --runtime-edition inmem`; do not use `langgraph dev` in Compose.
 - The agent container must use `/app` as its working directory and mount a persistent volume at `/app/.langgraph_api`, because the runtime writes relative pickle files there. Run exactly one agent container; horizontal replicas must wait for the PostgreSQL/Redis migration tracked in GitHub issue #81.
+
+## Backend Notes (moved from root AGENTS.md)
+
+- The 10 core XAI functions plus optional `get_llm_opinion` make 11 registered tools. Backend serves convention-based tool discovery, model CRUD, training data upload, and instance upload.
+- Model-scoped documentation search (`glob_model_knowledge` / `grep_model_knowledge`) is **not** in the codebase. Do not document or call these tools as available; restoring them is a new feature. The git history (`0532392`, `6938bda`) is the reference if it is revived. The agent has no file-search or shell tools today.
+- Title generation uses the standard AssistantUI `generateTitle` adapter pattern — a FastAPI endpoint (`POST /title`) is called after the first exchange, not a graph node. This avoids `messages/*` event leaks from internal LLM calls.
+- Backend tests assume the `backend/` directory is on `PYTHONPATH`. Run them from `backend/` or use `scripts/test-backend.ps1`; invoking `pytest backend/tests ...` from the repo root causes `ModuleNotFoundError: src`.
+- Image-facing tools (`get_prediction`, `get_local_explanation`, `explain_why_not`) require an explicit uploaded `instance_id`. Do not rely on a "latest uploaded image" fallback because persisted instance state can leak across sessions/tests and produce misleading modality errors.
+- Transformer text attention explanations may need an eager-attention retry. Recent Hugging Face / PyTorch defaults can return no attentions under SDPA for `output_attentions=True`, so `src/xai/text.py` includes an eager fallback via `set_attn_implementation("eager")`.
+- Image tools: describe letterbox padding as padding, never as cropping; image explanations may include an original-coordinate overlay. Models without a reliable target size are rejected at upload (known legacy bundles may use narrowly scoped metadata inference).
+
+### Model Upload Inspection
+
+- `POST /upload/inspect` is a read-only metadata suggestion path. It may deserialize a trusted `.pkl`/`.pt` artifact into a temporary file, but must not call `loader.register()`, persist `registry.json`, or activate a model.
+- Inspection fields carry source/confidence information. Keep uncertain descriptions, training notes, dataset names, feature types, class labels, and image preprocessing values empty instead of presenting guesses as facts.
+- `/upload/inspect` still deserializes the artifact (`inspect_model → load_model`), so it is exactly as code-executing as `/upload`; gate or sandbox both together. See `docs/vps-multi-user-analysis.md` for the multi-user/auth analysis.
+- LLM client construction lives in `agent/llm_factory.py` (`create_llm()`), used by `agent/nodes.py` and `api/routes/title.py`; any per-user/BYOK LLM change goes there.
