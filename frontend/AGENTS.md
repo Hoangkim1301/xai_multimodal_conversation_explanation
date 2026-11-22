@@ -294,3 +294,4 @@ The model upload modal supports optional CSV training-data upload:
 - Thread deletion is ordered: delete the backend attachment first, then the
   LangGraph thread. Propagate cleanup errors so the chat is retained when the
   attachment cannot be safely removed.
+- The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.

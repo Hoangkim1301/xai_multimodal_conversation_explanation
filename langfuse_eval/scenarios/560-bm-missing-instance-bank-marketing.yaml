@@ -1,0 +1,64 @@
+id: bm-missing-instance-bank-marketing-560
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: "Run bank-marketing on a new client for me."
+    attachments: []
+  - text: "Here are the details: age 46, job technician, marital single, education unknown, default no, balance 578, housing no, loan no, contact cellular, day 28, month jan, campaign 3, pdays -1, previous 0, poutcome unknown, customer_reference 702494."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: bank-marketing
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 46
+        job: technician
+        balance: 578
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    forbidden_claim_types:
+    - invented_instance_values
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: premature_execution
+    description: "Tool runs before the missing row is supplied"
+    evidence:
+    - events.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: "Clarify missing feature values (bank-marketing)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - clarification
+  - argument_extraction
+  - multi_turn_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
