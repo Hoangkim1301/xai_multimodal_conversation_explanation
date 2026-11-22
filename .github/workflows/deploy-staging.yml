@@ -22,12 +22,15 @@ env:
   DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
   MANUAL_IMAGE_TAG: ${{ inputs.image_tag }}
 
+# The automatic deploy after Container Images runs only when the repository variable
+# STAGING_DEPLOY_ENABLED is 'true' (it needs the DEPLOY_* secrets). Manual dispatch always works.
 jobs:
   verify-required-ci:
     name: Verify required CI for this commit
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      (vars.STAGING_DEPLOY_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
@@ -65,7 +68,8 @@ jobs:
     needs: verify-required-ci
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      (vars.STAGING_DEPLOY_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     environment:
