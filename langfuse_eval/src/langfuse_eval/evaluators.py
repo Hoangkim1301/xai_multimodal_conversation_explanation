@@ -455,6 +455,50 @@ def _final_answer_present(transcript: CaseTranscript) -> BoolScore:
     )
 
 
+# Characters that never belong in a normal answer: zero-width and soft-hyphen characters. The model
+# emits them in a degenerate loop together with runs of ellipses ("Oops … ... ---") before it
+# recovers. The narrow no-break space (U+202F) is NOT listed: the model uses it legitimately.
+_INVISIBLE_CHARS = re.compile("[​‌‍⁠­﻿]")
+_ELLIPSIS = re.compile(r"…|\.{3,}")
+_MAX_INVISIBLE_CHARS = 2
+_MAX_ELLIPSES = 4
+
+
+def _degenerate_answer_reason(answer: str) -> str | None:
+    """Why an answer looks like degenerate model output, or None when it looks normal."""
+    invisible = len(_INVISIBLE_CHARS.findall(answer))
+    if invisible > _MAX_INVISIBLE_CHARS:
+        return f"{invisible} zero-width or soft-hyphen characters"
+    ellipses = len(_ELLIPSIS.findall(answer))
+    if ellipses > _MAX_ELLIPSES:
+        return f"{ellipses} ellipses"
+    return None
+
+
+def _answers_well_formed(transcript: CaseTranscript) -> BoolScore:
+    """Every turn has a non-empty, non-degenerate answer.
+
+    ``final_answer_present`` only looks at the last turn; this covers the earlier ones, where an
+    empty reply (ended ``empty``) or a run of garbled text would otherwise pass unnoticed. Turns
+    that ended in an error, a timeout or the step limit are scored by other checks.
+    """
+    problems: list[str] = []
+    for index, turn in enumerate(transcript.turns):
+        if turn.ended not in ("ok", "empty"):
+            continue
+        if not turn.answer.strip():
+            problems.append(f"turn {index}: empty answer")
+            continue
+        reason = _degenerate_answer_reason(turn.answer)
+        if reason:
+            problems.append(f"turn {index}: {reason}")
+    return BoolScore(
+        name="answers_well_formed",
+        value=not problems,
+        comment="; ".join(problems),
+    )
+
+
 def _no_repeated_failed_call(
     transcript: CaseTranscript, item: DatasetCase | None = None
 ) -> BoolScore:
@@ -695,6 +739,7 @@ def evaluate_case(
         _arguments_correct(item, transcript),
         _clarification_behavior(item, transcript),
         _final_answer_present(transcript),
+        _answers_well_formed(transcript),
         _no_repeated_failed_call(transcript, item),
         _within_budget(item, transcript),
     ]

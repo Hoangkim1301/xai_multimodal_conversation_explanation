@@ -118,6 +118,7 @@ HARD_SCORE_NAMES = frozenset(
         "arguments_correct",
         "clarification_behavior",
         "final_answer_present",
+        "answers_well_formed",
         "no_repeated_failed_call",
         "within_budget",
         "recovered_from_error",

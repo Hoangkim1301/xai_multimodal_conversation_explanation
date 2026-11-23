@@ -14,6 +14,13 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 - A sixth judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
   `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
   not a hard score. See the 2026-11-23 section of `judges/README.md`.
+- `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
+  an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
+  model sometimes degenerates into "Oops … ..." text). `final_answer_present` only checks the last
+  turn. A degenerate answer passed every judge, so judges are not a substitute for this check.
+- `recovered_from_error` is emitted only for guard refusals that name arguments the agent can fix
+  (`missing_args` other than `chat_image`, or `type_errors`); a missing image or an ambiguous
+  model needs the user and is not scored.
 - Judge verdicts are categorical `true`/`false`/`unknown`. `unknown` is never
   a pass. `report.normalize_verdict` maps strings, booleans, and the NUMERIC
   1/0 form Langfuse returns for boolean scores.

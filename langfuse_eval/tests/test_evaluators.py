@@ -231,6 +231,7 @@ def test_evaluate_case_emits_every_applicable_score() -> None:
         "arguments_correct",
         "clarification_behavior",
         "final_answer_present",
+        "answers_well_formed",
         "no_repeated_failed_call",
         "within_budget",
         "recovered_from_error",
@@ -481,6 +482,33 @@ def test_final_answer_requires_ok_ending_and_text() -> None:
     cases = transcript(turn(answer="High risk.", ended="step_limit"))
     assert score_case(case(), cases)["final_answer_present"].value is False
     assert score_case(case(), transcript())["final_answer_present"].value is False
+
+
+def test_answers_well_formed_passes_normal_answers() -> None:
+    cases = transcript(
+        turn(answer="Predicted label: **low** (100 %) ... see below."),
+        turn(answer="The model predicts high risk."),
+    )
+    assert score_case(case(), cases)["answers_well_formed"].value is True
+
+
+def test_answers_well_formed_flags_an_empty_earlier_turn() -> None:
+    cases = transcript(turn(answer="", ended="empty"), turn(answer="Here is the prediction."))
+    score = score_case(case(), cases)["answers_well_formed"]
+    assert score.value is False
+    assert "turn 0: empty answer" in score.comment
+
+
+def test_answers_well_formed_flags_degenerate_text() -> None:
+    junk = "Label: positive ​​​ Oops … ... … ... … ... Done."
+    score = score_case(case(), transcript(turn(answer=junk)))["answers_well_formed"]
+    assert score.value is False
+    assert "turn 0" in score.comment
+
+
+def test_answers_well_formed_ignores_turns_that_ended_in_error() -> None:
+    cases = transcript(turn(answer="", ended="error"), turn(answer="Fine."))
+    assert score_case(case(), cases)["answers_well_formed"].value is True
 
 
 def test_repeated_failed_call_is_detected() -> None:

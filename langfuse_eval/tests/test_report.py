@@ -108,8 +108,9 @@ def test_compare_keeps_models_apart() -> None:
 def test_hard_scores_are_the_plan3_list() -> None:
     from langfuse_eval.report import HARD_SCORES
 
-    assert len(HARD_SCORES) == 13
+    assert len(HARD_SCORES) == 14
     assert "within_budget" in HARD_SCORES
+    assert "answers_well_formed" in HARD_SCORES
 
 
 def test_default_hard_scores_exclude_the_conditional_score() -> None:
@@ -117,7 +118,7 @@ def test_default_hard_scores_exclude_the_conditional_score() -> None:
     absence on a clean item means not applicable, not unknown."""
     from langfuse_eval.report import default_hard_scores
 
-    assert len(default_hard_scores()) == 12
+    assert len(default_hard_scores()) == 13
     assert "recovered_from_error" not in default_hard_scores()
     assert "within_budget" in default_hard_scores()
 
