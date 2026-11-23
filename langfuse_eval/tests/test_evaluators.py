@@ -207,7 +207,12 @@ def test_happy_path_all_hard_scores_true() -> None:
 
 
 def test_evaluate_case_emits_every_applicable_score() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "r"}
+    refusal = {
+        "status": "not_executed",
+        "tool": "get_prediction",
+        "reason": "r",
+        "missing_args": ["instance"],
+    }
     cases = transcript(
         turn(
             calls=[
@@ -645,6 +650,25 @@ def test_recovery_progresses_through_new_missing_args() -> None:
     cases = transcript(turn(calls=[first, progressed]))
     scores = score_case(case(), cases)
     assert scores["recovered_from_error"].value is True
+
+
+def test_missing_attachment_refusal_is_not_a_recoverable_error() -> None:
+    refusal = {
+        "status": "not_executed",
+        "tool": "get_prediction",
+        "reason": "This image model needs an image attached to the chat.",
+        "missing_args": ["chat_image"],
+    }
+    refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
+    scores = score_case(case(), transcript(turn(calls=[refused])))
+    assert "recovered_from_error" not in scores
+
+
+def test_ambiguous_model_refusal_is_not_a_recoverable_error() -> None:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "ambiguous model"}
+    refused = call(args={}, error=refusal, error_kind="guard_refusal")
+    scores = score_case(case(), transcript(turn(calls=[refused])))
+    assert "recovered_from_error" not in scores
 
 
 # ---------------------------------------------------------------------------

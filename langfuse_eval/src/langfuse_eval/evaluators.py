@@ -503,8 +503,26 @@ def _fixes_refusal(refusal: ToolCallRecord, later: ToolCallRecord) -> bool:
     return not (remaining_args & named_args) and not (remaining_types & named_types)
 
 
+# Missing items the agent cannot supply itself: the guard names them like an argument, but the
+# user has to act (attach an image). A refusal for them is not an agent mistake to recover from.
+_USER_SIDE_MISSING = frozenset({"chat_image"})
+
+
+def _agent_fixable_refusal(record: ToolCallRecord) -> bool:
+    """A guard refusal that names wrong or missing tool arguments the agent can correct.
+
+    Refusals that need the user (a missing image attachment, an ambiguous model choice) name
+    no agent-fixable argument, so ``recovered_from_error`` does not apply to them.
+    """
+    if record.error_kind != "guard_refusal":
+        return False
+    payload = record.error or {}
+    missing = set(payload.get("missing_args") or []) - _USER_SIDE_MISSING
+    return bool(missing or payload.get("type_errors"))
+
+
 def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    """Emitted only when a guard refusal occurred; per-turn 3-try window.
+    """Emitted only when an agent-fixable guard refusal occurred; per-turn 3-try window.
 
     The window anchors at the first refusal per tool that names problems, so
     repeated identical refusals consume the middleware's refusal budget instead
@@ -517,9 +535,9 @@ def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> Bool
         window_open: dict[str, tuple[int, ToolCallRecord]] = {}
         for index, record in enumerate(turn.tool_calls):
             if record.error_kind == "guard_refusal":
+                if not _agent_fixable_refusal(record):
+                    continue
                 refused += 1
-                payload = record.error or {}
-                has_problems = bool(payload.get("missing_args") or payload.get("type_errors"))
                 opener = window_open.get(record.name)
                 if (
                     opener is not None
@@ -528,8 +546,7 @@ def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> Bool
                 ):
                     recovered.append(f"turn {turn_index}: {record.name}")
                     window_open.pop(record.name, None)
-                if has_problems:
-                    window_open.setdefault(record.name, (index, record))
+                window_open.setdefault(record.name, (index, record))
                 continue
             opener = window_open.get(record.name)
             if opener is not None and index - opener[0] <= 3 and _fixes_refusal(opener[1], record):
@@ -682,7 +699,7 @@ def evaluate_case(
         _within_budget(item, transcript),
     ]
     refusal_occurred = any(
-        record.error_kind == "guard_refusal"
+        _agent_fixable_refusal(record)
         for turn in transcript.turns
         for record in turn.tool_calls
     )

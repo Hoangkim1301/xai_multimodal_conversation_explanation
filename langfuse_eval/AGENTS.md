@@ -11,6 +11,9 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
+- A sixth judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
+  `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
+  not a hard score. See the 2026-11-23 section of `judges/README.md`.
 - Judge verdicts are categorical `true`/`false`/`unknown`. `unknown` is never
   a pass. `report.normalize_verdict` maps strings, booleans, and the NUMERIC
   1/0 form Langfuse returns for boolean scores.
