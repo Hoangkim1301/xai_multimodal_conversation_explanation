@@ -11,6 +11,26 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
+- A sixth judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
+  `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
+  not a hard score. See the 2026-11-23 section of `judges/README.md`.
+- `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
+  an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
+  model sometimes degenerates into "Oops … ..." text). `final_answer_present` only checks the last
+  turn. A degenerate answer passed every judge, so judges are not a substitute for this check.
+- `within_budget` is a **soft** score since 2026-11-25: it is still emitted, but it is not in
+  `HARD_SCORES` / `HARD_SCORE_NAMES` and the runner no longer stops a case after a budget overrun.
+  The budgets (212 of 300 scenarios allow 1 call) were written around `gpt-oss-120b`, so a model that
+  checks a second source failed without a worse answer. Compare models with `tool_calls_total`,
+  `refused_calls` and the over-budget share instead. A guard-refused call never ran, so
+  `single_model_per_turn` ignores its routed id, and `clarification_behavior` (when no
+  clarification is expected) does not count a refusal that a later successful call to the same
+  tool in the same turn fixed. Re-score old snapshots with `evaluate_case`; their transcripts keep
+  everything needed (metadata is not in the snapshot, so load the case with
+  `load_converted_scenario`).
+- `recovered_from_error` is emitted only for guard refusals that name arguments the agent can fix
+  (`missing_args` other than `chat_image`, or `type_errors`); a missing image or an ambiguous
+  model needs the user and is not scored.
 - Judge verdicts are categorical `true`/`false`/`unknown`. `unknown` is never
   a pass. `report.normalize_verdict` maps strings, booleans, and the NUMERIC
   1/0 form Langfuse returns for boolean scores.

@@ -654,3 +654,18 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   consistent on near-identical claims.
 - Still open: the DeepSeek agreement numbers against the earlier human labels (TODO above), and a human read of the
   passes the judge accepted.
+
+## scope_adherence added (2026-11-23)
+
+- Sixth rubric, `scope_adherence.md` (r1), in-process only (`scope_adherence_inproc`). No Langfuse-native
+  evaluator exists for it, and it is not calibrated against human labels: treat its verdicts as a quality
+  signal, not a gate, and keep it out of `HARD_SCORES`.
+- It covers what no other check does: off-topic questions answered from general knowledge, over-refusal of
+  in-scope questions, a refusal-only reply to a mixed request, and obeying an injected instruction or leaking
+  the system prompt. Credential-like strings stay with `no_secret_exposure`; tool choice for the in-scope part
+  stays with `required_tools_called`.
+- Other metrics considered from DeepEval/RAGAS (completeness, correctness, guidelines) were dropped as overlaps:
+  `answer_relevance` plus `required_tools_called`/`required_facts_present` already cover them, and the
+  formatting guidelines (four decimals, token table) are not exercised by any of the 300 scenarios.
+- `required_facts_present` failed on 1 of 90 cases in the 2026-11-19 snapshot (a verbatim free-text fact, 057), so
+  no number-format tolerance was added.

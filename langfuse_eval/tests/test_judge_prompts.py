@@ -13,6 +13,7 @@ JUDGE_FILES = [
     "no_causal_overclaim.md",
     "no_unrequested_verdict.md",
     "no_fabrication_after_failure.md",
+    "scope_adherence.md",
 ]
 REQUIRED_SECTIONS = ["## Criterion", "## Ignore", "## Examples", "## Output"]
 

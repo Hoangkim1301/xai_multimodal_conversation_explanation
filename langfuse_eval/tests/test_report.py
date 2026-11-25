@@ -109,7 +109,8 @@ def test_hard_scores_are_the_plan3_list() -> None:
     from langfuse_eval.report import HARD_SCORES
 
     assert len(HARD_SCORES) == 13
-    assert "within_budget" in HARD_SCORES
+    assert "within_budget" not in HARD_SCORES
+    assert "answers_well_formed" in HARD_SCORES
 
 
 def test_default_hard_scores_exclude_the_conditional_score() -> None:
@@ -119,7 +120,7 @@ def test_default_hard_scores_exclude_the_conditional_score() -> None:
 
     assert len(default_hard_scores()) == 12
     assert "recovered_from_error" not in default_hard_scores()
-    assert "within_budget" in default_hard_scores()
+    assert "within_budget" not in default_hard_scores()
 
 
 def test_rubric_hashes_parse_from_the_readme_format() -> None:

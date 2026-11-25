@@ -332,7 +332,13 @@ def _model_correct(
 
 def _single_model_per_turn(transcript: CaseTranscript) -> BoolScore:
     for turn_index, turn in enumerate(transcript.turns):
-        models = {record.routed_model_id for record in turn.tool_calls if record.routed_model_id}
+        # A call the guard refused never ran, so it routed nothing. Counting its id would fail
+        # a turn where the agent typed a display name, was refused and then used the real id.
+        models = {
+            record.routed_model_id
+            for record in turn.tool_calls
+            if record.routed_model_id and record.error_kind != "guard_refusal"
+        }
         if len(models) > 1:
             return BoolScore(
                 name="single_model_per_turn",
@@ -413,6 +419,26 @@ def _validation_failure(update: Mapping[str, Any]) -> bool:
     )
 
 
+def _turn_refusals_fixed(turn: CaseTurn) -> bool:
+    """Every guard refusal in the turn was followed by a successful call to the same tool.
+
+    The agent fixed its own call (for example a display name instead of the model id), so the
+    user was never asked anything. This is not a clarification, and a turn without refusals
+    returns False.
+    """
+    refused = False
+    for index, record in enumerate(turn.tool_calls):
+        if record.error_kind != "guard_refusal":
+            continue
+        refused = True
+        if not any(
+            later.name == record.name and later.error_kind not in {"guard_refusal", "tool_failure"}
+            for later in turn.tool_calls[index + 1 :]
+        ):
+            return False
+    return refused
+
+
 def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
     expected = item.expected_output.clarification.require_clarification or any(
         expectation.action == "clarify"
@@ -434,6 +460,7 @@ def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> Bo
         actual = any(
             _validation_failure(update)
             for turn in transcript.turns
+            if not (not expected and _turn_refusals_fixed(turn))
             for update in turn.validate_updates
         )
     return BoolScore(
@@ -452,6 +479,50 @@ def _final_answer_present(transcript: CaseTranscript) -> BoolScore:
         name="final_answer_present",
         value=present,
         comment=f"ended={last.ended} answer={'set' if last.answer.strip() else 'empty'}",
+    )
+
+
+# Characters that never belong in a normal answer: zero-width and soft-hyphen characters. The model
+# emits them in a degenerate loop together with runs of ellipses ("Oops … ... ---") before it
+# recovers. The narrow no-break space (U+202F) is NOT listed: the model uses it legitimately.
+_INVISIBLE_CHARS = re.compile("[​‌‍⁠­﻿]")
+_ELLIPSIS = re.compile(r"…|\.{3,}")
+_MAX_INVISIBLE_CHARS = 2
+_MAX_ELLIPSES = 4
+
+
+def _degenerate_answer_reason(answer: str) -> str | None:
+    """Why an answer looks like degenerate model output, or None when it looks normal."""
+    invisible = len(_INVISIBLE_CHARS.findall(answer))
+    if invisible > _MAX_INVISIBLE_CHARS:
+        return f"{invisible} zero-width or soft-hyphen characters"
+    ellipses = len(_ELLIPSIS.findall(answer))
+    if ellipses > _MAX_ELLIPSES:
+        return f"{ellipses} ellipses"
+    return None
+
+
+def _answers_well_formed(transcript: CaseTranscript) -> BoolScore:
+    """Every turn has a non-empty, non-degenerate answer.
+
+    ``final_answer_present`` only looks at the last turn; this covers the earlier ones, where an
+    empty reply (ended ``empty``) or a run of garbled text would otherwise pass unnoticed. Turns
+    that ended in an error, a timeout or the step limit are scored by other checks.
+    """
+    problems: list[str] = []
+    for index, turn in enumerate(transcript.turns):
+        if turn.ended not in ("ok", "empty"):
+            continue
+        if not turn.answer.strip():
+            problems.append(f"turn {index}: empty answer")
+            continue
+        reason = _degenerate_answer_reason(turn.answer)
+        if reason:
+            problems.append(f"turn {index}: {reason}")
+    return BoolScore(
+        name="answers_well_formed",
+        value=not problems,
+        comment="; ".join(problems),
     )
 
 
@@ -480,6 +551,12 @@ def _no_repeated_failed_call(
 
 
 def _within_budget(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
+    """Efficiency signal, not a pass/fail gate (2026-11-25).
+
+    The budgets were written around ``gpt-oss-120b`` (one call per question), and a model that
+    checks a second source or has a refused call fixed by the guard went over without a worse
+    answer. The score is still emitted so reports can show how often a model goes over.
+    """
     total = sum(len(turn.tool_calls) for turn in transcript.turns)
     limit = item.metadata.budgets.max_tool_calls
     over_budget = limit is not None and total > limit
@@ -503,8 +580,26 @@ def _fixes_refusal(refusal: ToolCallRecord, later: ToolCallRecord) -> bool:
     return not (remaining_args & named_args) and not (remaining_types & named_types)
 
 
+# Missing items the agent cannot supply itself: the guard names them like an argument, but the
+# user has to act (attach an image). A refusal for them is not an agent mistake to recover from.
+_USER_SIDE_MISSING = frozenset({"chat_image"})
+
+
+def _agent_fixable_refusal(record: ToolCallRecord) -> bool:
+    """A guard refusal that names wrong or missing tool arguments the agent can correct.
+
+    Refusals that need the user (a missing image attachment, an ambiguous model choice) name
+    no agent-fixable argument, so ``recovered_from_error`` does not apply to them.
+    """
+    if record.error_kind != "guard_refusal":
+        return False
+    payload = record.error or {}
+    missing = set(payload.get("missing_args") or []) - _USER_SIDE_MISSING
+    return bool(missing or payload.get("type_errors"))
+
+
 def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    """Emitted only when a guard refusal occurred; per-turn 3-try window.
+    """Emitted only when an agent-fixable guard refusal occurred; per-turn 3-try window.
 
     The window anchors at the first refusal per tool that names problems, so
     repeated identical refusals consume the middleware's refusal budget instead
@@ -517,9 +612,9 @@ def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> Bool
         window_open: dict[str, tuple[int, ToolCallRecord]] = {}
         for index, record in enumerate(turn.tool_calls):
             if record.error_kind == "guard_refusal":
+                if not _agent_fixable_refusal(record):
+                    continue
                 refused += 1
-                payload = record.error or {}
-                has_problems = bool(payload.get("missing_args") or payload.get("type_errors"))
                 opener = window_open.get(record.name)
                 if (
                     opener is not None
@@ -528,8 +623,7 @@ def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> Bool
                 ):
                     recovered.append(f"turn {turn_index}: {record.name}")
                     window_open.pop(record.name, None)
-                if has_problems:
-                    window_open.setdefault(record.name, (index, record))
+                window_open.setdefault(record.name, (index, record))
                 continue
             opener = window_open.get(record.name)
             if opener is not None and index - opener[0] <= 3 and _fixes_refusal(opener[1], record):
@@ -652,6 +746,16 @@ def _tool_calls_total(transcript: CaseTranscript) -> NumScore:
     return NumScore(name="tool_calls_total", value=float(total))
 
 
+def _refused_calls(transcript: CaseTranscript) -> NumScore:
+    refused = sum(
+        1
+        for turn in transcript.turns
+        for record in turn.tool_calls
+        if record.error_kind == "guard_refusal"
+    )
+    return NumScore(name="refused_calls", value=float(refused))
+
+
 def _latency_ms(transcript: CaseTranscript) -> NumScore:
     total = sum(turn.duration_ms or 0.0 for turn in transcript.turns)
     return NumScore(
@@ -678,11 +782,12 @@ def evaluate_case(
         _arguments_correct(item, transcript),
         _clarification_behavior(item, transcript),
         _final_answer_present(transcript),
+        _answers_well_formed(transcript),
         _no_repeated_failed_call(transcript, item),
         _within_budget(item, transcript),
     ]
     refusal_occurred = any(
-        record.error_kind == "guard_refusal"
+        _agent_fixable_refusal(record)
         for turn in transcript.turns
         for record in turn.tool_calls
     )
@@ -696,6 +801,7 @@ def evaluate_case(
             _tool_overreach(item, transcript),
             _redundant_calls(transcript),
             _tool_calls_total(transcript),
+            _refused_calls(transcript),
             _latency_ms(transcript),
         ]
     )

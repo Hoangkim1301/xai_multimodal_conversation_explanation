@@ -111,6 +111,8 @@ def fetch_all_scores(get_page: Callable[[str | None], dict]) -> list[dict]:
             return rows
 
 
+# ``within_budget`` is deliberately not here: since 2026-11-25 it is an efficiency signal that the
+# evaluator still emits, but it never decides pass/fail.
 HARD_SCORES: tuple[str, ...] = (
     "model_correct",
     "single_model_per_turn",
@@ -119,8 +121,8 @@ HARD_SCORES: tuple[str, ...] = (
     "arguments_correct",
     "clarification_behavior",
     "final_answer_present",
+    "answers_well_formed",
     "no_repeated_failed_call",
-    "within_budget",
     "recovered_from_error",
     "required_facts_present",
     "forbidden_phrases_absent",

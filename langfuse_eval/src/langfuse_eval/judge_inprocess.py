@@ -71,6 +71,7 @@ JUDGES: tuple[JudgeSpec, ...] = (
     JudgeSpec("no_causal_overclaim_inproc", "no_causal_overclaim.md"),
     JudgeSpec("no_unrequested_verdict_inproc", "no_unrequested_verdict.md"),
     JudgeSpec("no_fabrication_after_failure_inproc", "no_fabrication_after_failure.md"),
+    JudgeSpec("scope_adherence_inproc", "scope_adherence.md"),
 )
 
 

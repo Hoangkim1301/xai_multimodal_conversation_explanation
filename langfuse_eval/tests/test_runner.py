@@ -364,7 +364,7 @@ def test_ambiguous_model_name_fails_before_thread_creation(catalog: list[dict[st
     assert graph.created == 0
 
 
-def test_budget_breach_stops_subsequent_turns(catalog: list[dict[str, Any]]) -> None:
+def test_budget_breach_does_not_stop_subsequent_turns(catalog: list[dict[str, Any]]) -> None:
     third = [
         human_message("And the data?"),
         ai_message("The dataset has 4 features.", llm_name="gpt-oss:120b"),
@@ -373,14 +373,10 @@ def test_budget_breach_stops_subsequent_turns(catalog: list[dict[str, Any]]) -> 
     api = FakeApi(catalog)
     result = run(case_dict(max_tool_calls=1), make_deps(graph, api))
 
-    assert result.failure is not None
-    assert result.failure.kind == "budget_exceeded"
-    assert result.failure.retryable is False
-    assert "observed 2" in result.failure.message
-    assert "limit 1" in result.failure.message
-    # Turns up to and including the breaching turn ran; the next turn was not sent.
-    assert len(graph.run_calls) == 2
-    assert len(result.transcript.turns) == 2
+    # The budget is a soft score now: an overrun records no failure and later turns still run.
+    assert result.failure is None
+    assert len(graph.run_calls) == len(result.transcript.turns)
+    assert len(result.transcript.turns) >= 2
     assert api.deleted_instances == [result.thread_id]
     assert graph.deleted == [result.thread_id]
 
