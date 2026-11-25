@@ -46,6 +46,10 @@ def _run_run(args: argparse.Namespace) -> int:
             reasons = default_reasons_path(stamp)
             evaluators.append(make_judge_item_evaluator(reasons_path=reasons))
             print(f"judge reasons -> {reasons}")
+        if getattr(args, "ragas_judge", False):
+            from langfuse_eval.ragas_judges import make_ragas_item_evaluator
+
+            evaluators.append(make_ragas_item_evaluator(reasons_path=_ragas_reasons_path()))
         outcomes = start_run(
             dataset_name=args.dataset,
             dataset_version=args.version,
@@ -62,6 +66,12 @@ def _run_run(args: argparse.Namespace) -> int:
         print(f"experiment {outcome.name}: {outcome.experiment_url}")
         print(outcome.result.format())
     return 0
+
+
+def _ragas_reasons_path() -> Any:
+    from langfuse_eval.judge_inprocess import default_reasons_path
+
+    return default_reasons_path("ragas-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
 
 
 def _experiment_items_for_run(client: Any, run_name: str) -> list[Any]:
@@ -259,10 +269,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--inprocess-judge",
         action="store_true",
         help=(
-            "Spike: also run the three LLM judges in-process as item evaluators "
+            "Spike: also run the two custom LLM judges in-process as item evaluators "
             "(scores named <rubric>_inproc) and write their reasons to "
             "langfuse_eval/judge-reasons/. Needs LLM_BASE_URL and LLM_API_KEY; "
             "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
+        ),
+    )
+    run.add_argument(
+        "--ragas-judge",
+        action="store_true",
+        help=(
+            "Also score groundedness_ragas (ResponseGroundedness) and goal_accuracy_ragas "
+            "(AgentGoalAccuracyWithoutReference) with RAGAS. Needs the ragas extra, "
+            "LLM_BASE_URL and LLM_API_KEY; JUDGE_INPROC_MODEL overrides the model."
         ),
     )
     run.set_defaults(handler=_run_run)

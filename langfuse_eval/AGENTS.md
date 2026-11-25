@@ -6,12 +6,12 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 
 ## Judge and report conventions (Plan 4, 2026-11-12)
 
-- The two server-side LLM-as-a-judge evaluators (groundedness, answer relevance) are **Langfuse-native**: they are created
+- The server-side LLM-as-a-judge evaluator (answer relevance) is **Langfuse-native**: they are created
   and versioned in the Langfuse server and executed by its worker. Their
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
-- A third judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
+- A second judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
   `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
   not a hard score. See the 2026-11-23 section of `judges/README.md`.
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
@@ -28,6 +28,13 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   tool in the same turn fixed. Re-score old snapshots with `evaluate_case`; their transcripts keep
   everything needed (metadata is not in the snapshot, so load the case with
   `load_converted_scenario`).
+- Ask-back cases (2026-11-25): a `clarify` turn passes when it ends with a non-empty answer and no
+  *successful* tool call, so "call the tool, get `Missing required features`, then ask the user" is
+  accepted (the agent never asks before calling; the guard checks only that `instance` exists).
+  `clarification.forbid_tools_before_clarification: true` keeps the old strict rule (no tool call
+  at all) for the older cases. `clarification.ask_about` (optional, groups of synonyms) also needs
+  the answer to name each missing variable; write stems (`smok`, not `smoker`), because matching is
+  a case-insensitive substring. It is folded into `clarification_behavior`, not a separate score.
 - `recovered_from_error` is emitted only for guard refusals that name arguments the agent can fix
   (`missing_args` other than `chat_image`, or `type_errors`); a missing image or an ambiguous
   model needs the user and is not scored.

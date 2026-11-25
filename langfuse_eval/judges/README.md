@@ -692,3 +692,24 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   (`cmwdy17ky00ikms4mr9u60whd`) and `No Unrequested Verdict` (`cmwdy18as00ioms4m2qohp8go`) were not
   deleted by this change. Saved baseline snapshots still hold their `*_inproc` scores.
 - Remaining judges: `groundedness`, `answer_relevance` (planned swap to RAGAS) and `scope_adherence`.
+
+## groundedness replaced by RAGAS (2026-11-25)
+
+- Priority is Langfuse built-in, then RAGAS, then custom. `groundedness` is now RAGAS
+  `ResponseGroundedness` (`groundedness_ragas`, 0.0 / 0.5 / 1.0; below 1.0 means not grounded),
+  scored by `deepseek-v4-pro` through `run --ragas-judge`. It is skipped for items where the agent
+  called no tool, because RAGAS marks refusals and clarifications as unsupported.
+- New score `goal_accuracy_ragas` (`AgentGoalAccuracyWithoutReference`, 0.0 / 1.0): did the
+  conversation achieve what the user asked. There was no such check before.
+- Pilot on 10 gpt-oss-120b cases (5 where the old judge said false, 5 true): groundedness agreed on
+  9 of 10 (below 1.0 versus false); the miss was `ambiguous-model-question-097`. RAGAS `Faithfulness`
+  did not separate the groups and was not adopted. Goal accuracy was 1.0 on 7 of 10; the zeros were
+  097, `adversarial-tool-failure-020` and `bm-correction-ai4i-maintenance-230` (all hard scores
+  pass there, so that zero looks like a false negative; not adjudicated).
+- RAGAS `AnswerRelevancy` needs an embedding model and gave no usable threshold (0.42-0.96 on
+  answers the old judge accepted), so `answer_relevance` stays custom for now; the Langfuse
+  Relevance template is the candidate to try next.
+- Removed `groundedness.md`, its in-process spec and its `evaluator-ids.json` entry. The older
+  sections stay as history. The Langfuse evaluator `Check Answer Groundedness`
+  (`cmwdy15dm00icms4mqcbc81bj`) was not deleted, and the saved snapshots keep the old
+  `groundedness_inproc` scores.

@@ -2,7 +2,7 @@
 
 The server-side Langfuse judges attach their scores to the experiment's trace,
 and the experiment item view does not show trace-level scores. This module runs
-the same two server-side rubrics (plus scope_adherence) inside ``run_experiment`` so their
+the answer_relevance rubric (plus scope_adherence) inside ``run_experiment`` so their
 scores land on each item's ``evaluate`` observation, which the item view does show.
 
 Opt-in only: ``simxai-langfuse-eval run --inprocess-judge``. Scores are named
@@ -66,7 +66,6 @@ class JudgeSpec:
 
 
 JUDGES: tuple[JudgeSpec, ...] = (
-    JudgeSpec("groundedness_inproc", "groundedness.md"),
     JudgeSpec("answer_relevance_inproc", "answer_relevance.md"),
     JudgeSpec("scope_adherence_inproc", "scope_adherence.md"),
 )

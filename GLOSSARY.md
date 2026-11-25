@@ -20,7 +20,7 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Root observation**: the experiment item's top-level observation (`experiment-item-run`), whose output is the full transcript. Judges read it.
 
-**Judge**: an LLM-as-a-judge evaluator that scores answer quality (groundedness, answer relevance, scope adherence).
+**Judge**: an LLM-as-a-judge evaluator that scores answer quality (answer relevance, scope adherence; groundedness and goal accuracy come from RAGAS).
 
 **Verdict**: a judge's categorical result: `true`, `false` or `unknown`. `unknown` is never a pass.
 

@@ -144,7 +144,7 @@ def test_judge_failure_becomes_error_and_other_judges_still_run(monkeypatch, tmp
     monkeypatch.setenv("LLM_BASE_URL", "https://example.invalid/v1")
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     replies = iter(
-        ["false. x", RuntimeError("judge HTTP 409"), "true. y"]
+        ["false. x", RuntimeError("judge HTTP 409")]
     )
 
     def scripted(*args, **kwargs):
@@ -156,7 +156,7 @@ def test_judge_failure_becomes_error_and_other_judges_still_run(monkeypatch, tmp
     monkeypatch.setattr(jip, "call_judge", scripted)
     evaluate = jip.make_judge_item_evaluator(judges_dir=tmp_path)
     scores = evaluate(input={}, output={}, expected_output={}, metadata={})
-    assert [s["value"] for s in scores] == ["false", "error", "true"]
+    assert [s["value"] for s in scores] == ["false", "error"]
     assert "judge HTTP 409" in scores[1]["comment"]
 
 
