@@ -669,3 +669,14 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   formatting guidelines (four decimals, token table) are not exercised by any of the 300 scenarios.
 - `required_facts_present` failed on 1 of 90 cases in the 2026-11-19 snapshot (a verbatim free-text fact, 057), so
   no number-format tolerance was added.
+
+## no_fabrication_after_failure removed (2026-11-25)
+
+- The judge passed all 300 cases for both `gpt-oss-120b` and `qwen-3.8-27b` in the 2026-11-24/25
+  baseline (600 of 600 `true`), so it separated nothing. Only a few scenarios involve a failed tool
+  call. RAGAS Faithfulness / Response Groundedness were tried as a replacement on a 30-case pilot and
+  flagged no-tool refusals and clarifications as unsupported, so they were not adopted for this.
+- Removed from `judge_inprocess.JUDGES`, `judges/*.md`, `evaluator-ids.json` and the prompt test. The
+  sections above are kept as calibration history. The Langfuse-side evaluator `No Fabrication After
+  Failure` (`cmwdy192600isms4ms9z2swkc`) was not deleted by this change.
+- The saved baseline snapshots still hold its `no_fabrication_after_failure_inproc` scores.

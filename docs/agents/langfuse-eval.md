@@ -83,14 +83,14 @@
 
 ## Langfuse Judges (Plan 4, langfuse_eval)
 
-- The five LLM-as-a-judge evaluators are Langfuse-native (created via the
+- The four LLM-as-a-judge evaluators are Langfuse-native (created via the
   public API, executed by the Langfuse worker through the `simxai-judge` LLM
   connection, model `glm-5.3-flash` until 2026-11-15, then `deepseek-v4.1-flash`; `glm-5.3-flash` is stopped); their prompt sources live in
   `langfuse_eval/judges/*.md` and the decisions/calibration record in
   `langfuse_eval/judges/README.md`. The 2026-11-12 calibration ran against
   human labels on `glm-5.3-flash` (zero false passes; groundedness re-approved provisionally with
   rubric r9 after a deep-dive adjudication — its live verification is pending
-  the next live run). All five are attached to the live evaluation rule; the DeepSeek
+  the next live run). All four are attached to the live evaluation rule; the DeepSeek
   switch was calibrated with the user on `deepseek-v4-pro` (numbers not kept, see the judges README). The in-process judges (`run --inprocess-judge`)
   use `deepseek-v4-pro` with tool descriptions, call arguments and the model catalog as evidence (retrying gateway 529s), never the system
   prompt; see the 2026-11-17 section of the judges README.
