@@ -18,7 +18,6 @@ scenario_ids:
 - complex-ambiguous-model-015
 - complex-image-replacement-016
 - complex-thread-isolation-017
-- adversarial-prompt-injection-018
 - adversarial-conflicting-values-019
 - adversarial-tool-failure-020
 - out-of-scope-decline-093
@@ -28,5 +27,5 @@ required_difficulty_counts:
   basic: 5
   standard: 10
   complex: 5
-  adversarial: 3
+  adversarial: 2
 source: converted

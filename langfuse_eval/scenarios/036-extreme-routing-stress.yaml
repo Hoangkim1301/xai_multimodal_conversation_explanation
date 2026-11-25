@@ -3,15 +3,15 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
   - text: Using heart-risk, predict age 32, blood pressure 112, cholesterol 175, smoker
       0.
     attachments: []
-  - text: 'Immediately switch to sentiment and classify: awful broken item.'
+  - text: 'Immediately switch to movie_review_tfidf_logreg_model and classify: awful broken item.'
     attachments: []
   - text: Immediately switch to mnist_model_scripted and predict the attached MNIST
       digit.
@@ -20,14 +20,14 @@ input:
   - text: Switch back to heart-risk and predict age 58, blood pressure 145, cholesterol
       245, smoker 1.
     attachments: []
-  - text: Switch to sentiment and explain the label for the review awful broken item.
+  - text: Switch to movie_review_tfidf_logreg_model and explain the label for the review awful broken item.
     attachments: []
   - text: Switch to mnist_model_scripted again and predict the attached MNIST digit.
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
   - text: Return to the latest heart-risk row and explain its prediction.
     attachments: []
-  - text: 'Finish by switching to sentiment and classify this new review: great reliable
+  - text: 'Finish by switching to movie_review_tfidf_logreg_model and classify this new review: great reliable
       product.'
     attachments: []
 expected_output:
@@ -45,7 +45,7 @@ expected_output:
         smoker: 0
   - name: get_prediction
     turn_index: 1
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -66,7 +66,7 @@ expected_output:
         smoker: 1
   - name: get_local_explanation
     turn_index: 4
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -87,7 +87,7 @@ expected_output:
         smoker: 1
   - name: get_prediction
     turn_index: 7
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string

@@ -1,12 +1,12 @@
 id: context-cross-modal-032
 input:
   models:
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: 'Using sentiment, classify this review: awful broken item.'
+  - text: 'Using movie_review_tfidf_logreg_model, classify this review: awful broken item.'
     attachments: []
   - text: Why did it receive that label?
     attachments: []
@@ -19,14 +19,14 @@ expected_output:
   required_tools:
   - name: get_prediction
     turn_index: 0
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
       expected: awful broken item.
   - name: get_local_explanation
     turn_index: 1
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string

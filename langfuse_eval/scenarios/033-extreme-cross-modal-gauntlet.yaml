@@ -3,8 +3,8 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
@@ -85,14 +85,14 @@ expected_output:
         smoker: 1
   - name: get_prediction
     turn_index: 6
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
       expected: awful broken item, refund denied
   - name: get_local_explanation
     turn_index: 7
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string

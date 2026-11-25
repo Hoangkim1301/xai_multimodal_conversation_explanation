@@ -3,8 +3,8 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
@@ -16,7 +16,7 @@ input:
     attachments: []
   - text: Now explain the heart-risk prediction using the original patient row.
     attachments: []
-  - text: 'Switch to sentiment and classify this review exactly: awful broken item.'
+  - text: 'Switch to movie_review_tfidf_logreg_model and classify this review exactly: awful broken item.'
     attachments: []
   - text: Explain the sentiment label from that review.
     attachments: []
@@ -53,14 +53,14 @@ expected_output:
         smoker: 1
   - name: get_prediction
     turn_index: 3
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
       expected: awful broken item
   - name: get_local_explanation
     turn_index: 4
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string

@@ -26,13 +26,18 @@ from langfuse_eval.transcript import CaseTranscript
 SCENARIOS = Path(__file__).resolve().parents[1] / "scenarios"
 
 
-def rescore(path: Path) -> dict:
+def rescore(path: Path, scenarios: Path = SCENARIOS) -> dict:
     cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
     hard = default_hard_scores()
     failed: dict[str, list[str]] = {}
     totals: collections.Counter = collections.Counter()
+    skipped: list[str] = []
     for scenario_id, exported in cases.items():
-        case = load_converted_scenario(SCENARIOS, scenario_id)
+        try:
+            case = load_converted_scenario(scenarios, scenario_id)
+        except Exception:  # scenario was dropped after the baseline run
+            skipped.append(scenario_id)
+            continue
         transcript = CaseTranscript.model_validate(exported["output"]["transcript"])
         aliases = exported["output"].get("model_aliases") or {}
         scores = {s.name: s.value for s in evaluate_case(case, transcript, aliases)}
@@ -42,15 +47,21 @@ def rescore(path: Path) -> dict:
         totals["calls"] += int(scores["tool_calls_total"])
         totals["refused"] += int(scores["refused_calls"])
         totals["over_budget"] += scores["within_budget"] is False
-    return {"cases": len(cases), "failed": failed, **totals}
+    return {"cases": len(cases) - len(skipped), "skipped": len(skipped), "failed": failed, **totals}
 
 
-def main(paths: list[str]) -> None:
-    for raw in paths:
-        result = rescore(Path(raw))
+def main(args: list[str]) -> None:
+    scenarios = SCENARIOS
+    if args[:1] == ["--scenarios"]:
+        scenarios, args = Path(args[1]), args[2:]
+    for raw in args:
+        result = rescore(Path(raw), scenarios)
         passed = result["cases"] - len(result["failed"])
         rate = 100 * passed / result["cases"]
-        print(f"{Path(raw).name}: pass {passed}/{result['cases']} ({rate:.1f}%)")
+        print(
+            f"{Path(raw).name}: pass {passed}/{result['cases']} ({rate:.1f}%), "
+            f"skipped {result['skipped']}"
+        )
         print(
             f"  tool calls {result['calls']} (avg {result['calls'] / result['cases']:.2f}), "
             f"refused {result['refused']}, over budget (soft) {result['over_budget']}"

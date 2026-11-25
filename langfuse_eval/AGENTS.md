@@ -71,8 +71,8 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `additionalProperties` in combination with complex properties. Nested
   strictness is enforced by the pydantic models locally, not by the dataset
   schema.
-- `scenarios/` — the case YAML files (293: 92 original, then the public-dataset benchmark
-  numbers 101–557). Committed. Image fixtures live in `fixtures/images/`.
+- `scenarios/` — the case YAML files (289 now: 92 original, then the public-dataset benchmark
+  numbers 101–557; 11 dropped and 12 re-pointed on 2026-11-25 when duplicate-task classifiers left the catalog). Committed. Image fixtures live in `fixtures/images/`.
 - `suites/` — the per-suite manifests (including `benchmark-extra`) (`{schema_version, name,
   scenario_ids, source, required_difficulty_counts?}`). The aggregate
   manifests `nightly`/`release` are intentionally NOT converted: their

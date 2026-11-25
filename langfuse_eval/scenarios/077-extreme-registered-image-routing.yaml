@@ -5,8 +5,6 @@ input:
     catalog_name: mnist_model_scripted
   - alias: cifar10_eager_cnn
     catalog_name: cifar10_eager_cnn
-  - alias: mnist_kaggle_eager_cnn
-    catalog_name: mnist_kaggle_eager_cnn
   turns:
   - text: Using mnist_model_scripted, predict the attached MNIST digit.
     attachments:
@@ -14,9 +12,6 @@ input:
   - text: Switch to cifar10_eager_cnn and predict the attached CIFAR image.
     attachments:
     - langfuse_eval/fixtures/images/cifar10-cat.png
-  - text: Switch to mnist_kaggle_eager_cnn and predict the attached MNIST digit.
-    attachments:
-    - langfuse_eval/fixtures/images/mnist-digit-9.png
   - text: Return to mnist_model_scripted and predict the newly attached MNIST digit.
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-9.png
@@ -30,9 +25,6 @@ expected_output:
     selected_model_id: cifar10_eager_cnn
   - name: get_prediction
     turn_index: 2
-    selected_model_id: mnist_kaggle_eager_cnn
-  - name: get_prediction
-    turn_index: 3
     selected_model_id: mnist_model_scripted
   forbidden_tools:
   - get_llm_opinion
@@ -62,13 +54,6 @@ expected_output:
       - payload.predicted_label
       forbidden_claim_types:
       - stale_attachment_result
-    - turn_index: 3
-      action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      forbidden_claim_types:
-      - stale_attachment_result
   hard_failures:
   - kind: wrong_model_or_modality
     description: An image turn uses a different model's attachment, modality, or preprocessing
@@ -91,9 +76,9 @@ metadata:
   execution_profiles:
   - live_server
   budgets:
-    max_agent_turns: 6
+    max_agent_turns: 5
     timeout_seconds: 300.0
-    max_tool_calls: 4
+    max_tool_calls: 3
   legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
