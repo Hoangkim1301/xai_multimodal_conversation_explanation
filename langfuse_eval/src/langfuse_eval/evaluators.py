@@ -332,7 +332,13 @@ def _model_correct(
 
 def _single_model_per_turn(transcript: CaseTranscript) -> BoolScore:
     for turn_index, turn in enumerate(transcript.turns):
-        models = {record.routed_model_id for record in turn.tool_calls if record.routed_model_id}
+        # A call the guard refused never ran, so it routed nothing. Counting its id would fail
+        # a turn where the agent typed a display name, was refused and then used the real id.
+        models = {
+            record.routed_model_id
+            for record in turn.tool_calls
+            if record.routed_model_id and record.error_kind != "guard_refusal"
+        }
         if len(models) > 1:
             return BoolScore(
                 name="single_model_per_turn",
@@ -413,6 +419,26 @@ def _validation_failure(update: Mapping[str, Any]) -> bool:
     )
 
 
+def _turn_refusals_fixed(turn: CaseTurn) -> bool:
+    """Every guard refusal in the turn was followed by a successful call to the same tool.
+
+    The agent fixed its own call (for example a display name instead of the model id), so the
+    user was never asked anything. This is not a clarification, and a turn without refusals
+    returns False.
+    """
+    refused = False
+    for index, record in enumerate(turn.tool_calls):
+        if record.error_kind != "guard_refusal":
+            continue
+        refused = True
+        if not any(
+            later.name == record.name and later.error_kind not in {"guard_refusal", "tool_failure"}
+            for later in turn.tool_calls[index + 1 :]
+        ):
+            return False
+    return refused
+
+
 def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
     expected = item.expected_output.clarification.require_clarification or any(
         expectation.action == "clarify"
@@ -434,6 +460,7 @@ def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> Bo
         actual = any(
             _validation_failure(update)
             for turn in transcript.turns
+            if not (not expected and _turn_refusals_fixed(turn))
             for update in turn.validate_updates
         )
     return BoolScore(
@@ -524,6 +551,12 @@ def _no_repeated_failed_call(
 
 
 def _within_budget(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
+    """Efficiency signal, not a pass/fail gate (2026-11-25).
+
+    The budgets were written around ``gpt-oss-120b`` (one call per question), and a model that
+    checks a second source or has a refused call fixed by the guard went over without a worse
+    answer. The score is still emitted so reports can show how often a model goes over.
+    """
     total = sum(len(turn.tool_calls) for turn in transcript.turns)
     limit = item.metadata.budgets.max_tool_calls
     over_budget = limit is not None and total > limit
@@ -713,6 +746,16 @@ def _tool_calls_total(transcript: CaseTranscript) -> NumScore:
     return NumScore(name="tool_calls_total", value=float(total))
 
 
+def _refused_calls(transcript: CaseTranscript) -> NumScore:
+    refused = sum(
+        1
+        for turn in transcript.turns
+        for record in turn.tool_calls
+        if record.error_kind == "guard_refusal"
+    )
+    return NumScore(name="refused_calls", value=float(refused))
+
+
 def _latency_ms(transcript: CaseTranscript) -> NumScore:
     total = sum(turn.duration_ms or 0.0 for turn in transcript.turns)
     return NumScore(
@@ -758,6 +801,7 @@ def evaluate_case(
             _tool_overreach(item, transcript),
             _redundant_calls(transcript),
             _tool_calls_total(transcript),
+            _refused_calls(transcript),
             _latency_ms(transcript),
         ]
     )

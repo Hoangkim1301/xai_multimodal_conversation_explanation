@@ -2,9 +2,10 @@
 
 From the experiment results the evaluator computes the pass rate overall, by
 suite (dataset name suffix) and by capability (item metadata
-``capabilities``). A case passes when no hard score is false and no
-``budget_exceeded`` failure occurred; infra failures (timeouts, SDK errors) are
-listed separately and excluded from pass rates — they are never agent failures.
+``capabilities``). A case passes when no hard score is false; the tool-call budget
+(``within_budget``) is a soft efficiency score and does not decide it. Infra failures
+(timeouts, SDK errors) are listed separately and excluded from pass rates — they are never
+agent failures.
 The values are emitted as run-level scores named ``pass_rate``,
 ``pass_rate_<suite>`` and ``pass_rate_<capability>``.
 """
@@ -19,7 +20,6 @@ from langfuse_eval.evaluators import evaluate_case
 from langfuse_eval.transcript import CaseTranscript
 
 INFRA_FAILURE_KINDS = {"infra_timeout", "infra_sdk_error"}
-BUDGET_FAILURE_KIND = "budget_exceeded"
 
 
 def _mapping(value: Any) -> Mapping[str, Any]:
@@ -41,13 +41,11 @@ def _failure_kind(result: Mapping[str, Any]) -> str | None:
 
 
 def case_passed(record: Mapping[str, Any]) -> bool:
-    """No hard score false and no ``budget_exceeded`` failure; infra excluded."""
+    """No hard score false; infra failures are excluded. The tool-call budget is a soft score."""
     result = _mapping(record.get("result"))
     kind = _failure_kind(result)
     if kind in INFRA_FAILURE_KINDS:
         return False  # excluded from pass rates, never an agent failure
-    if kind == BUDGET_FAILURE_KIND:
-        return False
     scores = record.get("scores") or {}
     return all(value is not False for value in scores.values())
 
@@ -120,7 +118,6 @@ HARD_SCORE_NAMES = frozenset(
         "final_answer_present",
         "answers_well_formed",
         "no_repeated_failed_call",
-        "within_budget",
         "recovered_from_error",
         "required_facts_present",
         "forbidden_phrases_absent",
