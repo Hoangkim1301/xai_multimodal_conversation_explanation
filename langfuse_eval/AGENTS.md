@@ -6,12 +6,12 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 
 ## Judge and report conventions (Plan 4, 2026-11-12)
 
-- The four LLM-as-a-judge evaluators are **Langfuse-native**: they are created
+- The two server-side LLM-as-a-judge evaluators (groundedness, answer relevance) are **Langfuse-native**: they are created
   and versioned in the Langfuse server and executed by its worker. Their
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
-- A fifth judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
+- A third judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
   `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
   not a hard score. See the 2026-11-23 section of `judges/README.md`.
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has

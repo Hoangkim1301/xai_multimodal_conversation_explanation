@@ -259,7 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--inprocess-judge",
         action="store_true",
         help=(
-            "Spike: also run the five LLM judges in-process as item evaluators "
+            "Spike: also run the three LLM judges in-process as item evaluators "
             "(scores named <rubric>_inproc) and write their reasons to "
             "langfuse_eval/judge-reasons/. Needs LLM_BASE_URL and LLM_API_KEY; "
             "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."

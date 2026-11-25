@@ -10,8 +10,6 @@ JUDGES_DIR = Path(__file__).resolve().parents[1] / "judges"
 JUDGE_FILES = [
     "groundedness.md",
     "answer_relevance.md",
-    "no_causal_overclaim.md",
-    "no_unrequested_verdict.md",
     "scope_adherence.md",
 ]
 REQUIRED_SECTIONS = ["## Criterion", "## Ignore", "## Examples", "## Output"]

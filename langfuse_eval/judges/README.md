@@ -680,3 +680,15 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   sections above are kept as calibration history. The Langfuse-side evaluator `No Fabrication After
   Failure` (`cmwdy192600isms4ms9z2swkc`) was not deleted by this change.
 - The saved baseline snapshots still hold its `no_fabrication_after_failure_inproc` scores.
+
+## no_causal_overclaim and no_unrequested_verdict removed (2026-11-25)
+
+- Both rubrics flag the same behaviour (the answer claiming more than the tool output supports),
+  which `groundedness` already covers, and neither fits what the SIMXAI agent is asked to do.
+  `no_causal_overclaim` was `false` on 91/300 (gpt-oss-120b) and 75/300 (qwen-3.8-27b) and was never
+  confirmed as calibrated; `no_unrequested_verdict` was `false` on 27 and 32.
+- Removed from `judge_inprocess.JUDGES`, `judges/*.md`, `evaluator-ids.json` and the prompt test. The
+  sections above are kept as calibration history. The Langfuse-side evaluators `No Causal Overclaim`
+  (`cmwdy17ky00ikms4mr9u60whd`) and `No Unrequested Verdict` (`cmwdy18as00ioms4m2qohp8go`) were not
+  deleted by this change. Saved baseline snapshots still hold their `*_inproc` scores.
+- Remaining judges: `groundedness`, `answer_relevance` (planned swap to RAGAS) and `scope_adherence`.
