@@ -63,10 +63,41 @@ def _canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def _is_subset(actual: Any, expected: Any) -> bool:
+_MONTHS = (
+    "january february march april may june july august september october november december"
+).split()
+
+
+def _month_number(value: Any) -> int | None:
+    """1-12 for an int or a month name/3-letter abbreviation ("January", "jan"), else None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 1 <= value <= 12 else None
+    if isinstance(value, str):
+        text = value.strip().casefold()
+        if text.isdigit():
+            return _month_number(int(text))
+        for number, name in enumerate(_MONTHS, start=1):
+            if text in {name, name[:3]}:
+                return number
+    return None
+
+
+def _leaf_equal(actual: Any, expected: Any, key: str | None) -> bool:
+    if actual == expected:
+        return True
+    # A person says "January"; the case may store the model's month number (or vice versa).
+    if key == "month":
+        number = _month_number(expected)
+        return number is not None and number == _month_number(actual)
+    return False
+
+
+def _is_subset(actual: Any, expected: Any, key: str | None = None) -> bool:
     if isinstance(expected, Mapping) and isinstance(actual, Mapping):
         return all(
-            key in actual and _is_subset(actual[key], expected_value)
+            key in actual and _is_subset(actual[key], expected_value, key)
             for key, expected_value in expected.items()
         )
     if isinstance(expected, Sequence) and not isinstance(expected, (str, bytes)):
@@ -74,7 +105,7 @@ def _is_subset(actual: Any, expected: Any) -> bool:
             return False
         actual_values = {_canonical(item) for item in actual}
         return all(_canonical(item) in actual_values for item in expected)
-    return actual == expected
+    return _leaf_equal(actual, expected, key)
 
 
 def compare_values(

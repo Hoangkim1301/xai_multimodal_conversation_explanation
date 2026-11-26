@@ -1075,3 +1075,14 @@ def test_normalized_string_folds_typographic_hyphens_and_number_spacing() -> Non
     assert _normalized_string("n=5,158") == _normalized_string("n=5158")
     # Separate numbers are not merged.
     assert _normalized_string("3 45") == "3 45"
+
+
+def test_subset_accepts_month_name_for_month_number() -> None:
+    from langfuse_eval.evaluators import compare_values
+
+    expected = {"city": "Aswan", "month": 1}
+    assert compare_values({"city": "Aswan", "month": "January"}, expected, "subset")
+    assert compare_values({"city": "Aswan", "month": "jan"}, expected, "subset")
+    assert compare_values({"city": "Aswan", "month": 1}, expected, "subset")
+    assert not compare_values({"city": "Aswan", "month": "February"}, expected, "subset")
+    assert not compare_values({"city": "Aswan", "month": 13}, expected, "subset")
