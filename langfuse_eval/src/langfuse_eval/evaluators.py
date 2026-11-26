@@ -439,6 +439,27 @@ def _turn_refusals_fixed(turn: CaseTurn) -> bool:
     return refused
 
 
+def _clarify_turn_calls_ok(turn: CaseTurn, *, strict: bool) -> bool:
+    """A clarify turn must end with a non-empty answer and must not have guessed.
+
+    Strict cases (``forbid_tools_before_clarification``) allow no tool call at all. Otherwise a
+    call that failed (guard refusal or ``Missing required features``) is fine, because the agent
+    then asked the user; only a call that succeeded means it answered without the missing input.
+    """
+    if not turn.answer.strip():
+        return False
+    if strict:
+        return not turn.tool_calls
+    return all(record.error_kind != "none" for record in turn.tool_calls)
+
+
+def _asks_about(answer: str, item: DatasetCase) -> bool:
+    """Every ``ask_about`` group has a synonym in the answer (no groups: always True)."""
+    groups = item.expected_output.clarification.ask_about or []
+    text = answer.lower()
+    return all(any(word.lower() in text for word in group) for group in groups)
+
+
 def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
     expected = item.expected_output.clarification.require_clarification or any(
         expectation.action == "clarify"
@@ -450,10 +471,11 @@ def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> Bo
         if expectation.action == "clarify"
     ]
     if clarification_turns:
+        strict = item.expected_output.clarification.forbid_tools_before_clarification
         actual = all(
             turn_index < len(transcript.turns)
-            and not transcript.turns[turn_index].tool_calls
-            and bool(transcript.turns[turn_index].answer.strip())
+            and _clarify_turn_calls_ok(transcript.turns[turn_index], strict=strict)
+            and _asks_about(transcript.turns[turn_index].answer, item)
             for turn_index in clarification_turns
         )
     else:

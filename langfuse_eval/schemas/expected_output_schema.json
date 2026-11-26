@@ -78,6 +78,15 @@
         },
         "forbid_tools_before_clarification": {
           "type": "boolean"
+        },
+        "ask_about": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },

@@ -100,6 +100,10 @@ class ClarificationSpec(StrictModel):
 
     require_clarification: bool = False
     forbid_tools_before_clarification: bool = False
+    # Optional (None keeps existing items unchanged on push): groups of synonyms. The answer of
+    # every clarify turn must contain at least one synonym from each group (case-insensitive),
+    # e.g. [["age"], ["cholesterol"], ["smoke", "smoker", "smoking"]].
+    ask_about: list[list[str]] | None = None
 
 
 class TurnExpectation(StrictModel):

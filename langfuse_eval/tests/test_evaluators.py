@@ -105,6 +105,7 @@ def case(
     forbidden_tools: list[str] | None = None,
     require_clarification: bool = False,
     forbid_before: bool = False,
+    ask_about: list[list[str]] | None = None,
     turn_actions: list[tuple[int, str]] | None = None,
     response: dict[str, Any] | None = None,
     max_tool_calls: int | None = None,
@@ -145,6 +146,7 @@ def case(
             clarification=ClarificationSpec(
                 require_clarification=require_clarification,
                 forbid_tools_before_clarification=forbid_before,
+                ask_about=ask_about,
             ),
             response=response_spec,
         ),
@@ -460,6 +462,62 @@ def test_clarification_required_and_turn_clarifies() -> None:
     cases = transcript(turn(calls=[], answer="Which patient should I look at?"))
     scores = score_case(item, cases)
     assert scores["clarification_behavior"].value is True
+
+
+_MISSING_FEATURES = {"error": "Missing required features: ['age', 'cholesterol', 'smoker']"}
+_ASK_ABOUT = [["age"], ["cholesterol"], ["smok"]]  # stems match smoke, smoker and smoking
+
+
+def _ask_back_case() -> DatasetCase:
+    return case(
+        require_clarification=True,
+        ask_about=_ASK_ABOUT,
+        turn_actions=[(0, "clarify")],
+    )
+
+
+def test_ask_back_after_failed_tool_call_passes() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    answer = "I also need the age, the cholesterol and whether he smokes."
+    cases = transcript(turn(calls=[failed], answer=answer))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is True
+
+
+def test_ask_back_without_any_tool_call_passes() -> None:
+    answer = "What are the age, cholesterol and smoking status?"
+    cases = transcript(turn(calls=[], answer=answer))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is True
+
+
+def test_ask_back_fails_when_a_call_succeeded() -> None:
+    answer = "Predicted high. Tell me the age, cholesterol and if he smokes."
+    cases = transcript(turn(calls=[call(result=prediction_result())], answer=answer))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_ask_back_fails_when_a_variable_is_not_named() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="I need a bit more information."))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_ask_back_fails_when_a_listed_variable_is_skipped() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="Please give me his age and cholesterol."))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_ask_back_fails_with_an_empty_answer() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="  "))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_strict_clarification_still_rejects_a_failed_call() -> None:
+    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="Which patient?"))
+    assert score_case(item, cases)["clarification_behavior"].value is False
 
 
 @pytest.mark.parametrize(
