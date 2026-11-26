@@ -4,13 +4,13 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "Predict the attached patch with eurosat-rgb."
+  - text: "What kind of land is in the attached patch?"
     attachments:
     - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_04.png
-  - text: "Correction: I attached the other image by mistake. Predict this one instead."
+  - text: "Sorry, I attached the other image by mistake. Please use this one instead."
     attachments:
     - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_05.png
-  - text: "Why did eurosat-rgb say that for the corrected image?"
+  - text: "Why did the satellite land-use model say that for the right image?"
     attachments: []
 expected_output:
   required_tools:
@@ -57,6 +57,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

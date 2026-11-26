@@ -4,7 +4,7 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "In plain words, what made the eurosat-rgb model settle on its answer for this patch?"
+  - text: "In plain words, what made the satellite land-use model settle on its answer for this patch?"
     attachments:
     - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_02.png
 expected_output:
@@ -36,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - faithfulness
   - grounding

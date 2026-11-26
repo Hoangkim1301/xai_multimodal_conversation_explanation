@@ -4,7 +4,7 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "For this plate in steel-plates, why was it not Stains? x_minimum 8, x_maximum 18, y_minimum 2293926, y_maximum 2293946, pixels_areas 109, x_perimeter 22, y_perimeter 20, sum_of_luminosity 11293, minimum_of_luminosity 90, maximum_of_luminosity 116, length_of_conveyer 1356, type_of_steel_a300 1, type_of_steel_a400 0, steel_plate_thickness 70, edges_index 0.0118, empty_index 0.455, square_index 0.5, outside_x_index 0.0074, edges_x_index 0.4545, edges_y_index 1, outside_global_index 1, log_of_areas 2.0374, log_x_index 1, log_y_index 1.301, orientation_index 0.5, luminosity_index -0.1906, sigmoid_of_areas 0.3359."
+  - text: "The steel plate fault model did not label this plate Stains. Why not? x_minimum 8, x_maximum 18, y_minimum 2293926, y_maximum 2293946, pixels_areas 109, x_perimeter 22, y_perimeter 20, sum_of_luminosity 11293, minimum_of_luminosity 90, maximum_of_luminosity 116, length_of_conveyer 1356, type_of_steel_a300 1, type_of_steel_a400 0, steel_plate_thickness 70, edges_index 0.0118, empty_index 0.455, square_index 0.5, outside_x_index 0.0074, edges_x_index 0.4545, edges_y_index 1, outside_global_index 1, log_of_areas 2.0374, log_x_index 1, log_y_index 1.301, orientation_index 0.5, luminosity_index -0.1906, sigmoid_of_areas 0.3359."
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "contrastive_explanation"
   - "argument_extraction"
   - "faithfulness"

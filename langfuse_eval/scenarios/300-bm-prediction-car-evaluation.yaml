@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Using car-evaluation, predict this car: buying low, maint low, doors 4, persons more, lug_boot big, safety high."
+  - text: "How would the car rating model rate this car? It has a low buying price, low maintenance cost, 4 doors, room for more than 4 people, a big boot and high safety."
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: "basic"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "intent_selection"
   - "argument_extraction"
   - "model_routing"

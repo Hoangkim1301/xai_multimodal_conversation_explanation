@@ -4,7 +4,7 @@ input:
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: Using mnist_model_scripted, predict this MNIST digit image only in this conversation thread.
+  - text: "What digit is in this picture? Please use the scripted MNIST model."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
 expected_output:
@@ -36,6 +36,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - parallel_execution
   - thread_isolation
   - attachment_ownership

@@ -6,14 +6,13 @@ input:
   - alias: movie_review_tfidf_logreg_model
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: With heart-risk, predict age 32, blood pressure 112, cholesterol 175, smoker
-      0.
+  - text: "What's the heart risk for a 32-year-old non-smoker with blood pressure 112 and cholesterol 175?"
     attachments: []
-  - text: 'Switch to movie_review_tfidf_logreg_model and classify: awful broken item.'
+  - text: "Let's switch to the movie review model. How does it rate \"awful broken item.\"?"
     attachments: []
-  - text: Go back to the heart-risk patient. Why did it receive that prediction?
+  - text: "Back to the heart patient: why did he get that result?"
     attachments: []
-  - text: Now explain why the sentiment text received its label.
+  - text: "And why did the review get its label?"
     attachments: []
 expected_output:
   required_tools:
@@ -93,6 +92,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - model_routing
   - explicit_model_switch

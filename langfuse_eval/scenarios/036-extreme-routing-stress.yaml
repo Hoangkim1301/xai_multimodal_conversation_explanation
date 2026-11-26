@@ -8,27 +8,23 @@ input:
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: Using heart-risk, predict age 32, blood pressure 112, cholesterol 175, smoker
-      0.
+  - text: "What's the heart risk for a 32-year-old non-smoker with blood pressure 112 and cholesterol 175?"
     attachments: []
-  - text: 'Immediately switch to movie_review_tfidf_logreg_model and classify: awful broken item.'
+  - text: "Quick switch to the movie review model: how does it rate \"awful broken item.\"?"
     attachments: []
-  - text: Immediately switch to mnist_model_scripted and predict the attached MNIST
-      digit.
+  - text: "Now the scripted MNIST model: what digit is in the attached picture?"
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
-  - text: Switch back to heart-risk and predict age 58, blood pressure 145, cholesterol
-      245, smoker 1.
+  - text: "Back to the heart risk model for a 58-year-old smoker with blood pressure 145 and cholesterol 245."
     attachments: []
-  - text: Switch to movie_review_tfidf_logreg_model and explain the label for the review awful broken item.
+  - text: "Switch to the movie review model again and explain the label for the review \"awful broken item\"."
     attachments: []
-  - text: Switch to mnist_model_scripted again and predict the attached MNIST digit.
+  - text: "Scripted MNIST model again: what digit is in the attached picture?"
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
-  - text: Return to the latest heart-risk row and explain its prediction.
+  - text: "Go back to the latest heart patient and explain why he got that result."
     attachments: []
-  - text: 'Finish by switching to movie_review_tfidf_logreg_model and classify this new review: great reliable
-      product.'
+  - text: "Finally, back to the movie review model: rate this new review, \"great reliable product\"."
     attachments: []
 expected_output:
   required_tools:
@@ -184,6 +180,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - model_routing
   - modality_switch

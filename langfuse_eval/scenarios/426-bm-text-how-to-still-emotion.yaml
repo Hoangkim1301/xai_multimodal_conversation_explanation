@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, which wording changes would keep the same label for this message? I am scared to walk home alone after dark"
+  - text: "Which wording changes would keep the same emotion label for this message? \"I am scared to walk home alone after dark\""
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

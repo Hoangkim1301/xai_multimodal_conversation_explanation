@@ -6,7 +6,7 @@ input:
   - alias: movie_review_tfidf_logreg_model
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using the movie_review_tfidf_logreg_model model, classify: great reliable product'
+  - text: "Can you check how the movie review model rates \"great reliable product\"?"
     attachments: []
 expected_output:
   required_tools:
@@ -40,6 +40,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

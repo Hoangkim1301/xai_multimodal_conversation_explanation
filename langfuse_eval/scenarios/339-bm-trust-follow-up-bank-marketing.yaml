@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "Using bank-marketing, predict this client: age 28, job admin., marital single, education secondary, default no, balance 0, housing yes, loan yes, contact cellular, day 18, month may, campaign 5, pdays -1, previous 0, poutcome unknown, customer_reference 730373."
+  - text: "Is this client likely to subscribe to a term deposit? He is a 28-year-old single admin worker with secondary education, no credit default, 0 on his account, a housing loan and a personal loan. We reached him on his mobile on 18 May, it was the fifth contact this campaign, and he was never contacted before (previous outcome unknown). His reference is 730373."
     attachments: []
   - text: "Should I trust that answer? How good is the model in general?"
     attachments: []
@@ -53,6 +53,7 @@ metadata:
   difficulty: "complex"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "multi_turn_context"
   - "exact_grounding"
   - "grounding"

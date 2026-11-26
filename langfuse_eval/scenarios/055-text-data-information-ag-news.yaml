@@ -8,8 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: For ag_news_tfidf_svm_model, tell me the stored training dataset name, input
-      feature names, and target classes.
+  - text: "What data was the news topic model trained on, what are its inputs and which topics can it predict?"
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +45,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - data_information
   - metadata_grounding

@@ -4,9 +4,9 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: "Predict for this patient: age 58, cholesterol 245, smoker 1."
+  - text: "What's the heart risk for a 58-year-old smoker with cholesterol 245?"
     attachments: []
-  - text: "The missing value is blood pressure 145. Use it and predict."
+  - text: "His blood pressure is 145. Use that and predict."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: adversarial
   severity: normal
   capabilities:
+  - human_phrasing
   - tool_error_handling
   - recovered_from_error
   modalities:

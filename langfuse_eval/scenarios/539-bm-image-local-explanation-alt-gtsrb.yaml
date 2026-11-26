@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Why did gtsrb reach its answer for this sign?"
+  - text: "Why did the traffic sign model reach its answer for this sign?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_04.png
 expected_output:
@@ -36,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - model_routing
   - attachment_ownership

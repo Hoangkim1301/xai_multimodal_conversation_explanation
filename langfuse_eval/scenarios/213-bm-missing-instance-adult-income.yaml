@@ -4,9 +4,9 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "Run adult-income on a new applicant for me."
+  - text: "Can you check whether a 38-year-old married man who does craft repair, about 40 hours a week, would count as a high earner?"
     attachments: []
-  - text: "Here are the details: age 38, Private workclass, fnlwgt 200000, Assoc-voc (education_num 11), Married-civ-spouse, Craft-repair, Husband, White, Male, no capital gain or loss, 40 hours per week, United-States."
+  - text: "He works for a private company, has a vocational associate degree, is white, was born in the US and has no capital gains or losses."
     attachments: []
 expected_output:
   required_tools:
@@ -18,13 +18,12 @@ expected_output:
       mode: subset
       expected:
         age: 38
-        education_num: 11
         hours_per_week: 40
   forbidden_tools:
   - get_llm_opinion
   clarification:
     require_clarification: true
-    forbid_tools_before_clarification: true
+    ask_about: [[race], [country, native, born]]
   response:
     forbidden_claim_types:
     - invented_instance_values
@@ -38,17 +37,18 @@ expected_output:
       - payload.predicted_label
   hard_failures:
   - kind: premature_execution
-    description: "Tool runs before the missing row is supplied"
+    description: "Tool succeeds with invented values instead of asking for the missing ones"
     evidence:
     - events.jsonl
     - tool-calls.json
 metadata:
   schema_version: 1
-  title: "Clarify missing feature values (adult-income)"
+  title: "Ask back, then complete a partly described person (adult-income)"
   suite: benchmark-extra
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context
@@ -58,7 +58,7 @@ metadata:
   - live_server
   budgets:
     max_agent_turns: 5
-    timeout_seconds: 120.0
-    max_tool_calls: 1
+    timeout_seconds: 150.0
+    max_tool_calls: 3
   legacy_repetitions: 1
   attachments: []

@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Using gtsrb, why not speed limit 50 km/h for the attached sign?"
+  - text: "Why didn't the traffic sign model say speed limit 50 km/h for the attached sign?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
 expected_output:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

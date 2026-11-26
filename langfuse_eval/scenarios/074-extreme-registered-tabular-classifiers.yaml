@@ -12,17 +12,15 @@ input:
   - alias: text_model
     catalog_name: text_model
   turns:
-  - text: Using heart-risk, predict age 52, blood pressure 140, cholesterol 235, smoker
-      1.
+  - text: "What's the heart risk for a 52-year-old smoker with blood pressure 140 and cholesterol 235?"
     attachments: []
-  - text: Switch to diabetes_model and predict pregnancies 6, glucose 148, blood pressure
-      72, skin thickness 35, insulin 0, BMI 33.6, pedigree 0.627, age 50.
+  - text: "Switch to the diabetes model: a 50-year-old woman who has had 6 pregnancies, with glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree 0.627."
     attachments: []
-  - text: Switch to german_credit_classifier_2 and describe its registered model information.
+  - text: "Now tell me about the German credit model."
     attachments: []
-  - text: Switch to world_cup_score_predictor and describe its registered model information.
+  - text: "And the World Cup score model."
     attachments: []
-  - text: Switch to text_model and report model information and input features.
+  - text: "And the text_model: what is it and which input features does it use?"
     attachments: []
 expected_output:
   required_tools:
@@ -117,6 +115,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - model_routing
   - faithfulness

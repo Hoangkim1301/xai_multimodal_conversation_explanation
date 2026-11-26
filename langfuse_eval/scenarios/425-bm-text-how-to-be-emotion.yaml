@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, what would have to change in this message to get the label sadness? Message: I feel warm and happy when I hear my daughter laugh"
+  - text: "What would have to change in this message for the emotion model to label it sadness? \"I feel warm and happy when I hear my daughter laugh\""
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

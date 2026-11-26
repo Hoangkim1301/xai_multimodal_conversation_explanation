@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Could you check this car with car-evaluation? buying high, maint high, doors 2, persons 4, lug_boot med, safety med."
+  - text: "Could you check this car with the car rating model? High buying price, high maintenance cost, 2 doors, seats for 4, a medium boot and medium safety."
     attachments: []
   - text: "What drove that rating?"
     attachments: []
@@ -64,6 +64,7 @@ metadata:
   difficulty: "complex"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "multi_turn_context"
   - "local_explanation"
   - "argument_reuse"

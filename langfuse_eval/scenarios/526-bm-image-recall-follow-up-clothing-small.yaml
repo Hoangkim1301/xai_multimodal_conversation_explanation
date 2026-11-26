@@ -4,10 +4,10 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "Predict the attached photo with clothing-small."
+  - text: "What item of clothing is in the attached photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
-  - text: "Remind me what the clothing-small answer was for that photo."
+  - text: "Remind me what the clothing model said for that photo."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - grounding
   modalities:

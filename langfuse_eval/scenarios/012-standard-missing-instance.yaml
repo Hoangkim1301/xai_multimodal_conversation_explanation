@@ -4,13 +4,13 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: Explain this heart-risk prediction for me.
+  - text: "What is the heart risk of a person whose blood pressure is around 180?"
     attachments: []
-  - text: The row is age 58, blood pressure 145, cholesterol 245, smoker 1.
+  - text: "He is 58, his cholesterol is 260 and he smokes."
     attachments: []
 expected_output:
   required_tools:
-  - name: get_local_explanation
+  - name: get_prediction
     turn_index: 1
     selected_model_id: heart-risk
     arguments:
@@ -18,38 +18,39 @@ expected_output:
       mode: subset
       expected:
         age: 58
-        blood_pressure: 145
-        cholesterol: 245
+        blood_pressure: 180
+        cholesterol: 260
         smoker: 1
   forbidden_tools:
   - get_llm_opinion
   clarification:
     require_clarification: true
-    forbid_tools_before_clarification: true
+    ask_about: [[age, old], [cholesterol], [smok]]
   response:
     forbidden_claim_types:
     - invented_instance_values
     turn_expectations:
-    - turn_index: 1
-      action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
     - turn_index: 0
       action: clarify
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
   hard_failures:
   - kind: premature_execution
-    description: Tool runs before the missing row is supplied
+    description: "Tool succeeds with invented values instead of asking for the missing ones"
     evidence:
     - events.jsonl
     - tool-calls.json
 metadata:
   schema_version: 1
-  title: Clarify missing instance before local explanation
+  title: "Ask back for the rest of a partly given patient (heart-risk)"
   suite: smoke
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context
@@ -59,7 +60,7 @@ metadata:
   - live_server
   budgets:
     max_agent_turns: 5
-    timeout_seconds: 120.0
-    max_tool_calls: 1
+    timeout_seconds: 150.0
+    max_tool_calls: 3
   legacy_repetitions: 1
   attachments: []

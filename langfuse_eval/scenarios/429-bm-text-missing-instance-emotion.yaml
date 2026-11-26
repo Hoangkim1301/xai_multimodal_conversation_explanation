@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Explain the label the emotion model gives to the message I wrote earlier."
+  - text: "Can you explain the emotion the emotion model gave to the message I wrote earlier?"
     attachments: []
 expected_output:
   required_tools: []
@@ -34,6 +34,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   modalities:

@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, explain why this message was not classified as sadness: i feel irritated and resentful every time the neighbours play loud music"
+  - text: "Why wasn't this message labelled sadness by the emotion model? \"i feel irritated and resentful every time the neighbours play loud music\""
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Could you explain why gtsrb did not choose turn left ahead for this sign?"
+  - text: "Could you explain why the traffic sign model didn't choose turn left ahead for this sign?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
 expected_output:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

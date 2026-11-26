@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, which wording changes would keep the same label for this message? My new card never arrived, it's been two weeks."
+  - text: "Which wording changes would keep the same label for this message? \"My new card never arrived, it's been two weeks.\""
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

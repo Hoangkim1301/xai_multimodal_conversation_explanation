@@ -4,10 +4,9 @@ input:
   - alias: diabetes
     catalog_name: diabetes_model
   turns:
-  - text: Using diabetes_model, predict pregnancies 1, glucose 85, blood pressure
-      66, skin thickness 29, insulin 0, BMI 26.6, diabetes pedigree 0.351, age 31.
+  - text: "Does the diabetes model think a 31-year-old woman who has had 1 pregnancy, with glucose 85, blood pressure 66, skin thickness 29, insulin 0, BMI 26.6 and diabetes pedigree 0.351 has diabetes?"
     attachments: []
-  - text: Why?
+  - text: "Why?"
     attachments: []
 expected_output:
   required_tools:
@@ -71,6 +70,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

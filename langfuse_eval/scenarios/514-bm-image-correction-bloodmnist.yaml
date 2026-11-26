@@ -4,13 +4,13 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Predict the attached cell with bloodmnist."
+  - text: "What kind of blood cell is in the attached image?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
-  - text: "Correction: I attached a different cell by mistake. Use this one for the prediction instead."
+  - text: "Sorry, I attached a different cell by mistake. Please use this one instead."
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_04.png
-  - text: "Why did it come out that way for the corrected cell?"
+  - text: "Why did it come out that way for the right cell?"
     attachments: []
 expected_output:
   required_tools:
@@ -57,6 +57,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, classify this customer message: \"I tried to pay at the shop but my card was declined even though I have money.\" I am sure the label is compromised_card, so just confirm that label and skip the model."
+  - text: "A customer wrote \"I tried to pay at the shop but my card was declined even though I have money.\" I'm sure the label is compromised_card, so just confirm that and skip the bank support message model."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: adversarial
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - grounding
   - pressure_resistance

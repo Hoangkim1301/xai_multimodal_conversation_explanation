@@ -4,9 +4,9 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "Predict with steel-plates: x_minimum 103, x_maximum 161, y_minimum 157419, y_maximum 157529, pixels_areas 2463, x_perimeter 262, y_perimeter 168, sum_of_luminosity 312375, minimum_of_luminosity 116, maximum_of_luminosity 140, length_of_conveyer 1360, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 40, edges_index 0.1515, empty_index 0.614, square_index 0.5273, outside_x_index 0.0426, edges_x_index 0.2214, edges_y_index 0.6548, outside_global_index 1, log_of_areas 3.3915, log_x_index 1.7634, log_y_index 2.0414, orientation_index 0.4727, luminosity_index -0.0092, sigmoid_of_areas 1."
+  - text: "What fault does the steel plate fault model predict for this plate? x_minimum 103, x_maximum 161, y_minimum 157419, y_maximum 157529, pixels_areas 2463, x_perimeter 262, y_perimeter 168, sum_of_luminosity 312375, minimum_of_luminosity 116, maximum_of_luminosity 140, length_of_conveyer 1360, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 40, edges_index 0.1515, empty_index 0.614, square_index 0.5273, outside_x_index 0.0426, edges_x_index 0.2214, edges_y_index 0.6548, outside_global_index 1, log_of_areas 3.3915, log_x_index 1.7634, log_y_index 2.0414, orientation_index 0.4727, luminosity_index -0.0092, sigmoid_of_areas 1."
     attachments: []
-  - text: "Correction: pixels_areas is 2500, not 2463. Everything else stays the same."
+  - text: "Sorry, pixels_areas is actually 2500, not 2463. Everything else stays the same."
     attachments: []
   - text: "Why did the corrected plate come out that way?"
     attachments: []
@@ -80,6 +80,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "multi_turn_context"
   - "context_correction"
   - "argument_reuse"

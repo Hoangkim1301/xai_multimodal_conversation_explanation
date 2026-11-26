@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "Use ai4i-maintenance on this machine: type H, air temperature 298.2 K, process temperature 308.1 K, rotational speed 1500 rpm, torque 40.2 Nm, wear time 30 min."
+  - text: "Is this machine likely to fail? It's a type H machine with an air temperature of 298.2 K, a process temperature of 308.1 K, rotating at 1500 rpm, torque of 40.2 Nm and 30 minutes of tool wear."
     attachments: []
 expected_output:
   required_tools:
@@ -42,6 +42,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - argument_extraction
   - model_routing

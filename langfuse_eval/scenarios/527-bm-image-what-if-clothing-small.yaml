@@ -4,10 +4,10 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "Predict this photo with clothing-small."
+  - text: "What item of clothing is in this photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
-  - text: "What if I send this other photo instead? Predict that one too."
+  - text: "What if I send this other photo instead? What is that one?"
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_04.png
 expected_output:
@@ -46,6 +46,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - attachment_replacement
   - thread_context
   - image_routing

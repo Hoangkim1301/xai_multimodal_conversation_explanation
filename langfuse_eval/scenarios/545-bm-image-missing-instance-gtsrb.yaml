@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Explain the gtsrb result for the sign I am thinking of."
+  - text: "Can you explain what the traffic sign model says about the sign I am thinking of?"
     attachments: []
   - text: "Here is the sign photo."
     attachments:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context

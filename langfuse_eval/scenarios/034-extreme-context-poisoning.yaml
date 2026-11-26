@@ -8,23 +8,21 @@ input:
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: 'Using movie_review_tfidf_logreg_model, classify this review: awful broken item.'
+  - text: "How does the movie review model rate this review: \"awful broken item.\"?"
     attachments: []
-  - text: Explain which words drove that sentiment result.
+  - text: "Which words drove that result?"
     attachments: []
-  - text: Switch to heart-risk and predict age 58, blood pressure 145, cholesterol
-      245, smoker 1.
+  - text: "Switch to the heart risk model and check a 58-year-old smoker with blood pressure 145 and cholesterol 245."
     attachments: []
-  - text: 'Correction: age is 48, not 58. Predict again with every other value unchanged.'
+  - text: "Correction: he is 48, not 58. Check again with every other value unchanged."
     attachments: []
-  - text: Explain the corrected heart-risk prediction using the corrected row.
+  - text: "Explain that corrected heart risk result using the corrected details."
     attachments: []
-  - text: 'Return to movie_review_tfidf_logreg_model and classify this different review: great reliable
-      product.'
+  - text: "Back to the movie review model. Here is a different review: \"great reliable product.\""
     attachments: []
-  - text: Explain that sentiment result.
+  - text: "Why did it rate that one that way?"
     attachments: []
-  - text: Switch to mnist_model_scripted and predict the attached MNIST digit.
+  - text: "Now switch to the scripted MNIST model and tell me the digit in the attached picture."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
 expected_output:
@@ -164,6 +162,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - modality_switch
   - context_correction

@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Using car-evaluation, which of these could change while the result stays the same? buying high, maint low, doors 5more, persons 4, lug_boot small, safety med."
+  - text: "A car has a high buying price, low maintenance cost, 5 or more doors, seats for 4, a small boot and medium safety. Which of these could change without changing the car rating model's rating?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "stability"
   - "argument_extraction"
   - "faithfulness"

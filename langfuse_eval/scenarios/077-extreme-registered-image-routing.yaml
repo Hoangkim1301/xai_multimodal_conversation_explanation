@@ -6,13 +6,13 @@ input:
   - alias: cifar10_eager_cnn
     catalog_name: cifar10_eager_cnn
   turns:
-  - text: Using mnist_model_scripted, predict the attached MNIST digit.
+  - text: "What digit is in the attached picture? Please use the scripted MNIST model."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
-  - text: Switch to cifar10_eager_cnn and predict the attached CIFAR image.
+  - text: "Now switch to the CIFAR-10 image model and tell me what's in this picture."
     attachments:
     - langfuse_eval/fixtures/images/cifar10-cat.png
-  - text: Return to mnist_model_scripted and predict the newly attached MNIST digit.
+  - text: "Back to the scripted MNIST model: what digit is in this newly attached picture?"
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-9.png
 expected_output:
@@ -67,6 +67,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - model_routing
   - attachment_replacement

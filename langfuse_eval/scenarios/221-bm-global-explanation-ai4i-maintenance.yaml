@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "Give me an overview of how ai4i-maintenance behaves and which machine readings it leans on most."
+  - text: "Overall, which machine readings does the failure model rely on most?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - global_explanation
   - model_routing
   - faithfulness

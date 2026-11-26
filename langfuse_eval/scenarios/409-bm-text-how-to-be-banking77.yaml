@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, what would have to change in this message to get the label request_refund? Message: My refund from the shop still hasn't reached my account."
+  - text: "What would have to change in this message for the bank support message model to give it the label request_refund? \"My refund from the shop still hasn't reached my account.\""
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

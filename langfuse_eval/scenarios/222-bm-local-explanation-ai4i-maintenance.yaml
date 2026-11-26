@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "Why did ai4i-maintenance come out the way it did for a type L machine at 302.4 K air temperature, 310.3 K process temperature, 1374 rpm, 51.2 Nm torque and 163 min of wear time?"
+  - text: "Why did the machine failure model say what it did for a type L machine at an air temperature of 302.4 K, process temperature of 310.3 K, 1374 rpm, torque of 51.2 Nm and 163 minutes of tool wear?"
     attachments: []
 expected_output:
   required_tools:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - argument_extraction
   - faithfulness

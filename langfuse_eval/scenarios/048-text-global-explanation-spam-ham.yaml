@@ -8,7 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: show words with most influence for the sms_spam_count_naive_bayes_model model
+  - text: "Which words matter most overall for the naive Bayes SMS spam model?"
     attachments: []
 expected_output:
   required_tools:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

@@ -4,7 +4,7 @@ input:
   - alias: text_model
     catalog_name: text_model
   turns:
-  - text: What dataset and input features are registered for text_model?
+  - text: "What dataset and input features does the text_model use?"
     attachments: []
 expected_output:
   required_tools:
@@ -36,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - grounding

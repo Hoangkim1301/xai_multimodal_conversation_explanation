@@ -4,7 +4,7 @@ input:
   - alias: financial-phrasebank
     catalog_name: financial-phrasebank
   turns:
-  - text: "Using financial-phrasebank, explain the label for this sentence: Sales in the Baltic countries declined by 12 % compared with last year ."
+  - text: "Why did the financial sentiment model label this sentence the way it did? \"Sales in the Baltic countries declined by 12 % compared with last year .\""
     attachments: []
 expected_output:
   required_tools:
@@ -41,6 +41,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Tell me about the gtsrb model's architecture and the image size it expects."
+  - text: "Tell me about the architecture of the traffic sign model and the image size it expects."
     attachments: []
   - text: "Which label names can it return?"
     attachments: []
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - intent_selection
   - metadata_grounding

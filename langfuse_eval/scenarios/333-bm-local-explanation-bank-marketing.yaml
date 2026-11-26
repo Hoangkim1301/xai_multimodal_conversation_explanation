@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "Why did bank-marketing come to this result for this client? age 46, job technician, marital single, education unknown, default no, balance 578, housing no, loan no, contact cellular, day 28, month jan, campaign 3, pdays -1, previous 0, poutcome unknown, customer_reference 702494."
+  - text: "Why did the bank marketing model come to this result for this client? He is a 46-year-old single technician with unknown education, no credit default, 578 on his account, no housing loan and no personal loan. We reached him on his mobile on 28 January, it was the third contact this campaign, and he was never contacted before (previous outcome unknown). His reference is 702494."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "local_explanation"
   - "argument_extraction"
   - "faithfulness"

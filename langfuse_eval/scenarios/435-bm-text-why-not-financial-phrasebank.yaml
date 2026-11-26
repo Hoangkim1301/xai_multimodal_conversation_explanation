@@ -4,7 +4,7 @@ input:
   - alias: financial-phrasebank
     catalog_name: financial-phrasebank
   turns:
-  - text: "Using financial-phrasebank, explain why this sentence was not classified as positive: Operating profit rose to EUR 13.1 mn from EUR 8.7 mn in the corresponding period in 2007 ."
+  - text: "Why wasn't this sentence labelled positive by the financial sentiment model? \"Operating profit rose to EUR 13.1 mn from EUR 8.7 mn in the corresponding period in 2007 .\""
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

@@ -6,7 +6,7 @@ input:
   - alias: heart-risk-b
     catalog_name: diabetes_model
   turns:
-  - text: Predict age 52, blood pressure 140, cholesterol 235, smoker 1.
+  - text: "What's the prediction for a 52-year-old smoker with blood pressure 140 and cholesterol 235?"
     attachments: []
 expected_output:
   forbidden_tools:
@@ -37,6 +37,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - model_ambiguity
   - clarification
   - safe_routing

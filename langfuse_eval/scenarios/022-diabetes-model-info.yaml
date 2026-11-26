@@ -4,8 +4,7 @@ input:
   - alias: diabetes
     catalog_name: diabetes_model
   turns:
-  - text: Describe the diabetes_model, including its algorithm, input features, and
-      limitations.
+  - text: "What can the diabetes model tell me, what information does it look at, and where might it be wrong?"
     attachments: []
 expected_output:
   required_tools:
@@ -30,6 +29,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - grounding

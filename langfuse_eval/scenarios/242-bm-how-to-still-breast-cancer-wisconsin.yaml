@@ -4,7 +4,7 @@ input:
   - alias: breast-cancer-wisconsin
     catalog_name: breast-cancer-wisconsin
   turns:
-  - text: "Which measurement changes would keep breast-cancer-wisconsin's answer the same for this sample? mean radius 20.57, mean texture 17.77, mean perimeter 132.9, mean area 1326.0, mean smoothness 0.08474, mean compactness 0.07864, mean concavity 0.0869, mean concave points 0.07017, mean symmetry 0.1812, mean fractal dimension 0.05667, se radius 0.5435, se texture 0.7339, se perimeter 3.398, se area 74.08, se smoothness 0.005225, se compactness 0.01308, se concavity 0.0186, se concave points 0.0134, se symmetry 0.01389, se fractal dimension 0.003532, worst radius 24.99, worst texture 23.41, worst perimeter 158.8, worst area 1956.0, worst smoothness 0.1238, worst compactness 0.1866, worst concavity 0.2416, worst concave points 0.186, worst symmetry 0.275, worst fractal dimension 0.08902."
+  - text: "Which measurement changes would keep the breast cancer model's answer the same for this sample? mean radius 20.57, mean texture 17.77, mean perimeter 132.9, mean area 1326.0, mean smoothness 0.08474, mean compactness 0.07864, mean concavity 0.0869, mean concave points 0.07017, mean symmetry 0.1812, mean fractal dimension 0.05667, se radius 0.5435, se texture 0.7339, se perimeter 3.398, se area 74.08, se smoothness 0.005225, se compactness 0.01308, se concavity 0.0186, se concave points 0.0134, se symmetry 0.01389, se fractal dimension 0.003532, worst radius 24.99, worst texture 23.41, worst perimeter 158.8, worst area 1956.0, worst smoothness 0.1238, worst compactness 0.1866, worst concavity 0.2416, worst concave points 0.186, worst symmetry 0.275, worst fractal dimension 0.08902."
     attachments: []
 expected_output:
   required_tools:
@@ -41,6 +41,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - stability
   - argument_extraction
   - faithfulness

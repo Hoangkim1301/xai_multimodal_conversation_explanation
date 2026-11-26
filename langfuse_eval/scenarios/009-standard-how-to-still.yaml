@@ -4,10 +4,9 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: For age 58, blood pressure 145, cholesterol 245, smoker 1, what changes
-      would keep the same prediction?
+  - text: "A 58-year-old smoker has blood pressure 145 and cholesterol 245. What could change without the model changing its mind?"
     attachments: []
-  - text: Now run a what-if analysis if blood pressure becomes 130.
+  - text: "What if his blood pressure were 130 instead?"
     attachments: []
 expected_output:
   required_tools:
@@ -62,6 +61,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - stability
   - what_if
   - multi_turn_context

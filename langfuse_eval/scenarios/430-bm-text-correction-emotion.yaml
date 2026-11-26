@@ -4,9 +4,9 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, classify: I am so grateful for every small kindness my neighbours show us"
+  - text: "What emotion does the emotion model see in this message? \"I am so grateful for every small kindness my neighbours show us\""
     attachments: []
-  - text: "Correction: replace the message with this exact text: Walking into that dark basement made me feel really scared and uneasy. Classify the corrected message with the same model."
+  - text: "Sorry, I meant this one instead: \"Walking into that dark basement made me feel really scared and uneasy.\" Please classify that."
     attachments: []
   - text: "Why did it pick that emotion? Which words mattered most?"
     attachments: []
@@ -77,6 +77,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

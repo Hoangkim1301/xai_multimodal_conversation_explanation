@@ -4,7 +4,7 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "Explain the clothing-small result for the photo I have in mind."
+  - text: "Can you explain what the clothing model says about the photo I have in mind?"
     attachments: []
   - text: "Here it is, attached."
     attachments:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context

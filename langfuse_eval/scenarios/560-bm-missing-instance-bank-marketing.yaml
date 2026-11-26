@@ -4,9 +4,9 @@ input:
   - alias: bank-marketing
     catalog_name: bank-marketing
   turns:
-  - text: "Run bank-marketing on a new client for me."
+  - text: "Would a single 46-year-old technician with about 578 on his account sign up for a term deposit?"
     attachments: []
-  - text: "Here are the details: age 46, job technician, marital single, education unknown, default no, balance 578, housing no, loan no, contact cellular, day 28, month jan, campaign 3, pdays -1, previous 0, poutcome unknown, customer_reference 702494."
+  - text: "He has no housing loan, no personal loan and no credit default, education is unknown. We called his mobile on 28 January, it was the third contact this campaign and he was never contacted before, previous outcome unknown. His reference is 702494."
     attachments: []
 expected_output:
   required_tools:
@@ -24,7 +24,7 @@ expected_output:
   - get_llm_opinion
   clarification:
     require_clarification: true
-    forbid_tools_before_clarification: true
+    ask_about: [[housing], [loan], [contact], [reference]]
   response:
     forbidden_claim_types:
     - invented_instance_values
@@ -38,17 +38,18 @@ expected_output:
       - payload.predicted_label
   hard_failures:
   - kind: premature_execution
-    description: "Tool runs before the missing row is supplied"
+    description: "Tool succeeds with invented values instead of asking for the missing ones"
     evidence:
     - events.jsonl
     - tool-calls.json
 metadata:
   schema_version: 1
-  title: "Clarify missing feature values (bank-marketing)"
+  title: "Ask back, then complete a partly described client (bank-marketing)"
   suite: benchmark-extra
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context
@@ -58,7 +59,7 @@ metadata:
   - live_server
   budgets:
     max_agent_turns: 5
-    timeout_seconds: 120.0
-    max_tool_calls: 1
+    timeout_seconds: 150.0
+    max_tool_calls: 3
   legacy_repetitions: 1
   attachments: []

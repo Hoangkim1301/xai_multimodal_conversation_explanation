@@ -4,7 +4,7 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "Predict the attached patch with eurosat-rgb."
+  - text: "What kind of land is in the attached patch?"
     attachments:
     - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_03.png
   - text: "Remind me what label it gave for that patch."
@@ -43,6 +43,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - grounding
   modalities:

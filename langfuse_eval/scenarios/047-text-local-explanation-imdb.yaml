@@ -8,7 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'explain why the movie review is classified as it is: the movie is great'
+  - text: 'Someone wrote "the movie is great" as a review. Why did the review model rate it the way it did?'
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +46,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

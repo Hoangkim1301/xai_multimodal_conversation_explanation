@@ -4,9 +4,9 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "Use ai4i-maintenance for type M, air 301.2 K, process 310.0 K, 1200 rpm, torque 60.0 Nm and wear time 230 min."
+  - text: "Is a type M machine likely to fail? Air 301.2 K, process 310.0 K, 1200 rpm, torque 60.0 Nm, 230 minutes of tool wear."
     attachments: []
-  - text: "Correction: the torque is 40.0 Nm, not 60.0. Keep the other readings unchanged."
+  - text: "Sorry, the torque is actually 40.0 Nm, not 60.0. Everything else is the same."
     attachments: []
   - text: "Why did it come out that way with the corrected torque?"
     attachments: []
@@ -77,6 +77,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse
