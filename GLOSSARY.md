@@ -8,6 +8,10 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Tool guard**: `XAIToolGuard` plus `conv/validator.py`, which refuse invalid tool calls so the model asks the user instead.
 
+**Session**: one chat conversation with the SIMXAI agent, with its own history. In Slack, one Slack thread is one Session, and its Langfuse session id equals the LangGraph thread id. _Avoid_: bare "thread" for a Session; say "Slack thread" or "LangGraph thread".
+
+**Slack gateway**: the transport that lets a group use the SIMXAI agent from Slack. It carries messages and images between Slack and the agent and adds no agent behavior of its own.
+
 **Scenario**: one evaluation case, a YAML file with the user turns, the expected tool behavior and budgets. Scenario ids are unique across the whole Langfuse project.
 
 **Suite**: a named set of scenarios, such as `smoke`. One Langfuse dataset per suite, `simxai/<suite>`.
