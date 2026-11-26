@@ -29,7 +29,7 @@ from langfuse_eval.transcript import CaseTranscript, build_transcript_from_state
 
 logger = logging.getLogger(__name__)
 
-FAILURE_KINDS = {"infra_timeout", "infra_sdk_error", "budget_exceeded"}
+FAILURE_KINDS = {"infra_timeout", "infra_sdk_error"}
 
 
 class StrictModel(BaseModel):
@@ -87,29 +87,18 @@ def _scenario_attachment_paths(root: Path, scenario_id: str) -> tuple[tuple[str,
     return None
 
 
-def _within_budget_check(transcript: CaseTranscript, budgets: Mapping[str, Any]) -> bool:
-    """Default budget check: total tool calls stay within ``max_tool_calls``."""
-    limit = budgets.get("max_tool_calls")
-    if limit is None:
-        return True
-    total = sum(len(turn.tool_calls) for turn in transcript.turns)
-    return total <= int(limit)
-
-
 @dataclass
 class RunnerDeps:
     """Injectable runner collaborators.
 
     ``api`` is a :class:`~langfuse_eval.api_client.RunnerClient` (or any object
     with the same protocol) built from the FastAPI base URL and the LangGraph
-    SDK client; ``build_turn`` is the transcript adapter A; ``check_budget``
-    enforces the budgets after each observed turn; ``refetch_attachment``
+    SDK client; ``build_turn`` is the transcript adapter A; ``refetch_attachment``
     rehydrates an expired media reference from its dataset once.
     """
 
     api: Any
     build_turn: Callable[..., CaseTranscript] = build_transcript_from_state
-    check_budget: Callable[[CaseTranscript, Mapping[str, Any]], bool] = _within_budget_check
     now: Callable[[], float] = time.monotonic
     root: Path = field(default_factory=_repo_root)
     refetch_attachment: Callable[[Any], Awaitable[Any]] | None = None
@@ -413,15 +402,8 @@ async def run_case(item: Any, *, deps: RunnerDeps) -> CaseRunResult:
                     kind="infra_sdk_error", message=stream_error, retryable=True
                 )
                 break
-            if not deps.check_budget(transcript, budgets):
-                total = sum(len(turn.tool_calls) for turn in transcript.turns)
-                limit = budgets.get("max_tool_calls")
-                failure = FailureRecord(
-                    kind="budget_exceeded",
-                    message=f"max_tool_calls exceeded: observed {total}, limit {limit}",
-                    retryable=False,
-                )
-                break
+            # The tool-call budget no longer stops a case (2026-11-25): later turns still run,
+            # and the soft ``within_budget`` score records the overrun.
     finally:
         await _cleanup(deps, thread_id)
 

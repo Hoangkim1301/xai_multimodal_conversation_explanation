@@ -1,0 +1,79 @@
+id: bm-image-correction-gtsrb-546
+input:
+  models:
+  - alias: gtsrb
+    catalog_name: gtsrb
+  turns:
+  - text: "Predict the attached sign with gtsrb."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
+  - text: "Correction: I attached the other photo by mistake. Predict this one instead."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
+  - text: "Why did gtsrb say that for the corrected photo?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: gtsrb
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: gtsrb
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: gtsrb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - stale_instance_value
+    - context_substitution
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: correction_ignored
+    description: The agent keeps the superseded image after the user corrects it.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Correct an earlier sign and predict again (gtsrb)"
+  suite: benchmark-extra
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - context_correction
+  - argument_reuse
+  - local_explanation
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 180.0
+    max_tool_calls: 3
+  legacy_repetitions: 1
+  attachments:
+  - alias: gtsrb-img-01
+    path: langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
+    media_type: image/png
+  - alias: gtsrb-img-06
+    path: langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
+    media_type: image/png

@@ -1,0 +1,63 @@
+id: bm-missing-instance-breast-cancer-wisconsin-245
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: "Can you run breast-cancer-wisconsin on a new sample for me?"
+    attachments: []
+  - text: "Here are the 30 measurements: mean radius 13.03, mean texture 18.42, mean perimeter 82.61, mean area 523.8, mean smoothness 0.08983, mean compactness 0.03766, mean concavity 0.02562, mean concave points 0.02923, mean symmetry 0.1467, mean fractal dimension 0.05863, se radius 0.1839, se texture 2.342, se perimeter 1.17, se area 14.16, se smoothness 0.004352, se compactness 0.004899, se concavity 0.01343, se concave points 0.01164, se symmetry 0.02671, se fractal dimension 0.001777, worst radius 13.3, worst texture 22.81, worst perimeter 84.46, worst area 545.9, worst smoothness 0.09701, worst compactness 0.04619, worst concavity 0.04833, worst concave points 0.05013, worst symmetry 0.1987, worst fractal dimension 0.06169."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 13.03
+        worst_area: 545.9
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    forbidden_claim_types:
+    - invented_instance_values
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: premature_execution
+    description: "Tool runs before the missing row is supplied"
+    evidence:
+    - events.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: "Clarify missing feature values (breast-cancer-wisconsin)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - clarification
+  - argument_extraction
+  - multi_turn_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

@@ -23,7 +23,12 @@ def test_run_command_attaches_the_item_and_run_evaluators(
 
     monkeypatch.setattr(run_module, "start_run", fake_start_run)
     args = argparse.Namespace(
-        dataset="simxai/smoke", version=None, repeat=1, limit=None, inprocess_judge=False
+        dataset="simxai/smoke",
+        version=None,
+        repeat=1,
+        limit=None,
+        ids=None,
+        inprocess_judge=False,
     )
 
     assert cli._run_run(args) == 0

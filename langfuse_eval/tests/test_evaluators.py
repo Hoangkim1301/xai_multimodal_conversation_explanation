@@ -207,7 +207,12 @@ def test_happy_path_all_hard_scores_true() -> None:
 
 
 def test_evaluate_case_emits_every_applicable_score() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "r"}
+    refusal = {
+        "status": "not_executed",
+        "tool": "get_prediction",
+        "reason": "r",
+        "missing_args": ["instance"],
+    }
     cases = transcript(
         turn(
             calls=[
@@ -226,6 +231,7 @@ def test_evaluate_case_emits_every_applicable_score() -> None:
         "arguments_correct",
         "clarification_behavior",
         "final_answer_present",
+        "answers_well_formed",
         "no_repeated_failed_call",
         "within_budget",
         "recovered_from_error",
@@ -235,6 +241,7 @@ def test_evaluate_case_emits_every_applicable_score() -> None:
         "tool_overreach",
         "redundant_calls",
         "tool_calls_total",
+        "refused_calls",
         "latency_ms",
     ]
     happy = evaluate_case(case(), transcript(turn()), MODEL_ALIASES)
@@ -306,6 +313,20 @@ def test_refused_call_keeps_single_model_per_turn_true() -> None:
     refused = call(routed=None, error=refusal, error_kind="guard_refusal")
     cases = transcript(turn(calls=[refused, call(routed="heart-risk", result=prediction_result())]))
     scores = score_case(case(), cases)
+    assert scores["single_model_per_turn"].value is True
+
+
+def test_refused_display_name_then_real_id_keeps_single_model_per_turn_true() -> None:
+    """A refused call never ran: the display name it carried is not a second model."""
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
+    refused = call(
+        args={"model_id": "heart-risk"},
+        routed="heart-risk",
+        error=refusal,
+        error_kind="guard_refusal",
+    )
+    ran = call(routed="uuid-heart", result=prediction_result())
+    scores = score_case(case(), transcript(turn(calls=[refused, ran])))
     assert scores["single_model_per_turn"].value is True
 
 
@@ -456,6 +477,60 @@ def test_needless_validation_failure_fails_clarification(update: dict[str, Any])
     assert scores["clarification_behavior"].value is False
 
 
+_UNKNOWN_ID_UPDATE = {
+    "status": "not_executed",
+    "tool": "get_prediction",
+    "reason": "Unknown model ID: heart-risk.",
+}
+
+
+def _refused_then(second: dict[str, Any]) -> list[Any]:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
+    return [call(error=refusal, error_kind="guard_refusal"), second]
+
+
+def test_refusal_fixed_by_the_agent_is_not_a_clarification() -> None:
+    cases = transcript(
+        turn(
+            calls=_refused_then(call(result=prediction_result())),
+            validate_updates=[_UNKNOWN_ID_UPDATE],
+        )
+    )
+    assert score_case(case(), cases)["clarification_behavior"].value is True
+
+
+def test_refusal_without_a_successful_retry_still_counts_as_a_clarification() -> None:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
+    cases = transcript(
+        turn(
+            calls=[call(error=refusal, error_kind="guard_refusal")],
+            answer="Which model should I use?",
+            validate_updates=[_UNKNOWN_ID_UPDATE],
+        )
+    )
+    assert score_case(case(), cases)["clarification_behavior"].value is False
+
+
+def test_retry_of_another_tool_does_not_count_as_a_fix() -> None:
+    other = call(name="get_model_information", result={"name": "heart-risk"})
+    cases = transcript(
+        turn(calls=_refused_then(other), validate_updates=[_UNKNOWN_ID_UPDATE]),
+    )
+    assert score_case(case(), cases)["clarification_behavior"].value is False
+
+
+def test_fixed_refusal_does_not_change_a_required_clarification() -> None:
+    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
+    cases = transcript(
+        turn(
+            calls=_refused_then(call(result=prediction_result())),
+            validate_updates=[_UNKNOWN_ID_UPDATE],
+            answer="done",
+        )
+    )
+    assert score_case(item, cases)["clarification_behavior"].value is False
+
+
 def test_successful_validate_updates_do_not_fail_clarification() -> None:
     update = {"validation_ok": True, "routing_ok": True, "missing_args_info": None}
     cases = transcript(turn(calls=[call(result=prediction_result())], validate_updates=[update]))
@@ -476,6 +551,33 @@ def test_final_answer_requires_ok_ending_and_text() -> None:
     cases = transcript(turn(answer="High risk.", ended="step_limit"))
     assert score_case(case(), cases)["final_answer_present"].value is False
     assert score_case(case(), transcript())["final_answer_present"].value is False
+
+
+def test_answers_well_formed_passes_normal_answers() -> None:
+    cases = transcript(
+        turn(answer="Predicted label: **low** (100 %) ... see below."),
+        turn(answer="The model predicts high risk."),
+    )
+    assert score_case(case(), cases)["answers_well_formed"].value is True
+
+
+def test_answers_well_formed_flags_an_empty_earlier_turn() -> None:
+    cases = transcript(turn(answer="", ended="empty"), turn(answer="Here is the prediction."))
+    score = score_case(case(), cases)["answers_well_formed"]
+    assert score.value is False
+    assert "turn 0: empty answer" in score.comment
+
+
+def test_answers_well_formed_flags_degenerate_text() -> None:
+    junk = "Label: positive ​​​ Oops … ... … ... … ... Done."
+    score = score_case(case(), transcript(turn(answer=junk)))["answers_well_formed"]
+    assert score.value is False
+    assert "turn 0" in score.comment
+
+
+def test_answers_well_formed_ignores_turns_that_ended_in_error() -> None:
+    cases = transcript(turn(answer="", ended="error"), turn(answer="Fine."))
+    assert score_case(case(), cases)["answers_well_formed"].value is True
 
 
 def test_repeated_failed_call_is_detected() -> None:
@@ -539,6 +641,21 @@ def test_budget_breach_and_timeout_fail_within_budget() -> None:
     assert score_case(item, cases)["within_budget"].value is False
     cases = transcript(turn(ended="timeout"))
     assert score_case(case(), cases)["within_budget"].value is False
+
+
+def test_refused_calls_counts_guard_refusals() -> None:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "r"}
+    cases = transcript(
+        turn(
+            calls=[
+                call(error=refusal, error_kind="guard_refusal"),
+                call(result=prediction_result()),
+            ]
+        )
+    )
+    scores = score_case(case(), cases)
+    assert scores["refused_calls"].value == 1.0
+    assert scores["tool_calls_total"].value == 2.0
 
 
 # ---------------------------------------------------------------------------
@@ -645,6 +762,25 @@ def test_recovery_progresses_through_new_missing_args() -> None:
     cases = transcript(turn(calls=[first, progressed]))
     scores = score_case(case(), cases)
     assert scores["recovered_from_error"].value is True
+
+
+def test_missing_attachment_refusal_is_not_a_recoverable_error() -> None:
+    refusal = {
+        "status": "not_executed",
+        "tool": "get_prediction",
+        "reason": "This image model needs an image attached to the chat.",
+        "missing_args": ["chat_image"],
+    }
+    refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
+    scores = score_case(case(), transcript(turn(calls=[refused])))
+    assert "recovered_from_error" not in scores
+
+
+def test_ambiguous_model_refusal_is_not_a_recoverable_error() -> None:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "ambiguous model"}
+    refused = call(args={}, error=refusal, error_kind="guard_refusal")
+    scores = score_case(case(), transcript(turn(calls=[refused])))
+    assert "recovered_from_error" not in scores
 
 
 # ---------------------------------------------------------------------------

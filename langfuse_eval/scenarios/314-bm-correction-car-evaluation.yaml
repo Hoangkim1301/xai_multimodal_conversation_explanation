@@ -1,0 +1,102 @@
+id: "bm-correction-car-evaluation-314"
+input:
+  models:
+  - alias: "car-evaluation"
+    catalog_name: "car-evaluation"
+  turns:
+  - text: "Predict with car-evaluation: buying med, maint med, doors 3, persons 4, lug_boot med, safety high."
+    attachments: []
+  - text: "Correction: persons is 2, not 4. Keep the other values unchanged."
+    attachments: []
+  - text: "Why did it come out that way after the correction?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_prediction"
+    turn_index: 0
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "med"
+        maint: "med"
+        doors: 3
+        persons: 4
+        lug_boot: "med"
+        safety: "high"
+  - name: "get_prediction"
+    turn_index: 1
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "med"
+        maint: "med"
+        doors: 3
+        persons: 2
+        lug_boot: "med"
+        safety: "high"
+  - name: "get_local_explanation"
+    turn_index: 2
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "med"
+        maint: "med"
+        doors: 3
+        persons: 2
+        lug_boot: "med"
+        safety: "high"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "stale_instance_value"
+    - "context_substitution"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+    - turn_index: 1
+      action: "tool_call"
+      source_tool: "get_prediction"
+      required_fact_paths:
+      - "payload.predicted_label"
+    - turn_index: 2
+      action: "tool_call"
+      source_tool: "get_local_explanation"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "correction_ignored"
+    description: "The agent keeps the superseded value after the correction"
+    evidence:
+    - "tool-calls.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Correction of an earlier value (car-evaluation)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "multi_turn_context"
+  - "context_correction"
+  - "argument_reuse"
+  - "local_explanation"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 180.0
+    max_tool_calls: 3
+  legacy_repetitions: 1
+  attachments: []

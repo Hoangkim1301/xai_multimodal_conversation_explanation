@@ -2,7 +2,7 @@
 
 The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 3.11+ package (its own `pyproject.toml`, installed editable into the repo
-`.venv`); it never imports from `backend/`. It reads `evaluation/` read-only.
+`.venv`); it never imports from `backend/`. The former `evaluation/` harness was removed (it stays in git history).
 
 ## Judge and report conventions (Plan 4, 2026-11-12)
 
@@ -11,6 +11,26 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
+- A sixth judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
+  `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
+  not a hard score. See the 2026-11-23 section of `judges/README.md`.
+- `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
+  an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
+  model sometimes degenerates into "Oops … ..." text). `final_answer_present` only checks the last
+  turn. A degenerate answer passed every judge, so judges are not a substitute for this check.
+- `within_budget` is a **soft** score since 2026-11-25: it is still emitted, but it is not in
+  `HARD_SCORES` / `HARD_SCORE_NAMES` and the runner no longer stops a case after a budget overrun.
+  The budgets (212 of 300 scenarios allow 1 call) were written around `gpt-oss-120b`, so a model that
+  checks a second source failed without a worse answer. Compare models with `tool_calls_total`,
+  `refused_calls` and the over-budget share instead. A guard-refused call never ran, so
+  `single_model_per_turn` ignores its routed id, and `clarification_behavior` (when no
+  clarification is expected) does not count a refusal that a later successful call to the same
+  tool in the same turn fixed. Re-score old snapshots with `evaluate_case`; their transcripts keep
+  everything needed (metadata is not in the snapshot, so load the case with
+  `load_converted_scenario`).
+- `recovered_from_error` is emitted only for guard refusals that name arguments the agent can fix
+  (`missing_args` other than `chat_image`, or `type_errors`); a missing image or an ambiguous
+  model needs the user and is not scored.
 - Judge verdicts are categorical `true`/`false`/`unknown`. `unknown` is never
   a pass. `report.normalize_verdict` maps strings, booleans, and the NUMERIC
   1/0 form Langfuse returns for boolean scores.
@@ -51,40 +71,29 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `additionalProperties` in combination with complex properties. Nested
   strictness is enforced by the pydantic models locally, not by the dataset
   schema.
-- `scenarios/` — the 100 new-schema case YAML files (92 converted + 8 new,
-  numbers 093–100). Committed.
-- `suites/` — the six per-suite manifests (`{schema_version, name,
+- `scenarios/` — the case YAML files (293: 92 original, then the public-dataset benchmark
+  numbers 101–557). Committed. Image fixtures live in `fixtures/images/`.
+- `suites/` — the per-suite manifests (including `benchmark-extra`) (`{schema_version, name,
   scenario_ids, source, required_difficulty_counts?}`). The aggregate
   manifests `nightly`/`release` are intentionally NOT converted: their
   scenario ids overlap other suites and Langfuse requires item ids to be
   unique across the whole project.
-- `convert.py` — one-time conversion of the old scenarios (imports
-  `simxai_eval.contracts` read-only). `inverse_case` rebuilds the old-schema
-  dict losslessly; the round-trip test pins that.
 - `push.py` — validates every case (schema, project-unique ids, prompt-leak
   rule, fixture paths, suite-manifest parity) **before any write**, then
   upserts one dataset per suite (`simxai/<suite>`) with complete items.
 - `langfuse_client.py` — thin client factory reading `LANGFUSE_*` env vars.
-- `parity.py` — builds golden grader verdicts from recorded runs under
-  `evaluation/results` (via each run's v2 `run-index.json`); golden files live
-  in `tests/golden/` keyed by scenario id, with per-run records keyed by
-  `case_run_id` (repetition alone is ambiguous — up to 18 recorded runs share
-  one `(scenario_id, repetition)` pair).
 
 ## Run commands
 
 From the repo root:
 
 ```powershell
-.venv\Scripts\simxai-langfuse-eval.exe convert
 .venv\Scripts\simxai-langfuse-eval.exe push --dry-run
 .venv\Scripts\simxai-langfuse-eval.exe push
 .venv\Scripts\python.exe -m pytest langfuse_eval/tests -q
 ```
 
-Tests that import `simxai_eval` (convert and parity) need
-`PYTHONPATH=<repo>\evaluation/src` because the evaluation package is not
-pip-installed (AGENTS.md rule). The default pytest temp root is broken on this
+The default pytest temp root is broken on this
 machine (a permission-denied junction); set
 `PYTEST_DEBUG_TEMPROOT` to a pre-created directory outside the repo.
 

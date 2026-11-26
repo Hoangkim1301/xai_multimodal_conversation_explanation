@@ -1,0 +1,72 @@
+id: bm-what-if-breast-cancer-wisconsin-243
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: "Run breast-cancer-wisconsin on this sample: mean radius 16.02, mean texture 23.24, mean perimeter 102.7, mean area 797.8, mean smoothness 0.08206, mean compactness 0.06669, mean concavity 0.03299, mean concave points 0.03323, mean symmetry 0.1528, mean fractal dimension 0.05697, se radius 0.3795, se texture 1.187, se perimeter 2.466, se area 40.51, se smoothness 0.004029, se compactness 0.009269, se concavity 0.01101, se concave points 0.007591, se symmetry 0.0146, se fractal dimension 0.003042, worst radius 19.19, worst texture 33.88, worst perimeter 123.8, worst area 1150.0, worst smoothness 0.1181, worst compactness 0.1551, worst concavity 0.1459, worst concave points 0.09975, worst symmetry 0.2948, worst fractal dimension 0.08452."
+    attachments: []
+  - text: "What if the worst concave points were 0.02 instead?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 16.02
+        worst_area: 1150.0
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        worst_concave_points: 0.02
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: unsupported_what_if
+    description: "What-if result is stated without tool evidence"
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: "What-if prediction (breast-cancer-wisconsin)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - stability
+  - what_if
+  - multi_turn_context
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

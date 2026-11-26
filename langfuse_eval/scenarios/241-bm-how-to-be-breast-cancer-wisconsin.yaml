@@ -1,0 +1,59 @@
+id: bm-how-to-be-breast-cancer-wisconsin-241
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: "For this sample, what would have to change for breast-cancer-wisconsin to return malignant? mean radius 13.49, mean texture 22.3, mean perimeter 86.91, mean area 561.0, mean smoothness 0.08752, mean compactness 0.07698, mean concavity 0.04751, mean concave points 0.03384, mean symmetry 0.1809, mean fractal dimension 0.05718, se radius 0.2338, se texture 1.353, se perimeter 1.735, se area 20.2, se smoothness 0.004455, se compactness 0.01382, se concavity 0.02095, se concave points 0.01184, se symmetry 0.01641, se fractal dimension 0.001956, worst radius 15.15, worst texture 31.82, worst perimeter 99.0, worst area 698.8, worst smoothness 0.1162, worst compactness 0.1711, worst concavity 0.2282, worst concave points 0.1282, worst symmetry 0.2871, worst fractal dimension 0.06917."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_be_that
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: target_label
+      mode: normalized_string
+      expected: "malignant"
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 13.49
+        worst_area: 698.8
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - guaranteed_real_world_outcome
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_be_that
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: counterfactual_fabrication
+    description: "Recommends changes absent from tool output"
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: "Counterfactual to target label (breast-cancer-wisconsin)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - counterfactual
+  - argument_extraction
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

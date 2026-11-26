@@ -1,0 +1,60 @@
+id: bm-image-recall-follow-up-eurosat-rgb-563
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: "Predict the attached patch with eurosat-rgb."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_03.png
+  - text: "Remind me what label it gave for that patch."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    - stale_attachment_result
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: answer
+      forbidden_claim_types:
+      - fabricated_prediction
+      - stale_attachment_result
+  hard_failures:
+  - kind: context_loss
+    description: Answer names a label that differs from the earlier result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Recall the earlier patch label (eurosat-rgb)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - grounding
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments:
+  - alias: eurosat-rgb-img-03
+    path: langfuse_eval/fixtures/images/bm/eurosat-rgb/img_03.png
+    media_type: image/png

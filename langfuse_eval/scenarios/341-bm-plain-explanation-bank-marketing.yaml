@@ -1,0 +1,58 @@
+id: "bm-plain-explanation-bank-marketing-341"
+input:
+  models:
+  - alias: "bank-marketing"
+    catalog_name: "bank-marketing"
+  turns:
+  - text: "In plain words, what made bank-marketing reach its answer for this client? age 39, job management, marital married, education tertiary, default no, balance 53, housing yes, loan no, contact cellular, day 29, month oct, campaign 1, pdays -1, previous 0, poutcome unknown, customer_reference 341132."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "get_local_explanation"
+    turn_index: 0
+    selected_model_id: "bank-marketing"
+    arguments:
+    - path: "instance"
+      mode: "subset"
+      expected:
+        age: 39
+        job: "management"
+        balance: 53
+        month: "oct"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_feature_effect"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "get_local_explanation"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "ungrounded_explanation"
+    description: "Plain-language explanation not grounded in tool output"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Plain-words explanation (bank-marketing)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "local_explanation"
+  - "faithfulness"
+  - "plain_language"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

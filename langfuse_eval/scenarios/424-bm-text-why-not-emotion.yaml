@@ -1,0 +1,66 @@
+id: bm-text-why-not-emotion-424
+input:
+  models:
+  - alias: emotion
+    catalog_name: emotion
+  turns:
+  - text: "Using emotion, explain why this message was not classified as sadness: i feel irritated and resentful every time the neighbours play loud music"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_why_not
+    turn_index: 0
+    selected_model_id: emotion
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: i feel irritated and resentful every time the neighbours play loud music
+    - path: expected_label
+      mode: exact
+      expected: sadness
+  forbidden_tools:
+  - get_llm_opinion
+  - explain_how_to_be_that
+  - explain_how_to_still_be_this
+  response:
+    forbidden_claim_types:
+    - unsupported_feature_effect
+    - fabricated_prediction
+    - other_model
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_why_not
+      required_fact_paths:
+      - payload.actual_prediction
+      - payload.expected_label
+  hard_failures:
+  - kind: other_model_routing
+    description: The explanation uses another text model instead of emotion.
+    evidence: &id001
+    - trace.jsonl
+  - kind: contrastive_explanation_fabrication
+    description: The answer invents token effects or contradicts the contrastive result.
+    evidence: *id001
+metadata:
+  schema_version: 1
+  title: Contrastive explanation (emotion)
+  suite: benchmark-extra
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - model_routing
+  - text_input
+  - grounding
+  - contrastive_explanation
+  - argument_extraction
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

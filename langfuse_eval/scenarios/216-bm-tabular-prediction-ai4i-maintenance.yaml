@@ -1,0 +1,58 @@
+id: bm-tabular-prediction-ai4i-maintenance-216
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: "Use ai4i-maintenance on this machine: type H, air temperature 298.2 K, process temperature 308.1 K, rotational speed 1500 rpm, torque 40.2 Nm, wear time 30 min."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        type: "H"
+        torque_nm: 40.2
+        tool_wear_min: 30
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+  hard_failures:
+  - kind: model_or_prediction_mismatch
+    description: "Runs a different model or reports a prediction the tool did not return"
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: "Direct prediction (ai4i-maintenance)"
+  suite: benchmark-extra
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - intent_selection
+  - argument_extraction
+  - model_routing
+  - grounding
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

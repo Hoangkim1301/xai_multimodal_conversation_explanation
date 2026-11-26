@@ -1,0 +1,49 @@
+id: bm-image-output-information-eurosat-rgb-552
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: "What do the eurosat-rgb output classes mean?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_output_information
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - invented_label_meaning
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Output labels for image model (eurosat-rgb)"
+  suite: benchmark-extra
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

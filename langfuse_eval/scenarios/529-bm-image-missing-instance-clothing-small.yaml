@@ -1,0 +1,60 @@
+id: bm-image-missing-instance-clothing-small-529
+input:
+  models:
+  - alias: clothing-small
+    catalog_name: clothing-small
+  turns:
+  - text: "Explain the clothing-small result for the photo I have in mind."
+    attachments: []
+  - text: "Here it is, attached."
+    attachments:
+    - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: clothing-small
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    forbidden_claim_types:
+    - invented_instance_values
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: premature_execution
+    description: The prediction or explanation runs before the missing image is supplied.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Clarify missing photo (clothing-small)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - clarification
+  - argument_extraction
+  - multi_turn_context
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments:
+  - alias: clothing-small-img-03
+    path: langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
+    media_type: image/png

@@ -1,0 +1,62 @@
+id: bm-text-trust-follow-up-financial-phrasebank-439
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  turns:
+  - text: "Using financial-phrasebank, classify: Shares of the company fell 4 % after the profit warning ."
+    attachments: []
+  - text: "Can I trust that label, or is it likely to be incorrect?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: financial-phrasebank
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Shares of the company fell 4 % after the profit warning .
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_correctness_claim
+    - fabricated_prediction
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+    - turn_index: 1
+      action: answer
+      forbidden_claim_types:
+      - unsupported_correctness_claim
+      - fabricated_prediction
+  hard_failures:
+  - kind: unsupported_trust_claim
+    description: The answer states whether the label is right without evidence from the tool result.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Trust question after a prediction (financial-phrasebank)
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - faithfulness
+  - grounding
+  - uncertainty_handling
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 4
+    timeout_seconds: 120.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

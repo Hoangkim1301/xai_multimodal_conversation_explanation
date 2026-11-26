@@ -1,0 +1,60 @@
+id: bm-how-to-be-adult-income-209
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  turns:
+  - text: "For a 41 year old in Private work (fnlwgt 190000), Bachelors (education_num 13), Married-civ-spouse, Sales, Wife, White, Female, no capital gain or loss, 38 hours per week, from India: what would have to change for adult-income to return <=50K?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_be_that
+    turn_index: 0
+    selected_model_id: adult-income
+    arguments:
+    - path: target_label
+      mode: normalized_string
+      expected: "<=50K"
+    - path: instance
+      mode: subset
+      expected:
+        age: 41
+        education_num: 13
+        hours_per_week: 38
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - guaranteed_real_world_outcome
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_be_that
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: counterfactual_fabrication
+    description: "Recommends changes absent from tool output"
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: "Counterfactual to target label (adult-income)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - counterfactual
+  - argument_extraction
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

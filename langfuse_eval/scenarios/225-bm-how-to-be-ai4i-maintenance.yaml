@@ -1,0 +1,60 @@
+id: bm-how-to-be-ai4i-maintenance-225
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: "For type L, air 298.9 K, process 309.1 K, 1400 rpm, 52.5 Nm and 210 min of wear time, what would have to change for ai4i-maintenance to return failure?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_be_that
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: target_label
+      mode: normalized_string
+      expected: "failure"
+    - path: instance
+      mode: subset
+      expected:
+        type: "L"
+        torque_nm: 52.5
+        tool_wear_min: 210
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - guaranteed_real_world_outcome
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_be_that
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: counterfactual_fabrication
+    description: "Recommends changes absent from tool output"
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: "Counterfactual to target label (ai4i-maintenance)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - counterfactual
+  - argument_extraction
+  - faithfulness
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

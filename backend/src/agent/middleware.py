@@ -18,7 +18,11 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 
 from src.agent.context import XAIContext
 from src.agent.llm_factory import create_llm
-from src.agent.message_utils import add_llm_name_metadata, normalize_ai_message_content
+from src.agent.message_utils import (
+    add_llm_name_metadata,
+    normalize_ai_message_content,
+    without_image_payloads,
+)
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
     build_runtime_model_catalog,
@@ -102,7 +106,7 @@ class TurnContext(AgentMiddleware):
         return request.override(
             model=create_llm(),
             system_message=SystemMessage(content=build_system_prompt(catalog)),
-            messages=messages,
+            messages=without_image_payloads(messages),
         )
 
     def wrap_model_call(self, request, handler):

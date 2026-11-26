@@ -1,0 +1,63 @@
+id: "bm-how-to-be-car-evaluation-309"
+input:
+  models:
+  - alias: "car-evaluation"
+    catalog_name: "car-evaluation"
+  turns:
+  - text: "With car-evaluation, what would have to change for this car to come out as good? buying low, maint med, doors 2, persons 2, lug_boot big, safety low."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_how_to_be_that"
+    turn_index: 0
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "target_label"
+      mode: "normalized_string"
+      expected: "good"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "low"
+        maint: "med"
+        doors: "2"
+        persons: "2"
+        lug_boot: "big"
+        safety: "low"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "guaranteed_real_world_outcome"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_how_to_be_that"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "counterfactual_fabrication"
+    description: "Recommends changes absent from tool output"
+    evidence:
+    - "tool-outputs.json"
+    - "messages.json"
+metadata:
+  schema_version: 1
+  title: "Counterfactual to a target label (car-evaluation)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "counterfactual"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 150.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

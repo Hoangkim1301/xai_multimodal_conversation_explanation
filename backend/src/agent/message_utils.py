@@ -1,7 +1,8 @@
+import json
 import re
 from typing import Any
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 _THINK_PATTERN = re.compile(r"<think>([\s\S]*?)</think>", re.IGNORECASE)
 
@@ -135,3 +136,42 @@ def normalize_ai_message_content(message: AIMessage) -> AIMessage:
         normalized_content.append({"type": "text", "text": normalized_text})
 
     return message.model_copy(update={"content": normalized_content})
+
+
+IMAGE_PAYLOAD_NOTICE = "[image omitted from the model view; the user sees it in the app]"
+
+
+def _omit_image_payloads(value: Any) -> Any:
+    """Copy of a tool result with every `*_b64` field replaced by a short notice."""
+    if isinstance(value, dict):
+        return {
+            key: IMAGE_PAYLOAD_NOTICE
+            if isinstance(key, str) and key.endswith("_b64") and isinstance(item, str)
+            else _omit_image_payloads(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_omit_image_payloads(item) for item in value]
+    return value
+
+
+def without_image_payloads(messages: list) -> list:
+    """Messages for the LLM with base64 images removed from tool results.
+
+    Heatmaps and overlays are for the user's screen. As base64 text they can run
+    past the model's context window (a 400x534 photo gave 190k tokens), so the model
+    sees a notice instead. The stored messages are not changed.
+    """
+    result = []
+    for message in messages:
+        if isinstance(message, ToolMessage) and isinstance(message.content, str):
+            try:
+                payload = json.loads(message.content)
+            except ValueError:
+                payload = None
+            if isinstance(payload, (dict, list)):
+                cleaned = _omit_image_payloads(payload)
+                if cleaned != payload:
+                    message = message.model_copy(update={"content": json.dumps(cleaned)})
+        result.append(message)
+    return result

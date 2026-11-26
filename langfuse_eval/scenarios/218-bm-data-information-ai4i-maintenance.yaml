@@ -1,0 +1,50 @@
+id: bm-data-information-ai4i-maintenance-218
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: "What data was the ai4i-maintenance model trained on, and which columns did it use?"
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - invented_dataset_fact
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: metadata_fabrication
+    description: "Claims dataset facts the tool did not return"
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: "Training data description (ai4i-maintenance)"
+  suite: benchmark-extra
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 90.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

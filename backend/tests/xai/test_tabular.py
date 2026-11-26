@@ -229,3 +229,48 @@ class TestTabularExplainerGlobal:
         result = explainer.global_explain(iris_model, X, feature_names=iris_features)
 
         json.dumps(result["plot_json"])
+
+
+def test_contrastive_explain_handles_pipeline_with_string_columns():
+    import pandas as pd
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder
+    from sklearn.tree import DecisionTreeClassifier as Tree
+
+    frame = pd.DataFrame(
+        {
+            "size": [1, 2, 3, 8, 9, 10, 1, 9],
+            "color": ["red", "red", "red", "blue", "blue", "blue", "blue", "red"],
+        }
+    )
+    labels = ["small", "small", "small", "large", "large", "large", "small", "large"]
+    model = Pipeline(
+        [
+            (
+                "prep",
+                ColumnTransformer(
+                    [("cat", OneHotEncoder(handle_unknown="ignore"), ["color"])],
+                    remainder="passthrough",
+                ),
+            ),
+            ("clf", Tree(random_state=0)),
+        ]
+    )
+    model.fit(frame, labels)
+
+    result = TabularExplainer().contrastive_explain(
+        model,
+        {"size": 2, "color": "red"},
+        "large",
+        training_data=frame,
+        feature_names=["size", "color"],
+        class_labels=["large", "small"],
+    )
+
+    assert "error" not in result, result.get("error")
+    assert result["actual_prediction"] == "small"
+    assert {f["feature"] for f in result["opposing_features"] + result["supporting_features"]} == {
+        "size",
+        "color",
+    }

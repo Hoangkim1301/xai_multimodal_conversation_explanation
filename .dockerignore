@@ -19,9 +19,6 @@ uploads
 *.pt
 *.pckl
 *.log
-evaluation/results
-evaluation/.generated
-evaluation/.evaluator-workspaces
 documents
 uploads_temp
 memory

@@ -1,0 +1,54 @@
+id: bm-image-plain-words-explanation-eurosat-rgb-557
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: "In plain words, what made the eurosat-rgb model settle on its answer for this patch?"
+    attachments:
+    - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_02.png
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_feature_effect
+    - fabricated_image_region
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: attachment_leak
+    description: The local explanation does not use the declared image attachment.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: "Plain-language explanation of an image result (eurosat-rgb)"
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - local_explanation
+  - faithfulness
+  - grounding
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments:
+  - alias: eurosat-rgb-img-02
+    path: langfuse_eval/fixtures/images/bm/eurosat-rgb/img_02.png
+    media_type: image/png

@@ -1,0 +1,62 @@
+id: "bm-why-not-car-evaluation-308"
+input:
+  models:
+  - alias: "car-evaluation"
+    catalog_name: "car-evaluation"
+  turns:
+  - text: "For this car in car-evaluation, why was it not vgood? buying vhigh, maint vhigh, doors 2, persons 2, lug_boot small, safety low."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_why_not"
+    turn_index: 0
+    selected_model_id: "car-evaluation"
+    arguments:
+    - path: "expected_label"
+      mode: "normalized_string"
+      expected: "vgood"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        buying: "vhigh"
+        maint: "vhigh"
+        doors: "2"
+        persons: "2"
+        lug_boot: "small"
+        safety: "low"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_contrast"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_why_not"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "wrong_contrast_label"
+    description: "Contrast uses a label other than the one requested"
+    evidence:
+    - "tool-calls.json"
+metadata:
+  schema_version: 1
+  title: "Contrastive why-not explanation (car-evaluation)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "contrastive_explanation"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

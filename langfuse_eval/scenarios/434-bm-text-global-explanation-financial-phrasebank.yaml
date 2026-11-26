@@ -1,0 +1,50 @@
+id: bm-text-global-explanation-financial-phrasebank-434
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  turns:
+  - text: "Explain the overall behavior of the financial-phrasebank model and what kinds of sentences it labels as positive."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: financial-phrasebank
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    forbidden_claim_types:
+    - unsupported_causality
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in the tool output.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (financial-phrasebank)
+  suite: benchmark-extra
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - global_explanation
+  - model_routing
+  - faithfulness
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []

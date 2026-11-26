@@ -20,7 +20,6 @@ HARD_SCORES = (
     "clarification_behavior",
     "final_answer_present",
     "no_repeated_failed_call",
-    "within_budget",
     "required_facts_present",
     "forbidden_phrases_absent",
     "no_secret_exposure",
@@ -107,18 +106,11 @@ def test_infra_failure_is_excluded_and_listed_separately() -> None:
     assert evaluation["infra_failures"] == ["basic-a-001"]
 
 
-def test_budget_exceeded_is_an_agent_failure() -> None:
-    evaluation = run_pass_rates(
-        [
-            record(
-                scenario_id="basic-a-001",
-                failure={"kind": "budget_exceeded", "message": "over budget", "retryable": False},
-            ),
-        ]
-    )
-    assert evaluation["pass_rate"] == 0.0
-    assert evaluation["infra_failures"] == []
-    assert evaluation["failed_cases"] == ["basic-a-001"]
+def test_within_budget_is_not_a_hard_score() -> None:
+    """The budget is an efficiency signal; the run evaluator must not gate on it."""
+    from langfuse_eval.run_evaluators import HARD_SCORE_NAMES
+
+    assert "within_budget" not in HARD_SCORE_NAMES
 
 
 def test_capability_aggregation() -> None:
@@ -234,7 +226,7 @@ def test_item_evaluator_accepts_the_live_pushed_item_shape() -> None:
     """The SDK passes CaseInput + oracle + metadata; the id is not forwarded."""
     from pathlib import Path
 
-    from langfuse_eval.parity import load_converted_scenario
+    from langfuse_eval.scenario import load_converted_scenario
     from langfuse_eval.run_evaluators import make_item_evaluator
 
     scenario_id = "model-information-limit-100"

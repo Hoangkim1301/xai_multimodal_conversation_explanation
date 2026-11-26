@@ -6,7 +6,7 @@ input:
   turns:
   - text: Using mnist_model_scripted, predict the attached MNIST image.
     attachments:
-    - evaluation/fixtures/images/mnist-digit-1.png
+    - langfuse_eval/fixtures/images/mnist-digit-1.png
 expected_output:
   required_tools:
   - name: get_prediction
@@ -51,5 +51,5 @@ metadata:
   legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
-    path: evaluation/fixtures/images/mnist-digit-1.png
+    path: langfuse_eval/fixtures/images/mnist-digit-1.png
     media_type: image/png

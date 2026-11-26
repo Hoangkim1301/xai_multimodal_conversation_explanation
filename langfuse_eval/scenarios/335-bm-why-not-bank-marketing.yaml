@@ -1,0 +1,61 @@
+id: "bm-why-not-bank-marketing-335"
+input:
+  models:
+  - alias: "bank-marketing"
+    catalog_name: "bank-marketing"
+  turns:
+  - text: "Why did bank-marketing not land on no for this client? age 67, job retired, marital married, education tertiary, default no, balance 1341, housing no, loan no, contact cellular, day 13, month feb, campaign 1, pdays -1, previous 0, poutcome unknown, customer_reference 916536."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_why_not"
+    turn_index: 0
+    selected_model_id: "bank-marketing"
+    arguments:
+    - path: "expected_label"
+      mode: "normalized_string"
+      expected: "no"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        age: 67
+        job: "retired"
+        balance: 1341
+        month: "feb"
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_contrast"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_why_not"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "wrong_contrast_label"
+    description: "Contrast uses a label other than the one requested"
+    evidence:
+    - "tool-calls.json"
+metadata:
+  schema_version: 1
+  title: "Contrastive why-not explanation (bank-marketing)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - tool_equivalence_local_ok
+  - "contrastive_explanation"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []

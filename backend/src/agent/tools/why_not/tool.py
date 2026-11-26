@@ -208,7 +208,7 @@ def _why_not_tabular(record, instance: dict, expected_label: str) -> dict:
 
         try:
             df = pd.read_csv(record.training_data_path)
-            training_data = df[feature_names].values if feature_names else df.values
+            training_data = df[feature_names] if feature_names else df
         except Exception:
             training_data = None
 

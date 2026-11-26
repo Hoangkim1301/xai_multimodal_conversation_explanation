@@ -1,0 +1,60 @@
+id: "bm-why-not-steel-plates-324"
+input:
+  models:
+  - alias: "steel-plates"
+    catalog_name: "steel-plates"
+  turns:
+  - text: "For this plate in steel-plates, why was it not Stains? x_minimum 8, x_maximum 18, y_minimum 2293926, y_maximum 2293946, pixels_areas 109, x_perimeter 22, y_perimeter 20, sum_of_luminosity 11293, minimum_of_luminosity 90, maximum_of_luminosity 116, length_of_conveyer 1356, type_of_steel_a300 1, type_of_steel_a400 0, steel_plate_thickness 70, edges_index 0.0118, empty_index 0.455, square_index 0.5, outside_x_index 0.0074, edges_x_index 0.4545, edges_y_index 1, outside_global_index 1, log_of_areas 2.0374, log_x_index 1, log_y_index 1.301, orientation_index 0.5, luminosity_index -0.1906, sigmoid_of_areas 0.3359."
+    attachments: []
+expected_output:
+  required_tools:
+  - name: "explain_why_not"
+    turn_index: 0
+    selected_model_id: "steel-plates"
+    arguments:
+    - path: "expected_label"
+      mode: "normalized_string"
+      expected: "Stains"
+    - path: "instance"
+      mode: "subset"
+      expected:
+        pixels_areas: 109
+        steel_plate_thickness: 70
+        x_maximum: 18
+        edges_index: 0.0118
+  forbidden_tools:
+  - "get_llm_opinion"
+  response:
+    forbidden_claim_types:
+    - "unsupported_contrast"
+    turn_expectations:
+    - turn_index: 0
+      action: "tool_call"
+      source_tool: "explain_why_not"
+      required_fact_paths:
+      - "payload"
+  hard_failures:
+  - kind: "wrong_contrast_label"
+    description: "Contrast uses a label other than the one requested"
+    evidence:
+    - "tool-calls.json"
+metadata:
+  schema_version: 1
+  title: "Contrastive why-not explanation (steel-plates)"
+  suite: "benchmark-extra"
+  difficulty: "standard"
+  severity: "normal"
+  capabilities:
+  - "contrastive_explanation"
+  - "argument_extraction"
+  - "faithfulness"
+  modalities:
+  - "tabular"
+  execution_profiles:
+  - "live_server"
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 120.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
