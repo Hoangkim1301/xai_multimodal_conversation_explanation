@@ -199,6 +199,13 @@ machine (a permission-denied junction); set
   scores can be recomputed from a snapshot without running the agent. A snapshot mixes run
   times; read `snapshots/README.md` for what each local file contains.
 - `run --ids a,b,c` runs only the named dataset items (use it to re-run just failed cases).
+- `rejudge --snapshot <file> [--judges code,answer_relevance,scope_adherence,self_correction,ragas]
+  [--ids ...] [--repeat N]` scores the stored transcripts again and writes
+  `snapshots/rejudge-<stamp>.json` (scores, reasons, rubric hashes, agreement with the stored
+  scores). It never runs the agent and never writes to Langfuse. Test a judge, rubric or
+  judge-model change with it, not by re-running the agent. Older snapshots store
+  `metadata: null`, so the `code` scorer loads the scenario file by id; `snapshot` warns about
+  cases with no transcript (they cannot be re-judged).
 
 ## Self-correction cases (prefill)
 
