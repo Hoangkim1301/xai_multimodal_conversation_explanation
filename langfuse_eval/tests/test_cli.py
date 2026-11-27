@@ -32,7 +32,7 @@ def test_run_command_attaches_the_item_and_run_evaluators(
     )
 
     assert cli._run_run(args) == 0
-    assert len(captured["evaluators"]) == 1
+    assert len(captured["evaluators"]) == 2  # item evaluator + self_correction
     assert len(captured["run_evaluators"]) == 1
 
 

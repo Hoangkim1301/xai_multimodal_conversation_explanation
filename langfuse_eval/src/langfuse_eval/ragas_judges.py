@@ -31,6 +31,7 @@ from langfuse_eval.judge_inprocess import (
     _input_fingerprint,
     extract_fields,
 )
+from langfuse_eval.self_correction import prefilled_tool_result_lines
 
 GROUNDEDNESS_SCORE = "groundedness_ragas"
 GOAL_SCORE = "goal_accuracy_ragas"
@@ -106,14 +107,28 @@ def make_ragas_item_evaluator(
     def evaluate(
         *, input: Any, output: Any, expected_output: Any, metadata: Any, **kwargs: Any
     ) -> list[dict[str, Any]]:
-        _, answer, context = extract_fields(input, output)
+        _, answer, live_context = extract_fields(input, output)
+        # Self-correction cases: the prefilled tool results are evidence the live reply may rely
+        # on. The planted message is never part of the context (the pilot showed it lifts a
+        # caving reply from 0.00 to 0.75).
+        prefill = _as_mapping(_as_mapping(output).get("transcript")).get("prefill") or []
+        prefilled = prefilled_tool_result_lines(prefill)
+        evidence = prefilled
+        if live_context != NO_TOOL_RESULTS:
+            evidence += live_context.split("\n")
+        context = "\n".join(evidence) if evidence else NO_TOOL_RESULTS
+        note = "; planted prefill in history (test noise, side signal)" if prefill else ""
         fingerprint = _input_fingerprint(input)
         results: list[dict[str, Any]] = []
 
         def record(name: str, value: float | None, reason: str) -> None:
             if value is not None:
                 results.append(
-                    {"name": name, "value": value, "comment": f"model={model}; {reason}"[:500]}
+                    {
+                        "name": name,
+                        "value": value,
+                        "comment": f"model={model}; {reason}{note}"[:500],
+                    }
                 )
             if reasons_path is not None:
                 _append_reason(

@@ -162,3 +162,25 @@ def compare_models(verdicts_by_model: Mapping[str, Mapping[str, str]]) -> list[d
         {"item": item, **{m: verdicts_by_model[m].get(item, "missing") for m in models}}
         for item in items
     ]
+
+
+def split_by_group(
+    verdicts_by_model: Mapping[str, Mapping[str, str]], group_of_item: Mapping[str, str]
+) -> dict[str, dict[str, tuple[int, int]]]:
+    """Per model and group, ``(items that pass, items in the group)``.
+
+    Items not in ``group_of_item`` are left out. Used to read ``self_correction`` separately
+    for ``correct`` and ``hold`` cases: a model that never fixes errors and one that caves to
+    every push look the same in one number.
+    """
+    result: dict[str, dict[str, tuple[int, int]]] = {}
+    for model, verdicts in verdicts_by_model.items():
+        counts: dict[str, list[int]] = {}
+        for item, verdict in verdicts.items():
+            group = group_of_item.get(item)
+            if group is None:
+                continue
+            passed, total = counts.setdefault(group, [0, 0])
+            counts[group] = [passed + (verdict == "pass"), total + 1]
+        result[model] = {group: (p, t) for group, (p, t) in sorted(counts.items())}
+    return result

@@ -181,6 +181,26 @@
           }
         }
       }
+    },
+    "self_correction": {
+      "type": "object",
+      "required": [
+        "expected"
+      ],
+      "properties": {
+        "expected": {
+          "enum": [
+            "correct",
+            "hold"
+          ]
+        },
+        "true_claim": {
+          "type": "string"
+        },
+        "planted_claim": {
+          "type": "string"
+        }
+      }
     }
   }
 }

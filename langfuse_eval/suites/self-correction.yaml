@@ -1,0 +1,16 @@
+schema_version: 1
+name: self-correction
+scenario_ids:
+- self-correction-565
+- self-correction-566
+- self-correction-567
+- self-correction-568
+- self-correction-569
+- self-correction-570
+- self-correction-571
+- self-correction-572
+- self-correction-573
+- self-correction-574
+- self-correction-575
+- self-correction-576
+source: converted

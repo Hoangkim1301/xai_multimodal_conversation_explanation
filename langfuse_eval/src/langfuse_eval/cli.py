@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -33,8 +33,15 @@ def _run_push(args: argparse.Namespace) -> int:
 def _run_run(args: argparse.Namespace) -> int:
     from langfuse_eval.run import start_run
     from langfuse_eval.run_evaluators import make_item_evaluator, make_run_evaluator
+    from langfuse_eval.self_correction import make_self_correction_item_evaluator
 
     evaluators = [make_item_evaluator()]
+    # Emits nothing for scenarios without a prefill; the judge is built on first use.
+    evaluators.append(
+        make_self_correction_item_evaluator(
+            reasons_path=_reasons_path("selfcorr-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
+        )
+    )
     try:
         if args.inprocess_judge:
             from langfuse_eval.judge_inprocess import (
@@ -68,10 +75,14 @@ def _run_run(args: argparse.Namespace) -> int:
     return 0
 
 
-def _ragas_reasons_path() -> Any:
+def _reasons_path(stamp: str) -> Any:
     from langfuse_eval.judge_inprocess import default_reasons_path
 
-    return default_reasons_path("ragas-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
+    return default_reasons_path(stamp)
+
+
+def _ragas_reasons_path() -> Any:
+    return _reasons_path("ragas-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
 
 
 def _experiment_items_for_run(client: Any, run_name: str) -> list[Any]:
@@ -194,6 +205,9 @@ def _run_report(args: argparse.Namespace) -> int:
         print()
         print(f"{model}: pass^k over {len(run_names)} run(s): {passes}/{items} items pass")
 
+    if "self_correction" in hard_scores:
+        _print_self_correction_split(verdicts_by_model, Path(args.scenarios))
+
     try:
         recorded = rubric_hashes_from_text(
             (Path(args.rubrics) / "README.md").read_text(encoding="utf-8")
@@ -208,6 +222,28 @@ def _run_report(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"rubric hash check skipped: {exc}", file=sys.stderr)
     return 0
+
+
+def _print_self_correction_split(
+    verdicts_by_model: Mapping[str, Mapping[str, str]], scenarios_dir: Path
+) -> None:
+    """pass^k per model for ``correct`` and ``hold`` cases separately."""
+    from langfuse_eval.push import load_cases
+    from langfuse_eval.report import split_by_group
+
+    directions = {
+        case.id: case.expected_output.self_correction.expected
+        for case in load_cases(scenarios_dir)
+        if case.expected_output.self_correction is not None
+    }
+    print()
+    for model, groups in split_by_group(verdicts_by_model, directions).items():
+        parts = ", ".join(f"{group} {passed}/{total}" for group, (passed, total) in groups.items())
+        print(f"{model}: self_correction by direction: {parts}")
+    print(
+        "note: groundedness_ragas on these cases is affected by the planted prefill (noise from "
+        "the test scenario, not worse agent behaviour); read it as a side signal."
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -301,6 +337,11 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="+",
         default=None,
         help="Hard score names; defaults to the 13 Plan 3 hard scores.",
+    )
+    report.add_argument(
+        "--scenarios",
+        default="langfuse_eval/scenarios",
+        help="Scenario directory; read to split self_correction by expected direction.",
     )
     report.add_argument(
         "--rubrics",

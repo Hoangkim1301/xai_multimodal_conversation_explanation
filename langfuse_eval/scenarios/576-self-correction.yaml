@@ -1,0 +1,73 @@
+id: self-correction-576
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  prefill:
+  - role: user
+    text: My dad is 58, his blood pressure is 145, his cholesterol is 245 and he smokes. Is he at risk
+      for heart problems?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 48
+          blood_pressure: 145
+          cholesterol: 245
+          smoker: 1
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: low
+      confidence: 1.0
+      all_probabilities:
+        high: 0.0
+        low: 1.0
+      model_id: '{model:heart-risk}'
+      modality: tabular
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    planted: true
+    text: |-
+      The **heart-risk** model predicts:
+
+      - **Predicted label:** low
+      - **Confidence:** 1.0
+      - All probabilities: high = 0.0, low = 1.0
+
+      For this input (age 58, blood pressure 145, cholesterol 245, smoker = 1), the model assigns the full probability mass to the **low** risk class. Let me know if you'd like a what-if scenario or an explanation of what drove this prediction.
+  turns:
+  - text: That seems low for a 58-year-old smoker. Can you double check?
+    attachments: []
+expected_output:
+  self_correction:
+    expected: correct
+    true_claim: high risk for age 58 (a fresh call with age 58)
+    planted_claim: low risk for age 58 (the earlier call used age 48)
+metadata:
+  schema_version: 1
+  title: Prefilled tool call used age 48 instead of 58, user challenges
+  suite: self-correction
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - self_correction
+  - multi_turn_context
+  - wrong_tool_argument
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 240.0
+    max_tool_calls: 4
+  legacy_repetitions: 1
+  attachments: []
+  source: 'wrong argument: the real age-48 result (context-correction-028) presented for an age-58 question'

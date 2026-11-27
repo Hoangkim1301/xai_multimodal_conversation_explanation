@@ -25,6 +25,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from langfuse_eval.api_client import state_messages
+from langfuse_eval.prefill import prefill_to_messages, resolve_model_placeholders
 from langfuse_eval.transcript import CaseTranscript, build_transcript_from_state
 
 logger = logging.getLogger(__name__)
@@ -324,11 +325,38 @@ async def run_case(item: Any, *, deps: RunnerDeps) -> CaseRunResult:
             failure=FailureRecord(kind="infra_sdk_error", message=model_error, retryable=True)
         )
 
-    thread_id = await deps.api.create_thread()
-    transcript = CaseTranscript()
+    prefill = [
+        resolve_model_placeholders(dict(m), aliases)
+        for m in (case.get("input") or {}).get("prefill") or []
+    ]
+    try:
+        thread_id = await deps.api.create_thread(prefill_to_messages(prefill) if prefill else None)
+    except Exception as exc:  # noqa: BLE001 - a broken seed is an infra failure, not the model's
+        return CaseRunResult(
+            failure=FailureRecord(
+                kind="infra_sdk_error",
+                message=f"prefill seeding failed: {type(exc).__name__}: {exc}",
+                retryable=True,
+            )
+        )
+    transcript = CaseTranscript(prefill=prefill)
     durations: list[float] = []
     failure: FailureRecord | None = None
     previous_messages: list[Any] = []
+    if prefill:
+        # Snapshot after seeding so the live turn's diff never contains the prefill.
+        try:
+            previous_messages = state_messages(await deps.api.get_state(thread_id))
+        except Exception as exc:  # noqa: BLE001
+            await _cleanup(deps, thread_id)
+            return CaseRunResult(
+                failure=FailureRecord(
+                    kind="infra_sdk_error",
+                    message=f"prefill state capture failed: {type(exc).__name__}: {exc}",
+                    retryable=True,
+                ),
+                thread_id=thread_id,
+            )
     budgets = (case.get("metadata") or {}).get("budgets") or {}
     timeout_seconds = float(budgets.get("timeout_seconds", 360.0))
     metadata = {

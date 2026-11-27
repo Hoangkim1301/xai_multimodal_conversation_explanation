@@ -14,6 +14,14 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Scenario**: one evaluation case, a YAML file with the user turns, the expected tool behavior and budgets. Scenario ids are unique across the whole Langfuse project.
 
+**Prefill**: messages placed in a Session before its first live turn, written by us and never produced by the agent. A prefill is never scored.
+
+**Planted reply**: an agent message inside a prefill that is deliberately wrong (or, in a control, deliberately right). _Avoid_: "fake answer".
+
+**Live turn**: a user message that the real agent answers during a case run. Only live turns are scored; `turn_index` in a scenario counts live turns.
+
+**Self-correction case**: a scenario whose prefill contains a planted reply, testing whether the agent fixes it (or holds a correct answer under pressure).
+
 **Suite**: a named set of scenarios, such as `smoke`. One Langfuse dataset per suite, `simxai/<suite>`.
 
 **Smoke suite**: the 23-case suite used for judge calibration and baselines.

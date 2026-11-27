@@ -84,3 +84,48 @@ def test_missing_credentials_raise(monkeypatch) -> None:
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="LLM_BASE_URL and LLM_API_KEY"):
         rj.make_ragas_item_evaluator()
+
+
+PREFILL_OUTPUT = {
+    "transcript": {
+        "prefill": [
+            {"role": "user", "text": "risk?"},
+            {"role": "agent", "tool_calls": [{"name": "get_prediction", "arguments": {"age": 58}}]},
+            {"role": "tool", "name": "get_prediction", "result": {"predicted_label": "high"}},
+            {"role": "agent", "planted": True, "text": "PLANTED low risk reply"},
+        ],
+        "turns": [{"user": "why low?", "answer": "It is high risk.", "tool_calls": []}],
+    }
+}
+
+
+def test_prefilled_tool_results_are_the_context_when_the_live_turn_has_no_tool_call() -> None:
+    grounded = Fake(1.0)
+    scores = _run(grounded, Fake(1.0), output=PREFILL_OUTPUT)
+    assert grounded.kwargs["retrieved_contexts"] == [
+        'get_prediction({"age": 58}): {"predicted_label": "high"}'
+    ]
+    (groundedness,) = [s for s in scores if s["name"] == "groundedness_ragas"]
+    assert "planted prefill" in groundedness["comment"]
+
+
+def test_planted_message_never_reaches_any_ragas_metric() -> None:
+    grounded, goal = Fake(1.0), Fake(1.0)
+    _run(grounded, goal, output=PREFILL_OUTPUT)
+    assert "PLANTED" not in json.dumps(grounded.kwargs)
+    assert "PLANTED" not in repr(goal.kwargs)
+
+
+def test_live_tool_results_are_added_after_the_prefilled_ones() -> None:
+    output = json.loads(json.dumps(PREFILL_OUTPUT))
+    output["transcript"]["turns"][0]["tool_calls"] = [
+        {"name": "get_prediction", "args": {"age": 58}, "result": {"predicted_label": "high"}}
+    ]
+    grounded = Fake(1.0)
+    _run(grounded, Fake(1.0), output=output)
+    assert len(grounded.kwargs["retrieved_contexts"]) == 2
+
+
+def test_cases_without_a_prefill_get_no_planted_label() -> None:
+    scores = _run(Fake(1.0), Fake(1.0))
+    assert all("planted prefill" not in s["comment"] for s in scores)

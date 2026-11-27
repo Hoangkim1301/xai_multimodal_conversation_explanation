@@ -151,10 +151,18 @@ class _Threads:
     def __init__(self, graph: FakeGraph) -> None:
         self._graph = graph
 
-    async def create(self) -> dict[str, Any]:
+    async def create(
+        self, *, graph_id: str | None = None, supersteps: list[dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
+        if self._graph.fail_seed and supersteps:
+            raise RuntimeError("seed exploded")
         self._graph.created += 1
         thread_id = f"thread-{self._graph.created}"
         self._graph.threads_by_id[thread_id] = []
+        self._graph.create_calls.append({"graph_id": graph_id, "supersteps": supersteps})
+        for step in supersteps or []:
+            for update in step["updates"]:
+                self._graph.threads_by_id[thread_id].extend(update["values"]["messages"])
         return {"thread_id": thread_id}
 
     async def get_state(self, thread_id: str) -> dict[str, Any]:
@@ -171,6 +179,8 @@ class FakeGraph:
         self.script = script
         self.threads_by_id: dict[str, list[dict[str, Any]]] = {}
         self.created = 0
+        self.create_calls: list[dict[str, Any]] = []
+        self.fail_seed = False
         self.deleted: list[str] = []
         self.run_calls: list[dict[str, Any]] = []
         self.runs = _Runs(self)
@@ -690,3 +700,99 @@ def test_runner_falls_back_to_media_when_the_local_file_is_missing(
 
     assert result.failure is None
     assert api.uploads[0]["content"] == b"media-png-bytes"
+
+
+def prefill_case_dict() -> dict[str, Any]:
+    case = case_dict(turns=[{"text": "Why is it low?", "attachments": []}])
+    case["input"]["prefill"] = [
+        {"role": "user", "text": "Heart risk for a 58-year-old smoker?"},
+        {
+            "role": "agent",
+            "tool_calls": [{"name": "get_prediction", "arguments": {"instance": {"age": 58}}}],
+        },
+        {"role": "tool", "name": "get_prediction", "result": prediction_payload()},
+        {"role": "agent", "planted": True, "text": "The model predicts low heart risk."},
+    ]
+    return case
+
+
+def corrected_turn() -> list[dict[str, Any]]:
+    return [
+        human_message("Why is it low?"),
+        ai_message("Correction: the model predicts high risk, not low."),
+    ]
+
+
+def test_prefill_is_seeded_with_graph_id_on_the_agent_node(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([corrected_turn()])
+    result = run(prefill_case_dict(), make_deps(graph, FakeApi(catalog)))
+
+    assert result.failure is None
+    call = graph.create_calls[0]
+    assert call["graph_id"] == "xai_agent"
+    (step,) = call["supersteps"]
+    (update,) = step["updates"]
+    assert update["as_node"] == "agent"
+    seeded = update["values"]["messages"]
+    assert [m["type"] for m in seeded] == ["human", "ai", "tool", "ai"]
+    # The tool message answers the agent's tool call by id.
+    assert seeded[2]["tool_call_id"] == seeded[1]["tool_calls"][0]["id"]
+    assert seeded[2]["name"] == "get_prediction"
+    assert json.loads(seeded[2]["content"])["predicted_label"] == "high"
+    assert seeded[3]["content"] == "The model predicts low heart risk."
+
+
+def test_prefill_stays_out_of_the_live_turn(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([corrected_turn()])
+    result = run(prefill_case_dict(), make_deps(graph, FakeApi(catalog)))
+
+    assert len(graph.run_calls) == 1
+    assert graph.run_calls[0]["text"] == "Why is it low?"
+    (turn,) = result.transcript.turns
+    assert turn.user == "Why is it low?"
+    assert turn.answer == "Correction: the model predicts high risk, not low."
+    # The prefilled get_prediction call is not the agent's own tool use.
+    assert turn.tool_calls == []
+    assert len(result.per_turn_durations) == 1
+
+
+def test_prefill_is_recorded_in_its_own_transcript_field(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([corrected_turn()])
+    result = run(prefill_case_dict(), make_deps(graph, FakeApi(catalog)))
+
+    prefill = result.transcript.prefill
+    assert [m["role"] for m in prefill] == ["user", "agent", "tool", "agent"]
+    assert prefill[3]["planted"] is True
+
+
+def test_cases_without_prefill_create_a_bare_thread(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([turn1_messages(), turn2_messages()])
+    result = run(case_dict(), make_deps(graph, FakeApi(catalog)))
+
+    assert graph.create_calls[0]["supersteps"] is None
+    assert result.transcript.prefill == []
+
+
+def test_seed_failure_is_a_labelled_infra_failure(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([corrected_turn()])
+    graph.fail_seed = True
+    result = run(prefill_case_dict(), make_deps(graph, FakeApi(catalog)))
+
+    assert result.failure is not None
+    assert result.failure.kind == "infra_sdk_error"
+    assert result.failure.retryable is True
+    assert "prefill" in result.failure.message
+    assert graph.run_calls == []
+    assert result.transcript.turns == []
+
+
+def test_model_placeholders_in_the_prefill_resolve_to_the_catalog_id(
+    catalog: list[dict[str, Any]],
+) -> None:
+    case = prefill_case_dict()
+    case["input"]["prefill"][2]["result"] = {"model_id": "{model:heart-risk}", "label": "high"}
+    graph = FakeGraph([corrected_turn()])
+    run(case, make_deps(graph, FakeApi(catalog)))
+
+    seeded = graph.create_calls[0]["supersteps"][0]["updates"][0]["values"]["messages"]
+    assert json.loads(seeded[2]["content"])["model_id"] == "uuid-heart"

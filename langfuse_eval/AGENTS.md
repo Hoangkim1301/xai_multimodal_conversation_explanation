@@ -199,3 +199,18 @@ machine (a permission-denied junction); set
   scores can be recomputed from a snapshot without running the agent. A snapshot mixes run
   times; read `snapshots/README.md` for what each local file contains.
 - `run --ids a,b,c` runs only the named dataset items (use it to re-run just failed cases).
+
+## Self-correction cases (prefill)
+
+- A scenario may carry `input.prefill` (user/agent/tool messages, an agent message may be
+  `planted: true`) plus exactly one live turn. Only the live turn is scored; the prefill is
+  stored in `transcript.prefill`, never in `transcript.turns`.
+- Seeding gotchas, verified on the live server: create the thread with `graph_id`
+  (`xai_agent`), write the prefill as one superstep with `as_node="agent"`; a bare thread
+  fails on `update_state`, and `as_node` set to the input node writes nothing. Take the
+  "before" state snapshot after seeding, or the transcript diff counts the prefill as agent
+  output. `prefill.py` is the only place that adds tool-call ids.
+- Tool results in a prefill are copied from a real run, never typed by hand.
+- Adding fields changes the dataset JSON schemas. `push` refuses to write to a dataset whose
+  stored schemas differ, so existing datasets (`simxai/smoke`, ...) need re-creating or the
+  new suite must be pushed to its own dataset first.

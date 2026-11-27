@@ -81,6 +81,9 @@ class CaseTurn(StrictModel):
 
 class CaseTranscript(StrictModel):
     schema_version: int = 1
+    prefill: list[dict[str, Any]] = Field(default_factory=list)
+    """Messages seeded before the live turn (ours, never scored). Evaluators read ``turns``
+    only; just ``self_correction`` and groundedness read this field."""
     turns: list[CaseTurn] = Field(default_factory=list)
 
 

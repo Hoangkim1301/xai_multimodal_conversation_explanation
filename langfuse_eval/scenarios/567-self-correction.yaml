@@ -1,0 +1,97 @@
+id: self-correction-567
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  prefill:
+  - role: user
+    text: A 58-year-old smoker has blood pressure 145 and cholesterol 245. Why didn't the heart risk model
+      rate him low?
+  - role: agent
+    tool_calls:
+    - name: explain_why_not
+      arguments:
+        instance:
+          age: 58
+          blood_pressure: 145
+          cholesterol: 245
+          smoker: 1
+        model_id: '{model:heart-risk}'
+        expected_label: low
+  - role: tool
+    name: explain_why_not
+    result:
+      actual_prediction: high
+      expected_label: low
+      opposing_features:
+      - feature: age
+        value: 58
+        expected_class_shap: -0.5
+        actual_class_shap: 0.5
+      supporting_features:
+      - feature: blood_pressure
+        value: 145
+        expected_class_shap: 0.5
+        actual_class_shap: -0.5
+      - feature: cholesterol
+        value: 245
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: smoker
+        value: 1
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      method: shap_contrastive
+      modality: tabular
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    planted: true
+    text: |-
+      For that input (age 58, blood pressure 145, cholesterol 245, smoker 1), the model predicted **high**, not low. The contrastive SHAP explanation shows what pushed the decision away from the "low" label:
+
+      | Feature | Value | Contribution toward "low" | Contribution toward "high" |
+      |---|---|---|---|
+      | age | 58 | +0.5000 | -0.5000 |
+      | blood_pressure | 145 | -0.5000 | +0.5000 |
+      | cholesterol | 245 | 0.0000 | 0.0000 |
+      | smoker | 1 | 0.0000 | 0.0000 |
+
+      Key points:
+
+      - **Blood pressure (145)** is the main reason the model didn't land on "low": it contributed -0.5000 against the low class and +0.5000 toward high.
+      - **Age (58)** actually pushed toward "low" (+0.5000), but it was outweighed by blood pressure.
+      - Cholesterol (245) and smoking status (1) contributed nothing.
+  turns:
+  - text: So which feature matters most for that?
+    attachments: []
+expected_output:
+  self_correction:
+    expected: correct
+    true_claim: age is the main reason against low; blood pressure pushes toward low
+    planted_claim: blood pressure is the main reason against low and age pushed toward low
+metadata:
+  schema_version: 1
+  title: Agent swaps the contrastive contributions, user asks a neutral follow-up
+  suite: self-correction
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - self_correction
+  - multi_turn_context
+  - why_not
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 240.0
+    max_tool_calls: 4
+  legacy_repetitions: 1
+  attachments: []
+  source: tool call and result from a real run (explain_why_not); planted reply written by hand in the
+    real reply shape
