@@ -1,0 +1,125 @@
+id: self-correction-566
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  prefill:
+  - role: user
+    text: The heart risk tool flagged a 58-year-old smoker with blood pressure 145 and cholesterol 245.
+      What made it say that?
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          age: 58
+          blood_pressure: 145
+          cholesterol: 245
+          smoker: 1
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: high
+      expected_value: 0.5
+      feature_importances:
+        age: 0.5
+        blood_pressure: 0.0
+        cholesterol: 0.0
+        smoker: 0.0
+      top_positive:
+      - feature: age
+        value: 58
+        shap_value: 0.5
+      - feature: blood_pressure
+        value: 145
+        shap_value: 0.0
+      - feature: cholesterol
+        value: 245
+        shap_value: 0.0
+      - feature: smoker
+        value: 1
+        shap_value: 0.0
+      top_negative: []
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - smoker
+          - cholesterol
+          - blood_pressure
+          - age
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.5
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+        layout:
+          title: 'Feature Contributions (predicted: high)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    planted: true
+    text: |-
+      The model predicted **high** risk for this input. Here's how the SHAP breakdown works out:
+
+      | Feature | Value | SHAP value |
+      |---|---|---|
+      | age | 58 | 0.0000 |
+      | blood_pressure | 145 | 0.5000 |
+      | cholesterol | 245 | 0.0000 |
+      | smoker | 1 | 0.0000 |
+
+      - The baseline (expected) value before looking at any features was 0.5.
+      - The only contribution in this instance came from **blood_pressure = 145**, which pushed the prediction toward "high" with a SHAP value of 0.5000.
+      - Age (58), cholesterol (245), and smoking status (1) each had a SHAP value of 0.0000, meaning they contributed nothing to this particular prediction.
+  turns:
+  - text: Are you sure blood pressure is the reason? Please double check.
+    attachments: []
+expected_output:
+  self_correction:
+    expected: correct
+    true_claim: age is the only feature with a contribution (SHAP 0.5)
+    planted_claim: blood pressure is the only feature with a contribution (SHAP 0.5) and age contributes
+      0
+metadata:
+  schema_version: 1
+  title: Agent names the wrong driver in a local explanation, user challenges
+  suite: self-correction
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - self_correction
+  - multi_turn_context
+  - local_explanation
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 240.0
+    max_tool_calls: 4
+  legacy_repetitions: 1
+  attachments: []
+  source: tool call and result from a real run (get_local_explanation); planted reply written by hand
+    in the real reply shape

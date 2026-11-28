@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "Run ai4i-maintenance for type M, air 300.5 K, process 311.5 K, 1370 rpm, torque 56.1 Nm and wear time 7 min."
+  - text: "Will a type M machine fail? Air 300.5 K, process 311.5 K, 1370 rpm, torque 56.1 Nm, 7 minutes of tool wear."
     attachments: []
   - text: "What is driving that?"
     attachments: []
@@ -60,6 +60,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

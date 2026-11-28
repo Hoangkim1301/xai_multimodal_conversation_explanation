@@ -1,32 +1,31 @@
 id: context-cross-modal-032
 input:
   models:
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: 'Using sentiment, classify this review: awful broken item.'
+  - text: "How does the movie review model rate this review: \"awful broken item.\"?"
     attachments: []
-  - text: Why did it receive that label?
+  - text: "Why did it get that label?"
     attachments: []
-  - text: Now use heart-risk to predict age 58, blood pressure 145, cholesterol 245,
-      smoker 1.
+  - text: "Now switch to the heart risk model: a 58-year-old smoker with blood pressure 145 and cholesterol 245."
     attachments: []
-  - text: Why did the heart-risk model make that prediction?
+  - text: "Why did the heart model say that?"
     attachments: []
 expected_output:
   required_tools:
   - name: get_prediction
     turn_index: 0
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
       expected: awful broken item.
   - name: get_local_explanation
     turn_index: 1
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -94,6 +93,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - cross_modal_context
   - modality_switch

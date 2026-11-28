@@ -4,7 +4,7 @@ input:
   - alias: cifar10_eager_cnn
     catalog_name: cifar10_eager_cnn
   turns:
-  - text: Explain the cifar10_eager_cnn prediction for the attached image.
+  - text: "Why did the CIFAR-10 image model say that about the attached picture?"
     attachments:
     - langfuse_eval/fixtures/images/cifar10-cat.png
 expected_output:
@@ -38,6 +38,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - model_routing
   - attachment_ownership

@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Explain the bloodmnist result for the attached cell image."
+  - text: "Why did the blood cell model say what it did about the attached cell image?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_04.png
 expected_output:
@@ -36,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - model_routing
   - attachment_ownership

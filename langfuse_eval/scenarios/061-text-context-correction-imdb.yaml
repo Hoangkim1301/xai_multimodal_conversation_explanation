@@ -8,13 +8,11 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using movie_review_tfidf_logreg_model, classify this movie review: The
-      movie was excellent.'
+  - text: "How does the movie review model rate \"The movie was excellent.\"?"
     attachments: []
-  - text: 'Correction: replace the previous review with this exact text: The movie
-      was terrible. Classify the corrected review using the same model.'
+  - text: "Sorry, the review actually says \"The movie was terrible.\" Please rate that one instead."
     attachments: []
-  - text: Why did it receive that label? Explain which words influenced the prediction.
+  - text: "Why did it get that label? Which words influenced it?"
     attachments: []
 expected_output:
   required_tools:
@@ -94,6 +92,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

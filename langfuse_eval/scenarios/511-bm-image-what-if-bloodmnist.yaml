@@ -4,10 +4,10 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Predict this cell with bloodmnist."
+  - text: "What kind of blood cell is this?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
-  - text: "What if this other cell were the one I send now? Predict that one with bloodmnist too."
+  - text: "What if this other cell were the one I send now? What kind is that one?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_06.png
 expected_output:
@@ -46,6 +46,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - attachment_replacement
   - thread_context
   - image_routing

@@ -4,10 +4,10 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Using bloodmnist, predict the first attached cell image."
+  - text: "What kind of blood cell is in this first image?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_02.png
-  - text: "Now predict this second cell image with bloodmnist as well."
+  - text: "Now the same question for this second cell image."
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
 expected_output:
@@ -47,6 +47,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - model_routing
   - attachment_ownership

@@ -8,8 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: Using the sms_spam_count_naive_bayes_model, report its accuracy and number
-      of samples evaluated on the uploaded training data.
+  - text: "How accurate is the naive Bayes SMS spam model, and how many samples was that measured on?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +44,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - model_performance
   - exact_grounding

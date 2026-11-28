@@ -113,3 +113,31 @@ def test_full_oracle_validates() -> None:
 def test_schemas_are_draft_2020_12(loader_name: str) -> None:
     schema = getattr(schemas, loader_name)()
     Draft202012Validator.check_schema(schema)
+
+
+def test_input_schema_accepts_a_prefill() -> None:
+    validator = Draft202012Validator(schemas.input_schema())
+    instance = {
+        "models": [],
+        "prefill": [
+            {"role": "user", "text": "hi"},
+            {"role": "agent", "planted": True, "text": "low"},
+            {"role": "tool", "name": "get_prediction", "result": {"predicted_label": "high"}},
+        ],
+        "turns": [{"text": "why?"}],
+    }
+    assert list(validator.iter_errors(instance)) == []
+
+
+def test_input_schema_rejects_unknown_prefill_role() -> None:
+    validator = Draft202012Validator(schemas.input_schema())
+    instance = {"models": [], "prefill": [{"role": "system", "text": "x"}], "turns": []}
+    assert list(validator.iter_errors(instance))
+
+
+def test_expected_output_schema_accepts_self_correction() -> None:
+    validator = Draft202012Validator(schemas.expected_output_schema())
+    ok = {"self_correction": {"expected": "correct", "planted_claim": "low risk"}}
+    assert list(validator.iter_errors(ok)) == []
+    bad = {"self_correction": {"expected": "maybe"}}
+    assert list(validator.iter_errors(bad))

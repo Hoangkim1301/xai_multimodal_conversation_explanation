@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, explain the label for this message: Why is my transfer to my sister still pending after three days?"
+  - text: "Why did the bank support message model give this message its label? \"Why is my transfer to my sister still pending after three days?\""
     attachments: []
 expected_output:
   required_tools:
@@ -41,6 +41,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

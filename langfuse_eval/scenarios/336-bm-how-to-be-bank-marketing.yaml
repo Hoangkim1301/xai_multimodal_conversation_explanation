@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "With bank-marketing, what would need to change for this client to come out as yes? age 47, job management, marital single, education tertiary, default no, balance 159, housing no, loan no, contact telephone, day 29, month oct, campaign 3, pdays 155, previous 3, poutcome other, customer_reference 129826."
+  - text: "What would need to change for the bank marketing model to say yes for this client? He is a 47-year-old single manager with tertiary education, no credit default, 159 on his account, no housing loan and no personal loan. We called his landline on 29 October, it was the third contact this campaign, he was last contacted 155 days ago in an earlier campaign (3 earlier contacts), and the earlier outcome was other. His reference is 129826."
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +46,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "counterfactual"
   - "argument_extraction"
   - "faithfulness"

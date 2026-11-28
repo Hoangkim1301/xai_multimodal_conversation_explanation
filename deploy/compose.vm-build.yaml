@@ -1,0 +1,28 @@
+# Build-on-the-VM override for hosts where no published image fits (for example an Arm VM while
+# CI only publishes amd64). Use it together with compose.yaml:
+#
+#   docker compose --env-file /opt/simxai/simxai.env \
+#     -f deploy/compose.yaml -f deploy/compose.vm-build.yaml up -d --build
+#
+# compose.yaml stays image-only; this file only adds build sections and local image names.
+# `agent` reuses the backend image, so build it once.
+services:
+  backend:
+    image: simxai-backend:local
+    build:
+      context: ..
+      dockerfile: Dockerfile.backend
+  agent:
+    image: simxai-backend:local
+  frontend:
+    image: simxai-frontend:local
+    build:
+      context: ..
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_LANGGRAPH_API_URL: /langgraph
+  slack-gateway:
+    image: simxai-gateway:local
+    build:
+      context: ..
+      dockerfile: Dockerfile.gateway

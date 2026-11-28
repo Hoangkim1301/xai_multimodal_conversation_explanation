@@ -4,7 +4,7 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "With steel-plates, what would need to change in this plate for it to be read as Bumps? x_minimum 312, x_maximum 319, y_minimum 1013642, y_maximum 1013647, pixels_areas 16, x_perimeter 9, y_perimeter 5, sum_of_luminosity 1967, minimum_of_luminosity 115, maximum_of_luminosity 133, length_of_conveyer 1356, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 50, edges_index 0.4602, empty_index 0.5429, square_index 0.7143, outside_x_index 0.0052, edges_x_index 0.7778, edges_y_index 1, outside_global_index 0, log_of_areas 1.2041, log_x_index 0.8451, log_y_index 0.699, orientation_index -0.2857, luminosity_index -0.0395, sigmoid_of_areas 0.1441."
+  - text: "What would need to change in this plate for the steel plate fault model to read it as Bumps? x_minimum 312, x_maximum 319, y_minimum 1013642, y_maximum 1013647, pixels_areas 16, x_perimeter 9, y_perimeter 5, sum_of_luminosity 1967, minimum_of_luminosity 115, maximum_of_luminosity 133, length_of_conveyer 1356, type_of_steel_a300 0, type_of_steel_a400 1, steel_plate_thickness 50, edges_index 0.4602, empty_index 0.5429, square_index 0.7143, outside_x_index 0.0052, edges_x_index 0.7778, edges_y_index 1, outside_global_index 0, log_of_areas 1.2041, log_x_index 0.8451, log_y_index 0.699, orientation_index -0.2857, luminosity_index -0.0395, sigmoid_of_areas 0.1441."
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +46,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "counterfactual"
   - "argument_extraction"
   - "faithfulness"

@@ -4,7 +4,7 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "In plain words, what made palmer-penguins reach its answer for this penguin? island Dream, bill_length_mm 51.7, bill_depth_mm 20.3, flipper_length_mm 194, body_mass_g 3775, sex male."
+  - text: "In plain words, what made the penguin species model reach its answer for this penguin? It is a male on Dream island, with a bill length of 51.7 mm, bill depth of 20.3 mm, flipper length of 194 mm and body mass of 3775 g."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "local_explanation"
   - "faithfulness"
   - "plain_language"

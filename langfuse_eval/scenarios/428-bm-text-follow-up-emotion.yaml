@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, classify this: I can not wait for the party tonight, it will be so much fun"
+  - text: "What emotion does the emotion model see in this message? \"I can not wait for the party tonight, it will be so much fun\""
     attachments: []
   - text: "Why?"
     attachments: []
@@ -54,6 +54,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

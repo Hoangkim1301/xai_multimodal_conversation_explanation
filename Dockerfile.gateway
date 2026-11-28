@@ -1,0 +1,19 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# The gateway is pure transport: Slack Bolt plus the LangGraph SDK. It imports nothing from
+# backend/, so this image carries none of the XAI dependencies.
+COPY slack_gateway/requirements.txt /app/slack_gateway/requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r /app/slack_gateway/requirements.txt \
+    && useradd --create-home --shell /usr/sbin/nologin appuser
+
+COPY slack_gateway /app/slack_gateway
+
+USER appuser
+
+CMD ["python", "-m", "slack_gateway"]

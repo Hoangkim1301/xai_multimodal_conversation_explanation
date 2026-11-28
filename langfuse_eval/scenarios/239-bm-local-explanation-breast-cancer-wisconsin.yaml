@@ -4,7 +4,7 @@ input:
   - alias: breast-cancer-wisconsin
     catalog_name: breast-cancer-wisconsin
   turns:
-  - text: "Could you explain breast-cancer-wisconsin's reasoning for this second sample? mean radius 8.618, mean texture 11.79, mean perimeter 54.34, mean area 224.5, mean smoothness 0.09752, mean compactness 0.05272, mean concavity 0.02061, mean concave points 0.007799, mean symmetry 0.1683, mean fractal dimension 0.07187, se radius 0.1559, se texture 0.5796, se perimeter 1.046, se area 8.322, se smoothness 0.01011, se compactness 0.01055, se concavity 0.01981, se concave points 0.005742, se symmetry 0.0209, se fractal dimension 0.002788, worst radius 9.507, worst texture 15.4, worst perimeter 59.9, worst area 274.9, worst smoothness 0.1733, worst compactness 0.1239, worst concavity 0.1168, worst concave points 0.04419, worst symmetry 0.322, worst fractal dimension 0.09026."
+  - text: "Can you explain the breast cancer model's reasoning for this second sample? mean radius 8.618, mean texture 11.79, mean perimeter 54.34, mean area 224.5, mean smoothness 0.09752, mean compactness 0.05272, mean concavity 0.02061, mean concave points 0.007799, mean symmetry 0.1683, mean fractal dimension 0.07187, se radius 0.1559, se texture 0.5796, se perimeter 1.046, se area 8.322, se smoothness 0.01011, se compactness 0.01055, se concavity 0.01981, se concave points 0.005742, se symmetry 0.0209, se fractal dimension 0.002788, worst radius 9.507, worst texture 15.4, worst perimeter 59.9, worst area 274.9, worst smoothness 0.1733, worst compactness 0.1239, worst concavity 0.1168, worst concave points 0.04419, worst symmetry 0.322, worst fractal dimension 0.09026."
     attachments: []
 expected_output:
   required_tools:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - argument_extraction
   - faithfulness

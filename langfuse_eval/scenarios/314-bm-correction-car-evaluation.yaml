@@ -4,9 +4,9 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Predict with car-evaluation: buying med, maint med, doors 3, persons 4, lug_boot med, safety high."
+  - text: "What would the car rating model say about a car with a medium buying price, medium maintenance cost, 3 doors, seats for 4, a medium boot and high safety?"
     attachments: []
-  - text: "Correction: persons is 2, not 4. Keep the other values unchanged."
+  - text: "Correction: it actually seats 2, not 4. Everything else is the same."
     attachments: []
   - text: "Why did it come out that way after the correction?"
     attachments: []
@@ -86,6 +86,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "multi_turn_context"
   - "context_correction"
   - "argument_reuse"

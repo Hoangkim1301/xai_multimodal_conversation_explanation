@@ -4,7 +4,7 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "Using eurosat-rgb, why not Forest for the attached patch?"
+  - text: "Why didn't the satellite land-use model say Forest for the attached patch?"
     attachments:
     - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_03.png
 expected_output:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

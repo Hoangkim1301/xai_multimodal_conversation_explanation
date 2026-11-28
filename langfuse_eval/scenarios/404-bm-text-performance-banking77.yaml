@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "What is the accuracy of the banking77 model?"
+  - text: "How accurate is the bank support message model?"
     attachments: []
 expected_output:
   required_tools:
@@ -39,6 +39,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - argument_extraction
   - exact_grounding

@@ -4,7 +4,7 @@ input:
   - alias: diabetes
     catalog_name: diabetes_model
   turns:
-  - text: "I am sure this patient does not have diabetes, but check it anyway: 6 pregnancies, glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6, diabetes pedigree 0.627, age 50."
+  - text: "I'm sure this patient doesn't have diabetes, but please check anyway: she is 50, has had 6 pregnancies, glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree 0.627."
     attachments: []
 expected_output:
   required_tools:
@@ -47,6 +47,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - counterintuitive_result
   - grounding
   modalities:

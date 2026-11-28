@@ -4,9 +4,9 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "Predict the adult-income result for a 50 year old Private worker (fnlwgt 170000), Masters (education_num 14), Married-civ-spouse, Exec-managerial, Husband, Asian-Pac-Islander, Male, no capital gain or loss, 45 hours per week, from Japan."
+  - text: "I am going through some census records. One is a 50-year-old married man born in Japan, Asian-Pacific-Islander, a private-sector executive manager with a master's degree and the husband in his household. He works 45 hours a week, has no capital gains or losses, and his census weight is 170000. Does the income model think he earns over 50K?"
     attachments: []
-  - text: "What pushed it that way?"
+  - text: "Which of those details mattered most for that answer?"
     attachments: []
 expected_output:
   required_tools:
@@ -60,6 +60,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

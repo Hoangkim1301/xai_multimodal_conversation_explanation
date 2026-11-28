@@ -4,7 +4,7 @@ input:
   - alias: text_model
     catalog_name: text_model
   turns:
-  - text: Describe the registered text_model and report which input features are documented.
+  - text: "What can you tell me about the text_model I registered, and which input features does it document?"
     attachments: []
 expected_output:
   required_tools:
@@ -36,6 +36,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - grounding

@@ -4,7 +4,7 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "What data was the clothing-small model trained on?"
+  - text: "What data was the clothing model trained on?"
     attachments: []
 expected_output:
   required_tools:
@@ -34,6 +34,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - metadata_grounding

@@ -4,7 +4,7 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "Explain the overall behavior of adult-income and the features that matter most across people."
+  - text: "Overall, which things about a person matter most to the income model?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - global_explanation
   - model_routing
   - faithfulness

@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Which dataset was the bloodmnist model trained on?"
+  - text: "Which dataset was the blood cell model trained on?"
     attachments: []
   - text: "Okay, and what are the classes it can return?"
     attachments: []
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - intent_selection
   - metadata_grounding

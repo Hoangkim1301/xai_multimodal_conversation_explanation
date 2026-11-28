@@ -8,9 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using movie_review_tfidf_logreg_model, explain why this movie review was
-      not classified as negative: The acting was excellent and the story kept me captivated
-      until the final scene.'
+  - text: "Why didn't the movie review model call this review negative? \"The acting was excellent and the story kept me captivated until the final scene.\""
     attachments: []
 expected_output:
   required_tools:
@@ -58,6 +56,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

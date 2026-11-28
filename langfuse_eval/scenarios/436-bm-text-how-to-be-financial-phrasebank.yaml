@@ -4,7 +4,7 @@ input:
   - alias: financial-phrasebank
     catalog_name: financial-phrasebank
   turns:
-  - text: "Using financial-phrasebank, what would have to change in this sentence to get the label positive? Sentence: The board of directors met on Tuesday to discuss the annual general meeting ."
+  - text: "What would have to change in this sentence for the financial sentiment model to label it positive? \"The board of directors met on Tuesday to discuss the annual general meeting .\""
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

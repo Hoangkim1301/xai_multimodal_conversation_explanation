@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Using bloodmnist, why did it not predict neutrophil for the attached cell image?"
+  - text: "Why didn't the blood cell model say neutrophil for the attached cell image?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_01.png
 expected_output:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

@@ -4,9 +4,9 @@ input:
   - alias: financial-phrasebank
     catalog_name: financial-phrasebank
   turns:
-  - text: "Using financial-phrasebank, classify: Shares of the company fell 4 % after the profit warning ."
+  - text: "What sentiment does the financial sentiment model give this sentence? \"Shares of the company fell 4 % after the profit warning .\""
     attachments: []
-  - text: "Can I trust that label, or is it likely to be incorrect?"
+  - text: "Can I trust that label, or is it likely to be wrong?"
     attachments: []
 expected_output:
   required_tools:
@@ -47,6 +47,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - faithfulness
   - grounding
   - uncertainty_handling

@@ -4,7 +4,7 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: What can the heart-risk model do, and what are its limitations?
+  - text: "What is the heart risk tool actually able to tell me, and when should I not rely on it?"
     attachments: []
 expected_output:
   required_tools:
@@ -33,6 +33,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - model_information
   modalities:
   - tabular

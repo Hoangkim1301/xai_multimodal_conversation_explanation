@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "In plain words, what made bank-marketing reach its answer for this client? age 39, job management, marital married, education tertiary, default no, balance 53, housing yes, loan no, contact cellular, day 29, month oct, campaign 1, pdays -1, previous 0, poutcome unknown, customer_reference 341132."
+  - text: "In plain words, what made the bank marketing model reach its answer for this client? He is a 39-year-old married manager with tertiary education, no credit default, 53 on his account, a housing loan but no personal loan. We reached him on his mobile on 29 October, it was the first contact this campaign, and he was never contacted before (previous outcome unknown). His reference is 341132."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "local_explanation"
   - "faithfulness"
   - "plain_language"

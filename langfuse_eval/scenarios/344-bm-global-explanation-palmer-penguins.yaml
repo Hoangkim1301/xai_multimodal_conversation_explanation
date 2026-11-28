@@ -4,7 +4,7 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "What does palmer-penguins look at most when it tells the species apart?"
+  - text: "What does the penguin species model look at most when it tells the species apart?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "global_explanation"
   - "model_routing"
   - "faithfulness"

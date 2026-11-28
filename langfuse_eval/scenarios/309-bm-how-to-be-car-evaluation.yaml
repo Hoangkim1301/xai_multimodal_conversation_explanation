@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "With car-evaluation, what would have to change for this car to come out as good? buying low, maint med, doors 2, persons 2, lug_boot big, safety low."
+  - text: "A car with a low buying price, medium maintenance cost, 2 doors, seats for 2, a big boot and low safety. What would have to change for the car rating model to rate it good?"
     attachments: []
 expected_output:
   required_tools:
@@ -48,6 +48,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "counterfactual"
   - "argument_extraction"
   - "faithfulness"

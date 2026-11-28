@@ -225,15 +225,22 @@ def build_item(case: DatasetCase, repo_root: Path) -> dict[str, Any]:
     if case.metadata.source is not None:
         metadata["source"] = case.metadata.source
 
+    item_input: dict[str, Any] = {
+        "models": [
+            {"alias": model.alias, "catalog_name": model.catalog_name}
+            for model in case.input.models
+        ],
+        "turns": turns,
+    }
+    if case.input.prefill:
+        item_input["prefill"] = [
+            message.model_dump(mode="python", exclude_defaults=True)
+            for message in case.input.prefill
+        ]
+
     return {
         "id": case.id,
-        "input": {
-            "models": [
-                {"alias": model.alias, "catalog_name": model.catalog_name}
-                for model in case.input.models
-            ],
-            "turns": turns,
-        },
+        "input": item_input,
         "expected_output": case.expected_output.model_dump(mode="python", exclude_none=True),
         "metadata": metadata,
     }

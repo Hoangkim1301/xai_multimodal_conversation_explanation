@@ -39,6 +39,7 @@ def export_latest(
     client: Any, suites_dir: Path, out_path: Path, *, days: int = 30, model_prefix: str = ""
 ) -> dict[str, Any]:
     from langfuse_eval.cli import _experiment_items_for_run, _scores_for_items
+    from langfuse_eval.rejudge import has_transcript
 
     wanted = scenario_ids(suites_dir)
     since = datetime.now(UTC) - timedelta(days=days)
@@ -75,6 +76,7 @@ def export_latest(
         "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "scenarios_expected": len(wanted),
         "missing": sorted(wanted - set(cases)),
+        "no_transcript": sorted(key for key, case in cases.items() if not has_transcript(case)),
         "cases": cases,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)

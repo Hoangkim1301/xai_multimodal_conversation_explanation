@@ -4,13 +4,13 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "Predict the attached photo with clothing-small."
+  - text: "What item of clothing is in the attached photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_04.png
-  - text: "Correction: I attached a different photo by mistake. Use this one for the prediction."
+  - text: "Sorry, I attached a different photo by mistake. Please use this one."
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
-  - text: "Why did it come out that way for the corrected photo?"
+  - text: "Why did it come out that way for the right photo?"
     attachments: []
 expected_output:
   required_tools:
@@ -57,6 +57,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

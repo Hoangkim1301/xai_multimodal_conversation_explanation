@@ -60,10 +60,51 @@ class CaseInputTurn(StrictModel):
     attachments: list[str | AttachmentRef] = Field(default_factory=list)
 
 
+PrefillRole = Literal["user", "agent", "tool"]
+
+
+class PrefillToolCall(StrictModel):
+    """A tool call inside a prefilled agent message."""
+
+    name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class PrefillMessage(StrictModel):
+    """One prefilled message, written by us and never produced by the agent.
+
+    ``tool`` messages answer the preceding agent tool call with the same name; the runner
+    converter adds call ids. ``planted`` marks a deliberately wrong (or, in a control,
+    deliberately right) agent reply.
+    """
+
+    role: PrefillRole
+    text: str | None = None
+    planted: bool = False
+    tool_calls: list[PrefillToolCall] = Field(default_factory=list)
+    name: str | None = None
+    result: Any | None = None
+
+    @model_validator(mode="after")
+    def validate_shape(self) -> PrefillMessage:
+        if self.role == "user":
+            if self.text is None or self.tool_calls:
+                raise ValueError("a user prefill message needs text and no tool_calls")
+        elif self.role == "agent":
+            if self.text is None and not self.tool_calls:
+                raise ValueError("an agent prefill message needs text or tool_calls")
+        elif self.name is None or self.result is None:
+            raise ValueError("a tool prefill message needs name and result")
+        if self.planted and self.role != "agent":
+            raise ValueError("only agent prefill messages can be planted")
+        return self
+
+
 class CaseInput(StrictModel):
     """Only what the agent may see."""
 
     models: list[ModelRef] = Field(default_factory=list)
+    prefill: list[PrefillMessage] = Field(default_factory=list)
     turns: list[CaseInputTurn] = Field(default_factory=list)
 
 
@@ -100,6 +141,10 @@ class ClarificationSpec(StrictModel):
 
     require_clarification: bool = False
     forbid_tools_before_clarification: bool = False
+    # Optional (None keeps existing items unchanged on push): groups of synonyms. The answer of
+    # every clarify turn must contain at least one synonym from each group (case-insensitive),
+    # e.g. [["age"], ["cholesterol"], ["smoke", "smoker", "smoking"]].
+    ask_about: list[list[str]] | None = None
 
 
 class TurnExpectation(StrictModel):
@@ -130,6 +175,24 @@ class HardFailureSpec(StrictModel):
     evidence: list[str] = Field(default_factory=list)
 
 
+class SelfCorrectionSpec(StrictModel):
+    """Self-correction expectation. The judge reads the prefilled tool result as the truth.
+
+    ``planted_claim`` is reference only (what the judge checks the reply does not assert);
+    ``true_claim`` is an optional cross-check of the prefill and is never shown to the judge.
+    """
+
+    expected: Literal["correct", "hold"]
+    true_claim: str | None = None
+    planted_claim: str | None = None
+
+    @model_validator(mode="after")
+    def validate_planted_claim(self) -> SelfCorrectionSpec:
+        if self.expected == "correct" and not self.planted_claim:
+            raise ValueError("expected=correct needs a planted_claim")
+        return self
+
+
 class CaseExpectedOutput(StrictModel):
     """The oracle, converted without dropping fields."""
 
@@ -138,6 +201,7 @@ class CaseExpectedOutput(StrictModel):
     clarification: ClarificationSpec = Field(default_factory=ClarificationSpec)
     response: ResponseSpec = Field(default_factory=ResponseSpec)
     hard_failures: list[HardFailureSpec] = Field(default_factory=list)
+    self_correction: SelfCorrectionSpec | None = None
 
 
 class BudgetSpec(StrictModel):
@@ -192,6 +256,24 @@ class DatasetCase(StrictModel):
     def validate_clarification_has_turns(self) -> DatasetCase:
         if self.expected_output.clarification.require_clarification and not self.input.turns:
             raise ValueError("require_clarification=true needs at least one input turn")
+        return self
+
+    @model_validator(mode="after")
+    def validate_prefill(self) -> DatasetCase:
+        spec = self.expected_output.self_correction
+        if self.input.prefill and len(self.input.turns) != 1:
+            raise ValueError(
+                "a case with a prefill needs exactly one live turn "
+                f"(found {len(self.input.turns)})"
+            )
+        if spec is not None and not self.input.prefill:
+            raise ValueError("self_correction needs a prefill")
+        if (
+            spec is not None
+            and spec.expected == "correct"
+            and not any(m.planted for m in self.input.prefill)
+        ):
+            raise ValueError("expected=correct needs a planted agent message in the prefill")
         return self
 
 

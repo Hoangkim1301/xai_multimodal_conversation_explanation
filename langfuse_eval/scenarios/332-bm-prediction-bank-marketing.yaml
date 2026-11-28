@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "Using bank-marketing, predict this client: age 29, job technician, marital single, education secondary, default no, balance 3466, housing no, loan no, contact cellular, day 21, month apr, campaign 1, pdays -1, previous 0, poutcome unknown, customer_reference 903164."
+  - text: "I am looking at a client record: a 29-year-old single technician with secondary education, 3466 on his account, no credit default, no housing loan and no personal loan. We reached him on his mobile on 21 April, it was our first contact this campaign and he was never contacted before, so the previous outcome is unknown. His reference is 903164. Is he likely to sign up for a term deposit?"
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: "basic"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "intent_selection"
   - "argument_extraction"
   - "model_routing"

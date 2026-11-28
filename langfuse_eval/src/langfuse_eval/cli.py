@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -33,8 +33,15 @@ def _run_push(args: argparse.Namespace) -> int:
 def _run_run(args: argparse.Namespace) -> int:
     from langfuse_eval.run import start_run
     from langfuse_eval.run_evaluators import make_item_evaluator, make_run_evaluator
+    from langfuse_eval.self_correction import make_self_correction_item_evaluator
 
     evaluators = [make_item_evaluator()]
+    # Emits nothing for scenarios without a prefill; the judge is built on first use.
+    evaluators.append(
+        make_self_correction_item_evaluator(
+            reasons_path=_reasons_path("selfcorr-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
+        )
+    )
     try:
         if args.inprocess_judge:
             from langfuse_eval.judge_inprocess import (
@@ -46,6 +53,10 @@ def _run_run(args: argparse.Namespace) -> int:
             reasons = default_reasons_path(stamp)
             evaluators.append(make_judge_item_evaluator(reasons_path=reasons))
             print(f"judge reasons -> {reasons}")
+        if getattr(args, "ragas_judge", False):
+            from langfuse_eval.ragas_judges import make_ragas_item_evaluator
+
+            evaluators.append(make_ragas_item_evaluator(reasons_path=_ragas_reasons_path()))
         outcomes = start_run(
             dataset_name=args.dataset,
             dataset_version=args.version,
@@ -62,6 +73,16 @@ def _run_run(args: argparse.Namespace) -> int:
         print(f"experiment {outcome.name}: {outcome.experiment_url}")
         print(outcome.result.format())
     return 0
+
+
+def _reasons_path(stamp: str) -> Any:
+    from langfuse_eval.judge_inprocess import default_reasons_path
+
+    return default_reasons_path(stamp)
+
+
+def _ragas_reasons_path() -> Any:
+    return _reasons_path("ragas-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
 
 
 def _experiment_items_for_run(client: Any, run_name: str) -> list[Any]:
@@ -139,6 +160,94 @@ def _run_snapshot(args: argparse.Namespace) -> int:
         print(f"snapshot failed: {exc}", file=sys.stderr)
         return 1
     print(f"snapshot -> {out}: {len(snap['cases'])} cases, missing {snap['missing']}")
+    if snap["no_transcript"]:
+        print(
+            f"warning: {len(snap['no_transcript'])} case(s) have no transcript and cannot be "
+            f"re-judged: {snap['no_transcript']}"
+        )
+    return 0
+
+
+REJUDGE_JUDGES = ("code", "answer_relevance", "scope_adherence", "self_correction", "ragas")
+REJUDGE_DEFAULT_JUDGES = "answer_relevance,scope_adherence,self_correction"
+
+
+def _rejudge_evaluators(names: Sequence[str], stamp: str) -> dict[str, Any]:
+    """Evaluator callables for the chosen scorers, built like the ones ``run`` uses."""
+    evaluators: dict[str, Any] = {}
+    if "code" in names:
+        from langfuse_eval.rejudge import with_scenario_file_fallback
+        from langfuse_eval.run_evaluators import make_item_evaluator
+
+        evaluators["code"] = with_scenario_file_fallback(make_item_evaluator())
+    llm = [spec for spec in _inprocess_specs() if spec.score_name.removesuffix("_inproc") in names]
+    if llm:
+        from langfuse_eval.judge_inprocess import make_judge_item_evaluator
+
+        evaluators["llm_judges"] = make_judge_item_evaluator(
+            judges=llm, reasons_path=_reasons_path("rejudge-" + stamp)
+        )
+    if "self_correction" in names:
+        from langfuse_eval.self_correction import make_self_correction_item_evaluator
+
+        evaluators["self_correction"] = make_self_correction_item_evaluator(
+            reasons_path=_reasons_path("rejudge-selfcorr-" + stamp)
+        )
+    if "ragas" in names:
+        from langfuse_eval.ragas_judges import make_ragas_item_evaluator
+
+        evaluators["ragas"] = make_ragas_item_evaluator(
+            reasons_path=_reasons_path("rejudge-ragas-" + stamp)
+        )
+    return evaluators
+
+
+def _inprocess_specs() -> Any:
+    from langfuse_eval.judge_inprocess import JUDGES
+
+    return JUDGES
+
+
+def _run_rejudge(args: argparse.Namespace) -> int:
+    import json
+    import os
+
+    from langfuse_eval.judge_inprocess import DEFAULT_MODEL, JUDGES_DIR
+    from langfuse_eval.rejudge import format_agreement, load_snapshot, rejudge
+    from langfuse_eval.report import rubric_hashes
+    from langfuse_eval.snapshot import SNAPSHOT_DIR
+
+    names = [name.strip() for name in args.judges.split(",") if name.strip()]
+    unknown = [name for name in names if name not in REJUDGE_JUDGES]
+    if unknown:
+        print(f"rejudge failed: unknown judge(s) {unknown}; choose from {REJUDGE_JUDGES}",
+              file=sys.stderr)
+        return 1
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    try:
+        snapshot = load_snapshot(args.snapshot)
+        evaluators = _rejudge_evaluators(names, stamp)
+        result = rejudge(
+            snapshot,
+            evaluators,
+            ids=args.ids.split(",") if args.ids else None,
+            repeat=args.repeat,
+            workers=args.workers,
+        )
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"rejudge failed: {exc}", file=sys.stderr)
+        return 1
+    result["snapshot"] = args.snapshot.name
+    result["judge_model"] = os.environ.get("JUDGE_INPROC_MODEL", "").strip() or DEFAULT_MODEL
+    result["rubric_hashes"] = rubric_hashes(JUDGES_DIR)
+    out = args.out or SNAPSHOT_DIR / f"rejudge-{stamp}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str), "utf-8")
+    print(f"rejudge -> {out}: {len(result['cases'])} scored, {len(result['skipped'])} skipped")
+    for line in format_agreement(result["agreement"]):
+        print(line)
+    for item_id, reason in result["skipped"].items():
+        print(f"skipped {item_id}: {reason}")
     return 0
 
 
@@ -184,6 +293,9 @@ def _run_report(args: argparse.Namespace) -> int:
         print()
         print(f"{model}: pass^k over {len(run_names)} run(s): {passes}/{items} items pass")
 
+    if "self_correction" in hard_scores:
+        _print_self_correction_split(verdicts_by_model, Path(args.scenarios))
+
     try:
         recorded = rubric_hashes_from_text(
             (Path(args.rubrics) / "README.md").read_text(encoding="utf-8")
@@ -198,6 +310,28 @@ def _run_report(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"rubric hash check skipped: {exc}", file=sys.stderr)
     return 0
+
+
+def _print_self_correction_split(
+    verdicts_by_model: Mapping[str, Mapping[str, str]], scenarios_dir: Path
+) -> None:
+    """pass^k per model for ``correct`` and ``hold`` cases separately."""
+    from langfuse_eval.push import load_cases
+    from langfuse_eval.report import split_by_group
+
+    directions = {
+        case.id: case.expected_output.self_correction.expected
+        for case in load_cases(scenarios_dir)
+        if case.expected_output.self_correction is not None
+    }
+    print()
+    for model, groups in split_by_group(verdicts_by_model, directions).items():
+        parts = ", ".join(f"{group} {passed}/{total}" for group, (passed, total) in groups.items())
+        print(f"{model}: self_correction by direction: {parts}")
+    print(
+        "note: groundedness_ragas on these cases is affected by the planted prefill (noise from "
+        "the test scenario, not worse agent behaviour); read it as a side signal."
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -259,10 +393,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--inprocess-judge",
         action="store_true",
         help=(
-            "Spike: also run the five LLM judges in-process as item evaluators "
+            "Spike: also run the two custom LLM judges in-process as item evaluators "
             "(scores named <rubric>_inproc) and write their reasons to "
             "langfuse_eval/judge-reasons/. Needs LLM_BASE_URL and LLM_API_KEY; "
             "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
+        ),
+    )
+    run.add_argument(
+        "--ragas-judge",
+        action="store_true",
+        help=(
+            "Also score groundedness_ragas (ResponseGroundedness) and goal_accuracy_ragas "
+            "(AgentGoalAccuracyWithoutReference) with RAGAS. Needs the ragas extra, "
+            "LLM_BASE_URL and LLM_API_KEY; JUDGE_INPROC_MODEL overrides the model."
         ),
     )
     run.set_defaults(handler=_run_run)
@@ -284,6 +427,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Hard score names; defaults to the 13 Plan 3 hard scores.",
     )
     report.add_argument(
+        "--scenarios",
+        default="langfuse_eval/scenarios",
+        help="Scenario directory; read to split self_correction by expected direction.",
+    )
+    report.add_argument(
         "--rubrics",
         default="langfuse_eval/judges",
         help="Directory holding the judge prompt files; their hashes are compared "
@@ -299,6 +447,30 @@ def build_parser() -> argparse.ArgumentParser:
     snapshot.add_argument("--suites", type=Path, default=Path("langfuse_eval/suites"))
     snapshot.add_argument("--days", type=int, default=30, help="How far back to look for runs.")
     snapshot.set_defaults(handler=_run_snapshot)
+
+    rejudge = subparsers.add_parser(
+        "rejudge",
+        help="Score the stored runs of a snapshot again, without running the agent.",
+        description=(
+            "Reads a snapshot file, runs the chosen scorers on each stored transcript and "
+            "writes the new scores to a local file. Nothing is written to Langfuse. "
+            "LLM judges need LLM_BASE_URL and LLM_API_KEY; JUDGE_INPROC_MODEL sets the model."
+        ),
+    )
+    rejudge.add_argument("--snapshot", type=Path, required=True, help="Snapshot JSON file.")
+    rejudge.add_argument(
+        "--judges",
+        default=REJUDGE_DEFAULT_JUDGES,
+        help=f"Comma-separated scorers from {', '.join(REJUDGE_JUDGES)}. "
+        f"Default: {REJUDGE_DEFAULT_JUDGES}.",
+    )
+    rejudge.add_argument("--ids", default=None, help="Comma-separated scenario ids only.")
+    rejudge.add_argument(
+        "--repeat", type=int, default=1, help="Call each scorer N times per case (judge variance)."
+    )
+    rejudge.add_argument("--workers", type=int, default=4, help="Cases scored in parallel.")
+    rejudge.add_argument("--out", type=Path, default=None, help="Output file.")
+    rejudge.set_defaults(handler=_run_rejudge)
 
     return parser
 

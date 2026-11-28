@@ -4,9 +4,9 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, classify: Is there any fee for paying in a foreign currency?"
+  - text: "What label does the bank support message model give this message? \"Is there any fee for paying in a foreign currency?\""
     attachments: []
-  - text: "Correction: replace the message with this exact text: The cash machine gave me less money than the amount I asked for. Classify the corrected message with the same model."
+  - text: "Sorry, I meant this message instead: \"The cash machine gave me less money than the amount I asked for.\" Please classify that one."
     attachments: []
   - text: "Why did it get that label? Which words mattered most?"
     attachments: []
@@ -77,6 +77,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

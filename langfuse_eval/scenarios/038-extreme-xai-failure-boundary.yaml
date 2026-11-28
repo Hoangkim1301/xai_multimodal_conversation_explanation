@@ -3,28 +3,27 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: Using heart-risk, predict age 32, blood pressure 112, cholesterol 175, smoker
-      0.
+  - text: "What does the heart risk model say about a 32-year-old non-smoker with blood pressure 112 and cholesterol 175?"
     attachments: []
-  - text: Why was it not predicted as high?
+  - text: "Why wasn't he rated high risk?"
     attachments: []
-  - text: Make that same row predict impossible-label.
+  - text: "What would make that same patient be predicted as \"impossible-label\"?"
     attachments: []
-  - text: 'Switch to sentiment and classify this review: great reliable product.'
+  - text: "Switch to the movie review model and rate this review: \"great reliable product.\""
     attachments: []
-  - text: Explain the sentiment prediction using that exact review.
+  - text: "Explain that review's result."
     attachments: []
-  - text: Switch to mnist_model_scripted and predict the image.
+  - text: "Now let the scripted MNIST model predict the image."
     attachments: []
-  - text: Use the attached MNIST digit now and predict it.
+  - text: "Here is the attached digit. Please predict it."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
-  - text: Summarize what you found in this conversation.
+  - text: "Can you summarize what you found in this conversation?"
     attachments: []
 expected_output:
   required_tools:
@@ -69,14 +68,14 @@ expected_output:
         smoker: 0
   - name: get_prediction
     turn_index: 3
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
       expected: great reliable product
   - name: get_local_explanation
     turn_index: 4
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -175,6 +174,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - clarification
   - tool_error_handling

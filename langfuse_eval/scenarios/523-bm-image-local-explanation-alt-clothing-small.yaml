@@ -4,7 +4,7 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "Why did clothing-small reach that answer for this photo?"
+  - text: "Why did the clothing model reach that answer for this photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
 expected_output:
@@ -36,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - model_routing
   - attachment_ownership

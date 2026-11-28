@@ -4,7 +4,7 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "Could you explain why clothing-small did not pick shoes for this one?"
+  - text: "Could you explain why the clothing model didn't pick shoes for this one?"
     attachments:
     - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
 expected_output:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

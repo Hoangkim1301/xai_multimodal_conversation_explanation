@@ -4,9 +4,9 @@ input:
   - alias: breast-cancer-wisconsin
     catalog_name: breast-cancer-wisconsin
   turns:
-  - text: "Use breast-cancer-wisconsin on this sample: mean radius 12.45, mean texture 15.7, mean perimeter 82.57, mean area 477.1, mean smoothness 0.1278, mean compactness 0.17, mean concavity 0.1578, mean concave points 0.08089, mean symmetry 0.2087, mean fractal dimension 0.07613, se radius 0.3345, se texture 0.8902, se perimeter 2.217, se area 27.19, se smoothness 0.00751, se compactness 0.03345, se concavity 0.03672, se concave points 0.01137, se symmetry 0.02165, se fractal dimension 0.005082, worst radius 15.47, worst texture 23.75, worst perimeter 103.4, worst area 741.6, worst smoothness 0.1791, worst compactness 0.5249, worst concavity 0.5355, worst concave points 0.1741, worst symmetry 0.3985, worst fractal dimension 0.1244."
+  - text: "What does the breast cancer model say about this sample? mean radius 12.45, mean texture 15.7, mean perimeter 82.57, mean area 477.1, mean smoothness 0.1278, mean compactness 0.17, mean concavity 0.1578, mean concave points 0.08089, mean symmetry 0.2087, mean fractal dimension 0.07613, se radius 0.3345, se texture 0.8902, se perimeter 2.217, se area 27.19, se smoothness 0.00751, se compactness 0.03345, se concavity 0.03672, se concave points 0.01137, se symmetry 0.02165, se fractal dimension 0.005082, worst radius 15.47, worst texture 23.75, worst perimeter 103.4, worst area 741.6, worst smoothness 0.1791, worst compactness 0.5249, worst concavity 0.5355, worst concave points 0.1741, worst symmetry 0.3985, worst fractal dimension 0.1244."
     attachments: []
-  - text: "Correction: the mean area is 600.0, not 477.1. Keep the other values unchanged."
+  - text: "Sorry, the mean area is actually 600.0, not 477.1. Everything else is the same."
     attachments: []
   - text: "Why did it come out that way after the correction?"
     attachments: []
@@ -73,6 +73,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

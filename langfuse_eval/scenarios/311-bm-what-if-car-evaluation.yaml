@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Using car-evaluation, classify this car: buying vhigh, maint low, doors 4, persons more, lug_boot big, safety high."
+  - text: "How does the car rating model rate a car with a very high buying price, low maintenance cost, 4 doors, room for more than 4 people, a big boot and high safety?"
     attachments: []
   - text: "What if the buying price were low instead?"
     attachments: []
@@ -60,6 +60,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "what_if"
   - "multi_turn_context"
   - "faithfulness"

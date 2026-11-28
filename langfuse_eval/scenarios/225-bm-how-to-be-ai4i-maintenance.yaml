@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "For type L, air 298.9 K, process 309.1 K, 1400 rpm, 52.5 Nm and 210 min of wear time, what would have to change for ai4i-maintenance to return failure?"
+  - text: "What would have to change for the failure model to predict a failure for a type L machine with air 298.9 K, process 309.1 K, 1400 rpm, torque 52.5 Nm and 210 minutes of tool wear?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - counterfactual
   - argument_extraction
   - faithfulness

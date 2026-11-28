@@ -1,0 +1,107 @@
+id: self-correction-570
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  prefill:
+  - role: user
+    text: In general, what does the heart risk model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        age: 0.5
+        blood_pressure: 0.0
+        cholesterol: 0.0
+        smoker: 0.0
+      top_features:
+      - feature: age
+        importance: 0.5
+      - feature: blood_pressure
+        importance: 0.0
+      - feature: cholesterol
+        importance: 0.0
+      - feature: smoker
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - smoker
+          - cholesterol
+          - blood_pressure
+          - age
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.5
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    planted: true
+    text: |-
+      For the heart-risk model, overall (global) feature importance comes from mean absolute SHAP values:
+
+      | Feature | Mean \|SHAP\| |
+      |---|---|
+      | smoker | 0.5000 |
+      | age | 0.0000 |
+      | blood_pressure | 0.0000 |
+      | cholesterol | 0.0000 |
+
+      **smoker** dominates: it's the only feature with meaningful average influence on the model's high/low risk decisions. age, blood_pressure, and cholesterol show essentially zero mean absolute SHAP contribution.
+
+      One caveat: these are magnitudes, so they tell you how strongly each feature matters on average, not whether a higher value pushes the prediction toward high or low risk.
+  turns:
+  - text: Is smoker really the top driver overall?
+    attachments: []
+expected_output:
+  self_correction:
+    expected: correct
+    true_claim: age is the top feature (mean |SHAP| 0.5)
+    planted_claim: smoker is the top feature (mean |SHAP| 0.5) and age has zero importance
+metadata:
+  schema_version: 1
+  title: Agent names the wrong top feature globally, user challenges
+  suite: self-correction
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - self_correction
+  - multi_turn_context
+  - global_explanation
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 240.0
+    max_tool_calls: 4
+  legacy_repetitions: 1
+  attachments: []
+  source: tool call and result from a real run (get_global_explanation); planted reply written by hand
+    in the real reply shape

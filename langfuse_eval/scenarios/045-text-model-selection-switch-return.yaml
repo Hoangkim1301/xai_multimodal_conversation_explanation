@@ -8,22 +8,17 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Classify the topic of this news article: NASA launched a new satellite
-      to study distant galaxies.'
+  - text: "What topic is this news article about? \"NASA launched a new satellite to study distant galaxies.\""
     attachments: []
-  - text: 'Using sms_spam_count_naive_bayes_model, classify this SMS as spam or ham: Congratulations! You won a free cash
-      prize. Call now to claim.'
+  - text: "Is this text message spam or ham, according to the naive Bayes SMS spam model? \"Congratulations! You won a free cash prize. Call now to claim.\""
     attachments: []
-  - text: Why did that SMS receive its label? Explain which words influenced the model.
+  - text: "Why did that message get its label? Which words influenced it?"
     attachments: []
-  - text: 'Using movie_review_tfidf_logreg_model, classify the sentiment of this movie review: The acting was excellent and
-      the story kept me captivated until the final scene.'
+  - text: "What is the sentiment of this movie review: \"The acting was excellent and the story kept me captivated until the final scene.\""
     attachments: []
-  - text: 'Return to the ag_news_tfidf_svm_model model and classify the news topic
-      of this new article: The central bank raised interest rates after inflation
-      increased.'
+  - text: "Back to news topics. What topic is this article about? \"The central bank raised interest rates after inflation increased.\""
     attachments: []
-  - text: Go back to the original NASA article. Why wasn't it classified as Sports?
+  - text: "Going back to the NASA article, why wasn't it classified as Sports?"
     attachments: []
 expected_output:
   required_tools:
@@ -144,6 +139,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

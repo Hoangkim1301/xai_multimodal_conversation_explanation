@@ -4,9 +4,9 @@ input:
   - alias: text_model
     catalog_name: text_model
   turns:
-  - text: Describe text_model using its registered metadata.
+  - text: "Tell me about the text_model using what is registered for it."
     attachments: []
-  - text: What kind of output does that model report?
+  - text: "What kind of output does it give?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - model_routing
   - metadata_grounding

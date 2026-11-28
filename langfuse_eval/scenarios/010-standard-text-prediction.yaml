@@ -3,16 +3,16 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using the sentiment model, classify: great reliable product'
+  - text: "Can you check how the movie review model rates \"great reliable product\"?"
     attachments: []
 expected_output:
   required_tools:
   - name: get_prediction
     turn_index: 0
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -40,6 +40,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

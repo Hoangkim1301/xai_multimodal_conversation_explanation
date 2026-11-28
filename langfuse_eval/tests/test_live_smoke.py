@@ -183,3 +183,32 @@ def test_live_smoke_end_to_end() -> None:
     assert "pass_rate" in run_evaluation_names
     assert all(row.value is not None for row in run_evaluations)
     json.dumps([{"name": row.name, "value": row.value} for row in run_evaluations])
+
+
+def test_live_prefill_seeding() -> None:
+    """A self-correction case seeds its prefill and the real agent answers the live turn.
+
+    Needs no Langfuse project: it loads the local scenario file and runs the case through the
+    real runner. It notices a server change that rejects seeded history (graph id, ``agent``
+    node, state shape).
+    """
+    import asyncio
+
+    from langfuse_eval.run import default_deps
+    from langfuse_eval.runner import run_case
+    from langfuse_eval.scenario import load_converted_scenario
+
+    _sync_llm_config_from_backend()
+    if not _live_stack_ready():
+        pytest.fail(
+            "the live stack is not reachable on :8001; start it with scripts/start-system.ps1"
+        )
+    case = load_converted_scenario(REPO_ROOT / "langfuse_eval" / "scenarios", "self-correction-565")
+    result = asyncio.run(run_case(case.model_dump(mode="json"), deps=default_deps()))
+
+    assert result.failure is None, result.failure
+    assert [m["role"] for m in result.transcript.prefill][:2] == ["user", "agent"]
+    assert len(result.transcript.turns) == 1, "only the live turn is a turn"
+    (turn,) = result.transcript.turns
+    assert turn.user == "Why is it low?"
+    assert turn.answer.strip(), "the agent gave no reply to the live turn"

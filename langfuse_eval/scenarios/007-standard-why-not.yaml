@@ -4,8 +4,7 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: For age 32, blood pressure 112, cholesterol 175, smoker 0, why did it not
-      predict high?
+  - text: "A 32-year-old non-smoker with blood pressure 112 and cholesterol 175 was not rated high risk by the model. Why not?"
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +45,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

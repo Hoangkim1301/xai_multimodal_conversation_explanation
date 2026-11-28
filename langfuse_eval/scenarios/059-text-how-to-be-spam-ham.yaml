@@ -8,8 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using sms_spam_count_naive_bayes_model, what changes would make this SMS
-      classify as ham? SMS: Congratulations! Claim your free cash prize now.'
+  - text: "What changes would make the naive Bayes SMS spam model call this message ham? \"Congratulations! Claim your free cash prize now.\""
     attachments: []
 expected_output:
   required_tools:
@@ -57,6 +56,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

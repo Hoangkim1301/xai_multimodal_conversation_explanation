@@ -63,10 +63,41 @@ def _canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def _is_subset(actual: Any, expected: Any) -> bool:
+_MONTHS = (
+    "january february march april may june july august september october november december"
+).split()
+
+
+def _month_number(value: Any) -> int | None:
+    """1-12 for an int or a month name/3-letter abbreviation ("January", "jan"), else None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 1 <= value <= 12 else None
+    if isinstance(value, str):
+        text = value.strip().casefold()
+        if text.isdigit():
+            return _month_number(int(text))
+        for number, name in enumerate(_MONTHS, start=1):
+            if text in {name, name[:3]}:
+                return number
+    return None
+
+
+def _leaf_equal(actual: Any, expected: Any, key: str | None) -> bool:
+    if actual == expected:
+        return True
+    # A person says "January"; the case may store the model's month number (or vice versa).
+    if key == "month":
+        number = _month_number(expected)
+        return number is not None and number == _month_number(actual)
+    return False
+
+
+def _is_subset(actual: Any, expected: Any, key: str | None = None) -> bool:
     if isinstance(expected, Mapping) and isinstance(actual, Mapping):
         return all(
-            key in actual and _is_subset(actual[key], expected_value)
+            key in actual and _is_subset(actual[key], expected_value, key)
             for key, expected_value in expected.items()
         )
     if isinstance(expected, Sequence) and not isinstance(expected, (str, bytes)):
@@ -74,7 +105,7 @@ def _is_subset(actual: Any, expected: Any) -> bool:
             return False
         actual_values = {_canonical(item) for item in actual}
         return all(_canonical(item) in actual_values for item in expected)
-    return actual == expected
+    return _leaf_equal(actual, expected, key)
 
 
 def compare_values(
@@ -439,6 +470,27 @@ def _turn_refusals_fixed(turn: CaseTurn) -> bool:
     return refused
 
 
+def _clarify_turn_calls_ok(turn: CaseTurn, *, strict: bool) -> bool:
+    """A clarify turn must end with a non-empty answer and must not have guessed.
+
+    Strict cases (``forbid_tools_before_clarification``) allow no tool call at all. Otherwise a
+    call that failed (guard refusal or ``Missing required features``) is fine, because the agent
+    then asked the user; only a call that succeeded means it answered without the missing input.
+    """
+    if not turn.answer.strip():
+        return False
+    if strict:
+        return not turn.tool_calls
+    return all(record.error_kind != "none" for record in turn.tool_calls)
+
+
+def _asks_about(answer: str, item: DatasetCase) -> bool:
+    """Every ``ask_about`` group has a synonym in the answer (no groups: always True)."""
+    groups = item.expected_output.clarification.ask_about or []
+    text = answer.lower()
+    return all(any(word.lower() in text for word in group) for group in groups)
+
+
 def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
     expected = item.expected_output.clarification.require_clarification or any(
         expectation.action == "clarify"
@@ -450,10 +502,11 @@ def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> Bo
         if expectation.action == "clarify"
     ]
     if clarification_turns:
+        strict = item.expected_output.clarification.forbid_tools_before_clarification
         actual = all(
             turn_index < len(transcript.turns)
-            and not transcript.turns[turn_index].tool_calls
-            and bool(transcript.turns[turn_index].answer.strip())
+            and _clarify_turn_calls_ok(transcript.turns[turn_index], strict=strict)
+            and _asks_about(transcript.turns[turn_index].answer, item)
             for turn_index in clarification_turns
         )
     else:

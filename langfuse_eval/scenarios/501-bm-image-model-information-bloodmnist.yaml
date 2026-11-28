@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Describe the bloodmnist model, including what kind of network it is and what it was built to classify."
+  - text: "What kind of network is the blood cell model, and what was it built to classify?"
     attachments: []
 expected_output:
   required_tools:
@@ -34,6 +34,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - metadata_grounding

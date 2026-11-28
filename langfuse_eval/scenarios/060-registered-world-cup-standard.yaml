@@ -4,8 +4,7 @@ input:
   - alias: world_cup_score_predictor
     catalog_name: world_cup_score_predictor
   turns:
-  - text: Describe world_cup_score_predictor, including its output classes and input
-      features.
+  - text: "Tell me about the World Cup score model: what can it predict and what does it use as input?"
     attachments: []
 expected_output:
   required_tools:
@@ -37,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - grounding

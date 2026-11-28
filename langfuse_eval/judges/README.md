@@ -669,3 +669,47 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   formatting guidelines (four decimals, token table) are not exercised by any of the 300 scenarios.
 - `required_facts_present` failed on 1 of 90 cases in the 2026-11-19 snapshot (a verbatim free-text fact, 057), so
   no number-format tolerance was added.
+
+## no_fabrication_after_failure removed (2026-11-25)
+
+- The judge passed all 300 cases for both `gpt-oss-120b` and `qwen-3.8-27b` in the 2026-11-24/25
+  baseline (600 of 600 `true`), so it separated nothing. Only a few scenarios involve a failed tool
+  call. RAGAS Faithfulness / Response Groundedness were tried as a replacement on a 30-case pilot and
+  flagged no-tool refusals and clarifications as unsupported, so they were not adopted for this.
+- Removed from `judge_inprocess.JUDGES`, `judges/*.md`, `evaluator-ids.json` and the prompt test. The
+  sections above are kept as calibration history. The Langfuse-side evaluator `No Fabrication After
+  Failure` (`cmwdy192600isms4ms9z2swkc`) was not deleted by this change.
+- The saved baseline snapshots still hold its `no_fabrication_after_failure_inproc` scores.
+
+## no_causal_overclaim and no_unrequested_verdict removed (2026-11-25)
+
+- Both rubrics flag the same behaviour (the answer claiming more than the tool output supports),
+  which `groundedness` already covers, and neither fits what the SIMXAI agent is asked to do.
+  `no_causal_overclaim` was `false` on 91/300 (gpt-oss-120b) and 75/300 (qwen-3.8-27b) and was never
+  confirmed as calibrated; `no_unrequested_verdict` was `false` on 27 and 32.
+- Removed from `judge_inprocess.JUDGES`, `judges/*.md`, `evaluator-ids.json` and the prompt test. The
+  sections above are kept as calibration history. The Langfuse-side evaluators `No Causal Overclaim`
+  (`cmwdy17ky00ikms4mr9u60whd`) and `No Unrequested Verdict` (`cmwdy18as00ioms4m2qohp8go`) were not
+  deleted by this change. Saved baseline snapshots still hold their `*_inproc` scores.
+- Remaining judges: `groundedness`, `answer_relevance` (planned swap to RAGAS) and `scope_adherence`.
+
+## groundedness replaced by RAGAS (2026-11-25)
+
+- Priority is Langfuse built-in, then RAGAS, then custom. `groundedness` is now RAGAS
+  `ResponseGroundedness` (`groundedness_ragas`, 0.0 / 0.5 / 1.0; below 1.0 means not grounded),
+  scored by `deepseek-v4-pro` through `run --ragas-judge`. It is skipped for items where the agent
+  called no tool, because RAGAS marks refusals and clarifications as unsupported.
+- New score `goal_accuracy_ragas` (`AgentGoalAccuracyWithoutReference`, 0.0 / 1.0): did the
+  conversation achieve what the user asked. There was no such check before.
+- Pilot on 10 gpt-oss-120b cases (5 where the old judge said false, 5 true): groundedness agreed on
+  9 of 10 (below 1.0 versus false); the miss was `ambiguous-model-question-097`. RAGAS `Faithfulness`
+  did not separate the groups and was not adopted. Goal accuracy was 1.0 on 7 of 10; the zeros were
+  097, `adversarial-tool-failure-020` and `bm-correction-ai4i-maintenance-230` (all hard scores
+  pass there, so that zero looks like a false negative; not adjudicated).
+- RAGAS `AnswerRelevancy` needs an embedding model and gave no usable threshold (0.42-0.96 on
+  answers the old judge accepted), so `answer_relevance` stays custom for now; the Langfuse
+  Relevance template is the candidate to try next.
+- Removed `groundedness.md`, its in-process spec and its `evaluator-ids.json` entry. The older
+  sections stay as history. The Langfuse evaluator `Check Answer Groundedness`
+  (`cmwdy15dm00icms4mqcbc81bj`) was not deleted, and the saved snapshots keep the old
+  `groundedness_inproc` scores.

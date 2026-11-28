@@ -4,9 +4,9 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, classify: My virtual card isn't accepted by the online shop."
+  - text: "What label does the bank support message model give this message? \"My virtual card isn't accepted by the online shop.\""
     attachments: []
-  - text: "Now try the same message with physical instead of virtual: My physical card isn't accepted by the online shop."
+  - text: "Now try the same message with physical instead of virtual: \"My physical card isn't accepted by the online shop.\""
     attachments: []
 expected_output:
   required_tools:
@@ -54,6 +54,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - what_if
   - multi_turn_context
   - faithfulness

@@ -4,13 +4,9 @@ input:
   - alias: german_credit_classifier_2
     catalog_name: german_credit_classifier_2
   turns:
-  - text: 'Using german_credit_classifier_2, predict this record: {"checking_status":"<0","duration":6,"credit_history":"critical/other
-      existing credit","purpose":"radio/tv","credit_amount":1169,"savings_status":"no
-      known savings","employment":">=7","installment_commitment":4,"personal_status":"male
-      single","other_parties":"none","residence_since":4,"property_magnitude":"real
-      estate","age":67,"other_payment_plans":"none","housing":"own","existing_credits":2,"job":"skilled","num_dependents":1,"own_telephone":"yes","foreign_worker":"yes"}'
+  - text: "Does the German credit model see this loan applicant as a good or bad credit risk? He is a 67-year-old single man with a skilled job who owns his home and has one dependent. His checking_status is <0, he wants a credit_amount of 1169 over a duration of 6 months for radio/tv, his credit_history is critical/other existing credit, savings_status is no known savings, employment is >=7, installment_commitment is 4, other_parties is none, residence_since is 4, property_magnitude is real estate, other_payment_plans is none, he has 2 existing_credits, he has a telephone (own_telephone yes) and he is a foreign worker."
     attachments: []
-  - text: Why did it make that prediction?
+  - text: "Why did it say that?"
     attachments: []
 expected_output:
   required_tools:
@@ -100,6 +96,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

@@ -4,8 +4,7 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: Using the heart-risk model, predict age 52, blood pressure 140, cholesterol
-      235, smoker 1.
+  - text: "My dad is 52, his blood pressure is 140, his cholesterol is 235 and he smokes. Is he at risk for heart problems?"
     attachments: []
 expected_output:
   required_tools:
@@ -44,6 +43,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - argument_extraction
   - model_routing

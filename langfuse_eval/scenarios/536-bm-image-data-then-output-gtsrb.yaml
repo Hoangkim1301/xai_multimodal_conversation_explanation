@@ -4,9 +4,9 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "What data did the gtsrb model learn from?"
+  - text: "What data did the traffic sign model learn from?"
     attachments: []
-  - text: "And how should I read its output labels?"
+  - text: "And how should I read its labels?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - intent_selection
   - metadata_grounding

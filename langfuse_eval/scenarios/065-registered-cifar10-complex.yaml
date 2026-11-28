@@ -4,10 +4,10 @@ input:
   - alias: cifar10_eager_cnn
     catalog_name: cifar10_eager_cnn
   turns:
-  - text: Predict the attached CIFAR image with cifar10_eager_cnn.
+  - text: "What's in this picture? Please use the CIFAR-10 image model."
     attachments:
     - langfuse_eval/fixtures/images/cifar10-cat.png
-  - text: Replace it with this second image and predict again.
+  - text: "Now try this other picture instead."
     attachments:
     - langfuse_eval/fixtures/images/cifar10-dog.png
 expected_output:
@@ -50,6 +50,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - attachment_replacement
   - thread_context
   - image_routing

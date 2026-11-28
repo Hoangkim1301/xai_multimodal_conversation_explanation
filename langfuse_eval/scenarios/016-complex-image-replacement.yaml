@@ -4,10 +4,10 @@ input:
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: Predict this MNIST digit with mnist_model_scripted.
+  - text: "What digit is this? Please use the scripted MNIST model."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
-  - text: Replace it with this MNIST image and predict again.
+  - text: "Here's a different one. Use that instead and tell me the digit again."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-9.png
 expected_output:
@@ -49,6 +49,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - attachment_replacement
   - thread_context
   - image_routing

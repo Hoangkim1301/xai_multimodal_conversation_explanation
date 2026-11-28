@@ -8,10 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using ag_news_tfidf_svm_model, find synonym edits that preserve the current
-      classification of this news article. Preserve named entities, and include borderline
-      same-label examples if available. Article: NASA launched a new satellite to
-      study distant galaxies.'
+  - text: "Which small word swaps would keep the news topic model's answer the same for this article, keeping names like NASA unchanged? \"NASA launched a new satellite to study distant galaxies.\""
     attachments: []
 expected_output:
   required_tools:
@@ -55,6 +52,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding
