@@ -33,6 +33,9 @@ class Settings:
     allowed_channels: frozenset[str]
     langgraph_url: str
     assistant_id: str
+    heartbeat_url: str = ""
+    health_file: Path | None = None
+    report_interval: float = 60.0
 
 
 def parse_channels(raw: str) -> frozenset[str]:
@@ -58,10 +61,14 @@ def load_settings() -> Settings:
     if missing:
         raise ConfigError(f"Missing required setting(s): {', '.join(missing)}")
     port = os.environ.get("AGENT_PORT", "8123")
+    health_file = os.environ.get("GATEWAY_HEALTH_FILE", "").strip()
     return Settings(
         bot_token=bot_token,
         app_token=app_token,
         allowed_channels=channels,
         langgraph_url=os.environ.get("LANGGRAPH_URL", f"http://localhost:{port}"),
         assistant_id=os.environ.get("SLACK_ASSISTANT_ID", "xai_agent"),
+        heartbeat_url=os.environ.get("GATEWAY_HEARTBEAT_URL", "").strip(),
+        health_file=Path(health_file) if health_file else None,
+        report_interval=float(os.environ.get("GATEWAY_REPORT_INTERVAL", "60")),
     )

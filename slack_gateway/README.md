@@ -40,6 +40,19 @@ Start the system first (LangGraph on 8123), set the three Slack variables in the
 It exits with a clear message if a setting is missing or the LangGraph server is unreachable.
 Dependencies: `pip install -r slack_gateway/requirements.txt`.
 
+`scripts/start-system.ps1` also starts the gateway in its own window, after the LangGraph
+server is up. Set `SLACK_GATEWAY_ENABLED=false` in the repo-root `.env` to skip it. Do not
+run a second copy by hand while it is running: two gateways on one Slack app both answer.
+
+## Health reporting (optional)
+
+- `GATEWAY_HEALTH_FILE`: a file the gateway touches while healthy (Docker's healthcheck reads it).
+- `GATEWAY_HEARTBEAT_URL`: an uptime-monitor ping URL, called only while healthy.
+- `GATEWAY_REPORT_INTERVAL`: seconds between reports (default 60).
+
+Healthy means Slack's Socket Mode connection is up and the LangGraph server answers. Unset, the
+gateway reports nothing. For the always-on VM setup see `docs/agents/vm-deployment.md`.
+
 ## Tests
 
 ```powershell
@@ -48,5 +61,4 @@ Dependencies: `pip install -r slack_gateway/requirements.txt`.
 
 ## Not in phase 1
 
-Idle expiry, rate limits, DMs, Slack file uploads, a `/new` command, and a `start-system.ps1`
-flag.
+Idle expiry, rate limits, DMs, Slack file uploads, and a `/new` command.

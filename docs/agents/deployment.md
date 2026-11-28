@@ -12,6 +12,13 @@ with `docker compose up -d --no-build`. The root `docker-compose.yml` remains
 the local-build configuration. Keep the named upload and LangGraph volumes
 when updating the deployment.
 
+### Always-on VM deployment (Slack gateway)
+
+`docs/agents/vm-deployment.md` is the runbook for any Linux VM: build-on-VM
+override `deploy/compose.vm-build.yaml`, the optional `slack-gateway` service (compose profile
+`slack`, outbound only, healthcheck from a health file), the localhost-only `FRONTEND_BIND`, and
+the heartbeat. CI publishes the gateway image (`-gateway`, job `gateway-image`) next to backend and frontend on every push to `main`; there is no arm64 image yet.
+
 ### CI quality-gate conventions
 
 Backend/frontend/evaluation validation lives only in

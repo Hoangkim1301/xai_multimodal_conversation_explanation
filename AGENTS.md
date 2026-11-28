@@ -166,8 +166,10 @@ SIMXAI source: https://anonymous.4open.science/r/SimXAI-CB30/ · SHAP, LIME, Ali
 
 ## Cross-cutting gotchas
 
-- `slack_gateway/` is an optional, hand-started Slack transport (`python -m slack_gateway`, see its
-  README). It talks to the LangGraph server through `langgraph-sdk` only and imports nothing from
+- `slack_gateway/` is an optional Slack transport (`python -m slack_gateway`, see its README).
+  `scripts/start-system.ps1` starts it unless `SLACK_GATEWAY_ENABLED=false` in `.env`;
+  `deploy/compose.yaml` runs it as the `slack-gateway` service only with `COMPOSE_PROFILES=slack`
+  (see `docs/agents/vm-deployment.md`). It talks to the LangGraph server through `langgraph-sdk` only and imports nothing from
   `backend/`. One Slack thread is one Session: the LangGraph thread id is a `uuid5` of team,
   channel and thread ts. It sends `context={"thread_id": ...}` like the web UI. Run its tests with
   `python -m pytest slack_gateway/tests` from the repo root (not from `backend/`).

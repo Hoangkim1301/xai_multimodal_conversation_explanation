@@ -43,6 +43,16 @@ class Gateway:
             ", ".join(sorted(self._settings.allowed_channels)),
         )
 
+    async def is_healthy(self, socket_client: Any) -> bool:
+        """Healthy means Slack's Socket Mode connection is up and the agent server answers."""
+        if not await socket_client.is_connected():
+            return False
+        try:
+            await self._agent.check_server()
+        except RuntimeError:
+            return False
+        return True
+
     def _allowed(self, channel: str) -> bool:
         return channel in self._settings.allowed_channels
 

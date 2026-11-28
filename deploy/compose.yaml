@@ -80,6 +80,44 @@ services:
       retries: 15
       start_period: 45s
 
+  # Optional Slack transport. Enabled only with COMPOSE_PROFILES=slack (set it in the env file);
+  # without the Slack tokens it exits with a clear message, so keep the profile off until they
+  # are set. It makes outbound connections only and publishes no port.
+  slack-gateway:
+    profiles: ["slack"]
+    image: ${GATEWAY_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-gateway:${IMAGE_TAG:-latest}}
+    environment:
+      LANGGRAPH_URL: http://agent:8123
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+      SLACK_ALLOWED_CHANNELS: ${SLACK_ALLOWED_CHANNELS:-}
+      GATEWAY_HEARTBEAT_URL: ${GATEWAY_HEARTBEAT_URL:-}
+      GATEWAY_HEALTH_FILE: /tmp/gateway-healthy
+      GATEWAY_REPORT_INTERVAL: "${GATEWAY_REPORT_INTERVAL:-60}"
+    depends_on:
+      agent:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    healthcheck:
+      # Healthy while the reporter touched its file in the last 3 minutes: Slack connected
+      # and the agent answering.
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, sys, time;
+          sys.exit(0 if time.time() - os.path.getmtime('/tmp/gateway-healthy') < 180 else 1)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
   frontend:
     image: ${FRONTEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG:-latest}}
     depends_on:
@@ -88,7 +126,7 @@ services:
       agent:
         condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-5173}:80"
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-5173}:80"
     restart: unless-stopped
     logging:
       driver: json-file

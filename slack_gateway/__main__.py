@@ -12,6 +12,7 @@ from slack_bolt.async_app import AsyncApp
 from .agent import AgentClient
 from .app import Gateway
 from .config import ConfigError, load_settings
+from .health import run_reporter
 
 
 async def main() -> None:
@@ -19,7 +20,22 @@ async def main() -> None:
     app = AsyncApp(token=settings.bot_token)
     gateway = Gateway(app, settings, AgentClient(settings.langgraph_url, settings.assistant_id))
     await gateway.start()
-    await AsyncSocketModeHandler(app, settings.app_token).start_async()
+    handler = AsyncSocketModeHandler(app, settings.app_token)
+    reporter = None
+    if settings.heartbeat_url or settings.health_file:
+        reporter = asyncio.create_task(
+            run_reporter(
+                lambda: gateway.is_healthy(handler.client),
+                settings.heartbeat_url,
+                settings.health_file,
+                settings.report_interval,
+            )
+        )
+    try:
+        await handler.start_async()
+    finally:
+        if reporter:
+            reporter.cancel()
 
 
 if __name__ == "__main__":
