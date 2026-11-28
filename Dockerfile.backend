@@ -14,14 +14,18 @@ COPY backend/pyproject.toml /app/backend/pyproject.toml
 COPY backend/src /app/backend/src
 COPY langgraph.json /app/langgraph.json
 
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+
 # filelock, msgpack, urllib3, setuptools, and wheel are pinned to fixed releases (Trivy gate).
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
-    && pip install --no-cache-dir "/app/backend[xai]" "langgraph-cli[inmem]==0.4.26" \
+    && pip install --no-cache-dir --index-url "${TORCH_INDEX_URL}" torch \
+    && pip install --no-cache-dir "/app/backend[xai]" "diffusers>=0.30,<1" "accelerate>=0.30" \
+        "langgraph-cli[inmem]==0.4.26" \
         "filelock>=4.2.1" "msgpack>=1.2.1" "urllib3>=2.8.0" \
     && pip install --no-cache-dir --upgrade "setuptools>=78.1.1" "wheel>=0.46.2" \
     && python -m spacy download en_core_web_sm \
     && python -c "import spacy; spacy.load('en_core_web_sm')" \
+    && python -m nltk.downloader -d /usr/local/share/nltk_data wordnet \
     && useradd --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p /app/uploads /app/.langgraph_api \
     && chown -R appuser:appuser /app

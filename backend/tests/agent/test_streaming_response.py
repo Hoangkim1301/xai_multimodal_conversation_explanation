@@ -2,8 +2,10 @@ import json
 from functools import partial
 
 import httpx
+import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
+
 from src.agent import nodes
 
 
@@ -74,3 +76,47 @@ def test_openai_text_stream_matches_saved_answer(monkeypatch):
         }
     ]
     assert all(chunk.id == final.id for chunk in chunks)
+
+
+@pytest.mark.parametrize(
+    ("model", "requested", "expected"),
+    [
+        ("Qwen/Qwen3.8-27B", False, False),
+        ("Qwen/Qwen3.8-27B", True, True),
+        ("Qwen/Qwen3.8-27B", None, None),
+        ("other-model", False, None),
+    ],
+)
+def test_turn_thinking_setting_reaches_chat_request(monkeypatch, model, requested, expected):
+    payloads = []
+
+    def respond(request):
+        payloads.append(json.loads(request.content))
+        chunk = {
+            "id": "reply",
+            "model": model,
+            "choices": [{"index": 0, "delta": {"content": "Hello"}, "finish_reason": "stop"}],
+        }
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/event-stream"},
+            text="data: " + json.dumps(chunk) + "\n\ndata: [DONE]\n\n",
+        )
+
+    monkeypatch.setattr(nodes.settings, "agent_model", model)
+    monkeypatch.setattr(nodes.settings, "llm_provider", "openai-compatible")
+    monkeypatch.setattr(nodes.settings, "llm_api_key", "test")
+    monkeypatch.setattr(nodes.settings, "llm_base_url", "http://test/v1")
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [])
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        monkeypatch.setattr(
+            nodes, "_StreamingChatOpenAI", partial(nodes._StreamingChatOpenAI, http_client=client)
+        )
+        config = {"configurable": {} if requested is None else {"xai_enable_thinking": requested}}
+        nodes.call_model({"messages": [HumanMessage(content="Hi")]}, config, lambda _: None)
+    assert len(payloads) == 1
+    assert payloads[0]["stream"] and payloads[0]["tools"]
+    if expected is None:
+        assert "chat_template_kwargs" not in payloads[0]
+    else:
+        assert payloads[0]["chat_template_kwargs"] == {"enable_thinking": expected}

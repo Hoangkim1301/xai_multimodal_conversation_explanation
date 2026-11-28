@@ -68,7 +68,12 @@ def test_metric_values_are_each_computed_by_the_performance_module():
 
 
 def test_instance_argument_explains_each_modality():
-    for name in ("get_prediction", "get_local_explanation", "explain_why_not"):
+    for name in (
+        "get_prediction",
+        "get_local_explanation",
+        "explain_why_not",
+        "explain_how_to_be_that",
+    ):
         text = llm_schema(name)["parameters"]["properties"]["instance"]["description"]
         assert "feature name" in text
         assert '"text"' in text
@@ -76,7 +81,7 @@ def test_instance_argument_explains_each_modality():
 
 
 def test_instance_argument_marks_image_models_unsupported_where_they_are():
-    for name in ("explain_how_to_be_that", "explain_how_to_still_be_this", "get_llm_opinion"):
+    for name in ("explain_how_to_still_be_this", "get_llm_opinion"):
         text = llm_schema(name)["parameters"]["properties"]["instance"]["description"]
         assert "Image models are not supported" in text, name
 

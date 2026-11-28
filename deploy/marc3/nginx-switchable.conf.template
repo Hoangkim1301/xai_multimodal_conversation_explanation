@@ -1,0 +1,65 @@
+# Cluster variant of docker/nginx.conf with the model controller proxied at
+# /modelctl/. start-switchable.sh replaces the __PLACEHOLDERS__.
+server {
+    listen __FRONTEND_PORT__;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # The app accepts pickle uploads, so never serve it without a login.
+    auth_basic "SIMXAI";
+    auth_basic_user_file /etc/nginx/simxai.htpasswd;
+
+    location = /healthz {
+        auth_basic off;
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = /api {
+        return 308 /api/;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:__BACKEND_PORT__/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 200m;
+    }
+
+    # Model switcher. The token keeps other jobs sharing this node's localhost
+    # from driving the controller; the browser never sees it.
+    location /modelctl/ {
+        proxy_pass http://127.0.0.1:__CTL_PORT__/;
+        proxy_http_version 1.1;
+        proxy_set_header X-Modelctl-Token "__CTL_TOKEN__";
+        proxy_read_timeout 30s;
+    }
+
+    location = /langgraph {
+        return 308 /langgraph/;
+    }
+
+    location /langgraph/ {
+        proxy_pass http://127.0.0.1:__AGENT_PORT__/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

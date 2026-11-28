@@ -1,14 +1,16 @@
 import json
 import pickle
+from types import SimpleNamespace
 
 import joblib
+import numpy as np
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from src.models import metadata as meta_module
 from src.models.loader import (
     ModelRecord,
@@ -82,6 +84,52 @@ def test_load_model_joblib_serialized_pkl(tmp_path):
     assert record.model_type == "classifier"
     assert record.framework == "sklearn"
     assert record.n_classes == 3
+
+
+def test_load_and_restore_joblib_pipeline_with_nested_object_array(tmp_path, monkeypatch):
+    model = Pipeline([])
+    model.labels = np.array(["student"], dtype=object)
+    model.steps = [("estimator", DecisionTreeRegressor())]
+    model.fit([[0], [1]], [2, 5])
+    path = tmp_path / "student.pkl"
+    joblib.dump(model, path)
+
+    def load_nested_array(file):
+        # Plain pickle can report success while returning only a nested array.
+        return model.labels
+
+    monkeypatch.setattr("src.models.loader.pickle", SimpleNamespace(load=load_nested_array))
+    record = load_model(path)
+    assert isinstance(record.model, Pipeline)
+    assert record.model.predict([[1]]).tolist() == [5]
+
+    # Simulate a registry entry written by the old pickle-first loader.
+    record.modality = record.model_type = record.framework = "unknown"
+    register(record)
+    save_registry(tmp_path)
+    clear_registry()
+
+    assert restore_registry(tmp_path) == 1
+    restored = get_by_id(record.model_id)
+    assert (restored.modality, restored.model_type, restored.framework) == (
+        "tabular",
+        "regressor",
+        "sklearn",
+    )
+    persisted = json.loads((tmp_path / "registry.json").read_text())
+    assert persisted["models"][record.model_id]["modality"] == "tabular"
+
+
+def test_load_model_explains_missing_torchscript_data(tmp_path):
+    import torch
+
+    path = tmp_path / "weights.pt"
+    torch.save(torch.nn.Linear(2, 1).state_dict(), path)
+
+    with pytest.raises(ValueError, match="requires a TorchScript") as error:
+        load_model(path)
+    assert "torch.jit.script" in str(error.value)
+
 
 
 # ---------------------------------------------------------------------------

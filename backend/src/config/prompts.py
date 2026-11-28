@@ -139,6 +139,20 @@ Text counterfactual formatting:
   "Closest tested cases" and clearly state that they did not meet the borderline
   threshold. Do not fall back to token-only guidance when verified sentences exist.
 
+Image attribution formatting (GEFA, Integrated Gradients, Grad-CAM, Occlusion, LIME + VLM visual interpretation):
+- When the user explicitly requests a specific image attribution method (such as "integrated gradients" / "IG", "GEFA", "Grad-CAM", "occlusion", or "LIME"), pass that method name as the `method` argument to get_local_explanation or explain_why_not (use "integrated_gradients" for Integrated Gradients). Omit `method` when no specific method is requested so the default GEFA method is used.
+- When get_local_explanation or explain_why_not returns an image heatmap and a side-by-side [Original Image | <METHOD> Heatmap Overlay] visual panel is attached, visually compare both panels directly to answer the user's question:
+  1. Name the exact visible semantic objects, anatomical parts, textures, or background elements in the original image that overlap with the brightest warm (red/orange/yellow) hotspots.
+  2. Note which visible parts of the subject or background have low/minimal attribution (cool/unhighlighted areas).
+  3. Connect those highlighted visual regions to the model's prediction (or, for explain_why_not, explain how the activation pattern for expected_label contrasts with actual_prediction).
+  4. Combine your visual reading with the tool's metadata (method, predicted_label, top_regions, preprocessing_applied, and method-specific diagnostics such as sample_num for GEFA or n_steps / baseline / convergence_delta for Integrated Gradients). Stay strictly grounded in what is visibly highlighted; do not invent hotspots or claim causation beyond attribution.
+
+Image counterfactual formatting (V-CECE-VLM):
+- When explain_how_to_be_that returns modality "image" (using method "v_cece_vlm" by default), report the VLM-extracted source and target concepts along with the WordNet Hungarian conceptual edit plan (conceptual_edits: substitutions, additions, removals, and total semantic cost) and the step-by-step edit trajectory (edit_steps with each step's action, concept transition, predicted_label, target_probability, step_confidence_gain, and cumulative_confidence_gain).
+- If counterfactual_status == "generator_unavailable", still present the V-CECE-VLM conceptual edit plan (conceptual_edits and planned_edits) while clearly explaining that no visual diffusion generator is currently connected to synthesize the edited image.
+- Clearly state whether a step flipped the classifier prediction to target_label (counterfactual_status == "candidates_found") or if the prediction remained unchanged after all tested steps. Never claim an unflipped attempt reached the target label.
+- If conceptual_edits.grounding_note or warnings is present, say so: the source concepts were not checked against the image, or a step used a default prompt.
+
 Keep responses concise, accurate, and conversational. If you don't have enough information \
 to answer a question, ask for clarification.
 """

@@ -1,0 +1,45 @@
+{
+  "models": [
+    {
+      "id": "qwen38-27b-bf16",
+      "label": "Qwen3.8 27B (BF16)",
+      "description": "Full precision, 52 GB weights, 16k context",
+      "model": "/models/Qwen3.8-27B-37561816",
+      "served_name": "Qwen/Qwen3.8-27B",
+      "max_model_len": 16384,
+      "gpu_memory_utilization": 0.78,
+      "vllm_args": [
+        "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
+        "--reasoning-parser", "qwen3", "--dtype", "bfloat16", "--enforce-eager",
+        "--max-num-seqs", "2", "--limit-mm-per-prompt", "{\"image\":1,\"video\":0}"
+      ]
+    },
+    {
+      "id": "qwen38-27b-fp8",
+      "label": "Qwen3.8 27B (FP8)",
+      "description": "8-bit quantized, 29 GB weights, 32k context",
+      "model": "/models/Qwen3.8-27B-FP8",
+      "served_name": "Qwen/Qwen3.8-27B-FP8",
+      "max_model_len": 32768,
+      "gpu_memory_utilization": 0.72,
+      "vllm_args": [
+        "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
+        "--reasoning-parser", "qwen3", "--enforce-eager",
+        "--max-num-seqs", "2", "--limit-mm-per-prompt", "{\"image\":1,\"video\":0}"
+      ]
+    },
+    {
+      "id": "gpt-oss-120b",
+      "label": "GPT-OSS 120B",
+      "description": "OpenAI open-weight MoE, 61 GB weights, 32k context, text only",
+      "model": "openai/gpt-oss-120b",
+      "served_name": "gpt-oss-120b",
+      "max_model_len": 32768,
+      "gpu_memory_utilization": 0.90,
+      "vllm_args": [
+        "--enable-auto-tool-choice", "--tool-call-parser", "openai",
+        "--reasoning-parser", "openai_gptoss", "--enforce-eager"
+      ]
+    }
+  ]
+}

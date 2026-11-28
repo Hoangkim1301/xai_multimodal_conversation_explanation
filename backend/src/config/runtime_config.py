@@ -105,7 +105,7 @@ def _environment_config() -> LLMConfig:
         provider=settings.llm_provider.lower().strip(),
         base_url=settings.llm_base_url,
         api_key=settings.llm_api_key or None,
-        agent_model=settings.agent_model,
+        agent_model=settings.effective_agent_model,
     )
 
 

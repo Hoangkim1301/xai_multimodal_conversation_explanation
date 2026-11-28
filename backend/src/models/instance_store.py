@@ -194,7 +194,7 @@ def store(record: InstanceRecord) -> None:
     _persist()
 
 
-def replace_for_thread(record: InstanceRecord) -> None:
+def replace_for_thread(record: InstanceRecord, *, keep_previous: bool = False) -> None:
     """Make ``record`` the sole active instance for its owning chat thread."""
     if not record.thread_id:
         raise ValueError("thread_id is required for a thread-owned instance.")
@@ -205,7 +205,7 @@ def replace_for_thread(record: InstanceRecord) -> None:
     replacing = previous_record is not None and previous_record.instance_id != record.instance_id
 
     _INSTANCES[record.instance_id] = record
-    if replacing:
+    if replacing and not keep_previous:
         _INSTANCES.pop(previous_record.instance_id, None)
     _THREAD_INSTANCES[record.thread_id] = record.instance_id
     try:
@@ -219,7 +219,7 @@ def replace_for_thread(record: InstanceRecord) -> None:
             _THREAD_INSTANCES[record.thread_id] = previous_id
         raise
 
-    if replacing:
+    if replacing and not keep_previous:
         with suppress(OSError):
             _delete_record_file(previous_record)
 
@@ -236,18 +236,36 @@ def get_for_thread(thread_id: str) -> InstanceRecord | None:
     return _INSTANCES.get(instance_id) if instance_id else None
 
 
-def delete_for_thread(thread_id: str) -> bool:
-    """Delete a thread's active instance and its file. Safe to call repeatedly."""
+def get_for_thread_by_id(thread_id: str, instance_id: str) -> InstanceRecord | None:
+    """Return a specific stored attachment if it belongs to ``thread_id``."""
     _load_from_disk()
-    instance_id = _THREAD_INSTANCES.get(thread_id)
-    if not instance_id:
+    record = _INSTANCES.get(instance_id)
+    if record is not None and record.thread_id == thread_id:
+        return record
+    return None
+
+
+def delete_for_thread(thread_id: str) -> bool:
+    """Delete all stored attachments owned by a chat thread. Safe to call repeatedly."""
+    _load_from_disk()
+    matching_ids = [
+        instance_id
+        for instance_id, record in _INSTANCES.items()
+        if record.thread_id == thread_id
+    ]
+    active_id = _THREAD_INSTANCES.get(thread_id)
+    if active_id and active_id not in matching_ids:
+        matching_ids.append(active_id)
+
+    if not matching_ids:
         return False
 
-    record = _INSTANCES.get(instance_id)
-    if record is not None:
-        _delete_record_file(record)
+    for instance_id in matching_ids:
+        record = _INSTANCES.get(instance_id)
+        if record is not None:
+            _delete_record_file(record)
+        _INSTANCES.pop(instance_id, None)
     _THREAD_INSTANCES.pop(thread_id, None)
-    _INSTANCES.pop(instance_id, None)
     _persist()
     return True
 
@@ -290,13 +308,23 @@ def load_tensor_with_info(
     instance_id: str, preprocessing: dict | None = None
 ) -> tuple[Any, ImageTransformInfo] | None:
     """Load an image tensor and describe its model-input transformation."""
-    import numpy as np
-    import torch
     from PIL import Image
 
     record = get(instance_id)
     if record is None or record.instance_type != "image":
         return None
+
+    with Image.open(record.path) as source_image:
+        return prepare_pil_image_with_info(source_image, preprocessing=preprocessing)
+
+
+def prepare_pil_image_with_info(
+    source_image: Any, preprocessing: dict | None = None
+) -> tuple[Any, ImageTransformInfo]:
+    """Apply the classifier's declared preprocessing contract to an in-memory PIL image."""
+    import numpy as np
+    import torch
+    from PIL import Image
 
     from src.config.settings import settings
 
@@ -305,10 +333,9 @@ def load_tensor_with_info(
     if color_mode not in {"rgb", "grayscale"}:
         raise ValueError(f"Unsupported image color mode: {color_mode}")
 
-    with Image.open(record.path) as source_image:
-        original_width, original_height = source_image.size
-        source_mode = source_image.mode
-        img = source_image.convert("L" if color_mode == "grayscale" else "RGB").copy()
+    original_width, original_height = source_image.size
+    source_mode = source_image.mode
+    img = source_image.convert("L" if color_mode == "grayscale" else "RGB").copy()
     if original_width * original_height > settings.max_image_pixels:
         raise ValueError("Decoded image is too large")
     target_mode = "L" if color_mode == "grayscale" else "RGB"

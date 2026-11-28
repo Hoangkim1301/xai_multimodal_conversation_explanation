@@ -541,3 +541,60 @@ def test_instance_store_refreshes_after_external_registry_update():
 
     assert record is not None
     assert record.instance_id == instance_id
+
+
+async def test_thread_attachment_preserve_previous_serves_each_instance_and_deletes_all(client):
+    """Per-turn uploads with preserve_previous=true keep older history URLs and clean up together."""
+    thread_id = str(uuid.uuid4())
+    other_thread_id = str(uuid.uuid4())
+
+    first = await client.post(
+        "/upload/instance",
+        files={"file": ("first.png", _make_test_png(), "image/png")},
+        data={"thread_id": thread_id, "preserve_previous": "true"},
+    )
+    assert first.status_code == 200
+    first_id = first.json()["instance_id"]
+
+    second_bytes = _make_test_png() + b"extra"
+    second = await client.post(
+        "/upload/instance",
+        files={"file": ("second.png", second_bytes, "image/png")},
+        data={"thread_id": thread_id, "preserve_previous": "true"},
+    )
+    assert second.status_code == 200
+    second_id = second.json()["instance_id"]
+
+    # Current active pointer moves to the latest uploaded image.
+    latest = await client.get(f"/threads/{thread_id}/instance")
+    assert latest.status_code == 200
+    assert latest.json()["instance_id"] == second_id
+
+    # Both turns' images remain servable at their own instance URLs.
+    res1 = await client.get(f"/threads/{thread_id}/instances/{first_id}/content")
+    res2 = await client.get(f"/threads/{thread_id}/instances/{second_id}/content")
+    assert res1.status_code == 200
+    assert res2.status_code == 200
+    assert res2.content == second_bytes
+
+    # Cross-thread lookup is rejected (404), invalid UUID is rejected (422).
+    assert (
+        await client.get(f"/threads/{other_thread_id}/instances/{first_id}/content")
+    ).status_code == 404
+    assert (
+        await client.get(f"/threads/{thread_id}/instances/not-a-uuid/content")
+    ).status_code == 422
+
+    # Deleting the thread deletes ALL stored images owned by that thread.
+    first_path = instance_store.get(first_id).path
+    second_path = instance_store.get(second_id).path
+    deleted = await client.delete(f"/threads/{thread_id}/instance")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+    assert not first_path.exists()
+    assert not second_path.exists()
+    assert instance_store.get(first_id) is None
+    assert instance_store.get(second_id) is None
+    assert (
+        await client.get(f"/threads/{thread_id}/instances/{first_id}/content")
+    ).status_code == 404

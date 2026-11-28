@@ -1,6 +1,7 @@
 """get_model_information tool — reads from ModelMetadata and ModelRecord."""
 
 from langchain_core.tools import tool
+
 from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 
@@ -25,6 +26,7 @@ def get_model_information(model_id: str | None = None) -> dict:
         "name": model_meta.name if model_meta else "Unknown",
         "algorithm": model_meta.algorithm if model_meta else record.framework,
         "description": model_meta.description if model_meta else "",
+        "dataset_name": model_meta.dataset.name if model_meta else "",
         "training_notes": model_meta.training_notes if model_meta else "",
         "n_classes": record.n_classes,
         "classes": record.classes,

@@ -5,12 +5,6 @@ import {
   useAui,
   useAuiState,
 } from "@assistant-ui/react";
-import {
-  deleteThreadInstance,
-  getThreadInstance,
-  threadInstanceContentUrl,
-  uploadInstance,
-} from "../../services/api";
 
 function AttachmentIcon() {
   return (
@@ -35,59 +29,34 @@ function RemoveIcon() {
 }
 
 /**
- * A persistent, server-owned image attachment for the active LangGraph thread.
- * It deliberately does not use AssistantUI's per-message attachment adapter.
+ * Per-turn image composer using AssistantUI's AttachmentAdapter.
+ * Images stage as a temporary draft chip and move into chat history on send.
  */
 export default function ChatImageComposer() {
   const aui = useAui();
   const threadId = useAuiState((state) => state.threadListItem.remoteId);
-  const [attachment, setAttachment] = useState(null);
+  const attachments = useAuiState((state) => state.composer.attachments);
+  const draft = attachments.length > 0 ? attachments[attachments.length - 1] : null;
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
-    let cancelled = false;
-    setPreviewUrl((url) => {
-      if (url) URL.revokeObjectURL(url);
-      return null;
-    });
-
-    if (!threadId) {
-      setAttachment(null);
-      setLoading(false);
-      setError(null);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setLoading(true);
     setError(null);
-    getThreadInstance(threadId)
-      .then((result) => {
-        if (!cancelled) setAttachment(result?.type === "image" ? result : null);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setAttachment(null);
-          setError(err.message);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
   }, [threadId]);
 
-  useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
+  useEffect(() => {
+    if (!draft?.file) {
+      setPreviewUrl(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(draft.file);
+    setPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [draft?.id, draft?.file]);
 
   async function handleFileChange(event) {
     const file = event.target.files?.[0];
@@ -99,56 +68,27 @@ export default function ChatImageComposer() {
       return;
     }
 
-    setUploading(true);
+    setAttaching(true);
     setError(null);
     try {
-      const initialized = await aui.threadListItem().initialize();
-      const result = await uploadInstance(file, initialized.remoteId);
-      const nextPreview = URL.createObjectURL(file);
-      setPreviewUrl((url) => {
-        if (url) URL.revokeObjectURL(url);
-        return nextPreview;
-      });
-      setAttachment({
-        ...result,
-        mime_type: file.type,
-      });
+      await aui.composer().clearAttachments();
+      await aui.composer().addAttachment(file);
     } catch (err) {
-      setError(err.message || "Could not upload the image.");
+      setError(err.message || "Could not attach the image.");
     } finally {
-      setUploading(false);
+      setAttaching(false);
     }
   }
 
   async function handleRemove() {
-    if (!threadId) return;
-    setUploading(true);
+    if (!draft) return;
     setError(null);
     try {
-      await deleteThreadInstance(threadId);
-      setAttachment(null);
-      setPreviewUrl((url) => {
-        if (url) URL.revokeObjectURL(url);
-        return null;
-      });
+      await aui.composer().removeAttachment(draft.id);
     } catch (err) {
       setError(err.message || "Could not remove the image.");
-    } finally {
-      setUploading(false);
     }
   }
-
-  const serverPreview = attachment && threadId
-    ? threadInstanceContentUrl(threadId)
-    : null;
-  const imagePreview = previewUrl || serverPreview;
-  const attachmentLabel = uploading
-    ? "Uploading image…"
-    : loading
-      ? "Loading chat image…"
-      : attachment
-        ? "Current image for this chat"
-        : "Attach one image for this chat";
 
   return (
     <ComposerPrimitive.Root className="aui-composer-root relative w-full border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
@@ -160,12 +100,12 @@ export default function ChatImageComposer() {
         onChange={handleFileChange}
       />
 
-      {(attachment || uploading || loading || error) && (
+      {(draft || error) && (
         <div className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
-          {imagePreview ? (
+          {previewUrl ? (
             <img
-              src={imagePreview}
-              alt={attachment?.original_name || "Current chat attachment"}
+              src={previewUrl}
+              alt={draft?.name || "Staged chat image"}
               className="h-9 w-9 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-700"
             />
           ) : (
@@ -175,19 +115,19 @@ export default function ChatImageComposer() {
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-[11px] font-medium text-slate-700 dark:text-slate-200">
-              {attachment?.original_name || attachmentLabel}
+              {draft?.name || "Image attachment"}
             </p>
             <p className={`text-[10px] ${error ? "text-red-600 dark:text-red-400" : "text-slate-400 dark:text-slate-500"}`}>
-              {error || attachmentLabel}
+              {error || "Attached to next message"}
             </p>
           </div>
-          {attachment && !uploading && (
+          {draft && !attaching && (
             <button
               type="button"
               onClick={handleRemove}
               className="rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-              title="Remove image from this chat"
-              aria-label="Remove image from this chat"
+              title="Remove staged image"
+              aria-label="Remove staged image"
             >
               <RemoveIcon />
             </button>
@@ -199,24 +139,24 @@ export default function ChatImageComposer() {
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          disabled={uploading}
+          disabled={attaching}
           className="mb-0.5 rounded-md p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400 disabled:cursor-not-allowed disabled:opacity-45"
-          title={attachment ? "Replace chat image" : "Attach image"}
-          aria-label={attachment ? "Replace chat image" : "Attach image"}
+          title={draft ? "Replace image" : "Attach image"}
+          aria-label={draft ? "Replace image" : "Attach image"}
         >
           <AttachmentIcon />
         </button>
         <ComposerPrimitive.Input
           autoFocus
-          disabled={uploading}
-          placeholder="Ask about this model or attached image…"
+          disabled={attaching}
+          placeholder="Ask about this model or attach an image…"
           className="aui-composer-input min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
         />
         <ThreadPrimitive.If running={false}>
           <ComposerPrimitive.Send asChild>
             <button
               type="submit"
-              disabled={uploading}
+              disabled={attaching}
               className="ml-auto mb-0.5 shrink-0 rounded-md bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
             >
               Send

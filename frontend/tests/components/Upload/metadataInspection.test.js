@@ -213,3 +213,20 @@ test("inspection does not repopulate fields cleared by a mode transition", () =>
   assert.equal(result.detectedFields.has("featuresRaw"), false);
   assert.equal(result.detectedFields.has("imagePreprocessing"), false);
 });
+
+test("card fields override defaults while manual and CSV edits survive card changes", () => {
+  const base = { modelName: "artifact", algorithm: "Hand edited", featuresRaw: "csv:int" };
+  const edited = new Set(["algorithm", "featuresRaw", "trainingNotes"]);
+  const card = {
+    name: "Iris classifier", algorithm: "Tree", description: "Species predictor",
+    training_notes: "Private note",
+    dataset: { name: "Iris", target_classes: ["A", "B"], feature_specs: [{ name: "x" }] },
+  };
+  const fill = (metadata) => ({ ...base, ...metadataInspection.cardFormValues(metadata, edited) });
+  assert.deepEqual(fill(card), {
+    ...base, modelName: "Iris classifier", description: "Species predictor",
+    datasetName: "Iris", targetClasses: "A, B",
+  });
+  assert.deepEqual(fill({ name: "Replacement" }), { ...base, modelName: "Replacement" });
+  assert.deepEqual(fill(null), base);
+});

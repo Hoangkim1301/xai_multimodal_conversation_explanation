@@ -170,3 +170,29 @@ def test_active_image_is_resolved_for_the_context_thread(monkeypatch):
     )
     assert thread_context.get_active_image_instance_id(None) is None
     assert lookups == ["thread-1"]
+
+
+def test_without_image_payloads_strips_ui_human_image_urls_and_keeps_data_uris():
+    from src.agent.message_utils import without_image_payloads
+
+    ui_msg = HumanMessage(
+        content=[
+            {"type": "text", "text": "What is in this photo?"},
+            {
+                "type": "image_url",
+                "image_url": {"url": "/api/threads/t1/instances/i1/content"},
+            },
+        ]
+    )
+    runtime_vlm_msg = HumanMessage(
+        content=[
+            {"type": "text", "text": "Explain this prediction"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,QUJD"}},
+        ]
+    )
+
+    cleaned = without_image_payloads([ui_msg, runtime_vlm_msg])
+
+    assert cleaned[0].content == "What is in this photo?"
+    assert isinstance(cleaned[1].content, list)
+    assert cleaned[1].content[1]["image_url"]["url"] == "data:image/png;base64,QUJD"

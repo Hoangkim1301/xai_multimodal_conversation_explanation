@@ -3,6 +3,7 @@ import pickle
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
+
 from src.agent.tools.data_info.tool import get_data_information
 from src.agent.tools.model_info.tool import get_model_information
 from src.agent.tools.output_info.tool import get_output_information
@@ -54,6 +55,7 @@ def test_model_info_returns_populated_dict(iris_record, iris_metadata):
     result = get_model_information.invoke({})
     assert "error" not in result
     assert result["name"] == "Iris classifier"
+    assert result["dataset_name"] == "Iris"
     assert result["framework"] == "sklearn"
     assert result["n_classes"] == 3
     assert isinstance(result["classes"], list)

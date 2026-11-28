@@ -22,6 +22,22 @@ function formatFeatureSpecs(value) {
     .join(", ");
 }
 
+export function cardFormValues(metadata, editedFields) {
+  const dataset = metadata?.dataset;
+  const suggestions = {
+    modelName: metadata?.name,
+    algorithm: metadata?.algorithm,
+    description: metadata?.description,
+    trainingNotes: metadata?.training_notes,
+    datasetName: dataset?.name,
+    targetClasses: dataset?.target_classes?.join(", "),
+    featuresRaw: formatFeatureSpecs(dataset?.feature_specs),
+  };
+  return Object.fromEntries(Object.entries(suggestions).filter(
+    ([name, value]) => value && !editedFields.has(name),
+  ));
+}
+
 function formatImagePreprocessing(value) {
   if (!value || !Array.isArray(value.size) || value.size.length !== 2) return {};
   return {
