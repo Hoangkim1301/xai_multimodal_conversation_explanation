@@ -1,0 +1,124 @@
+name: Deploy to VM
+
+# Continuous deployment to the single SIMXAI VM. The job runs on a self-hosted runner installed on
+# the VM itself, so GitHub never connects in: no SSH key and no open port. If the VM is switched
+# off, the job waits for the runner and runs when the VM starts. See docs/agents/vm-deployment.md.
+#
+# Never add a pull_request trigger: a self-hosted runner must not run code from pull requests.
+
+on:
+  workflow_run:
+    workflows:
+      - Container Images
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Immutable image tag to deploy or roll back to, for example sha-75a0d5e
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to the VM
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main')
+    runs-on: [self-hosted, linux, simxai-vm]
+    timeout-minutes: 30
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+      MANUAL_TAG: ${{ inputs.image_tag }}
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ENV_FILE: /opt/simxai/simxai.env
+      STATE_FILE: /opt/simxai/last-good-tag
+    steps:
+      - name: Check out the deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve the image tag
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "workflow_run" ]; then
+            tag="sha-${RUN_SHA:0:7}"
+          else
+            tag="${MANUAL_TAG}"
+          fi
+          if ! [[ "${tag}" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+            echo "Refusing unexpected image tag" >&2
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Deploying ${tag}"
+
+      - name: Deploy, check health, roll back on failure
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          deploy_dir="${HOME}/simxai"
+          mkdir -p "${deploy_dir}"
+          # The checked-out commit is the source of truth for the compose file and health script.
+          install -m 644 deploy/compose.yaml "${deploy_dir}/compose.yaml"
+          install -m 755 scripts/vm-health.sh "${deploy_dir}/vm-health.sh"
+
+          # The job token is short-lived and read-only. It is kept in a temporary Docker config that is
+          # deleted afterwards, so it neither replaces nor outlives any login stored on the VM.
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'rm -rf "${DOCKER_CONFIG}"' EXIT
+          printf '%s' "${REGISTRY_TOKEN}" | docker login ghcr.io -u "${REGISTRY_USER}" --password-stdin >/dev/null
+
+          dc() { docker compose --env-file "${ENV_FILE}" -f "${deploy_dir}/compose.yaml" "$@"; }
+
+          previous=""
+          [ -f "${STATE_FILE}" ] && previous="$(cat "${STATE_FILE}")"
+          echo "Previous good tag: ${previous:-none}"
+
+          export IMAGE_TAG
+          dc pull
+          dc up -d --no-build --remove-orphans
+
+          healthy=0
+          for attempt in $(seq 1 20); do
+            if bash "${deploy_dir}/vm-health.sh" --containers-only; then
+              healthy=1
+              break
+            fi
+            echo "Not healthy yet (attempt ${attempt}/20), waiting"
+            sleep 15
+          done
+
+          if [ "${healthy}" -eq 1 ]; then
+            printf '%s\n' "${IMAGE_TAG}" > "${STATE_FILE}"
+            docker image prune -f >/dev/null
+            echo "Deployed ${IMAGE_TAG}"
+            exit 0
+          fi
+
+          echo "Health check failed for ${IMAGE_TAG}" >&2
+          dc ps || true
+          if [ -n "${previous}" ] && [ "${previous}" != "${IMAGE_TAG}" ]; then
+            echo "Rolling back to ${previous}" >&2
+            export IMAGE_TAG="${previous}"
+            dc pull
+            dc up -d --no-build --remove-orphans
+          fi
+          exit 1

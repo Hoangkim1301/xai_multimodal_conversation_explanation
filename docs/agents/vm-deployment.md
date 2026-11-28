@@ -98,6 +98,41 @@ docker compose --env-file /opt/simxai/simxai.env \
 
 Roll back by checking out the previous commit and running the same command. Volumes are kept.
 
+## Continuous deployment
+
+`.github/workflows/deploy-vm.yml` deploys every commit that passes `Container Images` on `main`.
+It runs on a **self-hosted runner installed on the VM**, so GitHub never connects in: no SSH key
+is stored in GitHub and no port is opened. If the VM is off, the job waits and runs when the
+runner comes back (a queued job is dropped after 24 hours).
+
+What a deploy does: install that commit's `deploy/compose.yaml` and `scripts/vm-health.sh` into
+`~/simxai`, log in to GHCR with the job's short-lived token (kept in a temporary Docker config),
+pull `sha-<commit>` images, `up -d --no-build`, then wait up to 5 minutes for
+`vm-health.sh --containers-only`. On success the tag is saved in `/opt/simxai/last-good-tag`. On
+failure the previous good tag is redeployed and the job fails. To roll back by hand, run the
+workflow from the Actions tab (`workflow_dispatch`) with an earlier `sha-<commit>` tag.
+
+One-time runner install (on the VM, as `azureuser`, which owns `/opt/simxai/simxai.env` and is in
+the `docker` group; the runner must run as that user):
+
+1. GitHub repository, Settings, Actions, Runners, **New self-hosted runner**, Linux x64. The page
+   shows the exact download, checksum and `config.sh` commands with a one-hour registration
+   token. Run the download and checksum commands in `~/actions-runner`. Never paste the token
+   anywhere else.
+2. Configure it with the label the workflow expects, then install it as a service:
+
+```bash
+./config.sh --url https://github.com/<owner>/<repo> --token <TOKEN>   --labels simxai-vm --name simxai-vm --unattended
+sudo ./svc.sh install azureuser && sudo ./svc.sh start
+```
+
+3. The runner shows `Idle` in the Runners page. Run the workflow once from the Actions tab.
+
+Safety rules: the repository is private and the workflow has no `pull_request` trigger. Do not
+add one, and do not make the repository public while this runner exists: anyone who can run a
+workflow on a self-hosted runner can run commands on the VM. The runner uses about 150-300 MB of
+RAM. Update the runner when GitHub asks (it self-updates).
+
 ## First deploy checks
 
 1. All images build (on an Arm host, watch for packages compiled from source: `numba`/`llvmlite`
