@@ -166,7 +166,7 @@ def _strip_non_data_human_images(message: HumanMessage) -> HumanMessage:
         if isinstance(item, dict) and item.get("type") == "image_url":
             image_url = item.get("image_url")
             url = image_url.get("url") if isinstance(image_url, dict) else image_url
-            if not (isinstance(url, str) and url.startswith("data:")):
+            if isinstance(url, str) and not url.startswith("data:"):
                 removed = True
                 continue
         kept.append(item)

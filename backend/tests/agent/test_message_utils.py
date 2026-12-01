@@ -114,3 +114,26 @@ def test_without_image_payloads_replaces_base64_fields_and_keeps_the_stored_mess
     assert payload["predicted_label"] == "dress"
     assert payload["top_regions"] == [{"x": 1}]
     assert "A" * 100 in original.content
+
+
+def test_without_image_payloads_strips_ui_human_image_urls_but_keeps_data_uris():
+    from langchain_core.messages import HumanMessage
+    from src.agent.message_utils import without_image_payloads
+
+    ui_only = HumanMessage(
+        content=[
+            {"type": "text", "text": "What is this?"},
+            {"type": "image_url", "image_url": {"url": "/api/instances/abc/image"}},
+        ]
+    )
+    data_uri = HumanMessage(
+        content=[
+            {"type": "text", "text": "What is this?"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}},
+        ]
+    )
+
+    cleaned_ui, cleaned_data = without_image_payloads([ui_only, data_uri])
+
+    assert cleaned_ui.content == "What is this?"
+    assert cleaned_data.content == data_uri.content
