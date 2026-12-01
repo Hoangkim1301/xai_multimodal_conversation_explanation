@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Explain the overall behavior of the emotion model and which words matter most across its emotions."
+  - text: "Overall, which words matter most to the emotion model for each emotion?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - global_explanation
   - model_routing
   - faithfulness

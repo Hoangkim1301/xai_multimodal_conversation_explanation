@@ -4,7 +4,7 @@ input:
   - alias: breast-cancer-wisconsin
     catalog_name: breast-cancer-wisconsin
   turns:
-  - text: "Explain which measurements the breast-cancer-wisconsin model relies on most overall."
+  - text: "Overall, which measurements does the breast cancer model rely on most?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - global_explanation
   - model_routing
   - faithfulness

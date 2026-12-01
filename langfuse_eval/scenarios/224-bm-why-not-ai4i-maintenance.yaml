@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "For a type M machine with air 300.0 K, process 309.5 K, 1400 rpm, 45.0 Nm and 180 min of wear time, why did ai4i-maintenance not return failure?"
+  - text: "A type M machine (air 300.0 K, process 309.5 K, 1400 rpm, torque 45.0 Nm, 180 minutes of tool wear) isn't predicted to fail. Why not?"
     attachments: []
 expected_output:
   required_tools:
@@ -44,6 +44,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness

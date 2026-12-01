@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, classify this message: I can not believe how delighted I am with the new puppy"
+  - text: "What emotion does this message express, according to the emotion model? \"I can not believe how delighted I am with the new puppy\""
     attachments: []
 expected_output:
   required_tools:
@@ -39,6 +39,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - grounding

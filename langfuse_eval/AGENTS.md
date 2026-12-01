@@ -6,12 +6,12 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 
 ## Judge and report conventions (Plan 4, 2026-11-12)
 
-- The five LLM-as-a-judge evaluators are **Langfuse-native**: they are created
+- The server-side LLM-as-a-judge evaluator (answer relevance) is **Langfuse-native**: they are created
   and versioned in the Langfuse server and executed by its worker. Their
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
-- A sixth judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
+- A second judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
   `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
   not a hard score. See the 2026-11-23 section of `judges/README.md`.
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
@@ -28,6 +28,13 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   tool in the same turn fixed. Re-score old snapshots with `evaluate_case`; their transcripts keep
   everything needed (metadata is not in the snapshot, so load the case with
   `load_converted_scenario`).
+- Ask-back cases (2026-11-25): a `clarify` turn passes when it ends with a non-empty answer and no
+  *successful* tool call, so "call the tool, get `Missing required features`, then ask the user" is
+  accepted (the agent never asks before calling; the guard checks only that `instance` exists).
+  `clarification.forbid_tools_before_clarification: true` keeps the old strict rule (no tool call
+  at all) for the older cases. `clarification.ask_about` (optional, groups of synonyms) also needs
+  the answer to name each missing variable; write stems (`smok`, not `smoker`), because matching is
+  a case-insensitive substring. It is folded into `clarification_behavior`, not a separate score.
 - `recovered_from_error` is emitted only for guard refusals that name arguments the agent can fix
   (`missing_args` other than `chat_image`, or `type_errors`); a missing image or an ambiguous
   model needs the user and is not scored.
@@ -71,8 +78,8 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `additionalProperties` in combination with complex properties. Nested
   strictness is enforced by the pydantic models locally, not by the dataset
   schema.
-- `scenarios/` — the case YAML files (293: 92 original, then the public-dataset benchmark
-  numbers 101–557). Committed. Image fixtures live in `fixtures/images/`.
+- `scenarios/` — the case YAML files (289 now: 92 original, then the public-dataset benchmark
+  numbers 101–557; 11 dropped and 12 re-pointed on 2026-11-25 when duplicate-task classifiers left the catalog). Committed. Image fixtures live in `fixtures/images/`.
 - `suites/` — the per-suite manifests (including `benchmark-extra`) (`{schema_version, name,
   scenario_ids, source, required_difficulty_counts?}`). The aggregate
   manifests `nightly`/`release` are intentionally NOT converted: their
@@ -192,3 +199,25 @@ machine (a permission-denied junction); set
   scores can be recomputed from a snapshot without running the agent. A snapshot mixes run
   times; read `snapshots/README.md` for what each local file contains.
 - `run --ids a,b,c` runs only the named dataset items (use it to re-run just failed cases).
+- `rejudge --snapshot <file> [--judges code,answer_relevance,scope_adherence,self_correction,ragas]
+  [--ids ...] [--repeat N]` scores the stored transcripts again and writes
+  `snapshots/rejudge-<stamp>.json` (scores, reasons, rubric hashes, agreement with the stored
+  scores). It never runs the agent and never writes to Langfuse. Test a judge, rubric or
+  judge-model change with it, not by re-running the agent. Older snapshots store
+  `metadata: null`, so the `code` scorer loads the scenario file by id; `snapshot` warns about
+  cases with no transcript (they cannot be re-judged).
+
+## Self-correction cases (prefill)
+
+- A scenario may carry `input.prefill` (user/agent/tool messages, an agent message may be
+  `planted: true`) plus exactly one live turn. Only the live turn is scored; the prefill is
+  stored in `transcript.prefill`, never in `transcript.turns`.
+- Seeding gotchas, verified on the live server: create the thread with `graph_id`
+  (`xai_agent`), write the prefill as one superstep with `as_node="agent"`; a bare thread
+  fails on `update_state`, and `as_node` set to the input node writes nothing. Take the
+  "before" state snapshot after seeding, or the transcript diff counts the prefill as agent
+  output. `prefill.py` is the only place that adds tool-call ids.
+- Tool results in a prefill are copied from a real run, never typed by hand.
+- Adding fields changes the dataset JSON schemas. `push` refuses to write to a dataset whose
+  stored schemas differ, so existing datasets (`simxai/smoke`, ...) need re-creating or the
+  new suite must be pushed to its own dataset first.

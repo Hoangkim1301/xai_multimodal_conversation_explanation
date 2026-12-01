@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "Which client traits does bank-marketing rely on most overall?"
+  - text: "Overall, which client traits does the bank marketing model rely on most?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "global_explanation"
   - "model_routing"
   - "faithfulness"

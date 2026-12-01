@@ -4,15 +4,15 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: What dataset was the heart-risk model trained on?
+  - text: "What data was the heart risk model trained on?"
     attachments: []
-  - text: How many features does it have?
+  - text: "How many inputs does it use?"
     attachments: []
-  - text: What do its output labels mean?
+  - text: "What do the results it gives mean?"
     attachments: []
-  - text: And what kind of model is it?
+  - text: "And what type of model is it?"
     attachments: []
-  - text: Finally, remind me what dataset it was trained on.
+  - text: "Remind me again what data it was trained on."
     attachments: []
 expected_output:
   required_tools:
@@ -66,6 +66,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - long_range_context
   - intent_selection

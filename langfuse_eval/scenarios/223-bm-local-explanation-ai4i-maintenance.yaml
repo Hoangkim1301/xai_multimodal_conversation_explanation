@@ -4,7 +4,7 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "Explain the ai4i-maintenance result for type L, air 296.9 K, process 307.7 K, 1550 rpm, torque 39.7 Nm, wear time 124 min."
+  - text: "Can you explain the failure model's result for a type L machine: air 296.9 K, process 307.7 K, 1550 rpm, torque 39.7 Nm, 124 minutes of tool wear?"
     attachments: []
 expected_output:
   required_tools:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - argument_extraction
   - faithfulness

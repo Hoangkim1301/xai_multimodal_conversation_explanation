@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, explain why this message was not classified as passcode_forgotten: How do I change my PIN? I forgot the old one."
+  - text: "Why wasn't this message labelled passcode_forgotten by the bank support message model? \"How do I change my PIN? I forgot the old one.\""
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

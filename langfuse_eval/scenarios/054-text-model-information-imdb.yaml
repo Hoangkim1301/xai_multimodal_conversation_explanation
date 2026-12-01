@@ -8,8 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: For movie_review_tfidf_logreg_model, tell me its model name, algorithm,
-      framework, and number of output classes. Use the stored model information.
+  - text: "Tell me about the movie review model: its name, algorithm, framework and how many classes it predicts."
     attachments: []
 expected_output:
   required_tools:
@@ -47,6 +46,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - model_information
   - metadata_grounding

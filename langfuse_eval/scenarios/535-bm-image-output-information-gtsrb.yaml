@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "What do the gtsrb output labels mean?"
+  - text: "What do the labels of the traffic sign model mean?"
     attachments: []
 expected_output:
   required_tools:
@@ -34,6 +34,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - metadata_grounding

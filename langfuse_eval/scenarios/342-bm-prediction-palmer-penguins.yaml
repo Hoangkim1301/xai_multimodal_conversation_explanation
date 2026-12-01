@@ -4,7 +4,7 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "Using palmer-penguins, predict this penguin: island Biscoe, bill_length_mm 50.4, bill_depth_mm 15.7, flipper_length_mm 222, body_mass_g 5750, sex male."
+  - text: "Which species is this penguin? It is a male on Biscoe island with a bill length of 50.4 mm, a bill depth of 15.7 mm, a flipper length of 222 mm and a body mass of 5750 g."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: "basic"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "intent_selection"
   - "argument_extraction"
   - "model_routing"

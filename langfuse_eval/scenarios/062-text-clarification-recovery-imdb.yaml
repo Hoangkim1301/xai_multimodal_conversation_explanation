@@ -8,12 +8,11 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: Explain the IMDb movie_review_tfidf_logreg_model prediction for my movie
-      review.
+  - text: "Can you explain the movie review model's prediction for my review?"
     attachments: []
-  - text: 'The review is: The movie was dull and disappointing.'
+  - text: "The review is: \"The movie was dull and disappointing.\""
     attachments: []
-  - text: What label did the model predict for that same review?
+  - text: "What label did the model give that same review?"
     attachments: []
 expected_output:
   required_tools:
@@ -72,6 +71,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

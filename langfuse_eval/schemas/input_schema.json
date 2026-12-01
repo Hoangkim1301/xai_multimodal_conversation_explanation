@@ -52,6 +52,52 @@
           }
         }
       }
+    },
+    "prefill": {
+      "type": "array",
+      "description": "Messages written by us before the live turn; never scored.",
+      "items": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "agent",
+              "tool"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "planted": {
+            "type": "boolean"
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "arguments": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "result": {}
+        }
+      }
     }
   }
 }

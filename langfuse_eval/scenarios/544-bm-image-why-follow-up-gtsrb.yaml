@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Using gtsrb, predict the attached sign."
+  - text: "What traffic sign is in the attached photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
   - text: "Why?"
@@ -46,6 +46,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

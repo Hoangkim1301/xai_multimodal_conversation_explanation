@@ -4,7 +4,7 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "Why did palmer-penguins classify this penguin the way it did? island Dream, bill_length_mm 50.5, bill_depth_mm 18.4, flipper_length_mm 200, body_mass_g 3400, sex female."
+  - text: "Why did the penguin species model classify this penguin the way it did? It is a female on Dream island, with a bill length of 50.5 mm, bill depth of 18.4 mm, flipper length of 200 mm and body mass of 3400 g."
     attachments: []
 expected_output:
   required_tools:
@@ -43,6 +43,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "local_explanation"
   - "argument_extraction"
   - "faithfulness"

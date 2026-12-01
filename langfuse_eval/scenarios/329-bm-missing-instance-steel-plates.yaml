@@ -4,7 +4,7 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "Using steel-plates, tell me why this plate got the fault type it did."
+  - text: "Why did my steel plate get the fault type it did from the steel plate fault model?"
     attachments: []
 expected_output:
   required_tools: []
@@ -37,6 +37,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "clarification"
   - "argument_extraction"
   - "multi_turn_context"

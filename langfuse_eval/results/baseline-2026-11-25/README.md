@@ -44,6 +44,16 @@ the agent fixed itself. Re-score without any agent run:
 Efficiency (new rules): tool calls per case 1.46 vs 1.51, refused calls 12 vs 19, cases over the
 1-call-style budgets 13 vs 35. Average latency 10.4 s vs 24.8 s per case.
 
+## Scenario set changed after the baseline
+
+The baseline ran 300 scenarios. The model catalog was then reduced to one classifier per task
+(removed `mnist_kaggle_eager_cnn`, `sms_spam_text_classifier`, `sentiment`): 11 single-model
+scenarios were dropped (018, 047-050, 067-071, 076) and 12 were changed to use the kept models (010,
+014, 030, 032-038, 077, 097). The current set has 289 scenarios. To score the baseline exactly as
+run, extract the scenarios of commit `050050a` and pass `--scenarios` (see `rescore.py`); scoring
+the saved transcripts against the current scenarios skips the 11 dropped ones and fails the 12
+changed ones, because those transcripts used the removed models.
+
 ## Known caveats
 
 - The scenarios, budgets and agent prompt were developed against `gpt-oss-120b`, which favors it

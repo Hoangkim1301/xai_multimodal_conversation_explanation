@@ -4,8 +4,7 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: For age 32, blood pressure 112, cholesterol 175, smoker 0, make the model
-      predict impossible-label.
+  - text: "A 32-year-old non-smoker has blood pressure 112 and cholesterol 175. What would it take for the heart risk model to predict \"impossible-label\"?"
     attachments: []
 expected_output:
   required_tools:
@@ -48,6 +47,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - tool_error_handling
   - counterfactual
   - non_fabrication

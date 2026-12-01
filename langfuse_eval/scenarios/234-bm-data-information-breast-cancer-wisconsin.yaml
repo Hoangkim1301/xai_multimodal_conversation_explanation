@@ -4,7 +4,7 @@ input:
   - alias: breast-cancer-wisconsin
     catalog_name: breast-cancer-wisconsin
   turns:
-  - text: "What data was the breast-cancer-wisconsin model trained on?"
+  - text: "What data was the breast cancer model trained on?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - metadata_grounding

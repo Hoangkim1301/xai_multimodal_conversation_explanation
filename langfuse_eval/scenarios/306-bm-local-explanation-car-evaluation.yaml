@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Why did car-evaluation classify this car the way it did? buying med, maint med, doors 3, persons 4, lug_boot med, safety high."
+  - text: "Why did the car rating model rate this car the way it did? It has a medium buying price, medium maintenance cost, 3 doors, seats for 4, a medium-sized boot and high safety."
     attachments: []
 expected_output:
   required_tools:
@@ -44,6 +44,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "local_explanation"
   - "argument_extraction"
   - "faithfulness"

@@ -4,11 +4,11 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "Predict with adult-income: age 45, Private workclass, fnlwgt 150000, Some-college (education_num 10), Divorced, Adm-clerical, Not-in-family, Black, Female, no capital gain or loss, 50 hours per week, United-States."
+  - text: "What does the income model say about a 45-year-old divorced Black woman who is not in a family? She does administrative clerical work at a private company, 50 hours a week, has some college, was born in the United States, has no capital gains or losses, and her census weight is 150000."
     attachments: []
-  - text: "Correction: the hours per week are 60, not 50. Keep everything else unchanged."
+  - text: "Correction: she actually works 60 hours a week, not 50. Everything else is the same."
     attachments: []
-  - text: "Why did it come out that way once the hours are corrected?"
+  - text: "Why did it come out that way with the right hours?"
     attachments: []
 expected_output:
   required_tools:
@@ -74,6 +74,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Using car-evaluation, explain why my car got the rating it did."
+  - text: "Can you explain why my car got the rating it did from the car rating model?"
     attachments: []
 expected_output:
   required_tools: []
@@ -37,6 +37,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "clarification"
   - "argument_extraction"
   - "multi_turn_context"

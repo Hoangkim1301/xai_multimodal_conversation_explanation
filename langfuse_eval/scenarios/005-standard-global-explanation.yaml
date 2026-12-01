@@ -4,8 +4,7 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: Explain the overall behavior of the heart-risk model and its most important
-      features.
+  - text: "In general, what does the heart risk model pay the most attention to?"
     attachments: []
 expected_output:
   required_tools:
@@ -36,6 +35,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - global_explanation
   - model_routing
   - faithfulness

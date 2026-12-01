@@ -4,13 +4,13 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Predict the attached sign with gtsrb."
+  - text: "What traffic sign is in the attached photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
-  - text: "Correction: I attached the other photo by mistake. Predict this one instead."
+  - text: "Sorry, I attached the other photo by mistake. Please use this one instead."
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
-  - text: "Why did gtsrb say that for the corrected photo?"
+  - text: "Why did the traffic sign model say that for the right photo?"
     attachments: []
 expected_output:
   required_tools:
@@ -57,6 +57,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

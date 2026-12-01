@@ -3,12 +3,12 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: With heart-risk predict age 32, blood pressure 112, cholesterol 175, smoker 0.
+  - text: "What does the heart risk model say about a 32-year-old non-smoker with blood pressure 112 and cholesterol 175?"
     attachments: []
-  - text: 'Switch to sentiment and classify: awful broken item'
+  - text: "Now let's switch to the movie review model. How does it rate \"awful broken item\"?"
     attachments: []
 expected_output:
   required_tools:
@@ -25,7 +25,7 @@ expected_output:
         smoker: 0
   - name: get_prediction
     turn_index: 1
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -58,6 +58,7 @@ metadata:
   difficulty: complex
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - explicit_model_switch
   - model_routing

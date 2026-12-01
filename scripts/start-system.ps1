@@ -23,7 +23,7 @@ foreach ($parameterName in $PSBoundParameters.Keys) {
 }
 
 $dotenvPath = Join-Path $repoRoot ".env"
-$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL")
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED")
 if (Test-Path $dotenvPath) {
     $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
     foreach ($line in Get-Content $dotenvPath) {
@@ -169,3 +169,29 @@ $frontendArgs = @(
 Start-Process powershell -ArgumentList $frontendArgs | Out-Null
 
 Write-Host "Started 3 services: LangGraph Server (8123), FastAPI ($BackendPort), Frontend ($FrontendPort)."
+
+# 4. Slack gateway (optional). Starts unless SLACK_GATEWAY_ENABLED is false in .env or the
+# environment. It reads its own Slack tokens from the repo-root .env and refuses to start
+# without them, so it never needs the tokens passed here.
+$gatewayFlag = [Environment]::GetEnvironmentVariable("SLACK_GATEWAY_ENABLED", "Process")
+if ($gatewayFlag -and $gatewayFlag.Trim().ToLower() -in @("false", "0", "no", "off")) {
+    Write-Host "Slack gateway: disabled (SLACK_GATEWAY_ENABLED=$gatewayFlag)."
+}
+else {
+    # Wait for the LangGraph Server first: the gateway checks it once at startup.
+    $gatewayCommand = @"
+Set-Location '$repoRoot'
+if (Test-Path '$venvActivatePath') {
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+    . '$venvActivatePath'
+}
+Write-Host 'Waiting for the LangGraph Server on port 8123...'
+for (`$i = 0; `$i -lt 60; `$i++) {
+    try { Invoke-WebRequest -Uri 'http://localhost:8123/ok' -UseBasicParsing -TimeoutSec 2 | Out-Null; break }
+    catch { Start-Sleep -Seconds 2 }
+}
+python -m slack_gateway
+"@
+    Start-Process powershell -ArgumentList @("-NoExit", "-Command", $gatewayCommand) | Out-Null
+    Write-Host "Started Slack gateway. Set SLACK_GATEWAY_ENABLED=false in .env to skip it."
+}

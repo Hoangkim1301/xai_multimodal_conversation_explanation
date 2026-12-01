@@ -4,7 +4,7 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "What would have to change for palmer-penguins to call this penguin Adelie? island Biscoe, bill_length_mm 35.3, bill_depth_mm 18.9, flipper_length_mm 187, body_mass_g 3800, sex female."
+  - text: "What would have to change for the penguin species model to call this penguin Adelie? It is a female on Biscoe island, with a bill length of 35.3 mm, bill depth of 18.9 mm, flipper length of 187 mm and body mass of 3800 g."
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +46,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "counterfactual"
   - "argument_extraction"
   - "faithfulness"

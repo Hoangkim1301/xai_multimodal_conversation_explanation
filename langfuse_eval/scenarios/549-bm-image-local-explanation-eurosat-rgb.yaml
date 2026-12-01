@@ -4,7 +4,7 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "Explain the eurosat-rgb result for the attached patch."
+  - text: "Why did the satellite land-use model say what it did about the attached patch?"
     attachments:
     - langfuse_eval/fixtures/images/bm/eurosat-rgb/img_02.png
 expected_output:
@@ -36,6 +36,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - model_routing
   - attachment_ownership

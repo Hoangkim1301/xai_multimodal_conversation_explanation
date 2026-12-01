@@ -4,9 +4,9 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "Using palmer-penguins, predict this penguin: island Dream, bill_length_mm 42.5, bill_depth_mm 17.3, flipper_length_mm 187, body_mass_g 3350, sex female."
+  - text: "Which species is this penguin? It is a female on Dream island, with a bill length of 42.5 mm, bill depth of 17.3 mm, flipper length of 187 mm and body mass of 3350 g."
     attachments: []
-  - text: "Can I rely on that answer, and how good is palmer-penguins overall?"
+  - text: "Can I rely on that answer, and how good is the penguin model overall?"
     attachments: []
 expected_output:
   required_tools:
@@ -53,6 +53,7 @@ metadata:
   difficulty: "complex"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "multi_turn_context"
   - "exact_grounding"
   - "grounding"

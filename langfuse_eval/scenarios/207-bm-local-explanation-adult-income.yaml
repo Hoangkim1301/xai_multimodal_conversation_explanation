@@ -4,7 +4,7 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "Could you walk me through adult-income's reasoning for a 29 year old in Local-gov work (fnlwgt 120000), Assoc-acdm (education_num 12), Married-civ-spouse, Protective-serv, Husband, White, Male, with no capital gain or loss, 45 hours per week in United-States?"
+  - text: "Can you walk me through the income model's reasoning for a 29-year-old married man (the husband) in a protective-service job for the local government? He has an associate degree (academic), is White, was born in the United States, works 45 hours a week, has no capital gains or losses, and a census weight of 120000."
     attachments: []
 expected_output:
   required_tools:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - argument_extraction
   - faithfulness

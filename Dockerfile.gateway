@@ -1,0 +1,24 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# The gateway is pure transport: Slack Bolt plus the LangGraph SDK. It imports nothing from
+# backend/, so this image carries none of the XAI dependencies.
+COPY slack_gateway/requirements.txt /app/slack_gateway/requirements.txt
+# Pick up fixed Debian packages (Trivy gate) until the base image ships them.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg7.0 libzstd1 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
+    && pip install --no-cache-dir -r /app/slack_gateway/requirements.txt \
+    && useradd --create-home --shell /usr/sbin/nologin appuser
+
+COPY slack_gateway /app/slack_gateway
+
+USER appuser
+
+CMD ["python", "-m", "slack_gateway"]

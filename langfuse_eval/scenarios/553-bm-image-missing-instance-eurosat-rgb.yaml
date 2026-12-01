@@ -4,7 +4,7 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "Predict the land-use class of the patch I have with eurosat-rgb."
+  - text: "What kind of land is in the satellite patch I have? Please use the satellite land-use model."
     attachments: []
   - text: "Here is the patch."
     attachments:
@@ -42,6 +42,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context

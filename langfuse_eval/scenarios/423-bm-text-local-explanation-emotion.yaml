@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Using emotion, explain the label for this message: I am so angry and annoyed that they ignored my complaint again"
+  - text: "Why did the emotion model label this message the way it did? \"I am so angry and annoyed that they ignored my complaint again\""
     attachments: []
 expected_output:
   required_tools:
@@ -41,6 +41,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

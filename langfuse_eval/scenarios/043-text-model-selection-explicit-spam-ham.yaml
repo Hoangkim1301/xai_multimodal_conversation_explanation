@@ -8,9 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using the sms_spam_count_naive_bayes_model model, classify this SMS as
-      spam or ham: Want to watch the new movie tonight? I can meet you at the cinema
-      at seven.'
+  - text: "Is this text message spam or ham, according to the naive Bayes SMS spam model? \"Want to watch the new movie tonight? I can meet you at the cinema at seven.\""
     attachments: []
 expected_output:
   required_tools:
@@ -47,6 +45,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

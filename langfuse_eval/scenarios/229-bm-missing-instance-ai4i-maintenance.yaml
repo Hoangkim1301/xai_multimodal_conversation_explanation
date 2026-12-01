@@ -4,9 +4,9 @@ input:
   - alias: ai4i-maintenance
     catalog_name: ai4i-maintenance
   turns:
-  - text: "I need ai4i-maintenance to assess one of our machines."
+  - text: "Can you check one of our machines for me?"
     attachments: []
-  - text: "It's type M, air temperature 298.0 K, process temperature 308.5 K, rotational speed 1600 rpm, torque 30.0 Nm and wear time 50 min."
+  - text: "It's type M, air temperature 298.0 K, process temperature 308.5 K, running at 1600 rpm, torque 30.0 Nm and 50 minutes of tool wear."
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +49,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   - multi_turn_context

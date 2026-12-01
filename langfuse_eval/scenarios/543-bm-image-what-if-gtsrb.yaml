@@ -4,10 +4,10 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Predict this sign with gtsrb."
+  - text: "What traffic sign is in this photo?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
-  - text: "What if I show you this other sign instead? Predict that one as well."
+  - text: "What if I show you this other sign instead? What is that one?"
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
 expected_output:
@@ -46,6 +46,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - attachment_replacement
   - thread_context
   - image_routing

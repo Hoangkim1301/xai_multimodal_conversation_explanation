@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Explain the banking77 label for my message."
+  - text: "Can you explain the label the bank support message model gives to my message?"
     attachments: []
 expected_output:
   required_tools: []
@@ -34,6 +34,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - clarification
   - argument_extraction
   modalities:

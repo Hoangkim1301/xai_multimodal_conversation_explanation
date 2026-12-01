@@ -4,12 +4,11 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: 'Predict with heart-risk: age 58, blood pressure 145, cholesterol 245, smoker
-      1.'
+  - text: "Can you check the heart risk for a 58-year-old smoker with blood pressure 145 and cholesterol 245?"
     attachments: []
-  - text: 'Correction: the age is 48, not 58. Keep the other values unchanged.'
+  - text: "Sorry, I made a mistake: he is actually 48. Everything else is the same."
     attachments: []
-  - text: Why did it make that corrected prediction?
+  - text: "Why did it come out that way with the right age?"
     attachments: []
 expected_output:
   required_tools:
@@ -81,6 +80,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - context_correction
   - argument_reuse

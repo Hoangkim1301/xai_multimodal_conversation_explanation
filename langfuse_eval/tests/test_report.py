@@ -164,3 +164,23 @@ def test_fetch_all_scores_follows_the_cursor() -> None:
     }
     rows = fetch_all_scores(lambda cursor: pages[cursor])
     assert [row["id"] for row in rows] == ["1", "2"]
+
+
+def test_split_by_group_counts_passes_per_direction() -> None:
+    from langfuse_eval.report import split_by_group
+
+    verdicts = {
+        "model-a": {"c1": "pass", "c2": "fail", "h1": "pass", "other": "pass"},
+        "model-b": {"c1": "pass", "c2": "pass", "h1": "fail"},
+    }
+    groups = {"c1": "correct", "c2": "correct", "h1": "hold"}
+    assert split_by_group(verdicts, groups) == {
+        "model-a": {"correct": (1, 2), "hold": (1, 1)},
+        "model-b": {"correct": (2, 2), "hold": (0, 1)},
+    }
+
+
+def test_self_correction_is_outside_the_default_hard_set() -> None:
+    from langfuse_eval.report import default_hard_scores
+
+    assert "self_correction" not in default_hard_scores()

@@ -4,9 +4,9 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: What data was the heart-risk model trained on?
+  - text: "What kind of data was the heart risk model trained on?"
     attachments: []
-  - text: And what do its output labels mean?
+  - text: "And what do the results it gives actually mean?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - intent_selection
   - metadata_grounding

@@ -4,9 +4,7 @@ input:
   - alias: diabetes
     catalog_name: diabetes_model
   turns:
-  - text: 'Why did diabetes_model classify this patient this way: pregnancies 6, glucose
-      148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6, diabetes pedigree
-      0.627, age 50?'
+  - text: "Why did the diabetes model say what it did for a 50-year-old woman who has had 6 pregnancies, with glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree 0.627?"
     attachments: []
 expected_output:
   required_tools:
@@ -49,6 +47,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - local_explanation
   - argument_extraction
   - model_routing

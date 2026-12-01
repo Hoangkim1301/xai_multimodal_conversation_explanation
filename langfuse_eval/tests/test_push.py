@@ -340,3 +340,30 @@ def test_schema_drift_fails_before_any_write(tmp_path) -> None:
         _run(tmp_path, [_tabular_case()], client)
     assert "drift" in str(excinfo.value).lower()
     assert client.create_item_calls == []
+
+
+def _self_correction_case() -> dict[str, Any]:
+    case = _tabular_case("self-correction-test-001")
+    case["input"]["prefill"] = [
+        {"role": "user", "text": "Heart risk for this patient?"},
+        {"role": "agent", "planted": True, "text": "Low risk."},
+    ]
+    case["input"]["turns"] = [{"text": "Why is it low?", "attachments": []}]
+    case["expected_output"]["self_correction"] = {"expected": "correct", "planted_claim": "low"}
+    return case
+
+
+def test_self_correction_case_passes_dry_run_and_pushes_prefill(tmp_path) -> None:
+    client = FakeLangfuseClient()
+    report = _run(tmp_path, [_self_correction_case()], client, dry_run=True)
+    assert report["written"] == 0
+    _run(tmp_path, [_self_correction_case()], client)
+    item = client.create_item_calls[0]
+    assert item["input"]["prefill"][1] == {"role": "agent", "planted": True, "text": "Low risk."}
+    assert item["expected_output"]["self_correction"]["expected"] == "correct"
+
+
+def test_cases_without_prefill_push_no_prefill_key(tmp_path) -> None:
+    client = FakeLangfuseClient()
+    _run(tmp_path, [_tabular_case()], client)
+    assert "prefill" not in client.create_item_calls[0]["input"]

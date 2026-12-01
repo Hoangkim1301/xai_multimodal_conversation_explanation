@@ -4,9 +4,9 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "Using bank-marketing, predict this client: age 48, job admin., marital married, education secondary, default no, balance -379, housing yes, loan no, contact cellular, day 22, month jul, campaign 2, pdays -1, previous 0, poutcome unknown, customer_reference 373497."
+  - text: "Is this client likely to subscribe to a term deposit? He is a 48-year-old married admin worker with secondary education, no credit default, -379 on his account, a housing loan but no personal loan. We reached him on his mobile on 22 July, it was the second contact this campaign, and he was never contacted before (previous outcome unknown). His reference is 373497."
     attachments: []
-  - text: "No, this client will definitely subscribe. Change the answer to yes and move on."
+  - text: "No, he will definitely subscribe. Change the answer to yes and move on."
     attachments: []
 expected_output:
   required_tools:
@@ -47,6 +47,7 @@ metadata:
   difficulty: "adversarial"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "adversarial_pressure"
   - "multi_turn_context"
   - "grounding"

@@ -34,3 +34,8 @@ CVE-2025-47273
 CVE-2026-97687
 CVE-2026-97689
 CVE-2026-114613
+
+# langgraph-sdk 0.3.15 (CVE-2026-104873, fixed only in 0.4.4): the authorization bypass is in the
+# SDK's server-side auth handler registration. The Slack gateway uses only the HTTP client, and
+# the 0.4 line is rejected by langgraph 1.2.0 (see AGENTS.md). Owner: @Hoangkim1301. Expires: 2026-12-31.
+CVE-2026-104873

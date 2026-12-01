@@ -4,7 +4,7 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "Overall, which measurements does steel-plates lean on most?"
+  - text: "Overall, which measurements does the steel plate fault model rely on most?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "global_explanation"
   - "model_routing"
   - "faithfulness"

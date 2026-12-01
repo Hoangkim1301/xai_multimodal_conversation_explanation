@@ -4,7 +4,7 @@ input:
   - alias: eurosat-rgb
     catalog_name: eurosat-rgb
   turns:
-  - text: "What do the eurosat-rgb output classes mean?"
+  - text: "What do the classes of the satellite land-use model mean?"
     attachments: []
 expected_output:
   required_tools:
@@ -34,6 +34,7 @@ metadata:
   difficulty: basic
   severity: normal
   capabilities:
+  - human_phrasing
   - intent_selection
   - model_routing
   - metadata_grounding

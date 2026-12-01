@@ -4,7 +4,7 @@ input:
   - alias: "bank-marketing"
     catalog_name: "bank-marketing"
   turns:
-  - text: "What is the f1 score of bank-marketing?"
+  - text: "What is the F1 score of the bank marketing model?"
     attachments: []
 expected_output:
   required_tools:
@@ -39,6 +39,7 @@ metadata:
   difficulty: "basic"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "intent_selection"
   - "argument_extraction"
   - "exact_grounding"

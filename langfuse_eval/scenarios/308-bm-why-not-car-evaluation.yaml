@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "For this car in car-evaluation, why was it not vgood? buying vhigh, maint vhigh, doors 2, persons 2, lug_boot small, safety low."
+  - text: "This car has a very high buying price, very high maintenance cost, 2 doors, seats for 2, a small boot and low safety. Why didn't the car rating model rate it very good?"
     attachments: []
 expected_output:
   required_tools:
@@ -47,6 +47,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "contrastive_explanation"
   - "argument_extraction"
   - "faithfulness"

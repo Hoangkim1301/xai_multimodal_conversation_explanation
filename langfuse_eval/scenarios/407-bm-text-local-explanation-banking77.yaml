@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, explain the label for this message: I was charged twice for the same coffee this morning."
+  - text: "Why did the bank support message model label this message the way it did? \"I was charged twice for the same coffee this morning.\""
     attachments: []
 expected_output:
   required_tools:
@@ -41,6 +41,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

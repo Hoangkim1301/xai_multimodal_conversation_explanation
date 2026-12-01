@@ -4,7 +4,7 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "For a 41 year old in Private work (fnlwgt 190000), Bachelors (education_num 13), Married-civ-spouse, Sales, Wife, White, Female, no capital gain or loss, 38 hours per week, from India: what would have to change for adult-income to return <=50K?"
+  - text: "A 41-year-old married woman (the wife) works in sales for a private company, 38 hours a week. She has a bachelor's degree, is White, was born in India, has no capital gains or losses, and her census weight is 190000. What would have to change for the income model to say she earns 50K or less?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - counterfactual
   - argument_extraction
   - faithfulness

@@ -4,9 +4,9 @@ input:
   - alias: world_cup_score_predictor
     catalog_name: world_cup_score_predictor
   turns:
-  - text: 'Predict the score-bin with world_cup_score_predictor for: {"home_team":"Egypt","away_team":"Togo","tournament":"Friendly","city":"Aswan","country":"Egypt","neutral":false,"year":2000,"month":1}'
+  - text: "Egypt are playing Togo in a Friendly in Aswan, Egypt in January 2000. It is a home game, so not a neutral venue. What score range would the World Cup score model predict?"
     attachments: []
-  - text: Keep the teams and venue unchanged, set month to 2, and predict again.
+  - text: "What if the same match were played in February instead?"
     attachments: []
 expected_output:
   required_tools:
@@ -72,6 +72,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - argument_reuse
   - model_routing

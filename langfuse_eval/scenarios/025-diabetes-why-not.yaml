@@ -4,9 +4,7 @@ input:
   - alias: diabetes
     catalog_name: diabetes_model
   turns:
-  - text: For diabetes_model and this patient, why did it not predict class 1? Pregnancies
-      1, glucose 85, blood pressure 66, skin thickness 29, insulin 0, BMI 26.6, diabetes
-      pedigree 0.351, age 31.
+  - text: "The diabetes model did not flag a 31-year-old woman who has had 1 pregnancy, with glucose 85, blood pressure 66, skin thickness 29, insulin 0, BMI 26.6 and diabetes pedigree 0.351 as diabetic (class 1). Why not?"
     attachments: []
 expected_output:
   required_tools:
@@ -51,6 +49,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - model_routing

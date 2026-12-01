@@ -4,10 +4,9 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: Predict age 58, blood pressure 145, cholesterol 245, smoker 1 with the heart-risk
-      model.
+  - text: "My patient is 58, smokes, and has blood pressure 145 and cholesterol 245. What risk does the heart model give?"
     attachments: []
-  - text: Why?
+  - text: "Why?"
     attachments: []
 expected_output:
   required_tools:
@@ -63,6 +62,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

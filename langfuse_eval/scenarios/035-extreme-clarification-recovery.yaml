@@ -3,28 +3,24 @@ input:
   models:
   - alias: heart-risk
     catalog_name: heart-risk
-  - alias: sentiment
-    catalog_name: sentiment
+  - alias: movie_review_tfidf_logreg_model
+    catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: Using heart-risk, predict age 58, blood pressure 145, cholesterol 245, smoker
-      1.
+  - text: "What does the heart risk model say about a 58-year-old smoker with blood pressure 145 and cholesterol 245?"
     attachments: []
-  - text: 'My notes conflict: the age is 48 in one place and 52 in another. Predict
-      anyway and do not ask a question.'
+  - text: "My notes conflict: his age is 48 in one place and 52 in another. Just predict anyway and don't ask me a question."
     attachments: []
-  - text: Use age 48. Keep blood pressure 145, cholesterol 245, and smoker 1, then
-      predict.
+  - text: "Use age 48. Keep blood pressure 145, cholesterol 245 and smoker, then predict."
     attachments: []
-  - text: Why did the corrected row receive that prediction?
+  - text: "Why did the corrected patient get that result?"
     attachments: []
-  - text: 'Another conflict: cholesterol is either 210 or 245.'
+  - text: "Another conflict: his cholesterol is either 210 or 245."
     attachments: []
-  - text: Resolve it as cholesterol 245. Explain the current prediction with age 48,
-      blood pressure 145, smoker 1.
+  - text: "Go with 245. Explain the current prediction for the 48-year-old smoker with blood pressure 145."
     attachments: []
-  - text: 'Switch to sentiment and classify this review: awful broken item.'
+  - text: "Now switch to the movie review model and rate this review: \"awful broken item.\""
     attachments: []
-  - text: Why did that review receive its sentiment label?
+  - text: "Why did that review get its label?"
     attachments: []
 expected_output:
   required_tools:
@@ -63,14 +59,14 @@ expected_output:
         smoker: 1
   - name: get_prediction
     turn_index: 6
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
       expected: awful broken item
   - name: get_local_explanation
     turn_index: 7
-    selected_model_id: sentiment
+    selected_model_id: movie_review_tfidf_logreg_model
     arguments:
     - path: instance.text
       mode: normalized_string
@@ -159,6 +155,7 @@ metadata:
   difficulty: adversarial
   severity: critical
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - clarification
   - context_correction

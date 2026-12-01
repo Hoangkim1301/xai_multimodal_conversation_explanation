@@ -4,7 +4,7 @@ input:
   - alias: mnist
     catalog_name: mnist_model_scripted
   turns:
-  - text: Using mnist_model_scripted, predict the attached MNIST image.
+  - text: "Which number is the handwritten digit in the picture I attached? Please use the scripted MNIST model."
     attachments:
     - langfuse_eval/fixtures/images/mnist-digit-1.png
 expected_output:
@@ -37,6 +37,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - attachment_ownership
   - grounding

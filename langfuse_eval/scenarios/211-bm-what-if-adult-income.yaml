@@ -4,7 +4,7 @@ input:
   - alias: adult-income
     catalog_name: adult-income
   turns:
-  - text: "Run adult-income for a 61 year old Federal-gov worker (fnlwgt 210000), Prof-school (education_num 15), Married-civ-spouse, Prof-specialty, Husband, White, Male, capital gain 7688, capital loss 0, 50 hours per week, United-States."
+  - text: "Here is a census record for a 61-year-old married man (the husband) who works for the federal government in a professional specialty job. He has a professional school degree, is White, was born in the United States, works 50 hours a week, has a capital gain of 7688 and no capital loss, and his census weight is 210000. What does the income model say?"
     attachments: []
   - text: "What if the same person were 40 years old instead?"
     attachments: []
@@ -57,6 +57,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - stability
   - what_if
   - multi_turn_context

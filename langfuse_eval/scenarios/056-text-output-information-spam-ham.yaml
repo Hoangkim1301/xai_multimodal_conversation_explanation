@@ -8,8 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: For sms_spam_count_naive_bayes_model, list its output classes, state its
-      model type, and explain what those class labels mean.
+  - text: "What labels does the naive Bayes SMS spam model predict, what kind of model is it, and what do the labels mean?"
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +44,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - output_information
   - metadata_grounding

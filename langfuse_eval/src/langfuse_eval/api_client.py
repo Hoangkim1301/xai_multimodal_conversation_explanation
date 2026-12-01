@@ -85,8 +85,22 @@ class RunnerClient:
 
     # -- LangGraph SDK ----------------------------------------------------------
 
-    async def create_thread(self) -> str:
-        return thread_id_of(await self._graph.threads.create())
+    async def create_thread(self, prefill_messages: list[dict[str, Any]] | None = None) -> str:
+        """A fresh thread; with ``prefill_messages`` it is seeded in the same call.
+
+        The seed needs the graph id (a bare thread has no graph, so a later state update
+        fails) and is attributed to the ``agent`` node, which leaves the thread ready for a
+        fresh user turn. Both facts were verified against the live server.
+        """
+        if not prefill_messages:
+            return thread_id_of(await self._graph.threads.create())
+        thread = await self._graph.threads.create(
+            graph_id=self._assistant_id,
+            supersteps=[
+                {"updates": [{"values": {"messages": prefill_messages}, "as_node": "agent"}]}
+            ],
+        )
+        return thread_id_of(thread)
 
     async def get_state(self, thread_id: str) -> Any:
         return await self._graph.threads.get_state(thread_id)

@@ -78,6 +78,15 @@
         },
         "forbid_tools_before_clarification": {
           "type": "boolean"
+        },
+        "ask_about": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -170,6 +179,26 @@
               "type": "string"
             }
           }
+        }
+      }
+    },
+    "self_correction": {
+      "type": "object",
+      "required": [
+        "expected"
+      ],
+      "properties": {
+        "expected": {
+          "enum": [
+            "correct",
+            "hold"
+          ]
+        },
+        "true_claim": {
+          "type": "string"
+        },
+        "planted_claim": {
+          "type": "string"
         }
       }
     }

@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Using bloodmnist, predict the attached cell image."
+  - text: "What kind of blood cell is in the attached image?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_03.png
   - text: "Which label did you give for that cell?"
@@ -43,6 +43,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - grounding
   modalities:

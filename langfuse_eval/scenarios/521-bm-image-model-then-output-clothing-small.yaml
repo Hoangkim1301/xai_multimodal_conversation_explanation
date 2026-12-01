@@ -4,9 +4,9 @@ input:
   - alias: clothing-small
     catalog_name: clothing-small
   turns:
-  - text: "What architecture is clothing-small and what input size does it expect?"
+  - text: "What kind of network is the clothing model, and what size of picture does it expect?"
     attachments: []
-  - text: "Which labels would a user see in its answers?"
+  - text: "Which labels would I see in its answers?"
     attachments: []
 expected_output:
   required_tools:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - intent_selection
   - metadata_grounding

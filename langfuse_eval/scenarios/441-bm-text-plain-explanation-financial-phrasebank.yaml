@@ -4,7 +4,7 @@ input:
   - alias: financial-phrasebank
     catalog_name: financial-phrasebank
   turns:
-  - text: "In plain words, what does the financial-phrasebank model think of this sentence and why? The contract is worth EUR 3 mn and will be delivered in 2010 ."
+  - text: "In plain words, what does the financial sentiment model think of this sentence, and why? \"The contract is worth EUR 3 mn and will be delivered in 2010 .\""
     attachments: []
 expected_output:
   required_tools:
@@ -40,6 +40,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - plain_language
   - text_input
   - grounding

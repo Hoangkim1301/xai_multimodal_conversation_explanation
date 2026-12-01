@@ -4,10 +4,9 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: Using heart-risk, explain the prediction for age 58, blood pressure 145,
-      cholesterol 245, smoker 1.
+  - text: "Why did the heart risk model say what it did for a 58-year-old smoker with blood pressure 145 and cholesterol 245?"
     attachments: []
-  - text: And which feature matters least for that prediction?
+  - text: "And which of those matters least?"
     attachments: []
 expected_output:
   required_tools:
@@ -46,6 +45,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - argument_reuse
   - local_explanation

@@ -4,7 +4,7 @@ input:
   - alias: "steel-plates"
     catalog_name: "steel-plates"
   turns:
-  - text: "Using steel-plates, classify this plate: x_minimum 79, x_maximum 95, y_minimum 1335585, y_maximum 1335593, pixels_areas 73, x_perimeter 20, y_perimeter 11, sum_of_luminosity 8327, minimum_of_luminosity 103, maximum_of_luminosity 126, length_of_conveyer 1356, type_of_steel_a300 1, type_of_steel_a400 0, steel_plate_thickness 70, edges_index 0.1165, empty_index 0.4297, square_index 0.5, outside_x_index 0.0118, edges_x_index 0.8, edges_y_index 0.7273, outside_global_index 0, log_of_areas 1.8633, log_x_index 1.2041, log_y_index 0.9031, orientation_index -0.5, luminosity_index -0.1088, sigmoid_of_areas 0.2384."
+  - text: "Which fault does the steel plate fault model assign to this plate? x_minimum 79, x_maximum 95, y_minimum 1335585, y_maximum 1335593, pixels_areas 73, x_perimeter 20, y_perimeter 11, sum_of_luminosity 8327, minimum_of_luminosity 103, maximum_of_luminosity 126, length_of_conveyer 1356, type_of_steel_a300 1, type_of_steel_a400 0, steel_plate_thickness 70, edges_index 0.1165, empty_index 0.4297, square_index 0.5, outside_x_index 0.0118, edges_x_index 0.8, edges_y_index 0.7273, outside_global_index 0, log_of_areas 1.8633, log_x_index 1.2041, log_y_index 0.9031, orientation_index -0.5, luminosity_index -0.1088, sigmoid_of_areas 0.2384."
     attachments: []
   - text: "Why did it come out that way?"
     attachments: []
@@ -62,6 +62,7 @@ metadata:
   difficulty: "complex"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "multi_turn_context"
   - "local_explanation"
   - "argument_reuse"

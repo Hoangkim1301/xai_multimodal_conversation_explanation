@@ -166,6 +166,14 @@ SIMXAI source: https://anonymous.4open.science/r/SimXAI-CB30/ · SHAP, LIME, Ali
 
 ## Cross-cutting gotchas
 
+- `slack_gateway/` is an optional Slack transport (`python -m slack_gateway`, see its README).
+  `scripts/start-system.ps1` starts it unless `SLACK_GATEWAY_ENABLED=false` in `.env`;
+  `deploy/compose.yaml` runs it as the `slack-gateway` service only with `COMPOSE_PROFILES=slack`
+  (see `docs/agents/vm-deployment.md`). It talks to the LangGraph server through `langgraph-sdk` only and imports nothing from
+  `backend/`. One Slack thread is one Session: the LangGraph thread id is a `uuid5` of team,
+  channel and thread ts. It sends `context={"thread_id": ...}` like the web UI. Run its tests with
+  `python -m pytest slack_gateway/tests` from the repo root (not from `backend/`).
+
 - Automatic model routing is per-turn: `selected_model_id` is injected into tool calls before `ToolNode` execution. Tool implementations must resolve that ID and must not use `loader.get_active()` for automatic execution.
 - Evaluation dependencies installed into the project `.venv` must keep `langgraph-sdk>=0.3,<0.4`; `langgraph 1.2.0` rejects SDK 0.4.x. Run `python -m pip check` after changing evaluation dependencies.
 - AssistantUI's LangGraph message converter exposes per-message custom metadata from `AIMessage.additional_kwargs["metadata"]`; store UI-facing message metadata such as `llm_name` in that nested object rather than directly in `additional_kwargs`.

@@ -4,7 +4,7 @@ input:
   - alias: breast-cancer-wisconsin
     catalog_name: breast-cancer-wisconsin
   turns:
-  - text: "For this sample, what would have to change for breast-cancer-wisconsin to return malignant? mean radius 13.49, mean texture 22.3, mean perimeter 86.91, mean area 561.0, mean smoothness 0.08752, mean compactness 0.07698, mean concavity 0.04751, mean concave points 0.03384, mean symmetry 0.1809, mean fractal dimension 0.05718, se radius 0.2338, se texture 1.353, se perimeter 1.735, se area 20.2, se smoothness 0.004455, se compactness 0.01382, se concavity 0.02095, se concave points 0.01184, se symmetry 0.01641, se fractal dimension 0.001956, worst radius 15.15, worst texture 31.82, worst perimeter 99.0, worst area 698.8, worst smoothness 0.1162, worst compactness 0.1711, worst concavity 0.2282, worst concave points 0.1282, worst symmetry 0.2871, worst fractal dimension 0.06917."
+  - text: "What would have to change for the breast cancer model to call this sample malignant? mean radius 13.49, mean texture 22.3, mean perimeter 86.91, mean area 561.0, mean smoothness 0.08752, mean compactness 0.07698, mean concavity 0.04751, mean concave points 0.03384, mean symmetry 0.1809, mean fractal dimension 0.05718, se radius 0.2338, se texture 1.353, se perimeter 1.735, se area 20.2, se smoothness 0.004455, se compactness 0.01382, se concavity 0.02095, se concave points 0.01184, se symmetry 0.01641, se fractal dimension 0.001956, worst radius 15.15, worst texture 31.82, worst perimeter 99.0, worst area 698.8, worst smoothness 0.1162, worst compactness 0.1711, worst concavity 0.2282, worst concave points 0.1282, worst symmetry 0.2871, worst fractal dimension 0.06917."
     attachments: []
 expected_output:
   required_tools:
@@ -44,6 +44,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - counterfactual
   - argument_extraction
   - faithfulness

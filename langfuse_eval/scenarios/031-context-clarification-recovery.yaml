@@ -4,11 +4,11 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: Explain this heart-risk prediction for me.
+  - text: "Can you explain a heart risk prediction for me?"
     attachments: []
-  - text: The row is age 58, blood pressure 145, cholesterol 245, smoker 1.
+  - text: "He is 58, smokes, and has blood pressure 145 and cholesterol 245."
     attachments: []
-  - text: Now predict that same row again with the model.
+  - text: "Now just give me the prediction for him again."
     attachments: []
 expected_output:
   required_tools:
@@ -70,6 +70,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - clarification
   - argument_extraction

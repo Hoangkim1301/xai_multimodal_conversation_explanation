@@ -8,8 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Classify the topic of this news article: NASA launched a new satellite
-      to study distant galaxies.'
+  - text: "What topic does this news article belong to: \"NASA launched a new satellite to study distant galaxies.\""
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +44,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - text_input
   - grounding

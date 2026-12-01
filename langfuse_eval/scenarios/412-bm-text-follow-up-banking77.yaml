@@ -4,7 +4,7 @@ input:
   - alias: banking77
     catalog_name: banking77
   turns:
-  - text: "Using banking77, classify this: Where can I see the exchange rate that was applied to my transfer?"
+  - text: "What label does the bank support message model give this message? \"Where can I see the exchange rate that was applied to my transfer?\""
     attachments: []
   - text: "Why?"
     attachments: []
@@ -54,6 +54,7 @@ metadata:
   difficulty: complex
   severity: normal
   capabilities:
+  - human_phrasing
   - multi_turn_context
   - local_explanation
   - argument_reuse

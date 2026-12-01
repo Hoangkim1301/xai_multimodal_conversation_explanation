@@ -8,10 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Using movie_review_tfidf_logreg_model, first get the uploaded model''s
-      prediction for this movie review, then give a separate independent LLM opinion
-      and its rationale. Review: The performances were excellent and the story was
-      deeply moving.'
+  - text: "Can you rate this movie review with the movie review model and then give me your own independent opinion with a short reason? \"The performances were excellent and the story was deeply moving.\""
     attachments: []
 expected_output:
   required_tools:
@@ -65,6 +62,7 @@ metadata:
   difficulty: standard
   severity: critical
   capabilities:
+  - human_phrasing
   - model_routing
   - llm_opinion
   - tool_selection_and_order

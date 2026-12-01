@@ -4,7 +4,7 @@ input:
   - alias: "car-evaluation"
     catalog_name: "car-evaluation"
   turns:
-  - text: "Across all the cars it sees, which attributes does car-evaluation lean on most?"
+  - text: "Across all cars, which attributes matter most to the car rating model?"
     attachments: []
 expected_output:
   required_tools:
@@ -35,6 +35,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "global_explanation"
   - "model_routing"
   - "faithfulness"

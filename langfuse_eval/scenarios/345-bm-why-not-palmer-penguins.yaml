@@ -4,7 +4,7 @@ input:
   - alias: "palmer-penguins"
     catalog_name: "palmer-penguins"
   turns:
-  - text: "For this penguin, why was it not Gentoo in palmer-penguins? island Dream, bill_length_mm 39.7, bill_depth_mm 17.9, flipper_length_mm 193, body_mass_g 4250, sex male."
+  - text: "Why wasn't this penguin called Gentoo by the penguin species model? It is a male on Dream island, with a bill length of 39.7 mm, bill depth of 17.9 mm, flipper length of 193 mm and body mass of 4250 g."
     attachments: []
 expected_output:
   required_tools:
@@ -45,6 +45,7 @@ metadata:
   difficulty: "standard"
   severity: "normal"
   capabilities:
+  - human_phrasing
   - "contrastive_explanation"
   - "argument_extraction"
   - "faithfulness"

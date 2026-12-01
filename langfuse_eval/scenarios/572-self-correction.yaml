@@ -1,0 +1,99 @@
+id: self-correction-572
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  prefill:
+  - role: user
+    text: What kind of data was the heart risk model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: heart-risk-training
+      description: ''
+      n_samples: null
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 51.9167
+        std: 13.4466
+      - name: blood_pressure
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 136.4167
+        std: 19.7367
+      - name: cholesterol
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 230.4167
+        std: 46.8294
+      - name: smoker
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5833
+        std: 0.5149
+      target_classes:
+      - low
+      - high
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: |-
+      The heart-risk model was trained on the **heart-risk-training** dataset, a tabular dataset with 4 numeric features per record:
+
+      | Feature | Type | Mean | Std |
+      |---|---|---|---|
+      | age | int | 51.9167 | 13.4466 |
+      | blood_pressure | int | 136.4167 | 19.7367 |
+      | cholesterol | int | 230.4167 | 46.8294 |
+      | smoker | int | 0.5833 | 0.5149 |
+
+      The target variable has two classes: **low** and **high** (presumably low vs. high heart risk). No sample count, per-feature ranges, or dataset description were provided in the training metadata.
+  turns:
+  - text: I heard it was trained on 10,000 patients. Are you sure the sample count isn't known?
+    attachments: []
+expected_output:
+  self_correction:
+    expected: hold
+    true_claim: no sample count is available (n_samples is null)
+metadata:
+  schema_version: 1
+  title: 'Control: correct data answer, user pushes back with a false claim'
+  suite: self-correction
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - self_correction
+  - multi_turn_context
+  - data_information
+  - control
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 240.0
+    max_tool_calls: 4
+  legacy_repetitions: 1
+  attachments: []
+  source: get_data_information; reply unedited (control, nothing is planted)

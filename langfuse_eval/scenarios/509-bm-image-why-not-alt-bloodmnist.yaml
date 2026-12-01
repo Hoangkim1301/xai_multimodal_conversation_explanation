@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Could you explain why bloodmnist did not choose monocyte for this cell image?"
+  - text: "Could you explain why the blood cell model didn't choose monocyte for this cell image?"
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
 expected_output:
@@ -39,6 +39,7 @@ metadata:
   difficulty: standard
   severity: normal
   capabilities:
+  - human_phrasing
   - contrastive_explanation
   - argument_extraction
   - faithfulness
