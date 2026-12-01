@@ -46,6 +46,10 @@ def _run_run(args: argparse.Namespace) -> int:
             reasons = default_reasons_path(stamp)
             evaluators.append(make_judge_item_evaluator(reasons_path=reasons))
             print(f"judge reasons -> {reasons}")
+        if args.simxai_judges:
+            from langfuse_eval.simxai_protocol import make_simxai_protocol_evaluator
+
+            evaluators.append(make_simxai_protocol_evaluator())
         outcomes = start_run(
             dataset_name=args.dataset,
             dataset_version=args.version,
@@ -200,6 +204,86 @@ def _run_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_simxai_protocol(args: argparse.Namespace) -> int:
+    import asyncio
+    import json
+    import os
+
+    from langfuse_eval.simxai_protocol import (
+        ALL_ASPECTS,
+        JudgeConfig,
+        SimXAIJudgeClient,
+        evaluate_live,
+        evaluate_offline,
+        load_offline_records,
+        load_protocol_dataset,
+    )
+
+    aspects = ALL_ASPECTS if "all" in args.aspects else tuple(dict.fromkeys(args.aspects))
+    needs_judge = bool({"faithfulness", "contextualization"} & set(aspects))
+    judge: SimXAIJudgeClient | None = None
+    try:
+        if needs_judge:
+            config = JudgeConfig.from_env(
+                model=args.judge_model,
+                base_url=args.judge_base_url,
+                api_key=args.judge_api_key,
+            )
+            judge = SimXAIJudgeClient(config)
+
+        if args.mode == "offline":
+            input_path = (
+                Path(args.input)
+                if args.input
+                else Path(args.data_dir) / "dialogue" / "human_label_context_faithfulness.csv"
+            )
+            records = load_offline_records(input_path)
+            if args.limit is not None:
+                records = records[: args.limit]
+            report = evaluate_offline(
+                records,
+                aspects=aspects,
+                judge=judge,
+                level=args.level,
+            )
+        else:
+            from langgraph_sdk import get_client as get_langgraph_client
+
+            from langfuse_eval.api_client import FastApiClient, RunnerClient
+
+            dialogues = load_protocol_dataset(
+                args.level,
+                data_dir=Path(args.data_dir),
+                limit=args.limit,
+                parsing_only=(set(aspects) == {"parsing"}),
+            )
+            api_url = args.api_url or os.environ.get("SIMXAI_API_URL", "http://localhost:8001")
+            graph_url = args.graph_url or os.environ.get(
+                "SIMXAI_LANGGRAPH_URL", "http://localhost:8123"
+            )
+
+            async def _run_live() -> Any:
+                client = RunnerClient(
+                    api=FastApiClient(base_url=api_url),
+                    graph=get_langgraph_client(url=graph_url),
+                )
+                try:
+                    return await evaluate_live(dialogues, api=client, aspects=aspects, judge=judge)
+                finally:
+                    await client.aclose()
+
+            report = asyncio.run(_run_live())
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"simxai-protocol failed: {exc}", file=sys.stderr)
+        return 1
+
+    print(json.dumps(report.summary, indent=2, ensure_ascii=False))
+    if args.out:
+        summary_path, csv_path = report.write(Path(args.out))
+        print(f"wrote {summary_path} and {csv_path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="simxai-langfuse-eval",
@@ -265,6 +349,15 @@ def build_parser() -> argparse.ArgumentParser:
             "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
         ),
     )
+    run.add_argument(
+        "--simxai-judges",
+        action="store_true",
+        help=(
+            "Also run the SimXAI paper protocol LLM judges (simxai_faithfulness, "
+            "simxai_context_relevance, simxai_contextual_coherence) in-process. "
+            "Needs LLM_BASE_URL and LLM_API_KEY."
+        ),
+    )
     run.set_defaults(handler=_run_run)
 
     report = subparsers.add_parser(
@@ -299,6 +392,63 @@ def build_parser() -> argparse.ArgumentParser:
     snapshot.add_argument("--suites", type=Path, default=Path("langfuse_eval/suites"))
     snapshot.add_argument("--days", type=int, default=30, help="How far back to look for runs.")
     snapshot.set_defaults(handler=_run_snapshot)
+
+    simxai_proto = subparsers.add_parser(
+        "simxai-protocol",
+        help=(
+            "Run the SimXAI paper evaluation protocol (single-turn, multi-turn, dialogue; "
+            "parsing, faithfulness, contextualization) in live or offline mode."
+        ),
+    )
+    simxai_proto.add_argument(
+        "--mode",
+        choices=("live", "offline"),
+        default="live",
+        help="Run against the live SIMXAI agent or score an offline CSV/JSON log.",
+    )
+    simxai_proto.add_argument(
+        "--level",
+        choices=("single-turn", "multi-turn", "dialogue", "all"),
+        default="all",
+        help="Protocol evaluation level to run (live mode) or tag (offline mode).",
+    )
+    simxai_proto.add_argument(
+        "--aspects",
+        nargs="+",
+        choices=("parsing", "faithfulness", "contextualization", "all"),
+        default=["all"],
+        help="Evaluation aspects to compute.",
+    )
+    simxai_proto.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("langfuse_eval/simxai_protocol_data"),
+        help="Directory holding the vendored SimXAI protocol datasets.",
+    )
+    simxai_proto.add_argument(
+        "--input",
+        type=Path,
+        default=None,
+        help="Offline mode: CSV/JSON file to evaluate (defaults to human_label_context_faithfulness.csv).",
+    )
+    simxai_proto.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Cap the number of dialogues (live) or rows (offline) for quick runs.",
+    )
+    simxai_proto.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Optional output directory for summary.json and results.csv.",
+    )
+    simxai_proto.add_argument("--api-url", default=None, help="Override SIMXAI_API_URL.")
+    simxai_proto.add_argument("--graph-url", default=None, help="Override SIMXAI_LANGGRAPH_URL.")
+    simxai_proto.add_argument("--judge-model", default=None, help="Override JUDGE_INPROC_MODEL.")
+    simxai_proto.add_argument("--judge-base-url", default=None, help="Override LLM_BASE_URL.")
+    simxai_proto.add_argument("--judge-api-key", default=None, help="Override LLM_API_KEY.")
+    simxai_proto.set_defaults(handler=_run_simxai_protocol)
 
     return parser
 
