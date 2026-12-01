@@ -146,8 +146,7 @@ class IntegratedGradients4Image:
     ):
         if quadrature not in SUPPORTED_IG_QUADRATURES:
             raise ValueError(
-                f"Unsupported IG quadrature '{quadrature}'. "
-                f"Choose from {SUPPORTED_IG_QUADRATURES}."
+                f"Unsupported IG quadrature '{quadrature}'. Choose from {SUPPORTED_IG_QUADRATURES}."
             )
         self.n_steps = max(2, int(n_steps))
         self.baseline = "blur" if baseline is None else baseline
@@ -183,13 +182,14 @@ class IntegratedGradients4Image:
             if kind == "random":
                 std = x.std().clamp_min(1e-3)
                 mean = x.mean()
-                noise = torch.randn(
-                    x.shape, dtype=x.dtype, device="cpu", generator=generator
-                ).to(device=x.device)
+                noise = torch.randn(x.shape, dtype=x.dtype, device="cpu", generator=generator).to(
+                    device=x.device
+                )
                 return (mean + std * noise).detach(), "random"
             raise ValueError(
                 f"Unsupported Integrated Gradients baseline '{self.baseline}'. "
-                "Choose from 'blur', 'zero', 'black', 'mean', 'random', or pass a scalar/tuple/Tensor."
+                "Choose from 'blur', 'zero', 'black', 'mean', 'random', "
+                "or pass a scalar/tuple/Tensor."
             )
 
         if isinstance(self.baseline, (int, float)):
@@ -228,7 +228,8 @@ class IntegratedGradients4Image:
             x = x.unsqueeze(0)
         if x.dim() != 4 or x.shape[0] != 1:
             raise ValueError(
-                f"Integrated Gradients expects a single 4D image tensor (1, C, H, W), got {tuple(x.shape)}."
+                "Integrated Gradients expects a single 4D image tensor (1, C, H, W), "
+                f"got {tuple(x.shape)}."
             )
 
         was_training = getattr(model, "training", None)
@@ -294,7 +295,7 @@ class IntegratedGradients4Image:
             total_attr = torch.zeros(x_clean.shape[1:], dtype=torch.float64, device="cpu")
             x_range = float((x_clean.max() - x_clean.min()).clamp_min(1e-3).item())
 
-            for noise_idx in range(self.n_noise_samples):
+            for _noise_idx in range(self.n_noise_samples):
                 if self.n_noise_samples == 1 or self.noise_std <= 0.0:
                     x_cur = x_clean
                     b_cur = baseline
@@ -331,11 +332,12 @@ class IntegratedGradients4Image:
                             create_graph=False,
                         )[0]
                         weighted_grad_sum += (
-                            grads.detach().to(dtype=torch.float64, device="cpu")
-                            * w_batch.cpu()
+                            grads.detach().to(dtype=torch.float64, device="cpu") * w_batch.cpu()
                         ).sum(dim=0)
 
-                sample_attr = diff[0].detach().to(dtype=torch.float64, device="cpu") * weighted_grad_sum
+                sample_attr = (
+                    diff[0].detach().to(dtype=torch.float64, device="cpu") * weighted_grad_sum
+                )
                 total_attr += sample_attr
 
             channel_attr = (total_attr / float(self.n_noise_samples)).to(torch.float32)  # (C, H, W)

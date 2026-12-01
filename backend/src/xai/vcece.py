@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import contextlib
 import io
 import json
 import math
@@ -144,23 +145,19 @@ def resolve_noun_synset(term: str) -> Any:
     with _WORDNET_LOCK:
         # 1. Explicit synset identifier such as "dog.n.01"
         if re.match(r"^[a-z0-9_-]+\.[nvar]\.\d+$", normalized):
-            try:
+            with contextlib.suppress(Exception):
                 syn = wn.synset(normalized)
                 if syn.pos() == wn.NOUN:
                     return syn
-            except Exception:
-                pass
 
         tokens = [tok for tok in normalized.replace("-", " ").replace("_", " ").split() if tok]
         candidates: list[str] = [
             normalized.replace(" ", "_"),
             normalized.replace(" ", ""),
         ]
-        # Right-to-left suffixes and head noun tokens (e.g. "red traffic light" -> "traffic_light", "light")
-        for start in range(1, len(tokens)):
-            candidates.append("_".join(tokens[start:]))
-        for tok in reversed(tokens):
-            candidates.append(tok)
+        # Right-to-left suffixes & head nouns (e.g. "red traffic light" -> "traffic_light", "light")
+        candidates.extend("_".join(tokens[start:]) for start in range(1, len(tokens)))
+        candidates.extend(reversed(tokens))
 
         seen: set[str] = set()
         for cand in candidates:
@@ -479,7 +476,8 @@ def retrieve_closest_reference(
             best_entry = entry
             best_plan = plan
 
-    assert best_entry is not None and best_plan is not None
+    if best_entry is None or best_plan is None:
+        raise VCECEConceptError("Failed to find a closest target reference candidate.")
     return best_entry, best_plan
 
 
@@ -667,39 +665,39 @@ def order_conceptual_edits(
                 )
     else:
         # Local candidate pool (before per-step VLM selection in the edit loop)
-        for sub in plan.get("substitutions", []):
-            steps.append(
-                {
-                    "action": "replace",
-                    "source_concept": sub["from"],
-                    "target_concept": sub["to"],
-                    "importance": 0.0,
-                    "cost": float(sub["cost"]),
-                    "description": f"Replace '{sub['from']}' with '{sub['to']}'",
-                }
-            )
-        for item in plan.get("addition_details", []):
-            steps.append(
-                {
-                    "action": "add",
-                    "source_concept": None,
-                    "target_concept": item["concept"],
-                    "importance": 0.0,
-                    "cost": float(item["cost"]),
-                    "description": f"Add '{item['concept']}'",
-                }
-            )
-        for item in plan.get("removal_details", []):
-            steps.append(
-                {
-                    "action": "remove",
-                    "source_concept": item["concept"],
-                    "target_concept": None,
-                    "importance": 0.0,
-                    "cost": float(item["cost"]),
-                    "description": f"Remove '{item['concept']}'",
-                }
-            )
+        steps.extend(
+            {
+                "action": "replace",
+                "source_concept": sub["from"],
+                "target_concept": sub["to"],
+                "importance": 0.0,
+                "cost": float(sub["cost"]),
+                "description": f"Replace '{sub['from']}' with '{sub['to']}'",
+            }
+            for sub in plan.get("substitutions", [])
+        )
+        steps.extend(
+            {
+                "action": "add",
+                "source_concept": None,
+                "target_concept": item["concept"],
+                "importance": 0.0,
+                "cost": float(item["cost"]),
+                "description": f"Add '{item['concept']}'",
+            }
+            for item in plan.get("addition_details", [])
+        )
+        steps.extend(
+            {
+                "action": "remove",
+                "source_concept": item["concept"],
+                "target_concept": None,
+                "importance": 0.0,
+                "cost": float(item["cost"]),
+                "description": f"Remove '{item['concept']}'",
+            }
+            for item in plan.get("removal_details", [])
+        )
 
     if max_steps is not None and max_steps > 0:
         return steps[:max_steps]
@@ -814,8 +812,7 @@ def default_vlm_query(
                 raise
 
     text_prompt = (
-        prompt
-        + "\n\n(Note: Image pixels are unavailable to you because this LLM is text-only; "
+        prompt + "\n\n(Note: Image pixels are unavailable to you because this LLM is text-only; "
         "propose concrete, visually detectable singular English WordNet nouns typical of the "
         "described classes so an external visual object detector can ground them on the image.)"
     )
@@ -845,7 +842,11 @@ def _parse_local_step_payload(raw: str) -> tuple[str, str, str]:
     # 2. Try JSON array or Python literal list ['action', 'arg1', 'arg2']
     if parsed is None:
         list_match = re.search(r"\[[^\]]+\]", text)
-        candidate = list_match.group(0) if list_match else text.split("-")[0].strip().splitlines()[0].strip()
+        candidate = (
+            list_match.group(0)
+            if list_match
+            else text.split("-")[0].strip().splitlines()[0].strip()
+        )
         try:
             parsed = json.loads(candidate)
         except Exception:
@@ -876,15 +877,15 @@ def vlm_select_local_step(
     *,
     max_retries: int = 2,
 ) -> tuple[str, str, str]:
-    """Query the VLM on the current image to pick the single next edit step with retry validation."""
+    """Query the VLM on the current image to pick the next edit step with retry validation."""
     query_fn = vlm_fn or default_vlm_query
     base_prompt = prompt_single_step(current_objects, added_objects, removed_objects)
     last_error: Exception | None = None
     prompt = base_prompt
 
-    for _attempt in range(max(1, int(max_retries) + 1)):
+    def _try_once(cur_prompt: str) -> tuple[tuple[str, str, str] | None, Exception | None]:
         try:
-            raw = query_fn(prompt, image)
+            raw = query_fn(cur_prompt, image)
             action, arg1, arg2 = _parse_local_step_payload(raw)
             if action == "add" and not added_objects:
                 raise VCECEError("VLM chose 'add' but no candidate objects to add remain.")
@@ -892,30 +893,38 @@ def vlm_select_local_step(
                 raise VCECEError("VLM chose 'remove' but no candidate objects to remove remain.")
             if action == "add" and arg1 not in added_objects:
                 raise VCECEError(
-                    f"VLM chose add target '{arg1}' outside candidate added_objects {added_objects}."
+                    f"VLM chose add target '{arg1}' outside candidate "
+                    f"added_objects {added_objects}."
                 )
             if action == "remove" and arg1 not in removed_objects:
                 raise VCECEError(
-                    f"VLM chose remove target '{arg1}' outside candidate removed_objects {removed_objects}."
+                    f"VLM chose remove target '{arg1}' outside candidate "
+                    f"removed_objects {removed_objects}."
                 )
             if action == "replace":
                 if removed_objects and arg1 not in removed_objects:
                     raise VCECEError(
-                        f"VLM chose replace source '{arg1}' outside removed_objects {removed_objects}."
+                        f"VLM chose replace source '{arg1}' outside "
+                        f"removed_objects {removed_objects}."
                     )
                 if added_objects and arg2 not in added_objects:
                     raise VCECEError(
                         f"VLM chose replace target '{arg2}' outside added_objects {added_objects}."
                     )
-            return action, arg1, arg2
+            return (action, arg1, arg2), None
         except Exception as exc:
-            last_error = exc
-            prompt = (
-                f"{base_prompt}\n\nYour previous response was invalid ({exc}). "
-                "Respond with ONLY a valid JSON object matching the schema."
-            )
+            return None, exc
 
-    assert last_error is not None
+    for _attempt in range(max(1, int(max_retries) + 1)):
+        chosen, err = _try_once(prompt)
+        if chosen is not None:
+            return chosen
+        last_error = err
+        prompt = (
+            f"{base_prompt}\n\nYour previous response was invalid ({err}). "
+            "Respond with ONLY a valid JSON object matching the schema."
+        )
+
     raise VCECEError(f"VLM local step selection failed after retries: {last_error}") from last_error
 
 
@@ -959,7 +968,7 @@ def extract_concepts_via_vlm(
     vlm_fn: Callable[[str, Image.Image], str] | None = None,
     max_retries: int = 2,
 ) -> tuple[list[str], list[str]]:
-    """Extract WordNet-validated source concepts S(x) and target concepts T(L*) via VLM (V-CECE-VLM)."""
+    """Extract WordNet-validated source S(x) and target T(L*) concepts via VLM (V-CECE-VLM)."""
     query_fn = vlm_fn or default_vlm_query
     base_prompt = (
         f"This image is classified as '{source_label}'. We need conceptual counterfactual edits "
@@ -972,9 +981,9 @@ def extract_concepts_via_vlm(
     last_error: Exception | None = None
     correction_note = ""
 
-    for attempt_idx in range(attempts):
+    def _try_extract(note: str) -> tuple[tuple[list[str], list[str]] | None, Exception | None]:
         try:
-            raw = query_fn(base_prompt + correction_note, image)
+            raw = query_fn(base_prompt + note, image)
             match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
             if not match:
                 raise ValueError(f"VLM did not return JSON: {raw!r}")
@@ -993,17 +1002,22 @@ def extract_concepts_via_vlm(
                     "VLM returned empty or unresolvable WordNet noun concepts "
                     f"(unresolvable={bad_all!r})."
                 )
-            return src_valid, tgt_valid
+            return (src_valid, tgt_valid), None
         except Exception as exc:
-            last_error = exc
-            correction_note = (
-                f"\n\n[Retry {attempt_idx + 1}: Previous response was invalid ({exc}). "
-                "Respond ONLY with valid JSON using simple singular English nouns present in "
-                'WordNet, e.g. {"source_concepts": ["cat", "whisker"], '
-                '"target_concepts": ["dog", "collar"]}.]'
-            )
+            return None, exc
 
-    assert last_error is not None
+    for attempt_idx in range(attempts):
+        extracted, err = _try_extract(correction_note)
+        if extracted is not None:
+            return extracted
+        last_error = err
+        correction_note = (
+            f"\n\n[Retry {attempt_idx + 1}: Previous response was invalid ({err}). "
+            "Respond ONLY with valid JSON using simple singular English nouns present in "
+            'WordNet, e.g. {"source_concepts": ["cat", "whisker"], '
+            '"target_concepts": ["dog", "collar"]}.]'
+        )
+
     raise VCECEConceptError(f"V-CECE-VLM concept extraction failed: {last_error}") from last_error
 
 
@@ -1020,7 +1034,8 @@ class WebUIReplacerEditor:
       - Request JSON schema (``POST {webui_url}/replacer``):
           * ``input_image`` (base64 PNG), ``detection_prompt`` (str), ``positive_prompt`` (str),
             ``negative_prompt`` (str), ``extra_include`` (``["mask"]``),
-            ``sd_model_checkpoint`` (``"sd-v1-5-inpainting"``), ``sampler_name`` (``"DPM++ 2M SDE"``),
+            ``sd_model_checkpoint`` (``"sd-v1-5-inpainting"``),
+            ``sampler_name`` (``"DPM++ 2M SDE"``),
             ``mask_blur`` (10), ``cfg_scale`` (10.0), ``denoise`` (1.0), ``steps`` (40),
             ``use_hires_fix`` (True)
       - Response JSON schema:
@@ -1165,7 +1180,7 @@ class LocalDiffusersEditor:
             )
             if device.startswith("cuda"):
                 try:
-                    # Keep peak VRAM ~2.2 GB so diffusion fits alongside large LLMs (e.g. GPT-OSS 120B).
+                    # Keep peak VRAM ~2.2 GB so diffusion fits alongside large LLMs.
                     pipe.enable_model_cpu_offload()
                 except Exception:
                     pipe = pipe.to(device)
@@ -1175,7 +1190,8 @@ class LocalDiffusersEditor:
             return pipe
         except Exception as exc:
             raise VCECEGeneratorError(
-                f"Could not load Stable Diffusion Inpainting model '{self.config.diffusion_model}': {exc}"
+                "Could not load Stable Diffusion Inpainting model "
+                f"'{self.config.diffusion_model}': {exc}"
             ) from exc
 
     def _ensure_dino(self):
@@ -1218,15 +1234,16 @@ class LocalDiffusersEditor:
         self, image: Image.Image, text_query: str, threshold: float = 0.25
     ) -> dict[str, Any]:
         import inspect
+
         import torch
 
         self._ensure_dino()
         device = self._resolve_device()
         self._dino_model.to(device)
         try:
-            inputs = self._dino_processor(
-                images=image, text=text_query, return_tensors="pt"
-            ).to(device)
+            inputs = self._dino_processor(images=image, text=text_query, return_tensors="pt").to(
+                device
+            )
             with torch.no_grad():
                 outputs = self._dino_model(**inputs)
             post_fn = self._dino_processor.post_process_grounded_object_detection
@@ -1417,22 +1434,21 @@ class VCECEExplainer:
                 f"Unsupported distance_metric '{self.config.distance_metric}'. "
                 f"Choose from {SUPPORTED_DISTANCE_METRICS}."
             )
-        if self.config.variant == "v_cece_repro":
-            if (
-                self.config.sd_checkpoint != "sd-v1-5-inpainting"
-                or self.config.sampler_name != "DPM++ 2M SDE"
-                or self.config.denoising_steps != 40
-                or self.config.cfg_scale != 10.0
-                or self.config.denoise_strength != 1.0
-                or self.config.mask_blur != 10
-                or not self.config.use_hires_fix
-            ):
-                raise VCECEError(
-                    "Strict 'v_cece_repro' mode requires the paper's exact diffusion settings: "
-                    "sd_checkpoint='sd-v1-5-inpainting', sampler_name='DPM++ 2M SDE', "
-                    "denoising_steps=40, cfg_scale=10.0, denoise_strength=1.0, mask_blur=10, "
-                    "use_hires_fix=True."
-                )
+        if self.config.variant == "v_cece_repro" and (
+            self.config.sd_checkpoint != "sd-v1-5-inpainting"
+            or self.config.sampler_name != "DPM++ 2M SDE"
+            or self.config.denoising_steps != 40
+            or self.config.cfg_scale != 10.0
+            or self.config.denoise_strength != 1.0
+            or self.config.mask_blur != 10
+            or not self.config.use_hires_fix
+        ):
+            raise VCECEError(
+                "Strict 'v_cece_repro' mode requires the paper's exact diffusion settings: "
+                "sd_checkpoint='sd-v1-5-inpainting', sampler_name='DPM++ 2M SDE', "
+                "denoising_steps=40, cfg_scale=10.0, denoise_strength=1.0, mask_blur=10, "
+                "use_hires_fix=True."
+            )
         self._editor = editor
         self._vlm_fn = vlm_fn
 
@@ -1442,7 +1458,8 @@ class VCECEExplainer:
         if self.config.variant == "v_cece_repro" and not self.config.vlm_model.strip():
             raise VCECEError(
                 "Strict 'v_cece_repro' mode requires an explicitly pinned vlm_model "
-                "(e.g. VCECE_VLM_MODEL='Qwen/Qwen3.8-27B' or 'anthropic.claude-3-5-sonnet-20241022-v2:0')."
+                "(e.g. VCECE_VLM_MODEL='Qwen/Qwen3.8-27B' or "
+                "'anthropic.claude-3-5-sonnet-20241022-v2:0')."
             )
 
         def _query(prompt: str, image: Image.Image) -> str:
@@ -1479,7 +1496,9 @@ class VCECEExplainer:
             if response:
                 return response, False
             if self.config.variant == "v_cece_repro":
-                raise VCECEError("VLM returned an empty context response in strict v_cece_repro mode.")
+                raise VCECEError(
+                    "VLM returned an empty context response in strict v_cece_repro mode."
+                )
             return fallback, True
         except VCECEError:
             raise
@@ -1494,13 +1513,11 @@ class VCECEExplainer:
         action: str,
         concept: str,
     ) -> bool:
-        """Optionally verify via VLM whether an edit actually added or removed the concept visually."""
+        """Optionally verify via VLM whether an edit added or removed the concept visually."""
         if not self.config.verify_edits_visually:
             return True
         query_fn = self._effective_vlm_fn()
-        question = (
-            f"Is '{concept}' clearly visible in this image? Reply ONLY 'yes' or 'no'."
-        )
+        question = f"Is '{concept}' clearly visible in this image? Reply ONLY 'yes' or 'no'."
         ans = query_fn(question, edited_image).strip().lower()
         is_present = ans.startswith("y") or '"yes"' in ans
         return (not is_present) if action == "remove" else is_present
@@ -1575,7 +1592,8 @@ class VCECEExplainer:
             "method": self.config.variant,
             "variant": self.config.variant,
             "distance_metric": self.config.distance_metric,
-            "vlm_model_used": self.config.vlm_model or ("injected_callable" if self._vlm_fn else "runtime_default"),
+            "vlm_model_used": self.config.vlm_model
+            or ("injected_callable" if self._vlm_fn else "runtime_default"),
             "original_prediction": actual_label,
             "target_label": labels[target_idx],
             "original_probability": round(orig_actual_prob, 4),
@@ -2040,7 +2058,9 @@ class VCECEExplainer:
                         add_region, used_vlm_fallback = self._query_vlm_context(
                             add_prompt,
                             current_image,
-                            fallback=current_objects[0] if current_objects else actual_label.lower(),
+                            fallback=current_objects[0]
+                            if current_objects
+                            else actual_label.lower(),
                         )
                         if (
                             concept_source == "llm_grounding_dino"
@@ -2149,21 +2169,23 @@ class VCECEExplainer:
                 }
             )
 
-        attempts = []
-        if not verified_counterfactuals:
-            for s in edit_steps:
-                attempts.append(
-                    {
-                        "step": s["step"],
-                        "description": s["description"],
-                        "predicted_label": s["predicted_label"],
-                        "target_probability": s["target_probability"],
-                        "step_confidence_gain": s["step_confidence_gain"],
-                        "cumulative_confidence_gain": s["cumulative_confidence_gain"],
-                        "status": "rejected",
-                        "rejection_reasons": ["target_label_not_reached"],
-                    }
-                )
+        attempts = (
+            [
+                {
+                    "step": s["step"],
+                    "description": s["description"],
+                    "predicted_label": s["predicted_label"],
+                    "target_probability": s["target_probability"],
+                    "step_confidence_gain": s["step_confidence_gain"],
+                    "cumulative_confidence_gain": s["cumulative_confidence_gain"],
+                    "status": "rejected",
+                    "rejection_reasons": ["target_label_not_reached"],
+                }
+                for s in edit_steps
+            ]
+            if not verified_counterfactuals
+            else []
+        )
 
         return {
             **base_payload,

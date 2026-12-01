@@ -25,6 +25,7 @@ https://github.com/caiy0220/GEFA):
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
@@ -112,27 +113,23 @@ def get_ranked_pseudo_uniform(
 
 def get_model_device(model: Any, fallback: torch.device | None = None) -> torch.device:
     """Resolve the execution device of an eager Module, ScriptModule, or callable."""
-    try:
+    with contextlib.suppress(Exception):
         params = model.parameters() if hasattr(model, "parameters") else None
         if params is not None:
             first = next(iter(params), None)
             if first is not None:
                 return first.device
-    except Exception:
-        pass
     return fallback if fallback is not None else torch.device("cpu")
 
 
 def get_model_dtype(model: Any, fallback: torch.dtype | None = None) -> torch.dtype:
-    """Resolve the floating-point dtype of a model's parameters, preserving input dtype otherwise."""
-    try:
+    """Resolve floating-point dtype of a model's parameters, else preserve fallback."""
+    with contextlib.suppress(Exception):
         params = model.parameters() if hasattr(model, "parameters") else None
         if params is not None:
             first = next(iter(params), None)
             if first is not None and first.is_floating_point():
                 return first.dtype
-    except Exception:
-        pass
     return fallback if fallback is not None else torch.float32
 
 
@@ -211,7 +208,8 @@ def extract_model_scores(
 
     if tensor.dim() != 2:
         raise ValueError(
-            f"Classifier score adapter expected 2D output (batch, classes), got shape {tuple(tensor.shape)}."
+            "Classifier score adapter expected 2D output (batch, classes), "
+            f"got shape {tuple(tensor.shape)}."
         )
 
     if inferred_type == "auto":
@@ -227,10 +225,11 @@ def _convert_scores_for_mode(
     score_mode: str,
     contrast_class: int | None = None,
 ) -> torch.Tensor:
-    """Convert raw classifier outputs into a 1D scalar score vector according to output_type & mode."""
+    """Convert raw classifier outputs into a 1D scalar score vector for output_type & mode."""
     if resolved_type == "labels":
         if score_mode in ("contrast_source_minus_target", "contrast_target_minus_source"):
-            assert contrast_class is not None
+            if contrast_class is None:
+                raise ValueError(f"score_mode='{score_mode}' requires contrast_class.")
             is_target = (raw == target_class).float()
             is_contrast = (raw == contrast_class).float()
             return (
@@ -244,7 +243,8 @@ def _convert_scores_for_mode(
         # Treat single scalar logit z as class-1 score; class-0 score is -z.
         if target_class not in (0, 1):
             raise ValueError(
-                f"target_class={target_class} is out of range for binary_logit classifier (expected 0 or 1)."
+                f"target_class={target_class} is out of range for binary_logit classifier "
+                "(expected 0 or 1)."
             )
         if score_mode == "prob":
             p1 = torch.sigmoid(raw)
@@ -252,7 +252,8 @@ def _convert_scores_for_mode(
         scores_2 = torch.stack([-raw, raw], dim=1)
         if score_mode == "logit":
             return scores_2[:, target_class]
-        assert contrast_class is not None
+        if contrast_class is None:
+            raise ValueError(f"score_mode='{score_mode}' requires contrast_class.")
         if contrast_class not in (0, 1):
             raise ValueError(
                 f"contrast_class={contrast_class} is out of range for binary_logit classifier."
@@ -279,10 +280,12 @@ def _convert_scores_for_mode(
     if score_mode == "logit":
         return raw[:, target_class]
 
-    assert contrast_class is not None
+    if contrast_class is None:
+        raise ValueError(f"score_mode='{score_mode}' requires contrast_class.")
     if contrast_class < 0 or contrast_class >= n_classes:
         raise ValueError(
-            f"contrast_class={contrast_class} is out of range for classifier with {n_classes} classes."
+            f"contrast_class={contrast_class} is out of range for classifier "
+            f"with {n_classes} classes."
         )
     if score_mode == "contrast_source_minus_target":
         return raw[:, target_class] - raw[:, contrast_class]
@@ -303,9 +306,11 @@ def build_score_fn(
         raise ValueError(
             f"Unsupported score_mode '{score_mode}'. Choose from {SUPPORTED_SCORE_MODES}."
         )
-    if mode in ("contrast_source_minus_target", "contrast_target_minus_source"):
-        if contrast_class is None:
-            raise ValueError(f"score_mode='{mode}' requires contrast_class to be provided.")
+    if (
+        mode in ("contrast_source_minus_target", "contrast_target_minus_source")
+        and contrast_class is None
+    ):
+        raise ValueError(f"score_mode='{mode}' requires contrast_class to be provided.")
 
     def _score(imgs: torch.Tensor) -> torch.Tensor:
         raw, resolved_type = extract_model_scores(model, imgs, output_type=output_type)
@@ -699,7 +704,7 @@ class GEFA4Image:
 
     @staticmethod
     def _get_control_variate(masks: torch.Tensor) -> torch.Tensor:
-        """Paper Equation 9 count-based control variate with exact endpoint condition h(0)=h(p)=0."""
+        """Paper Eq. 9 count-based control variate with endpoint condition h(0)=h(p)=0."""
         p = float(masks.shape[-2] * masks.shape[-1])
         k = masks.to(torch.float32).sum(dim=(1, 2, 3))
         h = k / max(1.0, p) - 0.5

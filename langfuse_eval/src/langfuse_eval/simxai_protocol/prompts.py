@@ -111,7 +111,7 @@ CONTEXTUAL_COHERENCE_SYSTEM_PROMPT = (
     "1. Logically unified with the preceding conversation history,\n"
     "2. Semantically relevant to the CURRENT USER QUESTION and its contextual references,\n"
     "3. Historically consistent (does not contradict or forget earlier turns).\n\n"
-    'Respond STRICTLY with valid JSON in this exact schema: '
+    "Respond STRICTLY with valid JSON in this exact schema: "
     '{"coherent": true or false, "explanation": "brief one-sentence reason"}.'
 )
 

@@ -60,9 +60,7 @@ def _label_for_index(idx: int, record) -> str:
     return str(idx)
 
 
-def _why_not_image(
-    record, instance: dict, expected_label: str, method: str | None = None
-) -> dict:
+def _why_not_image(record, instance: dict, expected_label: str, method: str | None = None) -> dict:
     from src.models.instance_store import load_image
     from src.xai.image import ImageExplainer
 

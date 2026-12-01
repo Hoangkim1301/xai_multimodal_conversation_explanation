@@ -70,9 +70,11 @@ def test_gefa_completeness_for_independent_and_cardinality_preserving_smoothed_m
     )
     assert gefa_smooth_fg.path_sampling == "fixed_grid"
     sum_smooth_fg = float(gefa_smooth_fg.explain(model, x, target_class=0).sum().item())
-    assert abs(sum_smooth_fg - 1.0) < 0.05, f"Smoothed fixed_grid path CV expected ~1.0, got {sum_smooth_fg:.4f}"
+    assert abs(sum_smooth_fg - 1.0) < 0.05, (
+        f"Smoothed fixed_grid path CV expected ~1.0, got {sum_smooth_fg:.4f}"
+    )
 
-    # 1b. Smoothed masks + stratified path sampling + Paper Eq. 9 (endpoints k=0,p sampled at 1/(p+1))
+    # 1b. Smoothed masks + stratified path sampling + Paper Eq. 9 (endpoints at 1/(p+1))
     gefa_smooth = GEFA4Image(
         sample_num=10000,
         input_size=(1, 8, 8),
@@ -131,7 +133,8 @@ def test_gefa_completeness_for_independent_and_cardinality_preserving_smoothed_m
 
 
 def test_gefa_irrelevant_features_linear_weights_interaction_and_deletion():
-    """Verify dummy/irrelevant features, weighted linear model, interaction, and deletion faithfulness."""
+    """Verify irrelevant features, linear weights, interaction, and deletion faithfulness."""
+
     # 1. Irrelevant (dummy) feature test: model only uses left half (cols 0..3)
     def left_only_score(imgs: torch.Tensor) -> torch.Tensor:
         return imgs[:, :, :, :4].mean(dim=(1, 2, 3))
@@ -179,7 +182,7 @@ def test_gefa_irrelevant_features_linear_weights_interaction_and_deletion():
     assert abs(br_sum - 0.5) < 0.12
     assert abs(inactive_sum) < 0.12
 
-    # 4. Deletion faithfulness: masking top-attributed pixels drops score far more than bottom pixels
+    # 4. Deletion faithfulness: masking top-attributed pixels drops score more than bottom pixels
     flat_attr = attr_left.flatten()
     top_idx = torch.topk(flat_attr, k=16).indices
     bot_idx = torch.topk(-flat_attr, k=16).indices
@@ -211,18 +214,25 @@ def test_gefa_universal_classifier_adapters_and_output_types():
     def binary_logit_model(imgs: torch.Tensor) -> torch.Tensor:
         return (imgs[:, :, :8, :8].mean(dim=(1, 2, 3)) - 0.5) * 6.0
 
-    s_bin = build_score_fn(binary_logit_model, target_class=1, score_mode="prob", output_type="binary_logit")
+    s_bin = build_score_fn(
+        binary_logit_model, target_class=1, score_mode="prob", output_type="binary_logit"
+    )
     assert float(s_bin(x).item()) > 0.94
 
     # 3. Log-probabilities classifier
     def log_prob_model(imgs: torch.Tensor) -> torch.Tensor:
         logits = torch.stack(
-            [-imgs[:, :, :8, :8].mean(dim=(1, 2, 3)) * 4.0, imgs[:, :, :8, :8].mean(dim=(1, 2, 3)) * 4.0],
+            [
+                -imgs[:, :, :8, :8].mean(dim=(1, 2, 3)) * 4.0,
+                imgs[:, :, :8, :8].mean(dim=(1, 2, 3)) * 4.0,
+            ],
             dim=1,
         )
         return torch.log_softmax(logits, dim=1)
 
-    s_lp = build_score_fn(log_prob_model, target_class=1, score_mode="prob", output_type="log_probabilities")
+    s_lp = build_score_fn(
+        log_prob_model, target_class=1, score_mode="prob", output_type="log_probabilities"
+    )
     assert float(s_lp(x).item()) > 0.99
 
     # 4. HuggingFace-style output object with .logits + contrastive mode
@@ -256,7 +266,9 @@ def test_gefa4image_antithetic_masks_and_quality_modes():
     assert GEFA_QUALITY_BUDGETS["fast"] == 256
     assert GEFA_QUALITY_BUDGETS["standard"] == 1024
 
-    gefa_img = GEFA4Image(sample_num=8, input_size=(3, 224, 224), baseline="blur", seed=1, use_cache=False)
+    gefa_img = GEFA4Image(
+        sample_num=8, input_size=(3, 224, 224), baseline="blur", seed=1, use_cache=False
+    )
     assert gefa_img.path_sampling == "fixed_grid"
     assert gefa_img.filter_w == 51
     assert gefa_img.filter_s == 11.0

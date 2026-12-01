@@ -224,8 +224,10 @@ def _run_rejudge(args: argparse.Namespace) -> int:
     names = [name.strip() for name in args.judges.split(",") if name.strip()]
     unknown = [name for name in names if name not in REJUDGE_JUDGES]
     if unknown:
-        print(f"rejudge failed: unknown judge(s) {unknown}; choose from {REJUDGE_JUDGES}",
-              file=sys.stderr)
+        print(
+            f"rejudge failed: unknown judge(s) {unknown}; choose from {REJUDGE_JUDGES}",
+            file=sys.stderr,
+        )
         return 1
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     try:
@@ -417,6 +419,7 @@ def _print_self_correction_split(
         "the test scenario, not worse agent behaviour); read it as a side signal."
     )
 
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="simxai-langfuse-eval",
@@ -576,7 +579,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--input",
         type=Path,
         default=None,
-        help="Offline mode: CSV/JSON file to evaluate (defaults to human_label_context_faithfulness.csv).",
+        help=(
+            "Offline mode: CSV/JSON file to evaluate "
+            "(defaults to human_label_context_faithfulness.csv)."
+        ),
     )
     simxai_proto.add_argument(
         "--limit",

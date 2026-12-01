@@ -131,7 +131,6 @@ def test_load_model_explains_missing_torchscript_data(tmp_path):
     assert "torch.jit.script" in str(error.value)
 
 
-
 # ---------------------------------------------------------------------------
 # register / get_active / get_all
 # ---------------------------------------------------------------------------

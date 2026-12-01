@@ -211,9 +211,7 @@ class TestOcclusionExplain:
         assert masked_call_clone_counts
         assert masked_call_clone_counts[0] <= 32
 
-    def test_auto_uses_gefa_for_torchscript_cnn(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_auto_uses_gefa_for_torchscript_cnn(self, tiny_cnn, sample_image_tensor, explainer):
         scripted_model = torch.jit.trace(tiny_cnn, sample_image_tensor)
 
         result = explainer.explain(scripted_model, sample_image_tensor, method="auto")

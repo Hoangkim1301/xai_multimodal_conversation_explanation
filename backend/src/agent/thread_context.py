@@ -84,6 +84,7 @@ def _extract_gefa_overlay_from_messages(
     user_text: str,
 ) -> tuple[str, dict[str, Any]] | None:
     """Find the GEFA overlay image returned in the current turn (or on heatmap follow-ups)."""
+
     def _parse_gefa_tool(msg: BaseMessage) -> tuple[str, dict[str, Any]] | None:
         if not isinstance(msg, ToolMessage):
             return None

@@ -1,4 +1,4 @@
-"""Image explainer: GEFA proxy-gradient attribution, Integrated Gradients, Grad-CAM, occlusion, and LIME."""
+"""Image explainer: GEFA, Integrated Gradients, Grad-CAM, occlusion, and LIME."""
 
 import base64
 import io
@@ -208,7 +208,11 @@ class ImageExplainer(ExplainerBase):
             accumulated = None
             count = 0
             requested_method = (
-                str(kwargs.get("method") or "gefa").strip().lower().replace("-", "_").replace(" ", "_")
+                str(kwargs.get("method") or "gefa")
+                .strip()
+                .lower()
+                .replace("-", "_")
+                .replace(" ", "_")
             )
             use_ig = requested_method in ("ig", "integrated_gradient", "integrated_gradients")
             method = "integrated_gradients_global" if use_ig else "gefa_global"
@@ -232,7 +236,10 @@ class ImageExplainer(ExplainerBase):
                         )
                     else:
                         result = self._compute_gefa_heatmap(
-                            model, tensor, target_class=None, sample_num=kwargs.get("sample_num", 128)
+                            model,
+                            tensor,
+                            target_class=None,
+                            sample_num=kwargs.get("sample_num", 128),
                         )
                 except Exception:
                     result = None
@@ -489,9 +496,7 @@ class ImageExplainer(ExplainerBase):
             tensor = tensor.to(device=device, dtype=dtype)
 
             with torch.no_grad():
-                output, resolved_type = extract_model_scores(
-                    model, tensor, output_type=output_type
-                )
+                output, resolved_type = extract_model_scores(model, tensor, output_type=output_type)
             if resolved_type == "labels":
                 predicted_class = int(output[0].item())
                 n_classes = None
@@ -500,7 +505,9 @@ class ImageExplainer(ExplainerBase):
                 n_classes = 2
             else:
                 if output.shape[0] != 1:
-                    return {"error": "Image model must return class scores shaped (batch, classes)."}
+                    return {
+                        "error": "Image model must return class scores shaped (batch, classes)."
+                    }
                 predicted_class = int(torch.argmax(output, dim=1).item())
                 n_classes = output.shape[1]
 

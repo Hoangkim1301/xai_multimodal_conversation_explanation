@@ -3,7 +3,6 @@ import pickle
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
-
 from src.agent.tools.data_info.tool import get_data_information
 from src.agent.tools.model_info.tool import get_model_information
 from src.agent.tools.output_info.tool import get_output_information

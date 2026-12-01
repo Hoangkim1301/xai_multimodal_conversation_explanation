@@ -175,8 +175,7 @@ def _strip_non_data_human_images(message: HumanMessage) -> HumanMessage:
         return message
 
     has_media = any(
-        isinstance(item, dict) and item.get("type") not in {"text", "text_delta"}
-        for item in kept
+        isinstance(item, dict) and item.get("type") not in {"text", "text_delta"} for item in kept
     )
     if not has_media:
         text_parts = []
@@ -184,9 +183,12 @@ def _strip_non_data_human_images(message: HumanMessage) -> HumanMessage:
             if isinstance(item, str):
                 if item.strip():
                     text_parts.append(item.strip())
-            elif isinstance(item, dict) and isinstance(item.get("text"), str):
-                if item["text"].strip():
-                    text_parts.append(item["text"].strip())
+            elif (
+                isinstance(item, dict)
+                and isinstance(item.get("text"), str)
+                and item["text"].strip()
+            ):
+                text_parts.append(item["text"].strip())
         collapsed = "\n".join(text_parts) if text_parts else " "
         return message.model_copy(update={"content": collapsed})
 

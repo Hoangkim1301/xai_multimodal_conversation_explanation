@@ -544,7 +544,7 @@ def test_instance_store_refreshes_after_external_registry_update():
 
 
 async def test_thread_attachment_preserve_previous_serves_each_instance_and_deletes_all(client):
-    """Per-turn uploads with preserve_previous=true keep older history URLs and clean up together."""
+    """Per-turn uploads with preserve_previous=true keep older URLs and clean up together."""
     thread_id = str(uuid.uuid4())
     other_thread_id = str(uuid.uuid4())
 

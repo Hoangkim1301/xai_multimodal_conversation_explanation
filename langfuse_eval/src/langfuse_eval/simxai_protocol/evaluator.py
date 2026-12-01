@@ -372,9 +372,7 @@ async def evaluate_live(
 
                 tr_turn = turn_transcript.turns[0] if turn_transcript.turns else None
                 agent_tools, tool_resp = (
-                    _format_transcript_tool_responses(tr_turn)
-                    if tr_turn is not None
-                    else ([], "")
+                    _format_transcript_tool_responses(tr_turn) if tr_turn is not None else ([], "")
                 )
                 agent_answer = str(getattr(tr_turn, "answer", "") or "") if tr_turn else ""
 
@@ -395,19 +393,19 @@ async def evaluate_live(
                 rows.append(row)
         except Exception as exc:  # noqa: BLE001
             logger.warning("dialogue %s failed: %s", dialogue.item_id, exc)
-            for proto_turn in dialogue.turns:
-                rows.append(
-                    TurnEvalRow(
-                        dialogue_id=dialogue.item_id,
-                        level=dialogue.level,
-                        category=dialogue.category,
-                        turn_index=proto_turn.turn_index,
-                        user_question=proto_turn.user_message,
-                        expected_tool_raw=proto_turn.expected_tool_raw,
-                        expected_tools=sorted(proto_turn.expected_tools),
-                        error=str(exc),
-                    )
+            rows.extend(
+                TurnEvalRow(
+                    dialogue_id=dialogue.item_id,
+                    level=dialogue.level,
+                    category=dialogue.category,
+                    turn_index=proto_turn.turn_index,
+                    user_question=proto_turn.user_message,
+                    expected_tool_raw=proto_turn.expected_tool_raw,
+                    expected_tools=sorted(proto_turn.expected_tools),
+                    error=str(exc),
                 )
+                for proto_turn in dialogue.turns
+            )
         finally:
             if thread_id is not None:
                 try:

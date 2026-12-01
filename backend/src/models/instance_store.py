@@ -249,9 +249,7 @@ def delete_for_thread(thread_id: str) -> bool:
     """Delete all stored attachments owned by a chat thread. Safe to call repeatedly."""
     _load_from_disk()
     matching_ids = [
-        instance_id
-        for instance_id, record in _INSTANCES.items()
-        if record.thread_id == thread_id
+        instance_id for instance_id, record in _INSTANCES.items() if record.thread_id == thread_id
     ]
     active_id = _THREAD_INSTANCES.get(thread_id)
     if active_id and active_id not in matching_ids:

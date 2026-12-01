@@ -167,10 +167,13 @@ def test_local_ordering_queries_vlm_at_each_step_and_tracks_step_vs_cumulative_g
     # Verify individual step gain vs cumulative gain are distinct in step 2
     assert step1["step_confidence_gain"] == step1["cumulative_confidence_gain"]
     assert step2["cumulative_confidence_gain"] > step2["step_confidence_gain"] > 0
-    assert abs(
-        (step1["step_confidence_gain"] + step2["step_confidence_gain"])
-        - step2["cumulative_confidence_gain"]
-    ) < 1e-3
+    assert (
+        abs(
+            (step1["step_confidence_gain"] + step2["step_confidence_gain"])
+            - step2["cumulative_confidence_gain"]
+        )
+        < 1e-3
+    )
 
 
 def test_no_conceptual_edits_and_generator_unavailable_do_not_invent_fallbacks():
@@ -383,9 +386,7 @@ def test_local_ordering_returns_error_when_vlm_keeps_choosing_impossible_add():
 
 def test_unresolvable_reference_concept_returns_concept_error():
     dark_img, tensor = _dark_inputs()
-    res = VCECEExplainer(
-        config=VCECEConfig(variant="v_cece"), editor=_bright_editor()
-    ).explain(
+    res = VCECEExplainer(config=VCECEConfig(variant="v_cece"), editor=_bright_editor()).explain(
         _MeanBrightnessClassifier(),
         tensor,
         target_label="Dog",

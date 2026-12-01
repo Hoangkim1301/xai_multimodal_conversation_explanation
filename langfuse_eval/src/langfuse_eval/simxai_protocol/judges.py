@@ -270,9 +270,7 @@ def make_simxai_protocol_evaluator(
             )
         else:
             verdicts = [
-                client.evaluate_faithfulness(
-                    user_question=q, tool_responses=tr, agent_response=ans
-                )
+                client.evaluate_faithfulness(user_question=q, tool_responses=tr, agent_response=ans)
                 for q, tr, ans in tool_backed
             ]
             labels = [v.label for v in verdicts]
@@ -310,9 +308,7 @@ def make_simxai_protocol_evaluator(
                 agent_response=last_ans,
             )
             coh_val = (
-                "true"
-                if coh.coherent is True
-                else ("false" if coh.coherent is False else "error")
+                "true" if coh.coherent is True else ("false" if coh.coherent is False else "error")
             )
             scores.append(
                 {

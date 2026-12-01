@@ -106,7 +106,9 @@ def test_ig_works_on_torchscript_traced_and_scripted_models():
     scripted_res = ig.explain(scripted, img, target_class=1, return_details=True)
 
     assert torch.allclose(eager_res.spatial_attribution, traced_res.spatial_attribution, atol=1e-4)
-    assert torch.allclose(eager_res.spatial_attribution, scripted_res.spatial_attribution, atol=1e-4)
+    assert torch.allclose(
+        eager_res.spatial_attribution, scripted_res.spatial_attribution, atol=1e-4
+    )
     assert traced_res.relative_delta < 1e-3
 
 
@@ -137,7 +139,9 @@ def test_ig_baselines_score_modes_smoothgrad_and_nondiff_error():
     assert res_contrast.relative_delta < 1e-3
 
     # SmoothGrad-IG
-    sg = IntegratedGradients4Image(n_steps=12, baseline="blur", n_noise_samples=3, noise_std=0.05, seed=9)
+    sg = IntegratedGradients4Image(
+        n_steps=12, baseline="blur", n_noise_samples=3, noise_std=0.05, seed=9
+    )
     sg_attr = sg.explain(cnn, img, target_class=1)
     assert sg_attr.shape == (1, 16, 16)
     assert torch.isfinite(sg_attr).all()

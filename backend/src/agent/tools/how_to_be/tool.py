@@ -31,7 +31,8 @@ def explain_how_to_be_that(instance: dict, target_label: str, model_id: str | No
     if record.modality != "tabular":
         return {
             "error": (
-                "Counterfactual generation is currently supported for tabular, text, and image models."
+                "Counterfactual generation is currently supported for tabular, "
+                "text, and image models."
             )
         }
 

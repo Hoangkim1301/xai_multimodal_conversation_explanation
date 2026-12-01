@@ -70,9 +70,7 @@ def test_tool_normalization_and_matching() -> None:
     assert normalize_expected_tools("predict") == frozenset({"get_prediction"})
     assert normalize_expected_tools("importance") == frozenset({"get_local_explanation"})
     assert normalize_expected_tools("cfe") == frozenset({"explain_how_to_be_that"})
-    assert normalize_expected_tools("[cfe(input, label)]") == frozenset(
-        {"explain_how_to_be_that"}
-    )
+    assert normalize_expected_tools("[cfe(input, label)]") == frozenset({"explain_how_to_be_that"})
     assert normalize_expected_tools("explain_how_to_be_that / explain_why_not") == frozenset(
         {"explain_how_to_be_that", "explain_why_not"}
     )
@@ -192,10 +190,11 @@ def test_evaluate_offline_all_aspects_and_export(tmp_path: Path) -> None:
     assert report.summary["parsing"]["accuracy"] == 1.0
     assert report.summary["faithfulness"]["preservation_rate"] == 1.0
     assert report.summary["faithfulness"]["human_agreement"]["accuracy"] == 1.0
-    assert report.summary["contextualization"]["context_dependent_turns"] == 1
-    assert report.summary["contextualization"]["contextual_coherence_rate"] == 1.0
-    assert report.summary["contextualization"]["context_relevance_human_agreement"]["accuracy"] == 1.0
-    assert report.summary["contextualization"]["contextual_coherence_human_agreement"]["accuracy"] == 1.0
+    ctx_summary = report.summary["contextualization"]
+    assert ctx_summary["context_dependent_turns"] == 1
+    assert ctx_summary["contextual_coherence_rate"] == 1.0
+    assert ctx_summary["context_relevance_human_agreement"]["accuracy"] == 1.0
+    assert ctx_summary["contextual_coherence_human_agreement"]["accuracy"] == 1.0
 
     # Turn 0 is self-contained (context_relevant=0) -> coherence skipped
     assert report.rows[0].contextual_coherent is None
