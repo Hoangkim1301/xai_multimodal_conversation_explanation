@@ -26,7 +26,13 @@ export default function LlmSwitcher({ onStatusChange }) {
   }, [onStatusChange]);
 
   const refresh = useCallback(async (signal) => {
-    const next = await getLlmStatus(signal);
+    let next;
+    try {
+      next = await getLlmStatus(signal);
+    } catch {
+      // A failed poll must not hide the switching overlay: keep the last known status.
+      return;
+    }
     if (signal?.aborted) return;
     setStatus(next);
     onStatusChangeRef.current?.(next);

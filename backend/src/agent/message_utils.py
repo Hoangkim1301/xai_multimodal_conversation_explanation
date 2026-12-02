@@ -189,7 +189,7 @@ def _strip_non_data_human_images(message: HumanMessage) -> HumanMessage:
                 and item["text"].strip()
             ):
                 text_parts.append(item["text"].strip())
-        collapsed = "\n".join(text_parts) if text_parts else " "
+        collapsed = "\n".join(text_parts) if text_parts else "[image]"
         return message.model_copy(update={"content": collapsed})
 
     return message.model_copy(update={"content": kept})

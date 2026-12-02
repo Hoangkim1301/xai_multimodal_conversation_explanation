@@ -301,6 +301,42 @@ def test_evaluate_live_with_mocked_client() -> None:
     assert api.deleted_instances == ["thread-1"]
 
 
+class _FailOnSecondTurnClient(_FakeRunnerClient):
+    async def runs_stream(self, thread_id: str, text: str) -> AsyncIterator[dict[str, Any]]:
+        if "why" in text.lower():
+            raise RuntimeError("agent run failed")
+        async for event in super().runs_stream(thread_id, text):
+            yield event
+
+
+def test_evaluate_live_failure_midway_does_not_duplicate_turns() -> None:
+    dlg = ProtocolDialogue(
+        item_id="live_fail",
+        level="multi-turn",
+        source_file="test.json",
+        category="test",
+        turns=(
+            ProtocolTurn(
+                turn_index=0,
+                user_message="Predict sentiment for 'Great film'",
+                expected_tool_raw="get_prediction",
+                expected_tools=frozenset({"get_prediction"}),
+            ),
+            ProtocolTurn(
+                turn_index=1,
+                user_message="Why did it predict that?",
+                expected_tool_raw="get_local_explanation",
+                expected_tools=frozenset({"get_local_explanation"}),
+            ),
+        ),
+    )
+
+    report = asyncio.run(evaluate_live([dlg], api=_FailOnSecondTurnClient(), aspects=("parsing",)))
+
+    assert [(row.turn_index, row.error is None) for row in report.rows] == [(0, True), (1, False)]
+    assert report.summary["total_turns"] == 2
+
+
 # ---------------------------------------------------------------------------
 # 5. Langfuse item evaluator & CLI wiring
 # ---------------------------------------------------------------------------
