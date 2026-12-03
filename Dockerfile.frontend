@@ -13,7 +13,9 @@ RUN npm run build
 FROM nginx:1.30-alpine
 
 # Upgrade all Alpine packages so fixed libxml2, libexpat, libxslt, nginx and curl builds are used (Trivy gate).
-RUN apk upgrade --no-cache
+# CI passes a new value per run so the cached layer cannot hide Alpine fixes published since the last build.
+ARG APK_UPGRADE_STAMP=local
+RUN echo "apk upgrade stamp: ${APK_UPGRADE_STAMP}" && apk upgrade --no-cache
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
