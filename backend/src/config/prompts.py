@@ -1,3 +1,7 @@
+import logging
+import os
+from typing import Any
+
 SYSTEM_PROMPT = """You are a helpful Explainable AI (XAI) assistant. You help users understand \
 machine learning model predictions and behavior through clear, conversational explanations.
 
@@ -163,9 +167,61 @@ to answer a question, ask for clarification.
 _MAX_LISTED_FEATURES = 60
 
 
-def build_system_prompt(model_catalog: list[dict]) -> str:
+LANGFUSE_PROMPT_NAME = "simxai-system-prompt"
+LANGFUSE_PROMPT_LABEL = "production"
+_CATALOG_VARIABLE = "{{model_catalog}}"
+
+logger = logging.getLogger(__name__)
+
+
+def _langfuse_configured() -> bool:
+    host = os.environ.get("LANGFUSE_HOST", "") or os.environ.get("LANGFUSE_BASE_URL", "")
+    return bool(
+        os.environ.get("LANGFUSE_PUBLIC_KEY", "").strip()
+        and os.environ.get("LANGFUSE_SECRET_KEY", "").strip()
+        and host.strip()
+    )
+
+
+def _fetch_langfuse_prompt() -> Any | None:
+    """The managed system prompt client, or None when Langfuse is off or unreachable.
+
+    The Langfuse SDK caches the prompt, so calling this on every model call does not hit
+    the network each time. Any failure returns None so the caller uses SYSTEM_PROMPT.
+    """
+    if not _langfuse_configured():
+        return None
+    try:
+        from langfuse import get_client
+
+        prompt = get_client().get_prompt(
+            LANGFUSE_PROMPT_NAME, label=LANGFUSE_PROMPT_LABEL, type="text"
+        )
+        return None if getattr(prompt, "is_fallback", False) else prompt
+    except Exception:
+        logger.warning("Could not fetch the Langfuse system prompt; using the local one.")
+        return None
+
+
+def resolve_system_prompt(model_catalog: list[dict]) -> tuple[str, Any | None]:
+    """The system prompt text and the Langfuse prompt client it came from (None if local).
+
+    The client lets the caller attach it to the LangChain run as
+    ``metadata={"langfuse_prompt": client}``, which links the generation to the prompt
+    version in Langfuse.
+    """
     catalog_block = render_model_catalog(model_catalog)
-    return f"{SYSTEM_PROMPT}\n\n{catalog_block}".strip()
+    prompt = _fetch_langfuse_prompt()
+    if prompt is None:
+        return f"{SYSTEM_PROMPT}\n\n{catalog_block}".strip(), None
+    template = prompt.prompt
+    if _CATALOG_VARIABLE in template:
+        return template.replace(_CATALOG_VARIABLE, catalog_block).strip(), prompt
+    return f"{template}\n\n{catalog_block}".strip(), prompt
+
+
+def build_system_prompt(model_catalog: list[dict]) -> str:
+    return resolve_system_prompt(model_catalog)[0]
 
 
 def render_model_catalog(model_catalog: list[dict]) -> str:

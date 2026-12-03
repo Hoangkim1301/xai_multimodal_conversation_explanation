@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+import pytest
 from src.config.prompts import SYSTEM_PROMPT, build_system_prompt, render_model_catalog
 
 
@@ -101,3 +104,147 @@ def test_prompt_and_tool_description_agree_on_single_model_omission():
     for tool in discover_tools(disabled=()):
         description = tool.args["model_id"]["description"]
         assert "omit when only one model exists" in description, tool.name
+
+
+def test_langfuse_prompt_is_used_and_catalog_substituted(monkeypatch):
+    from src.config import prompts
+
+    managed = SimpleNamespace(prompt="MANAGED\n{{model_catalog}}")
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", lambda: managed)
+    result = prompts.build_system_prompt([])
+    assert result.startswith("MANAGED")
+    assert "no models are currently registered" in result
+    assert "{{model_catalog}}" not in result
+
+
+def test_langfuse_template_without_variable_gets_catalog_appended(monkeypatch):
+    from src.config import prompts
+
+    monkeypatch.setattr(
+        prompts, "_fetch_langfuse_prompt", lambda: SimpleNamespace(prompt="MANAGED")
+    )
+    result = prompts.build_system_prompt([])
+    assert result.startswith("MANAGED") and "Model catalog:" in result
+
+
+def test_fetch_failure_falls_back_to_local_prompt(monkeypatch):
+    langfuse = pytest.importorskip("langfuse")  # optional "tracing" extra, not in CI
+    from src.config import prompts
+
+    for name, value in (
+        ("LANGFUSE_PUBLIC_KEY", "pk"),
+        ("LANGFUSE_SECRET_KEY", "sk"),
+        ("LANGFUSE_HOST", "http://localhost:1"),
+    ):
+        monkeypatch.setenv(name, value)
+
+    def boom():
+        raise RuntimeError("unreachable")
+
+    monkeypatch.setattr(langfuse, "get_client", boom)
+    assert prompts.build_system_prompt([]).startswith(prompts.SYSTEM_PROMPT[:50])
+
+
+def test_langfuse_off_without_keys_uses_local_prompt(monkeypatch):
+    from src.config import prompts
+
+    for name in (
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "LANGFUSE_BASE_URL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    assert prompts._fetch_langfuse_prompt() is None
+
+
+class _Recorder:
+    """Callback handler that records each run's parent and metadata."""
+
+    def __init__(self):
+        from langchain_core.callbacks import BaseCallbackHandler
+
+        outer = self
+        self.runs = {}
+
+        class Handler(BaseCallbackHandler):
+            def on_chain_start(
+                self, serialized, inputs, *, run_id, parent_run_id=None, metadata=None, **kwargs
+            ):
+                outer.runs[run_id] = ("chain", parent_run_id, metadata or {})
+
+            def on_chat_model_start(
+                self, serialized, messages, *, run_id, parent_run_id=None, metadata=None, **kwargs
+            ):
+                outer.runs[run_id] = ("llm", parent_run_id, metadata or {})
+
+        self.handler = Handler()
+
+    def llm_has_prompt_ancestor(self, prompt):
+        for kind, parent, _ in self.runs.values():
+            if kind != "llm":
+                continue
+            while parent is not None:
+                _, next_parent, metadata = self.runs[parent]
+                if metadata.get("langfuse_prompt") is prompt:
+                    return True
+                parent = next_parent
+        return False
+
+
+def _fake_handler(is_async):
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+    from langchain_core.messages import AIMessage
+
+    model = FakeListChatModel(responses=["ok"])
+    if is_async:
+
+        async def handler(request):
+            return AIMessage(content=(await model.ainvoke("hi")).content)
+    else:
+
+        def handler(request):
+            return AIMessage(content=model.invoke("hi").content)
+
+    return handler
+
+
+def test_model_call_runs_under_a_parent_carrying_the_langfuse_prompt():
+    from src.agent.middleware import _linked_to_prompt
+
+    recorder = _Recorder()
+    prompt = object()
+    handler = _fake_handler(is_async=False)
+    result = _linked_to_prompt(prompt, lambda: handler(None)).invoke(
+        None, config={"callbacks": [recorder.handler]}
+    )
+    assert result.content == "ok"
+    assert recorder.llm_has_prompt_ancestor(prompt)
+
+
+def test_async_model_call_runs_under_a_parent_carrying_the_langfuse_prompt():
+    import asyncio
+
+    from src.agent.middleware import _linked_to_prompt
+
+    recorder = _Recorder()
+    prompt = object()
+    handler = _fake_handler(is_async=True)
+    result = asyncio.run(
+        _linked_to_prompt(prompt, lambda: handler(None)).ainvoke(
+            None, config={"callbacks": [recorder.handler]}
+        )
+    )
+    assert result.content == "ok"
+    assert recorder.llm_has_prompt_ancestor(prompt)
+
+
+def test_model_call_without_langfuse_prompt_adds_no_prompt_metadata():
+    from src.agent.middleware import _linked_to_prompt
+
+    recorder = _Recorder()
+    handler = _fake_handler(is_async=False)
+    _linked_to_prompt(None, lambda: handler(None)).invoke(
+        None, config={"callbacks": [recorder.handler]}
+    )
+    assert not any("langfuse_prompt" in meta for _, _, meta in recorder.runs.values())

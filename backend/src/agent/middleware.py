@@ -13,6 +13,7 @@ from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, hook_config
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import Runnable, RunnableLambda
 from langgraph.config import get_stream_writer
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
@@ -35,7 +36,7 @@ from src.agent.thread_context import (
     with_attachment_unavailable_notice,
     with_thread_image,
 )
-from src.config.prompts import build_system_prompt
+from src.config.prompts import resolve_system_prompt
 from src.config.runtime_config import llm_config
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
@@ -84,6 +85,25 @@ def _turn_model_calls(messages: list) -> int:
     return sum(1 for message in _turn_messages(messages) if isinstance(message, AIMessage))
 
 
+def _linked_to_prompt(prompt: Any | None, call: Callable[[], Any]) -> Runnable:
+    """A runnable that runs `call` as a parent run carrying the Langfuse prompt.
+
+    Langfuse's LangChain handler links a generation to a prompt version only when a parent
+    run has ``metadata["langfuse_prompt"]``. The agent injects the prompt through middleware,
+    so there is no prompt-template step to hold it; this runnable is that parent. Without a
+    Langfuse prompt it adds no metadata and the call behaves as before. A coroutine
+    `call` returns an awaitable when used with ``ainvoke``.
+    """
+
+    async def acall(_: Any) -> Any:
+        return await call()
+
+    runnable = RunnableLambda(lambda _: call(), afunc=acall, name="system_prompt")
+    if prompt is None:
+        return runnable
+    return runnable.with_config(metadata={"langfuse_prompt": prompt})
+
+
 class TurnContext(AgentMiddleware):
     """Per-turn model, system prompt, thread image, step cap and reply normalization.
 
@@ -102,25 +122,29 @@ class TurnContext(AgentMiddleware):
 
     @staticmethod
     def _model_request(request, messages):
+        """The request with this turn's model, prompt and messages, plus the Langfuse prompt."""
         catalog = request.state.get("model_catalog") or build_runtime_model_catalog()
-        return request.override(
+        prompt_text, langfuse_prompt = resolve_system_prompt(catalog)
+        run_request = request.override(
             model=create_llm(),
-            system_message=SystemMessage(content=build_system_prompt(catalog)),
+            system_message=SystemMessage(content=prompt_text),
             messages=without_image_payloads(messages),
         )
+        return run_request, langfuse_prompt
 
     def wrap_model_call(self, request, handler):
         context = _run_context(request)
         try:
             messages = with_thread_image(list(request.messages), context)
-            run_request = self._model_request(request, messages)
-            return handler(run_request)
+            run_request, prompt = self._model_request(request, messages)
+            return _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
             # The provider rejected image input: retry once with a text-only notice.
             fallback = with_attachment_unavailable_notice(list(request.messages), context)
-            return handler(self._model_request(request, fallback))
+            run_request, prompt = self._model_request(request, fallback)
+            return _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
 
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
@@ -128,16 +152,16 @@ class TurnContext(AgentMiddleware):
         context = _run_context(request)
         try:
             messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
-            run_request = await asyncio.to_thread(self._model_request, request, messages)
-            return await handler(run_request)
+            run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
+            return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
             fallback = await asyncio.to_thread(
                 with_attachment_unavailable_notice, list(request.messages), context
             )
-            run_request = await asyncio.to_thread(self._model_request, request, fallback)
-            return await handler(run_request)
+            run_request, prompt = await asyncio.to_thread(self._model_request, request, fallback)
+            return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
 
     def after_model(self, state, runtime):
         messages = list(state.get("messages", []))
