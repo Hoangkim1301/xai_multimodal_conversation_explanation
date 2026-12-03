@@ -11,17 +11,18 @@ export async function supportsThinkingToggle(signal) {
 
 const MODELCTL_BASE = "/modelctl";
 
-/** Returns the controller status, or null when this deployment has no switcher. */
+/**
+ * Returns the controller status, or null when this deployment has no switcher.
+ * Throws when the controller could not be reached or answered with an error, so the caller can
+ * keep its last known state instead of treating a failed poll as "no switcher".
+ */
 export async function getLlmStatus(signal) {
-  try {
-    const response = await fetch(`${MODELCTL_BASE}/status`, { signal });
-    if (!response.ok) return null;
-    // Without the controller the SPA fallback answers with index.html.
-    if (!(response.headers.get("content-type") ?? "").includes("application/json")) return null;
-    return await response.json();
-  } catch {
-    return null;
-  }
+  const response = await fetch(`${MODELCTL_BASE}/status`, { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Model controller returned ${response.status}`);
+  // Without the controller the SPA fallback answers with index.html.
+  if (!(response.headers.get("content-type") ?? "").includes("application/json")) return null;
+  return await response.json();
 }
 
 export async function selectLlm(id) {

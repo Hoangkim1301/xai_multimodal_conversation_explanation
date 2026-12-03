@@ -196,3 +196,41 @@ def test_without_image_payloads_strips_ui_human_image_urls_and_keeps_data_uris()
     assert cleaned[0].content == "What is in this photo?"
     assert isinstance(cleaned[1].content, list)
     assert cleaned[1].content[1]["image_url"]["url"] == "data:image/png;base64,QUJD"
+
+
+def _heatmap_history(final_question: str) -> list:
+    from langchain_core.messages import ToolMessage
+
+    return [
+        HumanMessage(content="Explain this image"),
+        ToolMessage(
+            content=json.dumps({"overlay_b64": "A" * 100, "method": "gefa"}),
+            name="get_local_explanation",
+            tool_call_id="call-1",
+        ),
+        AIMessage(content="The heatmap is in the app."),
+        HumanMessage(content=final_question),
+    ]
+
+
+def test_heatmap_is_reused_only_for_questions_about_the_heatmap():
+    messages = _heatmap_history("Which part does the heatmap highlight?")
+    found = thread_context._extract_gefa_overlay_from_messages(messages, 3, messages[3].content)
+
+    assert found is not None
+    assert found[0] == "A" * 100
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Give me an explanation of the model",
+        "What is the red flag in this data?",
+        "Which region of the world is this from?",
+        "Focus on the main idea",
+    ],
+)
+def test_generic_follow_ups_do_not_reuse_an_old_heatmap(question):
+    messages = _heatmap_history(question)
+
+    assert thread_context._extract_gefa_overlay_from_messages(messages, 3, question) is None

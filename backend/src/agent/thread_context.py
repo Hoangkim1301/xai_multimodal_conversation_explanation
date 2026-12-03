@@ -26,13 +26,6 @@ _HEATMAP_FOLLOWUP_KEYWORDS = (
     "gradcam",
     "grad-cam",
     "saliency",
-    "red",
-    "yellow",
-    "orange",
-    "region",
-    "focus",
-    "looking at",
-    "explanation",
 )
 
 

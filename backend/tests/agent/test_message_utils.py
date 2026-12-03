@@ -137,3 +137,16 @@ def test_without_image_payloads_strips_ui_human_image_urls_but_keeps_data_uris()
 
     assert cleaned_ui.content == "What is this?"
     assert cleaned_data.content == data_uri.content
+
+
+def test_without_image_payloads_uses_a_visible_placeholder_for_image_only_messages():
+    from langchain_core.messages import HumanMessage
+    from src.agent.message_utils import without_image_payloads
+
+    image_only = HumanMessage(
+        content=[{"type": "image_url", "image_url": {"url": "/api/instances/abc/image"}}]
+    )
+
+    (cleaned,) = without_image_payloads([image_only])
+
+    assert cleaned.content == "[image]"

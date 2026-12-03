@@ -352,6 +352,7 @@ async def evaluate_live(
     rows: list[TurnEvalRow] = []
     for dialogue in dialogues:
         thread_id: str | None = None
+        recorded_turns: set[int] = set()
         try:
             thread_id = await api.create_thread()
             history: list[HistoryTurn] = []
@@ -391,8 +392,11 @@ async def evaluate_live(
                 _score_row_aspects(row, history=history, aspects=aspects, judge=judge)
                 history.append(HistoryTurn(proto_turn.user_message, agent_answer))
                 rows.append(row)
+                recorded_turns.add(proto_turn.turn_index)
         except Exception as exc:  # noqa: BLE001
             logger.warning("dialogue %s failed: %s", dialogue.item_id, exc)
+            # Only turns that were not already scored get an error row, so a failure
+            # midway does not duplicate the turns recorded before it.
             rows.extend(
                 TurnEvalRow(
                     dialogue_id=dialogue.item_id,
@@ -405,6 +409,7 @@ async def evaluate_live(
                     error=str(exc),
                 )
                 for proto_turn in dialogue.turns
+                if proto_turn.turn_index not in recorded_turns
             )
         finally:
             if thread_id is not None:
