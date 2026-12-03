@@ -116,6 +116,34 @@ Then open **http://localhost:5173** and upload your first model. 🎉
 | LangGraph server | http://localhost:8123 | Threads and agent SSE runs |
 | FastAPI backend | http://localhost:8001 | Uploads, health, models, titles |
 
+### Fill classifier details from a model card
+
+In **Models**, select the model file and then its Markdown model card (up to 1 MiB).
+Review the fields marked **Model card**, make any edits, and select **Upload model**.
+For example, an Iris classifier card can start with this YAML front matter.
+
+```yaml
+---
+model_name: Iris species classifier
+algorithm: Decision tree
+description: Predicts the species from flower measurements.
+training_notes: Trained with a maximum tree depth of 3.
+dataset:
+  name: Iris
+  target_classes: [setosa, versicolor, virginica]
+  feature_specs:
+    - {name: sepal_length, dtype: float}
+    - {name: sepal_width, dtype: float}
+    - {name: petal_length, dtype: float}
+    - {name: petal_width, dtype: float}
+---
+```
+
+Plain Markdown cards can also use a title, headings such as `## Description`,
+or labeled lines such as `**Dataset name:** Iris`. For API uploads, send the
+card as the multipart `model_card` field to `POST /upload`. Values supplied
+in the `metadata` JSON form field override the corresponding card fields.
+
 ## 🏗️ Architecture
 
 ```mermaid

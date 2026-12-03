@@ -21,14 +21,18 @@ ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 ALLOWED_TEXT_EXTENSIONS = {".txt", ".csv"}
 
 
-def _validate_thread_id(thread_id: str | None) -> str | None:
-    if thread_id is None:
+def _validate_uuid(value: str | None, field_name: str) -> str | None:
+    if value is None:
         return None
     try:
-        parsed = UUID(thread_id)
+        parsed = UUID(value)
     except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=422, detail="thread_id must be a valid UUID") from exc
+        raise HTTPException(status_code=422, detail=f"{field_name} must be a valid UUID") from exc
     return str(parsed)
+
+
+def _validate_thread_id(thread_id: str | None) -> str | None:
+    return _validate_uuid(thread_id, "thread_id")
 
 
 def _thread_instance_response(thread_id: str, record: InstanceRecord) -> ThreadInstanceResponse:
@@ -46,6 +50,7 @@ async def upload_instance(
     file: UploadFile = File(...),  # noqa: B008 — FastAPI request-field declaration.
     instance_type: str = Form("auto"),
     thread_id: str | None = Form(None),
+    preserve_previous: bool = Form(False),
 ) -> InstanceUploadResponse:
     """Upload an image/text instance, optionally replacing a thread attachment."""
     owner_thread_id = _validate_thread_id(thread_id)
@@ -107,7 +112,7 @@ async def upload_instance(
         if owner_thread_id is None:
             instance_store.store(record)
         else:
-            instance_store.replace_for_thread(record)
+            instance_store.replace_for_thread(record, keep_previous=preserve_previous)
     except OSError as exc:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
@@ -143,6 +148,21 @@ async def get_thread_instance_content(thread_id: str) -> FileResponse:
     """Serve only the current attachment for one thread, for composer preview."""
     normalized_thread_id = _validate_thread_id(thread_id)
     record = instance_store.get_for_thread(normalized_thread_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="No attachment found for this chat")
+    return FileResponse(
+        record.path,
+        media_type=record.mime_type,
+        filename=record.original_name,
+    )
+
+
+@router.get("/threads/{thread_id}/instances/{instance_id}/content")
+async def get_thread_instance_item_content(thread_id: str, instance_id: str) -> FileResponse:
+    """Serve a specific stored attachment belonging to one chat thread."""
+    normalized_thread_id = _validate_thread_id(thread_id)
+    normalized_instance_id = _validate_uuid(instance_id, "instance_id")
+    record = instance_store.get_for_thread_by_id(normalized_thread_id, normalized_instance_id)
     if record is None:
         raise HTTPException(status_code=404, detail="No attachment found for this chat")
     return FileResponse(

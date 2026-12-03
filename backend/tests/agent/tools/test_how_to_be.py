@@ -495,3 +495,135 @@ def test_text_search_explores_second_improving_seed(text_record, monkeypatch):
     assert set(calls[2:]) == set(seeds)
     assert result["candidate_generation_summary"]["refinement_seeds"] == 2
     assert result["candidate_generation_summary"]["generation_calls"] == 4
+
+
+def test_how_to_be_image_runs_vcece(tmp_path, monkeypatch):
+    import numpy as np
+    import torch
+    from PIL import Image
+    from src.config.settings import settings
+    from src.models import instance_store
+    from src.models.loader import ModelRecord
+
+    class BrightnessClassifier(torch.nn.Module):
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            mean_val = x.float().mean(dim=(1, 2, 3))
+            return torch.stack([(0.5 - mean_val) * 6.0, (mean_val - 0.5) * 6.0], dim=1)
+
+    record = ModelRecord(
+        model_id="cats_dogs_img",
+        model=BrightnessClassifier(),
+        framework="torch",
+        model_type="classifier",
+        modality="image",
+        path=tmp_path / "cats_dogs.pt",
+        classes=["Cat", "Dog"],
+        n_classes=2,
+        preprocessing={"size": [32, 32], "color_mode": "rgb", "resize_mode": "letterbox"},
+    )
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "instance_upload_dir", str(tmp_path / "instances"))
+    monkeypatch.setattr(settings, "vcece_variant", "v_cece_vlm")
+    loader.register(record)
+
+    img_path = instance_store.get_instances_dir() / "dark_cat.png"
+    Image.fromarray(np.full((32, 32, 3), 20, dtype=np.uint8), mode="RGB").save(img_path)
+    inst = instance_store.InstanceRecord(
+        instance_id="inst-vcece",
+        instance_type="image",
+        path=img_path,
+        original_name="dark_cat.png",
+        mime_type="image/png",
+        thread_id="t-vcece",
+    )
+    instance_store.replace_for_thread(inst)
+
+    from src.xai.vcece import VCECEExplainer
+
+    def fake_vlm_query(prompt: str, image: Image.Image) -> str:
+        if "source_concepts" in prompt:
+            return '{"source_concepts": ["cat", "whiskers"], "target_concepts": ["dog", "collar"]}'
+        return "natural background"
+
+    def fake_diffusion_edit(
+        image: Image.Image,
+        detection_prompt: str,
+        positive_prompt: str,
+        attribution_mask: Image.Image | None = None,
+    ):
+        edited = Image.fromarray(np.full(image.size[::-1] + (3,), 230, dtype=np.uint8), mode="RGB")
+        mask = Image.new("L", image.size, 255)
+        return edited, mask
+
+    monkeypatch.setattr(VCECEExplainer, "_effective_vlm_fn", lambda self: fake_vlm_query)
+    monkeypatch.setattr(VCECEExplainer, "_resolve_editor", lambda self: fake_diffusion_edit)
+
+    result = explain_how_to_be_that.invoke(
+        {
+            "instance": {
+                "instance_id": inst.instance_id,
+            },
+            "target_label": "Dog",
+        }
+    )
+
+    assert "error" not in result, result
+    assert result["modality"] == "image"
+    assert result["method"] == "v_cece_vlm"
+    assert result["original_prediction"] == "Cat"
+    assert result["target_label"] == "Dog"
+    assert result["counterfactual_status"] == "candidates_found"
+    assert result["counterfactuals"][0]["predicted_label"] == "Dog"
+    assert result["conceptual_edits"]["concept_extraction_source"] == "vlm"
+    assert result["conceptual_edits"]["substitutions"]
+    assert result["edit_steps"][-1]["flipped"] is True
+
+
+def test_how_to_be_image_unknown_ordering_returns_error(tmp_path, monkeypatch):
+    """LLM-supplied variant/ordering values must come back as an error result, not raise."""
+    import numpy as np
+    import torch
+    from PIL import Image
+    from src.config.settings import settings
+    from src.models import instance_store
+    from src.models.loader import ModelRecord
+
+    class BrightnessClassifier(torch.nn.Module):
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            mean_val = x.float().mean(dim=(1, 2, 3))
+            return torch.stack([(0.5 - mean_val) * 6.0, (mean_val - 0.5) * 6.0], dim=1)
+
+    record = ModelRecord(
+        model_id="cats_dogs_img",
+        model=BrightnessClassifier(),
+        framework="torch",
+        model_type="classifier",
+        modality="image",
+        path=tmp_path / "cats_dogs.pt",
+        classes=["Cat", "Dog"],
+        n_classes=2,
+        preprocessing={"size": [32, 32], "color_mode": "rgb", "resize_mode": "letterbox"},
+    )
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "instance_upload_dir", str(tmp_path / "instances"))
+    loader.register(record)
+
+    img_path = instance_store.get_instances_dir() / "dark_cat.png"
+    Image.fromarray(np.full((32, 32, 3), 20, dtype=np.uint8), mode="RGB").save(img_path)
+    instance_store.replace_for_thread(
+        instance_store.InstanceRecord(
+            instance_id="inst-bad-order",
+            instance_type="image",
+            path=img_path,
+            original_name="dark_cat.png",
+            mime_type="image/png",
+            thread_id="t-bad-order",
+        )
+    )
+
+    for bad in ({"ordering": "sideways"}, {"variant": "v_cece_magic"}):
+        result = explain_how_to_be_that.invoke(
+            {"instance": {"instance_id": "inst-bad-order", **bad}, "target_label": "Dog"}
+        )
+        assert result["modality"] == "image"
+        assert "Unsupported V-CECE" in result["error"]

@@ -1,0 +1,28 @@
+{
+  "input": "simxai-freemcg-dog.jpg",
+  "classifier": "cats-vs-dogs-efficientnet-b0-scripted.pt",
+  "diffusion_checkpoint": "simxai-freemcg-256.pt",
+  "target": "Cat",
+  "torch_version": "2.13.0+cu130",
+  "before": {
+    "Cat": 0.02059226855635643,
+    "Dog": 0.979407787322998
+  },
+  "after": {
+    "Cat": 0.9680333137512207,
+    "Dog": 0.03196663409471512
+  },
+  "flipped_to_target": true,
+  "elapsed_seconds": 41.3,
+  "device": "NVIDIA GeForce RTX 3090",
+  "parameters": {
+    "particles": 16,
+    "batch_size": 4,
+    "steps": 32,
+    "strength": 0.4,
+    "guidance": 0.2,
+    "proximity": 0.02,
+    "eta": 1.0,
+    "seed": 0
+  }
+}

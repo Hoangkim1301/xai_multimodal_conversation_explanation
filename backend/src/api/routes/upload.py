@@ -1,3 +1,4 @@
+import json
 import tempfile
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from src.models import loader
 from src.models import metadata as meta_module
 from src.models.inspection import inspect_model
 from src.models.metadata import ModelMetadata
+from src.models.model_card import MODEL_CARD_MAX_BYTES, extract_card_metadata
 
 router = APIRouter()
 
@@ -72,10 +74,32 @@ async def inspect_uploaded_model(file: UploadFile = File(...)) -> UploadInspecti
             temp_path.unlink(missing_ok=True)
 
 
+async def _read_card(file: UploadFile) -> str:
+    if Path(file.filename or "").suffix.lower() != ".md":
+        raise HTTPException(422, "Model card must be a Markdown (.md) file")
+    raw = await file.read(MODEL_CARD_MAX_BYTES + 1)
+    if len(raw) > MODEL_CARD_MAX_BYTES:
+        raise HTTPException(422, "Model card exceeds 1 MiB")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(422, "Model card must be UTF-8") from exc
+
+
+@router.post("/upload/model-card/inspect")
+async def inspect_model_card(model_card: UploadFile) -> dict:
+    card = await _read_card(model_card)
+    try:
+        return extract_card_metadata(card)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @router.post("/upload", response_model=UploadResponse)
 async def upload_model(
     file: UploadFile = File(...),  # noqa: B008
-    metadata: str = Form(...),  # JSON string from MetadataForm
+    metadata: str | None = Form(None),  # Reviewed values take precedence over card defaults.
+    model_card: UploadFile | None = File(None),  # noqa: B008
 ) -> UploadResponse:
     """Upload a model artifact and its dataset/model metadata.
 
@@ -97,10 +121,20 @@ async def upload_model(
         raise HTTPException(status_code=422, detail="Invalid filename")
 
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    # --- Parse metadata ---
     try:
-        model_metadata = ModelMetadata.model_validate_json(metadata)
-    except Exception as exc:
+        supplied = json.loads(metadata) if metadata is not None else {}
+        if not isinstance(supplied, dict):
+            raise ValueError("Expected a metadata object")
+        card = (
+            await _read_card(model_card) if model_card is not None else supplied.get("model_card")
+        )
+        if isinstance(card, str):
+            defaults = extract_card_metadata(card)
+            if isinstance(supplied.get("dataset", {}), dict) and "dataset" in defaults:
+                supplied["dataset"] = {**defaults["dataset"], **supplied.get("dataset", {})}
+            supplied = {"name": Path(safe_name).stem, **defaults, **supplied, "model_card": card}
+        model_metadata = ModelMetadata.model_validate(supplied)
+    except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid metadata: {exc}") from exc
 
     # Auto-name: use filename stem if user left name empty

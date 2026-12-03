@@ -6,7 +6,11 @@ import {
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { setRunDuration } from "../lib/runDuration";
-import { deleteThreadInstance } from "../services/api";
+import { deleteThreadInstance, threadInstanceItemContentUrl, uploadInstance } from "../services/api";
+import {
+  createImageAttachmentAdapter,
+  resolvePendingImageUploads,
+} from "../utils/imageAttachmentAdapter";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
 import { withThreadContext } from "../utils/threadContextClient";
 
@@ -24,9 +28,11 @@ function getAssistantMessageId(chunk) {
  * comes from the message parts) and to record how long each run took
  * (send -> stream end, including tool execution).
  */
-function createStreamWithStepCapture() {
+function createStreamWithStepCapture(pendingFilesMap) {
   const baseStream = unstable_createLangGraphStream({
     // Adds the run context `{ thread_id }` that the backend reads from `runtime.context`.
+    // Note: LangGraph Server rejects a run that sets both `context` and `config.configurable`,
+    // so do not inject `runConfig.configurable` here.
     client: withThreadContext(client),
     assistantId: "xai_agent",
     streamMode: ["messages", "updates", "custom"],
@@ -36,7 +42,14 @@ function createStreamWithStepCapture() {
 
   return async (messages, config) => {
     const runStartedAt = performance.now();
-    const response = await baseStream(messages, config);
+    const resolvedMessages = await resolvePendingImageUploads(
+      messages,
+      pendingFilesMap,
+      config.initialize,
+      uploadInstance,
+      threadInstanceItemContentUrl,
+    );
+    const response = await baseStream(resolvedMessages, config);
 
     return (async function* () {
       let finalMessageId = null;
@@ -62,8 +75,6 @@ function createStreamWithStepCapture() {
   };
 }
 
-const stream = createStreamWithStepCapture();
-
 // LangGraph thread IDs are UUID v4
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -76,6 +87,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * the race condition that prevented historical threads from loading.
  */
 export function useXAIRuntime() {
+  const pendingFilesMap = useMemo(() => new Map(), []);
+  const attachmentsAdapter = useMemo(
+    () => createImageAttachmentAdapter(pendingFilesMap),
+    [pendingFilesMap],
+  );
+  const stream = useMemo(() => createStreamWithStepCapture(pendingFilesMap), [pendingFilesMap]);
   const adapter = useMemo(() => ({
     list: async () => {
       try {
@@ -148,6 +165,9 @@ export function useXAIRuntime() {
 
   const runtime = useLangGraphRuntime({
     unstable_threadListAdapter: adapter,
+    adapters: {
+      attachments: attachmentsAdapter,
+    },
     load: async (id) => {
       try {
         const state = await client.threads.getState(id);

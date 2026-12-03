@@ -5,19 +5,28 @@ import sys
 src = open("paper/paper.tex", encoding="utf-8").read()
 problems = []
 
-# 1) citation keys vs bibitems
+# 1) citation keys vs bib entries (supports both \bibitem and references.bib)
 cites = set()
-for m in re.finditer(r"\\cite\{([^}]*)\}", src):
+for m in re.finditer(r"\\cite[a-zA-Z]*\*?(?:\[[^\]]*\])*\{([^}]*)\}", src):
     for k in m.group(1).split(","):
-        cites.add(k.strip())
+        if k.strip():
+            cites.add(k.strip())
 bibs = set(re.findall(r"\\bibitem\{([^}]*)\}", src))
+for m in re.finditer(r"\\bibliography\{([^}]*)\}", src):
+    for bname in m.group(1).split(","):
+        bpath = "paper/%s.bib" % bname.strip()
+        try:
+            bsrc = open(bpath, encoding="utf-8").read()
+            bibs.update(re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,", bsrc))
+        except FileNotFoundError:
+            problems.append("missing bibliography file: %s" % bpath)
 missing = sorted(cites - bibs)
 orphans = sorted(bibs - cites)
 if missing:
-    problems.append("cite keys with no bibitem: %s" % missing)
+    problems.append("cite keys with no bib entry: %s" % missing)
 if orphans:
-    problems.append("bibitem never cited: %s" % orphans)
-print("cites=%d bibitems=%d" % (len(cites), len(bibs)))
+    problems.append("bib entry never cited: %s" % orphans)
+print("cites=%d bib_entries=%d" % (len(cites), len(bibs)))
 
 # 2) environment balance
 env_stack = []
@@ -85,7 +94,7 @@ print("labels=%d refs=%d" % (len(labels), len(refs)))
 
 # 6) rough word count of prose (strip preamble and thebibliography)
 core = src.split("\\begin{document}", 1)[1]
-core = core.split("\\begin{thebibliography}", 1)[0]
+core = re.split(r"\\(?:begin\{thebibliography\}|bibliography\{)", core, maxsplit=1)[0]
 words = re.sub(r"[{}%&~_^\\]", " ", re.sub(r"\\[a-zA-Z]+\{?[^{}]*\}?", " ", core))
 print("prose word count (doc body, excl. refs): ~%d" % len(words.split()))
 

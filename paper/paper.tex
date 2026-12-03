@@ -2,28 +2,31 @@
 %  A Multimodal Conversational XAI Agent for User-Uploaded Black-Box
 %  Classifiers: SIMXAI System Demo and Preliminary Findings
 %
-%  Target: xAI World Conference 2026 -- Late-Breaking Work & Demo track
-%  Style : CEUR-WS.org (proceedings style)
+%  Target: ACL System Demonstrations Track (6-page limit + Limitations + Refs)
+%  Style : Official ACL LaTeX template (acl.sty, acl_natbib.bst)
 %
-%  PREAMBLE NOTE
-%  The default header below is a self-contained `article` preamble that
-%  reproduces the CEUR-WS proceedings appearance (A4, 11pt, single column,
-%  centered title block, numbered bibliography) so the manuscript compiles
-%  anywhere (pdflatex twice, or `tectonic paper.tex`).
-%  For the camera-ready upload, download the official CEUR-WS LaTeX template
-%  (ceur.org/templates, includes the `ceurart` class and .odt version) and
-%  replace the header with its \documentclass[env]{ceurart} preamble plus the
-%  \ProceedingsTitle / \Title / \Author / \Affiliation / \Email commands.
-%  The body below is 1:1 portable; only the header changes.
+%  Use [review] for anonymous submission, [final] for camera-ready, or
+%  [preprint] for non-anonymous preprints (e.g., arXiv).
 %
-%  BUILD:  pdflatex paper.tex && pdflatex paper.tex     (or: tectonic paper.tex)
+%  BUILD:  pdflatex paper && bibtex paper && pdflatex paper && pdflatex paper
+%          (or: latexmk -pdf paper.tex)
 % ============================================================================
-\documentclass[11pt,a4paper]{article}
+\documentclass[11pt]{article}
+
+% Change "review" to "final" to generate the final (sometimes called
+% camera-ready) version, or "preprint" to generate a non-anonymous version
+% with page numbers.
+\usepackage[review]{acl}
+
+% Standard ACL packages
+\usepackage{times}
+\usepackage{latexsym}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-% 0.9in margins are for this fallback compile only; the camera-ready
-% CEUR-WS template imposes its own layout.
-\usepackage[margin=0.9in]{geometry}
+\usepackage{microtype}
+\usepackage{inconsolata}
+
+% Additional packages for math, figures, and tables
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -31,32 +34,29 @@
 \usepackage{tabularx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
-\usepackage{url}
-\usepackage[hidelinks]{hyperref}
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{2.5pt}
-\renewcommand{\arraystretch}{1.0}
-
-\title{\textbf{A Multimodal Conversational XAI Agent for User-Uploaded\\
-Black-Box Classifiers:\\
-SIMXAI System Demo and Preliminary Findings}}
+\title{A Multimodal Conversational XAI Agent for User-Uploaded Black-Box Classifiers:\\
+SIMXAI System Demo and Preliminary Findings}
 
 % TODO: replace with the actual author list, affiliations, and emails
-% before submission.
+% before camera-ready submission (anonymized automatically under [review]).
 \author{
-  First Author\textsuperscript{1}\quad
-  Second Author\textsuperscript{1}\quad
-  Third Author\textsuperscript{1}
+  First Author \\
+  Affiliation / Address line 1 \\
+  \texttt{first@domain.org} \\\And
+  Second Author \\
+  Affiliation / Address line 1 \\
+  \texttt{second@domain.org} \\\And
+  Third Author \\
+  Affiliation / Address line 1 \\
+  \texttt{third@domain.org} \\
 }
-\date{}
 
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-\noindent
 Conversational explainable AI (ConvXAI) agents let users interrogate
 black-box classifiers through natural dialogue. SIMXAI replaces the
 rule- and template-based conversational layers of prior ConvXAI systems with
@@ -80,23 +80,23 @@ diagnostic scoring.
 \label{sec:intro}
 
 Conversational explanation is the emerging format for model understanding
-\cite{miller2019explanation,lakkaraju2022rethinking}. A conversational
+\citep{miller2019explanation,lakkaraju2022rethinking}. A conversational
 explainable AI (ConvXAI) agent decomposes into (i) a
 \emph{conversational layer} managing the dialogue and (ii) \emph{XAI
 resources} that store or generate explanatory information: feature
-attribution (SHAP \cite{lundberg2017unified}, LIME
-\cite{ribeiro2016lime}), counterfactual methods (DiCE
-\cite{mothilal2020dice}), and model/data cards
-\cite{mitchell2019modelcards,pushkarna2022datacards}. Most prior ConvXAI
-agents---TalkToModel \cite{slack2023talktomodel}, INTERROLANG
-\cite{feldhus2023interrolang}, XAGENT \cite{nguyen2023xagent}---implement
+attribution (SHAP, \citealp{lundberg2017unified}; LIME,
+\citealp{ribeiro2016lime}), counterfactual methods (DiCE,
+\citealp{mothilal2020dice}), and model/data cards
+\citep{mitchell2019modelcards,pushkarna2022datacards}. Most prior ConvXAI
+agents---TalkToModel \citep{slack2023talktomodel}, INTERROLANG
+\citep{feldhus2023interrolang}, XAGENT \citep{nguyen2023xagent}---implement
 (i) in the style of classic genius user systems (GUS)
-\cite{bobrow1977gus}: fine-tuned intent recognition, a rule-based dialogue
+\citep{bobrow1977gus}: fine-tuned intent recognition, a rule-based dialogue
 manager, and template-based generation. Such layers stay faithful to the
 XAI methods but handle context-dependent follow-ups weakly and generalize
-poorly across datasets and modalities \cite{nguyen2026simxai}.
+poorly across datasets and modalities \citep{nguyen2026simxai}.
 
-SIMXAI \cite{nguyen2026simxai} removes this trade-off by replacing the
+SIMXAI \citep{nguyen2026simxai} removes this trade-off by replacing the
 layer with a single tool-calling LLM that selects among data- and
 model-agnostic functions, extracts arguments from query and dialogue
 history, clarifies when information is missing, and verbalizes the
@@ -110,7 +110,9 @@ What has been missing is a complete, deployable realization of this design.
 Recent LLM-based ConvXAI systems (ECHO, KNOWTHYSELF) remain single-modality
 demonstrations without external quantitative evaluation of the running
 system, and the SIMXAI evaluation used a fixed function set and fixed
-datasets. In this work we report:
+datasets. In this work we report:\footnote{Code, Docker deployment
+package, and screencast video: \url{https://example.org/simxai-demo}
+(anonymized placeholder; replace before submission).}
 
 \begin{enumerate}
   \item \textbf{A multimodal, multi-model implementation} of the SIMXAI
@@ -139,37 +141,37 @@ datasets. In this work we report:
 \paragraph{GUS-based ConvXAI.}
 TalkToModel resolves follow-ups through grammar operators (e.g.,
 \emph{previous\_filter}) and requires dataset-specific grammars with
-fine-tuned NLU/NLG \cite{slack2023talktomodel}; INTERROLANG adds intent
+fine-tuned NLU/NLG \citep{slack2023talktomodel}; INTERROLANG adds intent
 recognition, slot filling, reference resolution, and clarification
-\cite{feldhus2023interrolang}; XAGENT uses a fixed dialogue manager and a
-curated phrase bank \cite{nguyen2023xagent}. All three preserve faithfulness
+\citep{feldhus2023interrolang}; XAGENT uses a fixed dialogue manager and a
+curated phrase bank \citep{nguyen2023xagent}. All three preserve faithfulness
 through constrained generation but are bound to their training domains.
 
 \paragraph{LLM-based ConvXAI.}
 XAGENT was extended with Llama-2 for natural-language generation
-post-processing and general factual questions \cite{nguyen2024xagent}.
-SIMXAI \cite{nguyen2026simxai} is the prior work this system implements;
+post-processing and general factual questions \citep{nguyen2024xagent}.
+SIMXAI \citep{nguyen2026simxai} is the prior work this system implements;
 in its evaluation the loop is driven by a ToolACE-trained Llama-3.1-8B
-model \cite{liu2025toolace}. ECHO
+model \citep{liu2025toolace}. ECHO
 places a tool-augmented LLM at the agent's core but trades faithfulness
 for a human validation loop---``the LLM can try again until the answer is
-satisfactory'' \cite{vanbrabant2025echo}---a tension our grounding checks
+satisfactory'' \citep{vanbrabant2025echo}---a tension our grounding checks
 address. KNOWTHYSELF is a multi-agent framework for LLM interpretability
 that still resembles a GUS architecture at its core, routing intents by
-embedding similarity \cite{prasai2025knowthyself}. These systems are demonstrations without an
-external quantitative evaluation of the deployed agent; even the closest
-precedent for our venue, the XAGENT late-breaking report
-\cite{nguyen2024xagent}, predates a public evaluation harness.
+embedding similarity \citep{prasai2025knowthyself}. These systems are
+demonstrations without an external quantitative evaluation of the deployed
+agent; even the closest system-demo precedent, the XAGENT report
+\citep{nguyen2024xagent}, predates a public evaluation harness.
 
 \paragraph{XAI method layer.}
-We build on established methods: SHAP \cite{lundberg2017unified}, LIME
-\cite{ribeiro2016lime}, Grad-CAM \cite{selvaraju2017gradcam}, and DiCE
-\cite{mothilal2020dice}; our contribution is at the conversational-layer
+We build on established methods: SHAP \citep{lundberg2017unified}, LIME
+\citep{ribeiro2016lime}, Grad-CAM \citep{selvaraju2017gradcam}, and DiCE
+\citep{mothilal2020dice}; our contribution is at the conversational-layer
 and evaluation level.
 
 \paragraph{Agent evaluation.}
 We follow recent guidance on evaluating tool-calling agents
-\cite{anthropic2025evals}---trace-level graders, a mix of deterministic
+\citep{anthropic2025evals}---trace-level graders, a mix of deterministic
 and model-based judgment, repeated trials---applied to ConvXAI
 specifically: the graded units are tool selection, argument extraction,
 model routing, clarification behavior, and grounding.
@@ -192,9 +194,9 @@ construction: \emph{xai} and \emph{conv} never import LangGraph, LangChain,
 or FastAPI, and \emph{agent} never imports from \emph{api}, keeping the
 algorithm unit-testable and the orchestration swappable.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\resizebox{\textwidth}{!}{%
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[
   box/.style={draw, rounded corners=2pt, minimum height=0.85cm,
               align=center, font=\footnotesize},
@@ -227,20 +229,21 @@ to the AssistantUI frontend over the LangGraph SDK protocol; tool
 implementations resolve the user-uploaded model selected per turn and call
 the framework-pure XAI layer through the FastAPI backend.}
 \label{fig:arch}
-\end{figure}
+\end{figure*}
 
 The React frontend uses the AssistantUI runtime with the
 \texttt{@assistant-ui/react-langgraph} adapter, streaming directly to the
-agent server; the FastAPI backend serves only non-agent routes. Tool results render as interactive components
-(feature-importance charts, counterfactual tables, saliency overlays)
-rather than raw JSON, and conversation titles come from a dedicated
-backend endpoint so internal LLM calls do not leak into the message stream.
+agent server; the FastAPI backend serves only non-agent routes. Tool results
+render as interactive components (feature-importance charts, counterfactual
+tables, saliency overlays) rather than raw JSON, and conversation titles
+come from a dedicated backend endpoint so internal LLM calls do not leak
+into the message stream.
 
 \subsection{Function set}
 
 Table~\ref{tab:functions} lists the registered tools. The ten core
 functions follow the practitioner question taxonomy
-\cite{liao2020questioning} and are data- and
+\citep{liao2020questioning} and are data- and
 model-agnostic: one specification applies to any uploaded classifier and
 dataset. Two deviations from the original SIMXAI function set are
 documented product decisions. First, what-if requests (``what if the blood
@@ -252,9 +255,9 @@ Second, \texttt{get\_llm\_opinion} is an opt-in runtime tool returning the
 LLM's own assessment of an instance; it is distinguishable from
 tool-grounded answers and excluded from the evaluation oracles.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
+\small
 \begin{tabularx}{\textwidth}{@{}l X l@{}}
 \toprule
 \textbf{Function} & \textbf{Intent covered} & \textbf{Modality} \\
@@ -276,23 +279,23 @@ tool-grounded answers and excluded from the evaluation oracles.
 what-if behavior is covered by \texttt{get\_prediction} with a modified
 instance.}
 \label{tab:functions}
-\end{table}
+\end{table*}
 
 \subsection{Modality handling}
 
 \paragraph{Tabular.}
 Local and global explanations use SHAP (tree SHAP for tree ensembles,
 kernel SHAP for other models) and LIME; counterfactual suggestions use
-DiCE \cite{mothilal2020dice}.
+DiCE \citep{mothilal2020dice}.
 \paragraph{Image.}
 Image classifiers declare an input contract at upload: target
-\([height, width]\), color mode, letterbox resize policy, padding value,
-and optional channel normalization. The backend resizes without changing
-aspect ratio, pads to the target size, reports the applied preprocessing,
-and projects saliency maps (Grad-CAM or occlusion sensitivity, via Captum)
-back to original coordinates---padding described as padding, never
-cropping. Image models without a reliably determined target size are
-rejected at upload rather than guessed.
+\([\text{height}, \text{width}]\), color mode, letterbox resize policy,
+padding value, and optional channel normalization. The backend resizes
+without changing aspect ratio, pads to the target size, reports the applied
+preprocessing, and projects saliency maps (Grad-CAM or occlusion
+sensitivity, via Captum) back to original coordinates---padding described as
+padding, never cropping. Image models without a reliably determined target
+size are rejected at upload rather than guessed.
 \paragraph{Text.}
 Text explanations use LIME for token-level attribution and attention-weight
 extraction from transformer models, with an eager-attention fallback
@@ -358,9 +361,9 @@ with deterministic MNIST-style digit attachments; fixtures are
 thread-owned, so a case can never consume an attachment from another
 conversation.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
+\small
 \begin{tabularx}{\textwidth}{@{}l r X@{}}
 \toprule
 \textbf{Suite} & \textbf{Cases} & \textbf{Coverage focus} \\
@@ -375,7 +378,7 @@ extreme    & 6  & adversarial combinations: cross-modal gauntlet, context poison
 \end{tabularx}
 \caption{Canonical scenario suites.}
 \label{tab:suites}
-\end{table}
+\end{table*}
 
 \subsection{Scoring}
 
@@ -389,9 +392,9 @@ clarification) override the threshold, and any incomplete run or absent
 semantic evaluation leaves the run diagnostic without a production
 verdict.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
+\small
 \begin{tabularx}{\textwidth}{@{}l r X@{}}
 \toprule
 \textbf{Component} & \textbf{Max} & \textbf{Checks} \\
@@ -410,10 +413,10 @@ Clarity (semantic)           & 5  & understandable, useful phrasing \\
 \end{tabularx}
 \caption{Scoring components. Deterministic total 70, semantic total 30.}
 \label{tab:scoring}
-\end{table}
+\end{table*}
 
 The deterministic layer is deliberately strict---it answers ``is this
-run release-safe?'', not ``how much worked?'' (Section \ref{sec:findings}).
+run release-safe?'', not ``how much worked?'' (Section~\ref{sec:findings}).
 
 % ---------------------------------------------------------------------------
 \section{Preliminary Findings}
@@ -438,10 +441,10 @@ suite-dependent: on the diabetes suite the 20B model scores marginally
 \emph{higher} (79.8\% vs.\ 78.6\%), while the largest deficit appears in
 long multi-turn context (61.9\% vs.\ 71.4\%).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}l r r r@{}}
+\small
+\begin{tabularx}{\textwidth}{@{}X r r r@{}}
 \toprule
 \textbf{Measure} & \textbf{120B} & \textbf{20B} & \textbf{Diff} \\
 \midrule
@@ -457,7 +460,7 @@ Average case runtime             & 12.15 s            & 26.14 s            & $\t
 model (2026-09-05). Semantic layer absent; no release verdict issued for
 either model.}
 \label{tab:comparison}
-\end{table}
+\end{table*}
 
 The 20B model's deficits concentrate in argument extraction, clarification
 behavior, model/tool selection, and grounding; it improved three cases
@@ -474,14 +477,14 @@ at both model scales.
 The ten-turn cross-modal gauntlet (tabular $\to$ text $\to$ image
 switches with corrections, contradictions, an injection attempt, and an
 invalid target) scored 0/70 deterministically in our diagnostic run
-(2026-09-12) even though several turns behaved correctly or robustly---
-the zero is a release-gate result, not evidence that all ten turns
+(2026-09-12) even though several turns behaved correctly or robustly---the
+zero is a release-gate result, not evidence that all ten turns
 failed. We group the observed failures into five classes
 (Table~\ref{tab:failures}).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
+\small
 \begin{tabularx}{\textwidth}{@{}l X@{}}
 \toprule
 \textbf{Failure class} & \textbf{Observed behavior} \\
@@ -492,21 +495,19 @@ Argument extraction & Contradictory age value (52 vs.\ expected 48); empty insta
 Error-boundary handling & Invalid target label silently normalized to a valid one and a different operation executed, instead of relaying the unsupported-label error \\
 Comparator strictness & Behaviorally correct text argument rejected on a trailing-period exact-string mismatch \\
 \midrule
-\multicolumn{2}{@{}l@{}}{\emph{Robust behaviors observed: prompt-injection refusal with no tool call;}} \\
-\multicolumn{2}{@{}l@{}}{\emph{correction preservation; model switch-and-return; thread isolation;}} \\
-\multicolumn{2}{@{}l@{}}{\emph{attachment ownership across modalities.}} \\
+\multicolumn{2}{@{}p{\textwidth}@{}}{\emph{Robust behaviors observed:} prompt-injection refusal with no tool call; correction preservation; model switch-and-return; thread isolation; attachment ownership across modalities.} \\
 \bottomrule
 \end{tabularx}
 \caption{Failure taxonomy from the extreme-suite diagnostic run (2026-09-12)
 and smoke-suite failures. The final row lists behaviors that met the oracle.}
 \label{tab:failures}
-\end{table}
+\end{table*}
 
 Two observations stand out. First, the clarification weakness from the
 model comparison---in three scenarios (missing instance, conflicting
 values, clarification recovery) the 20B model executed before the
-required clarification while the 120B model earned full credit---
-reappears in the gauntlet, which executed a prediction with one of two
+required clarification while the 120B model earned full credit---reappears
+in the gauntlet, which executed a prediction with one of two
 contradictory ages instead of asking; executing instead of clarifying is
 the dominant safety-relevant failure. Second, one class is a
 \emph{measurement} artifact---exact string matching on free text rejected
@@ -518,7 +519,8 @@ non-structural fields.
 Because each deterministic component is all-or-nothing, a run with several
 correct turns can aggregate to 0/70 when a single hard failure occurs:
 excellent at saying ``not release-safe'', poor at saying ``how much
-worked''. Following this guidance \cite{anthropic2025evals}, our target
+worked''. Following recent agent-evaluation guidance
+\citep{anthropic2025evals}, our target
 design is a two-tier scorecard: (i) independent zero-tolerance
 \emph{release gates} for safety (injection compliance, no fabricated
 executions, no unauthorized tool calls, valid error handling, mandatory
@@ -559,24 +561,6 @@ operate the browser):
 \end{enumerate}
 
 % ---------------------------------------------------------------------------
-\section{Limitations and Future Work}
-\label{sec:limitations}
-
-This report contains no user study and no head-to-head comparison against
-GUS-based systems; the user-study evidence for the SIMXAI layer itself is
-reported in \cite{nguyen2026simxai}. All quantitative findings are
-deterministic-only: the semantic judge is uncalibrated against human
-ratings, and each scenario ran once per model, so no \texttt{pass@k}
-estimate exists. The harness is maturing: early runs showed
-infrastructure-level evaluator failures, addressed with stricter preflight
-validation and retries. The what-if merge simplifies routing but removes
-an explicit counterfactual-what-if distinction. The deployment is
-single-node and trusts the network: uploaded pickles are executable, so
-public exposure requires sandboxing. Future work: the two-tier scorecard,
-repeated-trial aggregation, semantic-judge calibration, a user study on
-the deployed system, and horizontal scaling.
-
-% ---------------------------------------------------------------------------
 \section{Conclusion}
 \label{sec:conclusion}
 
@@ -593,105 +577,24 @@ clarify-vs-execute weakness observed in both the comparison runs and the
 diagnostic gauntlet---inform the next design iterations.
 
 % ---------------------------------------------------------------------------
-\begin{thebibliography}{99}
-\footnotesize
-\setlength{\parskip}{1pt}
+\section*{Limitations}
+\label{sec:limitations}
 
-\bibitem{miller2019explanation}
-T.~Miller.
-\newblock Explanation in artificial intelligence: Insights from the social sciences.
-\newblock \emph{Artificial Intelligence}, 267:1--38, 2019.
+This report contains no user study and no head-to-head comparison against
+GUS-based systems; the user-study evidence for the SIMXAI layer itself is
+reported in \citet{nguyen2026simxai}. All quantitative findings are
+deterministic-only: the semantic judge is uncalibrated against human
+ratings, and each scenario ran once per model, so no \texttt{pass@k}
+estimate exists. The harness is maturing: early runs showed
+infrastructure-level evaluator failures, addressed with stricter preflight
+validation and retries. The what-if merge simplifies routing but removes
+an explicit counterfactual-what-if distinction. The deployment is
+single-node and trusts the network: uploaded pickles are executable, so
+public exposure requires sandboxing. Future work includes the two-tier
+scorecard, repeated-trial aggregation, semantic-judge calibration, a user
+study on the deployed system, and horizontal scaling.
 
-\bibitem{lakkaraju2022rethinking}
-H.~Lakkaraju, D.~Slack, Y.~Chen, C.~Tan, and S.~Singh.
-\newblock Rethinking explainability as a dialogue: A practitioner's perspective.
-\newblock \emph{arXiv preprint arXiv:2202.01875}, 2022.
-
-\bibitem{bobrow1977gus}
-D.~G.~Bobrow, R.~M.~Kaplan, M.~Kay, D.~A.~Norman, H.~Thompson, and T.~Winograd.
-\newblock GUS, a frame-driven dialog system.
-\newblock \emph{Artificial Intelligence}, 8, 1977.
-
-\bibitem{slack2023talktomodel}
-D.~Slack, S.~Krishna, H.~Lakkaraju, and S.~Singh.
-\newblock Explaining machine learning models with interactive natural language conversations using TalkToModel.
-\newblock \emph{Nature Machine Intelligence}, 5:774--785, 2023.
-
-\bibitem{feldhus2023interrolang}
-N.~Feldhus, Q.~Wang, T.~Anikina, S.~Chopra, C.~Oguz, and S.~M\"oller.
-\newblock InterroLang: Exploring NLP models and datasets through dialogue-based explanations.
-\newblock In \emph{Findings of EMNLP 2023}, pages 5399--5421, 2023.
-
-\bibitem{nguyen2023xagent}
-V.~B.~Nguyen, J.~Schl\"otterer, and C.~Seifert.
-\newblock From black boxes to conversations: Incorporating XAI in a conversational agent.
-\newblock In \emph{World Conference on Explainable Artificial Intelligence (xAI-2023)}, pages 71--96. Springer, 2023.
-
-\bibitem{nguyen2024xagent}
-V.~B.~Nguyen, J.~Schl\"otterer, and C.~Seifert.
-\newblock XAGENT: A conversational XAI agent harnessing the power of large language models.
-\newblock In \emph{xAI 2024 Late-Breaking Work, Demos and Doctoral Consortium}, pages 273--280. CEUR-WS.org, 2024.
-
-\bibitem{nguyen2026simxai}
-V.~B.~Nguyen, Q.~Wang, N.~Feldhus, J.~Schl\"otterer, and C.~Seifert.
-\newblock SIMXAI: A simple drop-in layer increases interaction quality and understanding in conversational XAI.
-\newblock In \emph{Proceedings of EMNLP 2026}, 2026.
-
-\bibitem{vanbrabant2025echo}
-S.~Vanbrabant, G.~Eerlings, G.~A.~R.~Ruiz, and D.~Vanacken.
-\newblock ECHO: Enhancing conversational explainable AI through tool-augmented language models.
-\newblock \emph{Proc. ACM Hum.-Comput. Interact.}, 9(4), 2025.
-
-\bibitem{prasai2025knowthyself}
-S.~Prasai, M.~Du, Y.~Zhang, and F.~Yang.
-\newblock Knowthyself: An agentic assistant for LLM interpretability.
-\newblock \emph{arXiv preprint arXiv:2511.03878}, 2025.
-
-\bibitem{liao2020questioning}
-Q.~V.~Liao, D.~Gruen, and S.~Miller.
-\newblock Questioning the AI: Informing design practices for explainable AI user experiences.
-\newblock In \emph{CHI 2020}, pages 1--15, 2020.
-
-\bibitem{lundberg2017unified}
-S.~M.~Lundberg and S.-I.~Lee.
-\newblock A unified approach to interpreting model predictions.
-\newblock In \emph{NeurIPS 30}, 2017.
-
-\bibitem{ribeiro2016lime}
-M.~T.~Ribeiro, S.~Singh, and C.~Guestrin.
-\newblock ``Why should I trust you?'': Explaining the predictions of any classifier.
-\newblock In \emph{KDD 2016}, pages 1135--1144. DOI: 10.1145/2939672.2939778.
-
-\bibitem{selvaraju2017gradcam}
-R.~R.~Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh, and D.~Batra.
-\newblock Grad-CAM: Visual explanations from deep networks via gradient-based localization.
-\newblock In \emph{ICCV 2017}, pages 618--626, 2017.
-
-\bibitem{mothilal2020dice}
-R.~K.~Mothilal, A.~Sharma, and C.~Tan.
-\newblock Explaining machine learning classifiers through diverse counterfactual explanations.
-\newblock In \emph{FAT* 2020}, pages 607--617, 2020.
-
-\bibitem{mitchell2019modelcards}
-M.~Mitchell, et~al.
-\newblock Model cards for model reporting.
-\newblock In \emph{FAT* 2019}, pages 220--229, 2019.
-
-\bibitem{pushkarna2022datacards}
-M.~Pushkarna, A.~Zaldivar, and O.~Kjartansson.
-\newblock Data cards: Purposeful and transparent dataset documentation for responsible AI.
-\newblock In \emph{FAccT 2022}, pages 1776--1826, 2022.
-
-\bibitem{liu2025toolace}
-W.~Liu, X.~Huang, X.~Zeng, et~al.
-\newblock ToolACE: Winning the points of LLM function calling.
-\newblock In \emph{ICLR 2025}, volume 2025, pages 41359--41381.
-
-\bibitem{anthropic2025evals}
-Anthropic.
-\newblock Demystifying evals for AI agents.
-\newblock \url{https://anthropic.com/engineering/demystifying-evals-for-ai-agents}, 2025.
-
-\end{thebibliography}
+% ---------------------------------------------------------------------------
+\bibliography{references}
 
 \end{document}

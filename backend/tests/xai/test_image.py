@@ -110,10 +110,10 @@ class TestGradCAMExplain:
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["target_class_index"] in (0, 1)
 
-    def test_explain_auto_routes_to_gradcam(self, tiny_cnn, sample_image_tensor, explainer):
+    def test_explain_auto_routes_to_gefa(self, tiny_cnn, sample_image_tensor, explainer):
         result = explainer.explain(tiny_cnn, sample_image_tensor, method="auto")
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
-        assert result["method"] == "gradcam"
+        assert result["method"] == "gefa"
 
     def test_explain_gradcam_invalid_layer_returns_error(
         self, tiny_cnn, sample_image_tensor, explainer
@@ -211,18 +211,14 @@ class TestOcclusionExplain:
         assert masked_call_clone_counts
         assert masked_call_clone_counts[0] <= 32
 
-    def test_auto_uses_occlusion_for_torchscript_cnn(
-        self, tiny_cnn, sample_image_tensor, explainer
-    ):
+    def test_auto_uses_gefa_for_torchscript_cnn(self, tiny_cnn, sample_image_tensor, explainer):
         scripted_model = torch.jit.trace(tiny_cnn, sample_image_tensor)
 
         result = explainer.explain(scripted_model, sample_image_tensor, method="auto")
 
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
-        assert result["method"] == "occlusion"
+        assert result["method"] == "gefa"
         assert result["target_class_index"] == result["predicted_class_index"]
-        assert result["patch_size"] == 4
-        assert result["stride"] == 2
         assert base64.b64decode(result["heatmap_b64"])[:1] == b"\x89"
 
 
@@ -329,7 +325,7 @@ class TestGlobalExplain:
         for key in ("method", "average_heatmap_b64", "overlay_b64", "sample_count"):
             assert key in result, f"Missing key: {key}"
 
-        assert result["method"] == "gradcam_global"
+        assert result["method"] == "gefa_global"
         assert result["sample_count"] == 3
 
     def test_global_explain_no_data_returns_error(self, tiny_cnn, explainer):
@@ -352,7 +348,7 @@ class TestGlobalExplain:
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
         assert result["sample_count"] == 3
 
-    def test_global_explain_uses_occlusion_for_torchscript_model(
+    def test_global_explain_uses_gefa_for_torchscript_model(
         self, tiny_cnn, sample_image_tensor, explainer
     ):
         scripted = torch.jit.script(tiny_cnn)
@@ -360,7 +356,7 @@ class TestGlobalExplain:
         result = explainer.global_explain(scripted, [sample_image_tensor], n_samples=1)
 
         assert "error" not in result, f"Unexpected error: {result.get('error')}"
-        assert result["method"] == "occlusion_global"
+        assert result["method"] == "gefa_global"
         assert result["sample_count"] == 1
         assert "average_heatmap_b64" in result
 

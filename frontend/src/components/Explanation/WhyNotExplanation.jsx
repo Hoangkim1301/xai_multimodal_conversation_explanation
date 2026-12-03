@@ -35,7 +35,7 @@ function WhyNotImageView({ result }) {
         <div className="flex justify-center">
           <img
             src={overlaySrc}
-            alt={`Grad-CAM heatmap for ${result.expected_label} in ${visualizationSpace}`}
+            alt={`GEFA attribution heatmap for ${result.expected_label} in ${visualizationSpace}`}
             className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
             style={{ maxHeight: 300 }}
           />

@@ -10,7 +10,10 @@ from src.xai.text import TextExplainer
 
 @tool(parse_docstring=True)
 def get_local_explanation(
-    instance: dict, prediction_label: str | None = None, model_id: str | None = None
+    instance: dict,
+    prediction_label: str | None = None,
+    method: str | None = None,
+    model_id: str | None = None,
 ) -> dict:
     """Explain why the model produced a specific prediction for an instance.
 
@@ -23,6 +26,9 @@ def get_local_explanation(
         prediction_label: Optional predicted label (use a class label from the model
             catalog). Informational only, because the explanation is always for the model's own
             prediction on the instance and this value does not change it.
+        method: Optional attribution method override. For image models, supports "auto"
+            (default GEFA), "gefa", "integrated_gradients", "gradcam", "occlusion", or "lime";
+            for tabular models, "shap" or "lime". Omit unless the user asks for a specific method.
         model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
@@ -47,6 +53,7 @@ def get_local_explanation(
         result = explainer.explain(
             record.model,
             tensor,
+            method=method or "auto",
             original_image=original_image,
             transform_info=transform_info.to_dict(),
         )
@@ -96,17 +103,21 @@ def get_local_explanation(
         except Exception:
             training_data = None
 
+    preferred_tabular = (method or "shap").strip().lower()
+    if preferred_tabular not in ("shap", "lime"):
+        preferred_tabular = "shap"
+
     result = explainer.explain(
         record.model,
         instance,
         training_data=training_data,
-        method="shap",
+        method=preferred_tabular,
         feature_names=feature_names,
         record=record,
     )
 
     # SHAP failed → try LIME
-    if "error" in result and "method" in result:
+    if preferred_tabular == "shap" and "error" in result and "method" in result:
         result = explainer.explain(
             record.model,
             instance,

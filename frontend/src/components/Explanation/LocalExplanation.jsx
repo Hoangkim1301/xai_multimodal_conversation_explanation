@@ -47,7 +47,7 @@ function GradCamView({ result, instance }) {
           get local explanation
         </p>
         <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-400 dark:bg-gray-800 dark:text-gray-300">
-          {result.method || "gradcam"}
+          {result.method || "gefa"}
         </span>
       </div>
 
@@ -66,7 +66,7 @@ function GradCamView({ result, instance }) {
         <div className="flex justify-center">
           <img
             src={imageSrc}
-            alt={`Grad-CAM heatmap overlay in ${visualizationSpace}`}
+            alt={`${result.method || "gefa"} attribution heatmap overlay in ${visualizationSpace}`}
             className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
             style={{ maxHeight: 300 }}
           />

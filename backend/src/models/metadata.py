@@ -1,7 +1,9 @@
 import math
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from src.models.model_card import split_model_card
 
 
 class FeatureSpec(BaseModel):
@@ -64,8 +66,16 @@ class ModelMetadata(BaseModel):
     description: str = ""
     algorithm: str = ""  # "RandomForest", "DecisionTree", …
     training_notes: str = ""
+    model_card: str | None = None
     dataset: DatasetMetadata
     image_preprocessing: ImagePreprocessingMetadata | None = None
+
+    @field_validator("model_card")
+    @classmethod
+    def validate_model_card(cls, card: str | None) -> str | None:
+        if card is not None:
+            split_model_card(card)
+        return card
 
 
 _METADATA_STORE: dict[str, ModelMetadata] = {}

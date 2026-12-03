@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { inspectModel, uploadModel, uploadTrainingData } from "../../services/api";
+import { inspectModelCard, inspectModel, uploadModel, uploadTrainingData } from "../../services/api";
 import {
+  cardFormValues,
   getImageModeTransitionReset,
   mergeInspectionSuggestions,
   shouldAutoEnableImageMode,
 } from "./metadataInspection";
+
+const EMPTY_FIELDS = {
+  modelName: "", algorithm: "", description: "", trainingNotes: "",
+  datasetName: "", targetClasses: "", featuresRaw: "",
+  imageHeight: "", imageWidth: "", imageColorMode: "rgb", imagePadValue: "0",
+  imageMean: "", imageStd: "",
+};
 
 const DTYPES = ["float", "int", "category", "bool"];
 
@@ -101,26 +109,17 @@ export default function MetadataForm({
   const imageFile = isImageModel(file);
   const imageModel = imageFile || Boolean(imageMode);
 
-  const [modelName, setModelName] = useState("");
-  const [algorithm, setAlgorithm] = useState("");
-  const [description, setDescription] = useState("");
-  const [trainingNotes, setTrainingNotes] = useState("");
-  const [datasetName, setDatasetName] = useState("");
-  const [targetClasses, setTargetClasses] = useState("");
-  const [featuresRaw, setFeaturesRaw] = useState("");
-  const [imageHeight, setImageHeight] = useState("");
-  const [imageWidth, setImageWidth] = useState("");
-  const [imageColorMode, setImageColorMode] = useState("rgb");
-  const [imagePadValue, setImagePadValue] = useState("0");
-  const [imageMean, setImageMean] = useState("");
-  const [imageStd, setImageStd] = useState("");
+  const modelCardInput = useRef(null);
+  const [cardFile, setCardFile] = useState(null);
+  const [cardPreview, setCardPreview] = useState(null);
+  const [form, setForm] = useState({ values: EMPTY_FIELDS, edited: new Set() });
   const [loading, setLoading] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [inspectionError, setInspectionError] = useState(null);
   const [detectedFields, setDetectedFields] = useState(new Set());
   const [error, setError] = useState(null);
   const editedFieldsRef = useRef(new Set());
-  const formValuesRef = useRef({});
+  const formValuesRef = useRef(EMPTY_FIELDS);
   const inspectionRequestRef = useRef(0);
   const manualImageModeTouchedRef = useRef(false);
   const imageModeTransitionPendingRef = useRef(false);
@@ -131,24 +130,51 @@ export default function MetadataForm({
   const [csvRows, setCsvRows] = useState([]);
   const [csvTargetCol, setCsvTargetCol] = useState("");
 
-  const setFormValue = useCallback((fieldName, setter, value) => {
-    formValuesRef.current[fieldName] = value;
-    setter(value);
+  const replaceFormValues = useCallback((values) => {
+    formValuesRef.current = values;
+    setForm({ values, edited: new Set(editedFieldsRef.current) });
   }, []);
 
-  const updateField = useCallback((fieldName, setter, value) => {
-    editedFieldsRef.current.add(fieldName);
+  const setFormValue = useCallback((fieldName, value) => {
+    replaceFormValues({ ...formValuesRef.current, [fieldName]: value });
+  }, [replaceFormValues]);
+
+  const updateField = useCallback((fieldName, value) => {
+    const group = fieldName.startsWith("image") ? "imagePreprocessing" : fieldName;
+    editedFieldsRef.current.add(group);
     setDetectedFields((current) => {
       const next = new Set(current);
-      next.delete(fieldName);
+      next.delete(group);
       return next;
     });
-    setFormValue(fieldName, setter, value);
+    setFormValue(fieldName, value);
   }, [setFormValue]);
 
+  useEffect(() => {
+    if (!cardFile) return;
+    const controller = new AbortController();
+    inspectModelCard(cardFile, controller.signal)
+      .then((metadata) => {
+        if (!controller.signal.aborted) setCardPreview({ file: cardFile, metadata });
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setCardPreview({ file: cardFile, error: err.message });
+      });
+    return () => controller.abort();
+  }, [cardFile]);
+
+  const preview = cardFile && cardPreview?.file === cardFile ? cardPreview : null;
+  const readingCard = Boolean(cardFile && !preview);
+  const cardValues = cardFormValues(preview?.metadata, form.edited);
+  const {
+    modelName, algorithm, description, trainingNotes, datasetName, targetClasses, featuresRaw,
+    imageHeight, imageWidth, imageColorMode, imagePadValue, imageMean, imageStd,
+  } = { ...form.values, ...cardValues };
+
   function detectedIndicator(fieldName) {
-    return detectedFields.has(fieldName) ? (
-      <span className="ml-1 text-[10px] font-normal text-blue-500 dark:text-blue-400">Detected</span>
+    const source = cardValues[fieldName] ? "Model card" : detectedFields.has(fieldName) && "Detected";
+    return source ? (
+      <span className="ml-1 text-[10px] font-normal text-blue-500 dark:text-blue-400">{source}</span>
     ) : null;
   }
 
@@ -170,38 +196,14 @@ export default function MetadataForm({
     previousImageModelRef.current = imageContextRef.current.imageModel;
     setDetectedFields(new Set());
     setInspectionError(null);
-    formValuesRef.current = {
-      modelName: fileStem(file),
-      algorithm: "",
-      description: "",
-      trainingNotes: "",
-      datasetName: "",
-      targetClasses: "",
-      featuresRaw: "",
-      imageHeight: "",
-      imageWidth: "",
-      imageColorMode: "rgb",
-      imagePadValue: "0",
-      imageMean: "",
-      imageStd: "",
-    };
-    setModelName(fileStem(file));
-    setAlgorithm("");
-    setDescription("");
-    setTrainingNotes("");
-    setDatasetName("");
-    setTargetClasses("");
-    setFeaturesRaw("");
-    setImageHeight("");
-    setImageWidth("");
-    setImageColorMode("rgb");
-    setImagePadValue("0");
-    setImageMean("");
-    setImageStd("");
+    replaceFormValues({ ...EMPTY_FIELDS, modelName: fileStem(file) });
+    setCardFile(null);
+    setCardPreview(null);
+    if (modelCardInput.current) modelCardInput.current.value = "";
     if (imageContextRef.current.imageModel) {
       imageContextRef.current.onCsvFileClear?.();
     }
-  }, [file]);
+  }, [file, replaceFormValues]);
 
   useEffect(() => {
     const reset = getImageModeTransitionReset({
@@ -219,7 +221,7 @@ export default function MetadataForm({
         next.delete("featuresRaw");
         return next;
       });
-      setFormValue("featuresRaw", setFeaturesRaw, "");
+      setFormValue("featuresRaw", "");
       setCsvColumns([]);
       setCsvRows([]);
       setCsvTargetCol("");
@@ -231,12 +233,12 @@ export default function MetadataForm({
         next.delete("imagePreprocessing");
         return next;
       });
-      setFormValue("imageHeight", setImageHeight, "");
-      setFormValue("imageWidth", setImageWidth, "");
-      setFormValue("imageColorMode", setImageColorMode, "rgb");
-      setFormValue("imagePadValue", setImagePadValue, "0");
-      setFormValue("imageMean", setImageMean, "");
-      setFormValue("imageStd", setImageStd, "");
+      setFormValue("imageHeight", "");
+      setFormValue("imageWidth", "");
+      setFormValue("imageColorMode", "rgb");
+      setFormValue("imagePadValue", "0");
+      setFormValue("imageMean", "");
+      setFormValue("imageStd", "");
     }
   }, [imageModel, onCsvFileClear, setFormValue]);
 
@@ -255,46 +257,7 @@ export default function MetadataForm({
           result,
           editedFieldsRef.current,
         );
-        const values = merged.values;
-        if (values.modelName !== formValuesRef.current.modelName) {
-          setFormValue("modelName", setModelName, values.modelName);
-        }
-        if (values.algorithm !== formValuesRef.current.algorithm) {
-          setFormValue("algorithm", setAlgorithm, values.algorithm);
-        }
-        if (values.description !== formValuesRef.current.description) {
-          setFormValue("description", setDescription, values.description);
-        }
-        if (values.trainingNotes !== formValuesRef.current.trainingNotes) {
-          setFormValue("trainingNotes", setTrainingNotes, values.trainingNotes);
-        }
-        if (values.datasetName !== formValuesRef.current.datasetName) {
-          setFormValue("datasetName", setDatasetName, values.datasetName);
-        }
-        if (values.targetClasses !== formValuesRef.current.targetClasses) {
-          setFormValue("targetClasses", setTargetClasses, values.targetClasses);
-        }
-        if (values.featuresRaw !== formValuesRef.current.featuresRaw) {
-          setFormValue("featuresRaw", setFeaturesRaw, values.featuresRaw);
-        }
-        if (values.imageHeight !== formValuesRef.current.imageHeight) {
-          setFormValue("imageHeight", setImageHeight, values.imageHeight);
-        }
-        if (values.imageWidth !== formValuesRef.current.imageWidth) {
-          setFormValue("imageWidth", setImageWidth, values.imageWidth);
-        }
-        if (values.imageColorMode !== formValuesRef.current.imageColorMode) {
-          setFormValue("imageColorMode", setImageColorMode, values.imageColorMode);
-        }
-        if (values.imagePadValue !== formValuesRef.current.imagePadValue) {
-          setFormValue("imagePadValue", setImagePadValue, values.imagePadValue);
-        }
-        if (values.imageMean !== formValuesRef.current.imageMean) {
-          setFormValue("imageMean", setImageMean, values.imageMean);
-        }
-        if (values.imageStd !== formValuesRef.current.imageStd) {
-          setFormValue("imageStd", setImageStd, values.imageStd);
-        }
+        replaceFormValues(merged.values);
         setDetectedFields(merged.detectedFields);
         const imageContext = imageContextRef.current;
         if (shouldAutoEnableImageMode({
@@ -316,12 +279,12 @@ export default function MetadataForm({
     return () => {
       inspectionRequestRef.current += 1;
     };
-  }, [file, setFormValue]);
+  }, [file, replaceFormValues]);
 
   const applyTarget = useCallback((headers, rows, targetCol) => {
     const { featureStr, targetClasses: tc } = deriveFromTarget(headers, rows, targetCol);
-    updateField("featuresRaw", setFeaturesRaw, featureStr);
-    updateField("targetClasses", setTargetClasses, tc);
+    updateField("featuresRaw", featureStr);
+    updateField("targetClasses", tc);
     setCsvTargetCol(targetCol);
   }, [updateField]);
 
@@ -336,11 +299,11 @@ export default function MetadataForm({
       const defaultTarget = headers[headers.length - 1];
       applyTarget(headers, rows, defaultTarget);
       if (!formValuesRef.current.datasetName) {
-        updateField("datasetName", setDatasetName, fileStem(csvFile));
+        setFormValue("datasetName", fileStem(csvFile));
       }
     };
     reader.readAsText(csvFile);
-  }, [csvFile, imageModel, applyTarget, updateField]);
+  }, [csvFile, imageModel, applyTarget, setFormValue]);
 
   function handleCSVImport(e) {
     const importFile = e.target.files[0];
@@ -353,7 +316,7 @@ export default function MetadataForm({
       setCsvRows(rows);
       applyTarget(headers, rows, headers[headers.length - 1]);
       if (!formValuesRef.current.datasetName) {
-        updateField("datasetName", setDatasetName, fileStem(importFile));
+        setFormValue("datasetName", fileStem(importFile));
       }
     };
     reader.readAsText(importFile);
@@ -371,13 +334,15 @@ export default function MetadataForm({
       return;
     }
 
+    if (readingCard || preview?.error) return;
+
     const finalDatasetName = datasetName.trim();
     if (!finalDatasetName) {
       setError("Dataset name is required.");
       return;
     }
 
-    const featureSpecs = imageModel
+    const parsedFeatures = imageModel
       ? []
       : featuresRaw
           .split(",")
@@ -446,8 +411,10 @@ export default function MetadataForm({
       ...(imagePreprocessing ? { image_preprocessing: imagePreprocessing } : {}),
       dataset: {
         name: finalDatasetName,
-        feature_specs: featureSpecs,
-        target_classes: targetClasses
+        feature_specs: !imageModel && cardValues.featuresRaw
+          ? preview.metadata.dataset.feature_specs
+          : parsedFeatures,
+        target_classes: cardValues.targetClasses ? preview.metadata.dataset.target_classes : targetClasses
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
@@ -457,7 +424,7 @@ export default function MetadataForm({
     setLoading(true);
     setError(null);
     try {
-      const result = await uploadModel(file, metadata);
+      const result = await uploadModel(file, metadata, cardFile);
       const modelId = result.model_id;
 
       if (csvFile && !imageModel) {
@@ -473,26 +440,16 @@ export default function MetadataForm({
         }
       }
 
+      if (modelCardInput.current) modelCardInput.current.value = "";
       onUploadSuccess?.(result);
       onCsvFileClear?.();
-      setModelName("");
-      setAlgorithm("");
-      setDescription("");
-      setTrainingNotes("");
-      setDatasetName("");
-      setTargetClasses("");
-      setFeaturesRaw("");
-      setImageHeight("");
-      setImageWidth("");
-      setImageColorMode("rgb");
-      setImagePadValue("0");
-      setImageMean("");
-      setImageStd("");
+      setCardFile(null);
+      setCardPreview(null);
       setCsvColumns([]);
       setCsvRows([]);
       setCsvTargetCol("");
-      formValuesRef.current = {};
       editedFieldsRef.current = new Set();
+      replaceFormValues(EMPTY_FIELDS);
       setDetectedFields(new Set());
     } catch (err) {
       setError(err.message);
@@ -503,6 +460,36 @@ export default function MetadataForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <label className="block text-sm">
+        Model card (optional Markdown file, up to 1 MiB)
+        <input
+          type="file"
+          accept=".md,text/markdown"
+          className="mt-1 block w-full"
+          disabled={loading || !file}
+          onChange={(event) => {
+            setCardPreview(null);
+            setCardFile(event.target.files[0] ?? null);
+          }}
+          ref={modelCardInput}
+        />
+      </label>
+      {cardFile && (
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span role="status">
+            {readingCard ? "Reading model card…" : preview?.error || (
+              Object.keys(preview?.metadata ?? {}).length === 0
+                ? "No recognized fields. You can still attach this card."
+                : "Review the fields filled from the model card."
+            )}
+          </span>
+          <button type="button" disabled={loading} onClick={() => {
+            modelCardInput.current.value = "";
+            setCardFile(null);
+            setCardPreview(null);
+          }}>Remove card</button>
+        </div>
+      )}
       {inspecting && (
         <p className="text-xs text-blue-600 dark:text-blue-400">Inspecting model metadata...</p>
       )}
@@ -519,7 +506,7 @@ export default function MetadataForm({
           <input
             type="text"
             value={modelName}
-            onChange={(e) => updateField("modelName", setModelName, e.target.value)}
+            onChange={(e) => updateField("modelName", e.target.value)}
             placeholder={imageModel ? "e.g. MNIST image model" : "e.g. Diabetes Classifier"}
             className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
           />
@@ -532,7 +519,7 @@ export default function MetadataForm({
           <input
             type="text"
             value={algorithm}
-            onChange={(e) => updateField("algorithm", setAlgorithm, e.target.value)}
+            onChange={(e) => updateField("algorithm", e.target.value)}
             placeholder={imageModel ? "e.g. MNISTNet" : "e.g. RandomForest"}
             className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
           />
@@ -544,7 +531,7 @@ export default function MetadataForm({
           </label>
           <textarea
             value={description}
-            onChange={(e) => updateField("description", setDescription, e.target.value)}
+            onChange={(e) => updateField("description", e.target.value)}
             placeholder="Optional description"
             rows="2"
             className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
@@ -557,7 +544,7 @@ export default function MetadataForm({
           </label>
           <textarea
             value={trainingNotes}
-            onChange={(e) => updateField("trainingNotes", setTrainingNotes, e.target.value)}
+            onChange={(e) => updateField("trainingNotes", e.target.value)}
             placeholder="Optional training notes"
             rows="2"
             className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
@@ -571,7 +558,7 @@ export default function MetadataForm({
           <input
             type="text"
             value={datasetName}
-            onChange={(e) => updateField("datasetName", setDatasetName, e.target.value)}
+            onChange={(e) => updateField("datasetName", e.target.value)}
             placeholder={imageModel ? "e.g. MNIST" : "e.g. Pima Indians Diabetes"}
             className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
           />
@@ -610,7 +597,7 @@ export default function MetadataForm({
                   min="1"
                   max="4096"
                   value={imageHeight}
-                  onChange={(e) => updateField("imagePreprocessing", setImageHeight, e.target.value)}
+                  onChange={(e) => updateField("imageHeight", e.target.value)}
                   placeholder="e.g. 224"
                   className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                 />
@@ -624,7 +611,7 @@ export default function MetadataForm({
                   min="1"
                   max="4096"
                   value={imageWidth}
-                  onChange={(e) => updateField("imagePreprocessing", setImageWidth, e.target.value)}
+                  onChange={(e) => updateField("imageWidth", e.target.value)}
                   placeholder="e.g. 224"
                   className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                 />
@@ -636,7 +623,7 @@ export default function MetadataForm({
               </label>
               <select
                 value={imageColorMode}
-                onChange={(e) => updateField("imagePreprocessing", setImageColorMode, e.target.value)}
+                onChange={(e) => updateField("imageColorMode", e.target.value)}
                 className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
               >
                 <option value="rgb">RGB (3 channels)</option>
@@ -653,7 +640,7 @@ export default function MetadataForm({
                 max="1"
                 step="0.01"
                 value={imagePadValue}
-                onChange={(e) => updateField("imagePreprocessing", setImagePadValue, e.target.value)}
+                onChange={(e) => updateField("imagePadValue", e.target.value)}
                 placeholder="0"
                 className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
               />
@@ -668,7 +655,7 @@ export default function MetadataForm({
               <input
                 type="text"
                 value={imageMean}
-                onChange={(e) => updateField("imagePreprocessing", setImageMean, e.target.value)}
+                onChange={(e) => updateField("imageMean", e.target.value)}
                 placeholder={imageColorMode === "grayscale" ? "Mean, e.g. 0.1307" : "Mean, e.g. 0.485, 0.456, 0.406"}
                 className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                 aria-label="Image normalization mean"
@@ -676,7 +663,7 @@ export default function MetadataForm({
               <input
                 type="text"
                 value={imageStd}
-                onChange={(e) => updateField("imagePreprocessing", setImageStd, e.target.value)}
+                onChange={(e) => updateField("imageStd", e.target.value)}
                 placeholder={imageColorMode === "grayscale" ? "Std, e.g. 0.3081" : "Std, e.g. 0.229, 0.224, 0.225"}
                 className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                 aria-label="Image normalization standard deviation"
@@ -689,7 +676,7 @@ export default function MetadataForm({
               <input
                 type="text"
                 value={targetClasses}
-                onChange={(e) => updateField("targetClasses", setTargetClasses, e.target.value)}
+                onChange={(e) => updateField("targetClasses", e.target.value)}
                 placeholder="e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9"
                 className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
               />
@@ -736,7 +723,7 @@ export default function MetadataForm({
             <input
               type="text"
               value={featuresRaw}
-              onChange={(e) => updateField("featuresRaw", setFeaturesRaw, e.target.value)}
+              onChange={(e) => updateField("featuresRaw", e.target.value)}
               placeholder="glucose:float, bmi:float, age:int"
               className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
             />
@@ -752,7 +739,7 @@ export default function MetadataForm({
             <input
               type="text"
               value={targetClasses}
-              onChange={(e) => updateField("targetClasses", setTargetClasses, e.target.value)}
+              onChange={(e) => updateField("targetClasses", e.target.value)}
               placeholder="0, 1  or  negative, positive"
               className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
             />
@@ -766,7 +753,7 @@ export default function MetadataForm({
 
       <button
         type="submit"
-        disabled={loading || !file}
+        disabled={loading || !file || readingCard || Boolean(preview?.error)}
         className="w-full rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         {loading ? "Uploading..." : "Upload model"}

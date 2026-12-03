@@ -1,0 +1,28 @@
+{
+  "input": "chelsea.png",
+  "classifier": "cats-vs-dogs-efficientnet-b0-scripted.pt",
+  "diffusion_checkpoint": "simxai-freemcg-256.pt",
+  "target": "Dog",
+  "torch_version": "2.13.0+cu130",
+  "before": {
+    "Cat": 1.0,
+    "Dog": 5.6064340725470174e-08
+  },
+  "after": {
+    "Cat": 0.3735674321651459,
+    "Dog": 0.6264325976371765
+  },
+  "flipped_to_target": true,
+  "elapsed_seconds": 41.77,
+  "device": "NVIDIA GeForce RTX 3090",
+  "parameters": {
+    "particles": 16,
+    "batch_size": 4,
+    "steps": 32,
+    "strength": 0.4,
+    "guidance": 0.2,
+    "proximity": 0.02,
+    "eta": 1.0,
+    "seed": 0
+  }
+}

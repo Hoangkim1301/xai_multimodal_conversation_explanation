@@ -20,10 +20,12 @@ def get_model_information(model_id: str | None = None) -> dict:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     model_meta = meta_module.get(record.model_id)
-    return {
+    card = model_meta.model_card if model_meta else None
+    result = {
         "name": model_meta.name if model_meta else "Unknown",
         "algorithm": model_meta.algorithm if model_meta else record.framework,
         "description": model_meta.description if model_meta else "",
+        "dataset_name": model_meta.dataset.name if model_meta else "",
         "training_notes": model_meta.training_notes if model_meta else "",
         "n_classes": record.n_classes,
         "classes": record.classes,
@@ -40,6 +42,11 @@ def get_model_information(model_id: str | None = None) -> dict:
         ),
         "model_id": record.model_id,
     }
+    if card:
+        # Keep large model cards out of the chat context. The UI links to the complete file.
+        result["model_card"] = card[:8000]
+        result["model_card_truncated"] = len(card) > 8000
+    return result
 
 
 __all__ = ["get_model_information"]

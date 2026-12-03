@@ -34,7 +34,7 @@ export default function ModelUpload({ selectedFile, onFileSelect }) {
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-        Model (.pkl or .pt)
+        Model (.pkl or TorchScript .pt)
       </p>
       <div
         onDragOver={handleDragOver}

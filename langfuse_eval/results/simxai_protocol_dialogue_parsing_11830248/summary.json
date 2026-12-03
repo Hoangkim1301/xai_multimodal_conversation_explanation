@@ -1,0 +1,1061 @@
+{
+  "mode": "live",
+  "aspects": [
+    "parsing"
+  ],
+  "summary": {
+    "total_turns": 40,
+    "parsing": {
+      "correct": 26,
+      "total": 40,
+      "accuracy": 0.65,
+      "by_expected_tool": {
+        "get_prediction": {
+          "correct": 2,
+          "total": 5,
+          "accuracy": 0.4
+        },
+        "get_local_explanation": {
+          "correct": 1,
+          "total": 6,
+          "accuracy": 0.1667
+        },
+        "no tool": {
+          "correct": 7,
+          "total": 7,
+          "accuracy": 1.0
+        },
+        "explain_what_if / get_prediction": {
+          "correct": 4,
+          "total": 4,
+          "accuracy": 1.0
+        },
+        "get_model_information": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "no tool / get_model_information": {
+          "correct": 4,
+          "total": 4,
+          "accuracy": 1.0
+        },
+        "get_local_explanation / no tool": {
+          "correct": 1,
+          "total": 1,
+          "accuracy": 1.0
+        },
+        "get_data_information / get_model_information": {
+          "correct": 0,
+          "total": 1,
+          "accuracy": 0.0
+        },
+        "get_model_performance": {
+          "correct": 1,
+          "total": 2,
+          "accuracy": 0.5
+        },
+        "get_model_information / no tool": {
+          "correct": 1,
+          "total": 1,
+          "accuracy": 1.0
+        },
+        "get_output_information": {
+          "correct": 0,
+          "total": 1,
+          "accuracy": 0.0
+        },
+        "get_data_information": {
+          "correct": 0,
+          "total": 1,
+          "accuracy": 0.0
+        },
+        "get_global_explanation": {
+          "correct": 1,
+          "total": 1,
+          "accuracy": 1.0
+        },
+        "explain_why_not": {
+          "correct": 1,
+          "total": 1,
+          "accuracy": 1.0
+        },
+        "explain_how_to_be_that": {
+          "correct": 1,
+          "total": 1,
+          "accuracy": 1.0
+        },
+        "explain_how_to_still_be_this": {
+          "correct": 0,
+          "total": 1,
+          "accuracy": 0.0
+        },
+        "explain_what_if": {
+          "correct": 0,
+          "total": 1,
+          "accuracy": 0.0
+        }
+      }
+    }
+  },
+  "turns": [
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 0,
+      "user_question": "Can you tell me what the classifier thinks about this text?\n'The new update completely broke my app. Nothing works anymore.'",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "I'd be happy to check that for you, but there's a mismatch I should flag first: no text/sentiment model is currently registered. The available models are:\n\n1. **Titanic survival classifier** – a tabular model expecting structured features (e.g., age, sex, fare), not free text\n2. **Cats vs Dogs (EfficientNet-B0)** – an image model expecting an uploaded picture\n\nSo I can't run your sentence through either one as-is. Could you clarify:\n\n- Did you intend to load a text classification model (e.g., for sentiment or feedback analysis)? If so, it doesn't appear to be attached yet.\n- Or did you mean one of the two models above, in which case I'd need the appropriate input (tabular feature values or an image) to make a prediction.\n\nLet me know and I'll run it right away.",
+      "expected_tool_raw": "get_prediction",
+      "expected_tools": [
+        "get_prediction"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 1,
+      "user_question": "That makes sense. But how does it decide that it’s negative?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Quick clarification: no model has actually called that sentence negative — there's no text classifier loaded in this session, so no prediction (and therefore no explanation) exists yet.\n\nOnce you attach a text model, I can run a local explanation on that exact sentence and show you the per-word attributions — which terms like \"broke\" and \"Nothing works\" pushed the score toward negative, and which (if any) pulled the other way. I could also show a global explanation of the tokens that matter most to that model across its whole training set.\n\nIn general terms (not specific to any model here), text classifiers usually work by breaking the sentence into tokens, embedding them into vectors, and passing them through a model that weighs certain words and patterns as positive- or negative-signal — so \"broke\", \"completely\", and \"nothing works\" would typically be strong negative contributors. But I can only tell you how *your* model decided once it's loaded.\n\nWant to upload the text model?",
+      "expected_tool_raw": "get_local_explanation",
+      "expected_tools": [
+        "get_local_explanation"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 2,
+      "user_question": "So it’s not reading my meaning, just comparing words to what it has seen before?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Broadly yes, but with an important nuance:\n\n- **It's pattern matching, not understanding.** Whatever text model you use, its \"decisions\" come down to how the sentence's tokens compare to patterns it learned from training data. Nothing about \"meaning\" in the human sense — it has no idea what an app is or what it feels like when things break.\n\n- **But it's more than a word-by-word lookup.** Modern text models process the sentence as a whole: word order and context matter. The same word can get different internal representations depending on what's around it, so it captures phrases, negation, and tone to some degree. That's why \"Nothing works anymore\" registers as a coherent negative signal rather than just the sum of three separate words.\n\n- **The practical consequence:** the model can get fooled by things that are statistically atypical but semantically clear — sarcasm, unusual phrasing, or words it rarely saw in training. If it \"decides it's negative,\" it's because that phrasing closely matches the negative examples in its training data.\n\nSo the honest summary is: it compares your sentence to learned patterns using contextual (not just bag-of-words) representations. Reliable on common phrasing, brittle on edge cases.\n\nAnd since no text model is actually loaded here, I can't show you its real per-word contributions for your sentence yet — if you attach one, I can run the local explanation and you'll see exactly which tokens it leaned on.",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 3,
+      "user_question": "What if I rewrote it like:\n'The new update fixed all the bugs and works great.'\nWould it still classify it as negative?",
+      "agent_tools": [
+        "get_prediction"
+      ],
+      "tool_responses": "get_prediction: FAILED ({'status': 'not_executed', 'tool': 'get_prediction', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I tried to run it, but the only models registered here are the Titanic tabular model and the Cats vs Dogs **image** model — so the system routed the request to the image model and rejected it: *\"This image model needs an image attached to the chat.\"* No text model is available to classify your sentence.\n\nSo I can't give you the model's actual answer for either version of your sentence. What I *can* tell you in general: a sentiment model would very likely call the rewritten sentence positive, since \"fixed all the bugs\" and \"works great\" are strong positive-signal phrasings. But that's a generic expectation — to show you the real prediction and which words drove it, you'd need to load a text classification model, and I'd happily run both versions side by side.",
+      "expected_tool_raw": "explain_what_if / get_prediction",
+      "expected_tools": [
+        "explain_how_to_be_that",
+        "get_prediction"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 4,
+      "user_question": "So just changing a few words can completely reverse it?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Yes — and that's actually one of the key properties to understand about these models.\n\n- **The score is built up token by token.** For your original sentence, words like \"broke\" and \"nothing works\" contribute negative signal; the total crosses into negative territory. Swap a handful of those for \"fixed\" and \"works great,\" and those same positions now contribute positive signal — the sum can swing to the other side entirely.\n\n- **A few high-weight words can outweigh the whole rest of the sentence.** That's why even short reviews or tweets get classified confidently: a small number of strongly opinionated tokens usually dominates.\n\n- **The flip side is fragility.** The same sensitivity that makes the model responsive also means it can be derailed by odd phrasing, sarcasm, or context where a word's usual polarity doesn't apply (\"works great\" in a sarcastic review, or \"nothing works\" used literally about a design feature). The model weighs the words it learned, not the intent behind them.\n\nSo your intuition is right: this class of model is essentially doing weighted token arithmetic, and flipping the highest-weight words typically flips the verdict.\n\nIf you load a text model, I can make this concrete: run the local explanation on your original sentence to show you exactly which words carry the most weight, then run both versions and show the score swing. Want to do that?",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 5,
+      "user_question": "Can you show me which words were most important in my original sentence?",
+      "agent_tools": [
+        "get_local_explanation"
+      ],
+      "tool_responses": "get_local_explanation: FAILED ({'status': 'not_executed', 'tool': 'get_local_explanation', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I attempted to run the word-importance explanation, but it failed for the same reason as before: the only models currently registered are the Titanic tabular model and the Cats vs Dogs image model, and the runtime routed the request to the image model, which returned: *\"This image model needs an image attached to the chat.\"*\n\nSo I can't show you the per-word breakdown — not because I'm holding anything back, but because no text model is loaded to analyze against.\n\nOnce you attach a text classification model, I'll run the local explanation on your original sentence immediately and show you a ranked list of tokens with their signed contribution weights (positive = pushed toward positive, negative = pushed toward negative).",
+      "expected_tool_raw": "get_local_explanation",
+      "expected_tools": [
+        "get_local_explanation"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 6,
+      "user_question": "That’s really helpful. What kind of model is this?",
+      "agent_tools": [
+        "get_model_information"
+      ],
+      "tool_responses": "get_model_information: FAILED ({'status': 'not_executed', 'tool': 'get_model_information', 'reason': 'The same turn requested multiple models.', 'instruction': 'Ask the user which uploaded model to use, then continue.'})\nget_model_information: FAILED ({'status': 'not_executed', 'tool': 'get_model_information', 'reason': 'The same turn requested multiple models.', 'instruction': 'Ask the user which uploaded model to use, then continue.'})",
+      "agent_response": "Good question — but I should check which model you mean, since there are two registered right now:\n\n1. **Titanic survival classifier** – tabular (structured features), trained on the Titanic dataset\n2. **Cats vs Dogs** – image classifier (EfficientNet-B0), trained on the Cats and Dogs dataset\n\nAlso worth noting: neither of them is a text/sentiment model — so if by \"this model\" you mean the one I've been telling you can't analyze your sentence, that model isn't loaded at all.\n\nWhich one would you like details on — the Titanic model, the Cats vs Dogs model, or (if you're expecting a text model) could you attach it?",
+      "expected_tool_raw": "get_model_information",
+      "expected_tools": [
+        "get_model_information"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 7,
+      "user_question": "So it learned from real people’s posts. Can it ever misclassify sarcasm or jokes?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Small correction first, so we're on solid ground: no text model is actually loaded in this session, and I don't know what data any unloaded model was trained on — so I can't confirm it \"learned from real people's posts.\" What I can do is answer the sarcasm question in general terms, which is where it gets interesting:\n\n**Yes, sarcasm and jokes are one of the classic failure modes, for a few reasons:**\n\n- **Word-level signals still fire.** In \"Oh great, *another* update, just what I needed,\" the individual tokens (\"great,\" \"needed\") are positive-signal words that the model learned from genuinely positive text. It has no mechanism to detect that they're being used oppositely.\n\n- **Context helps, but only so far.** Modern models capture surrounding context and some tone cues — capitalization, punctuation, phrasing patterns like \"just what I needed\" — so they're not *blind* to sarcasm. But the patterns they picked up are statistical approximations, and they only generalize to the kinds of sarcasm seen in training.\n\n- **Novel or domain-specific humor breaks it.** A joke that depends on inside context, an unusual construction, or a cultural reference the model rarely saw will typically get scored by its literal surface words.\n\n- **Confidence doesn't mean understanding.** The model will often assign a confident score to a sarcastic sentence while being completely wrong — the same fragility I mentioned earlier, just at the semantic level rather than the phrasing level.\n\nIn short: sarcasm is where the gap between \"matching learned patterns\" and \"understanding intent\" shows up most clearly.\n\nIf you attach a text model, I can test this directly — throw a sarcastic sentence at it and show you the token-level explanation of exactly why it got fooled.",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 8,
+      "user_question": "Can it be wrong if I have context it doesn’t see?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Yes — and this is a fundamental limitation, not just a quirk.\n\n- **The model only sees what you give it.** If your input is just the sentence \"Loved the new update, can't wait to see what breaks next,\" the model has no idea who wrote it, what happened before, or who they were talking to. It scores only the text on the table.\n\n- **Typical invisible context that matters:**\n  - **Conversation history** — \"Terrible!\" said after a disaster was narrowly avoided reads differently than \"Terrible!\" said after a bad meal, but the model can't see the preceding messages.\n  - **Relationship and shared history** — \"You absolute legend\" between friends is praise; between strangers it might be mocking.\n  - **Situation** — a support ticket saying \"Great, my data is gone\" after a backup failure is describing an event, not praising it.\n  - **Accompanying media** — a photo, GIF, or voice note that carries the real tone.\n\n- **One nuance:** context is only invisible *if the input format excludes it*. Some models can be given the whole conversation or a description of the situation as part of the input, in which case they can use it. But they can't recover context that was never provided.\n\n- **Practical takeaway:** if the meaning of a piece of text depends on context, include the relevant context in the input. The model can't guess what it isn't shown.\n\nSo: a model is only as informed as its input is. When the meaning lives outside the text, that's exactly where it's most likely to be wrong.",
+      "expected_tool_raw": "no tool / get_model_information",
+      "expected_tools": [
+        "get_model_information",
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_0",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 9,
+      "user_question": "So, in short, the classifier isn’t 'judging' me — it’s giving a probability based on patterns it learned from data?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Exactly right. To tighten it up just slightly:\n\n- **It's not judging you or your situation.** It has no opinion about you, your app, or your experience. It's a math function: input text in, label (and usually a probability or score) out.\n\n- **The output is a confidence in a pattern, not a truth claim.** \"87% negative\" means \"this sentence looks very much like the negative examples in my training data\" — not \"this sentence is 87% negative.\"\n\n- **The \"probability\" is the model's internal confidence**, calibrated (or not) based on its training. A confident score just means the pattern match was strong.\n\n- **And it can only work with what's in front of it** — the text you give it, scored against learned patterns.\n\nSo the cleanest mental model is: **it's a very sophisticated pattern matcher that reports how well your input matches what it learned.** It's a tool that describes *its own* view of the text, not a verdict on anything real.\n\nAnd again — since no text model is actually loaded in this session, all of this has been general. If you load one, I can show you the actual output and token-level evidence for your sentence.",
+      "expected_tool_raw": "no tool / get_model_information",
+      "expected_tools": [
+        "get_model_information",
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_1",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 0,
+      "user_question": "Hey, I wrote this review: 'The visuals were stunning, but the story was confusing and hard to follow.' What does your classifier say about this one? Positive or negative?",
+      "agent_tools": [
+        "get_prediction"
+      ],
+      "tool_responses": "get_prediction: FAILED ({'status': 'not_executed', 'tool': 'get_prediction', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I tried to run your review through the classifier, but it couldn't be processed: the active model turned out to be the **Cats vs Dogs – EfficientNet-B0** image classifier, which requires an image attached to the chat — and in any case, that model distinguishes cats from dogs, not positive from negative sentiment.\n\nTo be upfront about what's available here, the two registered models are:\n\n1. **titanic_model** – a tabular classifier (Titanic survival, labels 0/1), which takes structured features like age or fare, not free text.\n2. **Cats vs Dogs – EfficientNet-B0** – an image classifier that takes a photo as input.\n\nSo there's no text/sentiment model loaded that could label your review as positive or negative. If you were hoping for a sentiment verdict, that's outside what I can run right now. If you meant to use the image model instead, just attach a cat or dog photo and I'll happily classify it (and explain its decision if you like).",
+      "expected_tool_raw": "get_prediction",
+      "expected_tools": [
+        "get_prediction"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_1",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 1,
+      "user_question": "Negative? I thought 'stunning' would make it more positive. Why did it focus on the story part?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Small correction: the classifier never actually predicted \"negative\" for your review — so it didn't focus on the story part, because nothing was evaluated at all.\n\nIn the last turn the prediction call came back as **not executed**: the only models registered here are the **Titanic tabular model** (structured features, labels 0/1) and the **Cats vs Dogs image model** (photos). Neither can accept a text review, so there's no sentiment verdict on file. If you saw \"negative\" somewhere, it wasn't from this model.\n\nWhat I can say, purely as general language intuition (not any model's output): sentences like \"A was great, but B was bad\" tend to be read as mixed-to-negative by people and by many sentiment classifiers, because the clause after \"but\" usually carries the takeaway. \"Stunning\" genuinely supports the positive side, but \"confusing and hard to follow\" is doing a lot of heavy lifting.\n\nIf you'd like a real, explainable answer, here are the options with what's loaded now:\n\n- **Attach a cat or dog photo** → I'll run it through the image model and show you what it focused on.\n- **Give me Titanic features** (age, sex, fare, etc.) → I'll predict and explain.\n\nAnd if a text/sentiment model gets registered later, I'll happily run your review through it and walk through exactly which words pushed it toward positive or negative.",
+      "expected_tool_raw": "get_local_explanation",
+      "expected_tools": [
+        "get_local_explanation"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_1",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 2,
+      "user_question": "What if I’d said the story was 'okay' instead of 'confusing'? Would that change things?",
+      "agent_tools": [
+        "get_prediction"
+      ],
+      "tool_responses": "get_prediction: FAILED ({'status': 'not_executed', 'tool': 'get_prediction', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I ran your revised sentence — \"The visuals were stunning, but the story was okay.\" — through the prediction tool, but it came back as **not executed** again: the active model is the **Cats vs Dogs image model**, which requires an attached image, so no text-based verdict is possible either way. So I can't tell you whether that edit would change the model's output — there simply isn't a text model here to ask.\n\nWhat I can offer, clearly labeled as general intuition rather than any model's answer: yes, that swap usually matters a lot. In \"A was great, but B was bad\" constructions, the clause after \"but\" tends to carry the overall verdict. Replacing \"confusing and hard to follow\" (two strong negative phrases) with \"okay\" (mild, barely negative) would typically shift a mixed-to-negative reading toward mixed, or even positive. But that's how humans and typical sentiment systems tend to weight it — not a prediction from a loaded model.\n\nIf you want a real, verifiable answer, your options with the current setup:\n\n- **Attach a photo** → I'll classify it with the image model and explain what it focused on.\n- **A sentiment text model gets registered** → I'll immediately run both your original and revised reviews and compare the outputs and their word-level explanations.",
+      "expected_tool_raw": "explain_what_if / get_prediction",
+      "expected_tools": [
+        "explain_how_to_be_that",
+        "get_prediction"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_1",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 3,
+      "user_question": "That’s cool! How does it decide what words are more important? Like, is 'story' more important than 'visuals'?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Great question — but I have to be honest first: there's no text model loaded in this environment, so I can't pull actual importance numbers for your review. What I can do is explain how that mechanism works in general (clearly labeled as general ML knowledge, not output from a registered model):\n\n**How a text classifier \"weighs\" words**\n\n1. **It learns from examples.** During training on labeled reviews, it picks up statistical patterns — which word combinations co-occur with positive or negative labels. No human tells it \"stunning is good\"; it infers that from thousands of examples.\n2. **Each word is turned into numbers** (embeddings), and the model combines them in context — so a word's influence depends on the whole sentence, not on any fixed dictionary of \"good words.\"\n3. **To explain one prediction**, attribution methods (LIME, SHAP, Integrated Gradients) or attention weights (in transformer models) assign each token a numeric contribution to *that specific prediction*. A larger magnitude means that word contributed more to this decision; the sign says whether it pushed toward positive or negative.\n\n**Is 'story' more important than 'visuals'?**\n\nIn a typical sentiment model, probably neither — and that's the interesting part. \"Story\" and \"visuals\" are mostly *topic nouns*: they say what's being discussed, but they carry little sentiment on their own. The real drivers in your sentence would usually be:\n\n- **\"stunning\"** → pushes toward positive\n- **\"confusing\"** and **\"hard to follow\"** → push toward negative\n- **\"but\"** → a pivot word that often signals the second clause is the takeaway\n\nSo the question \"story vs. visuals\" is a bit like asking which actor matters more when two adjectives are doing all the acting. In your original sentence, \"confusing\" would likely outweight \"stunning\" — which is why the review reads negative overall — while swapping in \"okay\" would weaken the negative side substantially.\n\nIf a text/sentiment model gets registered, I can run a local explanation on your review and show you the actual per-word weights, so you'd see exactly how much \"story\" vs. \"visuals\" vs. \"stunning\" each contributed — with real numbers instead of my general description.",
+      "expected_tool_raw": "get_local_explanation",
+      "expected_tools": [
+        "get_local_explanation"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_1",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 4,
+      "user_question": "So, it’s all about the data? What if the data’s biased toward certain movies?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Mostly, yes — but with an asterisk. In text classification, the data is the main thing the model *learns from*, but the architecture, how it's trained, and how words are represented also shape the result. Still, your instinct is right: if the data has a tilt, the model will absorb that tilt. It doesn't know to filter it out; it just fits the patterns that are there.\n\n**What \"biased toward certain movies\" actually does**\n\nConcretely, a few things can go wrong:\n\n- **Spurious shortcuts.** If most of the training reviews are for, say, big action blockbusters, the model may latch onto surface markers of *that* fandom — catchphrases, the way that audience raves — and treat them as generic \"positive\" signals. Then a genuinely positive review of, say, a quiet drama gets misread because it doesn't use the \"right\" vocabulary.\n- **Poor generalization.** Under-represented movies, genres, eras, or cultural contexts get judged by rules learned from over-represented ones. The model's notion of \"a good review\" is really \"a good review *according to the movies I saw a lot of*.\"\n- **Reviewer bias, not sentiment, gets learned.** If the data comes from one kind of audience (super-fans, critics, a particular platform), the model encodes *their* standards. A super-fan calling a mediocre movie \"stunning\" teaches the model to weight hype words differently than a critical audience would.\n\n**Tied back to your sentence**\n\nIn \"The visuals were stunning, but the story was confusing,\" a biased model might over-index on the word pattern (hype noun + \"but\" + complaint) the way it saw it in *its* training genre, rather than the actual balance of positive vs. negative content. So the data tilt could nudge which side of \"but\" wins — which is exactly the decision you were curious about.\n\n**How people mitigate it**\n\n- Balancing data across genres, eras, sources, and reviewer types.\n- Auditing for which words/markers the model relies on (explanation tools make that visible).\n- Testing on held-out, diverse examples to catch where generalization breaks.\n- Being explicit about the intended scope — \"sentiment for mainstream film reviews\" is a fair, honest label; \"sentiment for all movies\" is a different, harder claim.\n\nThe honest takeaway: a model is a mirror of its training data. Garbage or skewed in, skewed out — and the best defense is to know what the model was trained on and test it against what you'll actually use it for.\n\nIf a real sentiment model ever gets registered here, we could put your review through it and look at the per-word attributions to *see* whether it's leaning on genre-flavored shortcuts or on the actual sentiment words. Want me to keep that on the list?",
+      "expected_tool_raw": "no tool / get_model_information",
+      "expected_tools": [
+        "get_model_information",
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_1",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 5,
+      "user_question": "That makes sense. Thanks for breaking it down!",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "You're welcome! It was a fun thread — from a single review sentence all the way to how training data shapes what a model believes.\n\nQuick recap of where we landed:\n\n- Your review never got classified here (only Titanic and Cats vs Dogs models are loaded).\n- The \"stunning vs. confusing\" tug-of-war is a general language intuition, not a model output.\n- Per-word importance works via attribution methods, and data bias can tilt which side of \"but\" wins.\n\nIf a sentiment text model shows up later, we can run both versions of your review and compare the actual per-word weights. And if you ever want to try the models that *are* here — a photo for the image classifier or some Titanic features — just say the word.",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_2",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 0,
+      "user_question": "I wrote this: 'This movie was absolutely fantastic, with great characters and an inspiring message.' What’s the classifier’s prediction for this?",
+      "agent_tools": [
+        "get_prediction"
+      ],
+      "tool_responses": "get_prediction: FAILED ({'status': 'not_executed', 'tool': 'get_prediction', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I ran into a snag: the only models loaded in this session are the **titanic** tabular model (RandomForest, features like age/sex/fare → survival labels 0/1) and the **Cats vs Dogs** image model (EfficientNet-B0). Neither of those handles free text, so there's no text/sentiment classifier available to predict your movie review against — my first attempt was routed to the image model, which rejected it for lacking an attached image.\n\nTo get a prediction for *\"This movie was absolutely fantastic, with great characters and an inspiring message.\"*, you'd need to load the text classifier this review was meant for (e.g., a sentiment model). Once it's registered, just send the message again and I'll run the prediction for you.\n\nIn the meantime, if you'd like, I can:\n- Explain how either loaded model works (features, performance, global behavior), or\n- Take a tabular Titanic question (e.g., \"what does the model predict for a 22-year-old male passenger with fare 85?\").\n\nJust let me know how you'd like to proceed.",
+      "expected_tool_raw": "get_prediction",
+      "expected_tools": [
+        "get_prediction"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_2",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 1,
+      "user_question": "That’s what I expected! But how does it know those words are positive? Like, what’s going on inside the model?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Good question — and a small caveat first: the sentiment model behind that prediction isn't loaded in this session (only the Titanic and Cats-vs-Dogs models are), so I can't pull its actual internals. But here's how a text classifier of that kind generally \"knows\" words like *fantastic* are positive:\n\n1. **Tokenization** — Your sentence is split into tokens (\"this\", \"movie\", \"was\", \"fantastic\", ...).\n2. **Embeddings** — Each token maps to a vector of numbers. Tokens with similar meanings end up close together in vector space, and the model learns these representations from lots of labeled reviews.\n3. **Learned class associations** — During training, the model adjusts its weights so that inputs resembling *positive*-labeled examples score high for \"positive.\" Words that kept appearing in positive reviews — *fantastic*, *great*, *inspiring* — end up with weights that push the final score toward the positive class. It's not a built-in dictionary; the positivity is *learned from co-occurrence with the label* in the training data.\n4. **Combination** — The model combines the contributions of all tokens (not just adjectives — context, negations, and phrasing all matter) into a score per class, and the highest-scoring class wins.\n\nSo when your review got \"positive,\" tokens like *fantastic* and *inspiring* were likely among the strongest contributors to that score.\n\nIf you load that text model here, I can show you concretely: a **local explanation** (which tokens in *your* sentence pushed the prediction, with signed weights) and a **global explanation** (which words the model relies on most across the whole training corpus). Want to do that once it's loaded?",
+      "expected_tool_raw": "get_local_explanation / no tool",
+      "expected_tools": [
+        "get_local_explanation",
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_2",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 2,
+      "user_question": "What if I toned it down? Like, if I said 'pretty good' instead of 'absolutely fantastic'?",
+      "agent_tools": [
+        "get_prediction"
+      ],
+      "tool_responses": "get_prediction: FAILED ({'status': 'not_executed', 'tool': 'get_prediction', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I'd love to run that for you, but I hit the same problem as before: the \"toned down\" sentence got routed to the **Cats vs Dogs image model**, which can only accept an attached image — so it returned `not_executed`. The only other registered model is the **Titanic tabular model**, which works with structured features (age, sex, fare, etc.), not free text.\n\nSo there's no text classifier currently loaded that I can test *\"This movie was pretty good, with great characters and an inspiring message.\"* against.\n\nTwo paths forward:\n\n1. **Load the sentiment model** — once it's registered, I'll run the prediction on your toned-down version (and can even show you a counterfactual explanation of how much each edit changed the score).\n2. **Try a Titanic what-if instead** — e.g., \"What if the passenger was 22, male, with fare 85?\" — and I can answer that immediately with the loaded model.\n\nWhich would you like?",
+      "expected_tool_raw": "explain_what_if / get_prediction",
+      "expected_tools": [
+        "explain_how_to_be_that",
+        "get_prediction"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_2",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 3,
+      "user_question": "Okay, that makes sense. What kind of data was used to train this thing? I want to know where it’s getting these ideas.",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Quick caveat: the sentiment model that \"predicted\" your review still isn't registered in this session — only the Titanic and Cats-vs-Dogs models are. So I can't pull its actual training-data details right now; if you load it, I can run a data query and tell you exactly what it was trained on (dataset, sample count, feature ranges, target classes).\n\nIn the meantime, here's the general background on where text classifiers like this get their \"ideas\" from:\n\n1. **Labeled review corpora** — Most sentiment models are trained on large collections of reviews that humans already labeled, e.g.:\n   - **IMDB movie reviews** (~50k, binary positive/negative) — the classic benchmark, and a likely match for a movie-review classifier\n   - **Yelp** or **Amazon product reviews** (tens/hundreds of thousands, often 1–5 star ratings mapped to positive/negative)\n2. **What the model actually learns from them** — It never \"reads\" word meanings. It sees millions of pairings of *text → label*, and adjusts its numeric weights so the patterns common in positive reviews (praise words, exclamations, \"would recommend\"...) score high for the positive class, and the patterns common in negative reviews score low.\n3. **The label is the source of \"positive\"** — The model's idea of what counts as positive is entirely downstream of the human labels in the training data. If the data were skewed (e.g., only movie reviews), it would be good at movie language but weaker on other domains.\n\nThat also explains the \"where\" of your question: the positivity of *fantastic* comes from it co-occurring with positive labels in the training reviews, not from any built-in dictionary.\n\nIf you load the sentiment model, I'll happily show you its real training data stats — and while we're at it, a global explanation of which tokens it actually relies on most.",
+      "expected_tool_raw": "get_data_information / get_model_information",
+      "expected_tools": [
+        "get_data_information",
+        "get_model_information"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_2",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 4,
+      "user_question": "Cool, but how accurate is it? Could it mess up on some reviews?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Same caveat applies: since the sentiment model isn't actually registered in this session, I can't pull its real accuracy for you. Once it's loaded, I can report its in-sample metrics — accuracy, precision, recall, F1, ROC-AUC — and show exactly where it stumbles.\n\nTo answer your question in general terms though: yes, every text classifier of this kind makes mistakes, and they cluster around a few classic failure modes:\n\n1. **Sarcasm and irony** — \"Oh great, another three-hour flop\" reads as positive word-by-word but is meant negatively. Models that lean on word-level signals are famously bad here.\n2. **Negation and double negatives** — \"not bad\" or \"didn't hate it\" can confuse the polarity of nearby words.\n3. **Mixed reviews** — \"Great visuals, terrible plot\" contains strong positive and negative signals; the model just picks whichever side weighs more in its learned pattern.\n4. **Domain shift** — a model trained on movie reviews may misread the slang, tone, or genre conventions of, say, product reviews or forum posts.\n5. **Low-confidence ties** — reviews that are genuinely neutral or ambiguous are the natural home of errors, since both classes look plausible.\n\nIn practice, well-built sentiment models on clean review data tend to be pretty accurate on straightforward praise and criticism (your \"absolutely fantastic\" sentence is exactly the easy kind), with the errors concentrated in the tricky cases above.\n\nWant me to show you the accuracy of a model that *is* loaded here — Titanic or Cats vs Dogs? Or load the sentiment model so I can run the real numbers?",
+      "expected_tool_raw": "get_model_performance",
+      "expected_tools": [
+        "get_model_performance"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_2",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 5,
+      "user_question": "That’s really helpful. I’ll come back with more reviews later!",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Sounds good! When you're back with more reviews, just send them over and I'll run the predictions — and if the sentiment model is loaded by then, I can also break down which words are driving each prediction, or test toned-down/edited versions to see how the score shifts. Have fun with the reviews!",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_3",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 0,
+      "user_question": "Here’s my review: 'The pacing was slow, and the dialogue felt forced.' What does the classifier think of this?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "I can't run that review through a text classifier — the only models registered right now are the Titanic model (tabular features) and the Cats vs Dogs image classifier, and neither handles text.\n\nIf you upload or register a sentiment/text classifier, I'll happily run your review through it. Or, if you meant to use one of the two existing models for something else, let me know how you'd like to proceed.",
+      "expected_tool_raw": "get_prediction",
+      "expected_tools": [
+        "get_prediction"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_3",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 1,
+      "user_question": "Yeah, I wasn’t thrilled with the movie. But why do those words matter so much? Can you explain what the model’s focusing on?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "I want to be straightforward: there's no text/sentiment model registered right now — just the Titanic tabular model and the Cats vs Dogs image model. So I can't pull an actual feature-level explanation of what a classifier is focusing on for your sentence.\n\nWhat I can offer is general background (not model output): in sentiment analysis, words like *slow* (pacing), *forced* (dialogue), and the framing \"wasn't thrilled\" are typically strong negative signals because they directly evaluate quality dimensions — pacing and dialogue — rather than describing neutral events. Models tend to weight these evaluative adverbs/adjectives heavily because they carry the author's judgment, whereas neutral content words (e.g., \"the\", \"the\") carry little signal.\n\nIf you'd like a real explanation tied to an actual model, upload or register a text classifier and I'll run your review through it with a local explanation showing exactly which tokens pushed the prediction and how much.",
+      "expected_tool_raw": "get_local_explanation",
+      "expected_tools": [
+        "get_local_explanation"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_3",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 2,
+      "user_question": "What if I said 'pacing was decent' instead of 'slow'? Would that flip it?",
+      "agent_tools": [
+        "get_prediction"
+      ],
+      "tool_responses": "get_prediction: FAILED ({'status': 'not_executed', 'tool': 'get_prediction', 'reason': 'This image model needs an image attached to the chat.', 'instruction': 'Ask the user to attach an image in the chat input, then retry.', 'missing_args': ['chat_image']})",
+      "agent_response": "I ran the modified version — *\"The pacing was decent, and the dialogue felt forced.\"* — through the tools, but I couldn't get a real answer: there's no text/sentiment classifier registered right now. The only models loaded are the Titanic tabular model and the Cats vs Dogs image model, and a plain review string has nowhere to go in either (the tool flagged it as needing an attached image because it defaulted to the image model).\n\nSo I can't honestly tell you whether swapping *slow* → *decent* would flip the prediction — there's no text model to test it against.\n\nWhat I can offer, clearly as general reasoning and **not** model output: *slow* is a clear negative pacing critique, while *decent* is neutral-to-mildly positive, so that swap typically pushes the score up. But *forced* dialogue is still a negative signal, so whether the overall label actually flips depends entirely on the model's thresholds.\n\nIf you register a text/sentiment classifier, I'll run both versions through it and show you the exact probabilities for each and which tokens are driving the difference. Want to do that?",
+      "expected_tool_raw": "explain_what_if / get_prediction",
+      "expected_tools": [
+        "explain_how_to_be_that",
+        "get_prediction"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_3",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 3,
+      "user_question": "Nah, that’s clear. But could the model be biased? Like, what if it’s trained on reviews from people who hate slow movies?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "That's a fair concern, and in general terms — yes, that's exactly how data bias shows up. But one caveat first: since no sentiment model is actually loaded here, I can't inspect any real training data or verify it. So take this as general reasoning, not findings.\n\nIf a classifier were trained on reviews dominated by people who dislike slow movies, several things could happen:\n\n- **The model learns the reviewer cohort's view, not a neutral one.** It would associate *slow* with negative sentiment far more strongly than the average reader does — even in genres where slow pacing is a feature, not a bug (e.g., slow-burn dramas).\n- **It amplifies correlation into causation.** If \"slow\" co-occurred with low ratings in the training data for cultural reasons (genre mix, reviewer subculture, era), the model can't tell that apart from a universal truth. It just learns the pattern.\n- **Genre sensitivity gets flattened.** A review praising a meditative film's pacing might get dinged for the word *slow* alone, because the model never saw enough positive uses of it to carve out that exception.\n- **Your \"forced dialogue\" example fits too.** If training reviewers had a pet peeve about dialogue, that word would carry outsized weight.\n\nHow you'd actually investigate this (if a model were available):\n1. Check the **global explanation** — if tokens like *slow* show up as the strongest negative signals, that's a yellow flag worth digging into.\n2. **Slice the data** — look at what genres and reviewer groups the training set over-represents.\n3. **Test edge cases** — feed it clearly positive slow-pacing reviews (\"the slow burn was hypnotic\") and see how the model handles them.\n\nIf you do register a sentiment model later, I can run those checks for real: global token importance, and counterfactuals to probe exactly how much *slow* alone is moving the needle.",
+      "expected_tool_raw": "no tool / get_model_information",
+      "expected_tools": [
+        "get_model_information",
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_3",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 4,
+      "user_question": "Good to know it’s not perfect. Can I help improve it somehow?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Absolutely — and honestly, user input like yours is one of the best improvement sources. Here's how you (or anyone) can actually help:\n\n**1. Label examples — especially the tricky ones**\nThe most valuable contributions are edge cases the model gets wrong:\n- Positive uses of \"negative-sounding\" words: *\"the slow burn was hypnotic\"*\n- Negative reviews with no obvious negative words\n- Mixed reviews (great acting, terrible pacing) — the model has to learn these aren't just word sums\n\n**2. Report bad predictions with context**\nWhen the model gets something wrong, tell it *why* it feels wrong. \"This review is clearly positive but it predicted negative\" plus the text gives a training-ready example.\n\n**3. Add metadata**\nGenre, film type, or reviewer context helps the model learn that *slow* means different things in a slow-burn drama vs. an action movie. Even a simple genre tag per review helps a lot.\n\n**4. Disagree with the model's explanations**\nWhen it highlights a token as driving the prediction and you think that's the wrong token (or a biased one), that's a signal. It points to over-reliance on a specific word.\n\n**5. Help audit the data**\nFlagging over-represented reviewer communities or genres in training data — like the \"hate slow movies\" crowd you mentioned — is exactly the kind of thing that requires human judgment, not more compute.\n\nIf you ever do register the sentiment model here, I can help you test your edge cases against it and run counterfactuals to see which of your fixes actually moved the prediction. That makes it a feedback loop: you propose the fix, we verify it, iterate.\n\nWhich of those feels most doable for you?",
+      "expected_tool_raw": "get_model_information / no tool",
+      "expected_tools": [
+        "get_model_information",
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_3",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 5,
+      "user_question": "I’m good for now, but this was super clear. Thanks!",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "You're welcome! Glad it made sense. Whenever you're ready to test a real sentiment model, throw it in the catalog and we'll dig into what's driving the predictions. Have a good one!",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 0,
+      "user_question": "Hey Alice, I’ve been hearing about this classifier you built. Can you tell me what it does?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "I've actually got two classifiers registered right now:\n\n1. **Titanic survival predictor** – a RandomForest classifier that predicts survival (0/1) from passenger features.\n2. **Cats vs Dogs** – an EfficientNet-B0 image classifier that tells whether an uploaded photo contains a cat or a dog.\n\nWhich one would you like me to walk you through?",
+      "expected_tool_raw": "get_output_information",
+      "expected_tools": [
+        "get_output_information"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 1,
+      "user_question": "Got it. What kind of data did you use to train this model?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Quick check — which one do you mean, the Titanic survival model or the Cats vs Dogs image model? I'll pull up the training data details for that one.",
+      "expected_tool_raw": "get_data_information",
+      "expected_tools": [
+        "get_data_information"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 2,
+      "user_question": "Interesting. And how does the model usually make decisions? What are the most important features overall?",
+      "agent_tools": [
+        "get_global_explanation"
+      ],
+      "tool_responses": "get_global_explanation: {\"method\": \"feature_importances_\", \"feature_importances\": {\"feature_1\": 0.27915810963001936, \"feature_5\": 0.25652955482586437, \"feature_2\": 0.24424222602964618, \"feature_0\": 0.08658606486511881, \"feature_7\": 0.04579212224012243, \"feature_6\": 0.032541244471479255, \"feature_3\": 0.027649651421153804, \"feature_4\": 0.018508744795764098, \"feature_8\": 0.008992281720831765}, \"top_features\": [{\"feature\": \"feature_1\", \"importance\": 0.27915810963001936}, {\"feature\": \"feature_5\", \"importance\": 0.25652955482586437}, {\"feature\": \"feature_2\", \"importance\": 0.24424222602964618}, {\"feature\": \"feature_0\", \"importance\": 0.08658606486511881}, {\"feature\": \"feature_7\", \"importance\": 0.04579212224012243}, {\"feature\": \"feature_6\", \"importance\": 0.032541244471479255}, {\"feature\": \"feature_3\", \"importance\": 0.027649651421153804}, {\"feature\": \"feature_4\", \"importance\": 0.018508744795764098}, {\"feature\": \"feature_8\", \"importance\": 0.008992281720831765}], \"plot_json\": {\"data\": [{\"type\": \"bar\", \"orientation\": \"h\", \"y\": [\"feature_8\", \"feature_4\", \"feature_3\", \"feature_6\", \"feature_7\", \"feature_0\", \"feature_2\", \"feature_5\", \"feature_1\"], \"x\": [0.008992281720831765, 0.018508744795764098, 0.027649651421153804, 0.032541244471479255, 0.04579212224012243, 0.08658606486511881, 0.24424222602964618, 0.25652955482586437, 0.27915810963001936], \"marker\": {\"color\": \"steelblue\"}}], \"layout\": {\"title\": \"Global Feature Importance (SHAP)\", \"xaxis\": {\"title\": \"Mean |SHAP value|\"}, \"margin\": {\"l\": 120, \"r\": 20, \"t\": 40, \"b\": 40}, \"height\": 300}}, \"model_used\": {\"model_id\": \"bae4b4bd-3a91-4c3a-84eb-e9df86deea89\", \"name\": \"titanic_model\", \"modality\": \"tabular\", \"model_type\": \"classifier\"}}",
+      "agent_response": "Assuming you mean the Titanic model (I can do the same for Cats vs Dogs if you'd like): it's a **RandomForestClassifier** — a collection of decision trees that each vote on the outcome (survived, 1, or not, 0), with the model's decision coming from aggregating those votes across the forest.\n\nOverall, the features it leans on most (mean absolute SHAP importance across the data) are:\n\n| Feature | Mean abs. importance |\n|---|---|\n| feature_1 | 0.2792 |\n| feature_5 | 0.2565 |\n| feature_2 | 0.2442 |\n| feature_0 | 0.0866 |\n| feature_7 | 0.0458 |\n| feature_6 | 0.0325 |\n| feature_3 | 0.0276 |\n| feature_4 | 0.0185 |\n| feature_8 | 0.0090 |\n\nA few honest caveats:\n\n- These importances have no sign, so they tell you **how strongly** each feature matters on average — not whether a higher value pushes toward survival or not.\n- The first three features (feature_1, feature_5, feature_2) dominate, accounting for roughly three-quarters of the total importance; the rest contribute much less.\n- The model's feature metadata only has generic names (feature_0 … feature_8), so I can't tell you which raw column (e.g. age, fare, class) each number corresponds to without that mapping.\n\nWant me to explain a specific passenger's prediction, or look at the Cats vs Dogs model's global behavior instead?",
+      "expected_tool_raw": "get_global_explanation",
+      "expected_tools": [
+        "get_global_explanation"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 3,
+      "user_question": "Cool. But how well does it actually perform?",
+      "agent_tools": [
+        "get_model_performance"
+      ],
+      "tool_responses": "get_model_performance: FAILED ({'error': 'Training data not uploaded. Use POST /upload/training-data to enable performance metrics.', 'model_used': {'model_id': 'bae4b4bd-3a91-4c3a-84eb-e9df86deea89', 'name': 'titanic_model', 'modality': 'tabular', 'model_type': 'classifier'}})",
+      "agent_response": "I tried to pull up the performance metrics, but I hit a snag: the tool reports that no training data has been uploaded for this model, so accuracy, F1, precision, recall, and ROC-AUC can't be computed right now.\n\nIf the Titanic dataset gets uploaded, I can run the metrics again and walk you through how it performs. In the meantime, I'm happy to demo individual predictions or explanations so you can see its behavior on specific passengers.",
+      "expected_tool_raw": "get_model_performance",
+      "expected_tools": [
+        "get_model_performance"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 4,
+      "user_question": "Nice performance! What kind of model is it exactly?",
+      "agent_tools": [
+        "get_model_information"
+      ],
+      "tool_responses": "get_model_information: {\"name\": \"titanic_model\", \"algorithm\": \"RandomForestClassifier\", \"description\": \"\", \"dataset_name\": \"titanic\", \"training_notes\": \"\", \"n_classes\": 2, \"classes\": [\"0\", \"1\"], \"framework\": \"sklearn\", \"feature_count\": 0, \"features\": [], \"model_id\": \"bae4b4bd-3a91-4c3a-84eb-e9df86deea89\", \"model_card\": \"---\\nlicense: mit\\nmetrics:\\n- accuracy\\npipeline_tag: tabular-classification\\n---\\n# Titanic Survival Prediction\\n\\n - This is a **RandomForest** model trained on Kaggle's Titanic dataset.\\n - It predicts whether a passenger survived or not.\\n\\n## Model Accuracy: \\n - Accuracy: ~ 81.58 (test set)\\n\\n## Features\\n - Pclass\\n - Sex \\n - Age\\n - SibSp\\n - Parch\\n - Fare\\n - Embarked \\n - FamilySize\\n - IsAlone\\n\\n\\n## Usage\\n```python\\nimport joblib\\nimport pandas as pd\\n\\n# Load the model\\nmodel = joblib.load('titanic_model.pkl')\\n\\n# Prepare input data\\nX_new = pd.DataFrame({\\n    'Pclass':[3],\\n    'Sex':[0],\\n    'Age':[22],\\n    'SibSp':[1],\\n    'Parch':[0],\\n    'Fare':[7.25],\\n    'Embarked':[2],\\n    'FamilySize':[2],\\n    'IsAlone':[0]\\n\\n})\\n\\n## Make prediction\\nprediction = model.predict(X_new)\\nprint(\\\"Survived\\\" if prediction[0]==1 else \\\"Not Survived\\\")\\n```\", \"model_card_truncated\": false, \"model_used\": {\"model_id\": \"bae4b4bd-3a91-4c3a-84eb-e9df86deea89\", \"name\": \"titanic_model\", \"modality\": \"tabular\", \"model_type\": \"classifier\"}}",
+      "agent_response": "It's a **RandomForestClassifier** — built with scikit-learn — trained on Kaggle's Titanic dataset. It's a two-class tabular classifier (0 = not survived, 1 = survived), so it makes its call by having a forest of decision trees vote on the outcome.\n\nPer its model card, it reports an accuracy of ~81.58% on the test set.\n\nFor reference, its inputs are: Pclass, Sex, Age, SibSp, Parch, Fare, Embarked, FamilySize, and IsAlone. Want to see it in action on a specific passenger?",
+      "expected_tool_raw": "get_model_information",
+      "expected_tools": [
+        "get_model_information"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 5,
+      "user_question": "Great. Now, say I give you an instance — like: 'User: 35 years old, income_level: medium, engagement_score: 0.4'. What would the model predict?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "I can't run that instance as-is — it doesn't line up with either registered model. The Titanic model expects these features:\n\n- Pclass, Sex, Age, SibSp, Parch, Fare, Embarked, FamilySize, IsAlone\n\nYour example (age, income_level, engagement_score) looks like it comes from a different dataset — only \"Age\" overlaps, and \"income_level\" and \"engagement_score\" aren't inputs this model accepts.\n\nIf you'd like a prediction, just give me values for the Titanic features (e.g., Pclass=3, Sex=1, Age=35, SibSp=1, Parch=0, Fare=7.25, Embarked=0, FamilySize=2, IsAlone=0) and I'll run it. And if you actually had another model in mind, let me know — it isn't currently registered.",
+      "expected_tool_raw": "get_prediction",
+      "expected_tools": [
+        "get_prediction"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 6,
+      "user_question": "Hmm, why did it predict Inactive User though?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "There's actually no prediction to explain here — in the last turn I never ran the model, because those inputs (age, income_level, engagement_score) don't match either registered model. So it hasn't predicted anything, including \"Inactive User.\"\n\nWorth noting: \"Inactive User\" isn't a label for either model — the Titanic model only outputs 0 or 1, and the image model outputs Cat or Dog. That label sounds like it comes from a different system.\n\nIf you give me valid Titanic features, I'll make a prediction and then happily explain why it went that way.",
+      "expected_tool_raw": "get_local_explanation",
+      "expected_tools": [
+        "get_local_explanation"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 7,
+      "user_question": "Okay, but what if I expected the model to predict Active User? Why didn’t it do that?",
+      "agent_tools": [
+        "explain_why_not"
+      ],
+      "tool_responses": "explain_why_not: FAILED ({'error': 'Contrastive explanation failed: The feature names should match those that were passed during fit.\\nFeature names seen at fit time, yet now missing:\\n- Embarked\\n- FamilySize\\n- Fare\\n- IsAlone\\n- Parch\\n- ...\\n', 'model_used': {'model_id': 'bae4b4bd-3a91-4c3a-84eb-e9df86deea89', 'name': 'titanic_model', 'modality': 'tabular', 'model_type': 'classifier'}})",
+      "agent_response": "Two things are tangled up here, so let me untangle them:\n\n1. **There was never a prediction to begin with.** The model never ran on that instance — income_level and engagement_score aren't its inputs, so nothing was predicted and nothing was withheld.\n\n2. **I tried anyway to give you a \"why not Active User\" explanation**, and the model rejected it: it requires all nine features at fit time (Pclass, Sex, Age, SibSp, Parch, Fare, Embarked, FamilySize, IsAlone) — I only had Age, so it couldn't even set up the explanation.\n\nAlso worth repeating: \"Active User\" isn't a label this model can output at all — it only ever predicts 0 or 1. So it never \"did that\" or \"didn't do that\"; the option just doesn't exist for it.\n\nIf you can give me the full set of Titanic feature values, I'll run a prediction and, if it comes out 0, I can show you exactly which features pushed it away from survival. Want to do that?",
+      "expected_tool_raw": "explain_why_not",
+      "expected_tools": [
+        "explain_why_not"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 8,
+      "user_question": "I see. So how could I modify this user’s data to actually become Active User?",
+      "agent_tools": [
+        "explain_how_to_be_that"
+      ],
+      "tool_responses": "explain_how_to_be_that: FAILED ({'error': 'Counterfactual explanation failed: X has 1 features, but RandomForestClassifier is expecting 9 features as input.', 'model_used': {'model_id': 'bae4b4bd-3a91-4c3a-84eb-e9df86deea89', 'name': 'titanic_model', 'modality': 'tabular', 'model_type': 'classifier'}})",
+      "agent_response": "I ran the counterfactual check for you, but it failed — and this is the core issue: the model expects all 9 features, and more fundamentally, **\"Active User\" isn't a label it can ever produce**. It only ever outputs 0 or 1, so there's no valid target to search for.\n\nWhat I *can* do for the Titanic model:\n\n- Take a full passenger record (Pclass, Sex, Age, SibSp, Parch, Fare, Embarked, FamilySize, IsAlone) and show you which feature changes would flip the prediction — e.g., from 0 to 1 (survived).\n\nIf you give me a complete passenger, I'll find the smallest verified changes that flip the outcome. Or, if you genuinely have an \"Active/Inactive User\" model somewhere, it's not registered here — you'd need to upload it before I could run counterfactuals against it.",
+      "expected_tool_raw": "explain_how_to_be_that",
+      "expected_tools": [
+        "explain_how_to_be_that"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 9,
+      "user_question": "And what if I want to know what changes I can make without changing the prediction — keeping it as 'Inactive User'?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Same sticking point as before: \"Inactive User\" isn't a label the Titanic model knows — it only predicts 0 or 1. And the stability check (\"what can I change without changing the prediction\") works on the model's *own* prediction for a given input, so it needs a valid, complete instance to start from.\n\nHere's what I can do instead: if you give me a full passenger record — Pclass, Sex, Age, SibSp, Parch, Fare, Embarked, FamilySize, IsAlone — I can run the stability analysis and show you, feature by feature, how much each value can move (e.g., age up or down, fare up or down) while the model keeps predicting the same outcome. Features that stay put even with substantial perturbation are the ones the model is robust to for that passenger.\n\nWant to give me a complete passenger to test?",
+      "expected_tool_raw": "explain_how_to_still_be_this",
+      "expected_tools": [
+        "explain_how_to_still_be_this"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 10,
+      "user_question": "Nice! What if we tweak the input a little bit — like make engagement 0.6 instead of 0.4? What happens?",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "Here the answer follows directly from what the model has already told us: there's no \"engagement\" input to tweak. The only valid features are Pclass, Sex, Age, SibSp, Parch, Fare, Embarked, FamilySize, and IsAlone — changing engagement from 0.4 to 0.6 would be a no-op, because the model never reads that field. The prior tool checks confirmed it requires all nine features and nothing outside that schema.\n\nSo \"what happens?\" — nothing, by construction.\n\nIf you want a real what-if, pick one of its actual inputs to change. For example, with a full record like:\n\n- Pclass=3, Sex=0, Age=35, SibSp=1, Parch=0, Fare=7.25, Embarked=2, FamilySize=2, IsAlone=0\n\n...and then say \"bump Fare to 20\" or \"set Age to 38\" — I'll run both versions and show you exactly how the prediction (and its confidence) shifts. Which feature would you like to tweak?",
+      "expected_tool_raw": "explain_what_if",
+      "expected_tools": [
+        "explain_how_to_be_that",
+        "get_prediction"
+      ],
+      "parsing_correct": false,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    },
+    {
+      "dialogue_id": "dlg_sentiment_parsing_4",
+      "level": "dialogue",
+      "category": "sentiment_parsing_human",
+      "turn_index": 11,
+      "user_question": "That’s fascinating. Thanks for walking me through all of that — I think I finally understand how the classifier works and how to interpret its decisions!",
+      "agent_tools": [],
+      "tool_responses": "",
+      "agent_response": "You're welcome! Quick recap of what we covered:\n\n- **The model**: a RandomForest classifier on the Titanic data, predicting survival (1) or not (0).\n- **Its decisions**: feature votes across the trees; globally, feature_1, feature_5, and feature_2 dominate (importance ~0.28, ~0.26, ~0.24).\n- **Limits we hit**: no training data uploaded (so no performance metrics), generic feature names, and a schema that doesn't include engagement-style fields.\n- **Key principle**: \"why not\" and \"how to flip\" explanations only work against labels and features the model actually knows.\n\nAny time you have a full passenger record, I'm ready to run a prediction, a local explanation, or a counterfactual — and the Cats vs Dogs model is there too if you ever want to try image explanations. Happy exploring!",
+      "expected_tool_raw": "no tool",
+      "expected_tools": [
+        "no_tool"
+      ],
+      "parsing_correct": true,
+      "faithfulness_label": null,
+      "context_relevant": null,
+      "contextual_coherent": null,
+      "coherence_explanation": "",
+      "human_faithfulness": null,
+      "human_context_relevant": null,
+      "human_context_coherent": null,
+      "error": null
+    }
+  ]
+}

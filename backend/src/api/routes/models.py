@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import PlainTextResponse
 
 from src.api.schemas import (
     ActivateResponse,
@@ -21,6 +22,17 @@ async def list_models() -> ModelListResponse:
     summaries = [ModelSummary(**entry) for entry in build_model_catalog()]
 
     return ModelListResponse(models=summaries)
+
+
+@router.get("/{model_id}/card", response_class=PlainTextResponse)
+async def download_model_card(model_id: str) -> PlainTextResponse:
+    metadata = meta_module.get(model_id)
+    if metadata is None or not metadata.model_card:
+        raise HTTPException(404, "No model card for this model")
+    return PlainTextResponse(
+        metadata.model_card,
+        headers={"Content-Disposition": 'attachment; filename="README.md"'},
+    )
 
 
 @router.post("/{model_id}/activate", response_model=ActivateResponse)

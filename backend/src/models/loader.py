@@ -224,7 +224,7 @@ def restore_registry(upload_dir: Path) -> int:
         return 0
 
     restored = 0
-    preprocessing_migrated = False
+    registry_migrated = False
     for model_id, entry in data.get("models", {}).items():
         model_path = Path(entry["path"])
         if not model_path.exists():
@@ -254,6 +254,19 @@ def restore_registry(upload_dir: Path) -> int:
             training_data_path=Path(tdp) if tdp else None,
             preprocessing=entry.get("preprocessing"),
         )
+        # Older releases could register the first array inside a joblib pipeline.
+        if entry.get("modality") == "unknown":
+            modality = _detect_modality(model)
+            if modality != "unknown":
+                record.modality = modality
+                if record.framework == "unknown":
+                    record.framework = _detect_framework(model)
+                if record.model_type == "unknown":
+                    record.model_type = _detect_model_type(model)
+                if not record.classes and (classes := _get_classes(model)) is not None:
+                    record.classes = [str(label) for label in classes]
+                    record.n_classes = len(classes)
+                registry_migrated = True
         _REGISTRY[model_id] = record
 
         if "metadata" in entry:
@@ -266,7 +279,7 @@ def restore_registry(upload_dir: Path) -> int:
         before_preprocessing = record.preprocessing
         _ensure_known_image_preprocessing(record)
         if record.preprocessing != before_preprocessing:
-            preprocessing_migrated = True
+            registry_migrated = True
 
         restored += 1
 
@@ -276,7 +289,7 @@ def restore_registry(upload_dir: Path) -> int:
     elif _REGISTRY:
         _ACTIVE_MODEL_ID = next(iter(_REGISTRY))
 
-    if preprocessing_migrated:
+    if registry_migrated:
         save_registry(upload_dir)
 
     return restored
@@ -297,24 +310,35 @@ def _deserialize_model(path: Path) -> Any:
     if suffix == ".pt":
         import torch
 
-        model = torch.jit.load(str(path), map_location="cpu")
+        try:
+            model = torch.jit.load(str(path), map_location="cpu")
+        except RuntimeError as exc:
+            if "failed locating file constants.pkl" not in str(exc):
+                raise
+            raise ValueError(
+                "SIMXAI requires a TorchScript .pt image model. The archive is missing "
+                "constants.pkl, which is common with torch.save checkpoints. "
+                "In your training environment, restore the trained model and export it "
+                "with torch.jit.script(model.eval()).save('model_scripted.pt')."
+            ) from exc
         model.eval()
         return model
 
     try:
-        with open(path, "rb") as f:
-            return pickle.load(f)  # noqa: S301 — trusted artifacts only; unsafe for untrusted files.
-    except pickle.UnpicklingError as pickle_exc:
-        try:
-            import joblib
-        except ImportError as import_exc:
-            raise pickle_exc from import_exc
+        import joblib
+    except ImportError:
+        with path.open("rb") as file:
+            return pickle.load(file)  # noqa: S301 — caller must trust the uploaded artifact.
 
-        logger.info("pickle.load failed for %s; retrying with joblib.load", path)
-        try:
-            return joblib.load(path)
-        except Exception as joblib_exc:
-            raise pickle_exc from joblib_exc
+    # joblib also reads plain pickle files. pickle.load can stop at a nested
+    # object array in a joblib stream and return it in place of the estimator.
+    try:
+        return joblib.load(path)
+    except KeyError as exc:
+        opcode = exc.args[0] if exc.args else None
+        if not isinstance(opcode, int) or not 0 <= opcode <= 255:
+            raise
+        raise pickle.UnpicklingError(f"invalid load key, {chr(opcode)!r}.") from exc
 
 
 def _detect_model_type(model: Any) -> str:

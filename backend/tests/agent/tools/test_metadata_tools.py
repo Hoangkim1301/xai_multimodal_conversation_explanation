@@ -54,6 +54,7 @@ def test_model_info_returns_populated_dict(iris_record, iris_metadata):
     result = get_model_information.invoke({})
     assert "error" not in result
     assert result["name"] == "Iris classifier"
+    assert result["dataset_name"] == "Iris"
     assert result["framework"] == "sklearn"
     assert result["n_classes"] == 3
     assert isinstance(result["classes"], list)

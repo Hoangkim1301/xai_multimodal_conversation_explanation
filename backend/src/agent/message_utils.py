@@ -2,7 +2,7 @@ import json
 import re
 from typing import Any
 
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 _THINK_PATTERN = re.compile(r"<think>([\s\S]*?)</think>", re.IGNORECASE)
 
@@ -155,16 +155,60 @@ def _omit_image_payloads(value: Any) -> Any:
     return value
 
 
+def _strip_non_data_human_images(message: HumanMessage) -> HumanMessage:
+    """Remove UI-only image_url blocks (not ``data:`` URIs) before LLM calls."""
+    if not isinstance(message.content, list):
+        return message
+
+    kept: list[Any] = []
+    removed = False
+    for item in message.content:
+        if isinstance(item, dict) and item.get("type") == "image_url":
+            image_url = item.get("image_url")
+            url = image_url.get("url") if isinstance(image_url, dict) else image_url
+            if isinstance(url, str) and not url.startswith("data:"):
+                removed = True
+                continue
+        kept.append(item)
+
+    if not removed:
+        return message
+
+    has_media = any(
+        isinstance(item, dict) and item.get("type") not in {"text", "text_delta"} for item in kept
+    )
+    if not has_media:
+        text_parts = []
+        for item in kept:
+            if isinstance(item, str):
+                if item.strip():
+                    text_parts.append(item.strip())
+            elif (
+                isinstance(item, dict)
+                and isinstance(item.get("text"), str)
+                and item["text"].strip()
+            ):
+                text_parts.append(item["text"].strip())
+        collapsed = "\n".join(text_parts) if text_parts else "[image]"
+        return message.model_copy(update={"content": collapsed})
+
+    return message.model_copy(update={"content": kept})
+
+
 def without_image_payloads(messages: list) -> list:
     """Messages for the LLM with base64 images removed from tool results.
 
     Heatmaps and overlays are for the user's screen. As base64 text they can run
     past the model's context window (a 400x534 photo gave 190k tokens), so the model
-    sees a notice instead. The stored messages are not changed.
+    sees a notice instead. Also strips UI-only image attachment URLs from
+    HumanMessages (keeping ``data:`` URIs injected by ``with_thread_image``).
+    The stored messages are not changed.
     """
     result = []
     for message in messages:
-        if isinstance(message, ToolMessage) and isinstance(message.content, str):
+        if isinstance(message, HumanMessage):
+            message = _strip_non_data_human_images(message)
+        elif isinstance(message, ToolMessage) and isinstance(message.content, str):
             try:
                 payload = json.loads(message.content)
             except ValueError:

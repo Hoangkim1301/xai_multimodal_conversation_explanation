@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
+import ChatUserMessage from "./components/Chat/ChatUserMessage";
 import MarkdownText from "./components/Chat/MarkdownText";
 import ToolFallback from "./components/Chat/ToolFallback";
 import ConversationList from "./components/Chat/ConversationList";
+import LlmSwitcher from "./components/Chat/LlmSwitcher";
 import ModelUpload from "./components/Upload/ModelUpload";
 import CsvUpload from "./components/Upload/CsvUpload";
 import MetadataForm from "./components/Upload/MetadataForm";
@@ -24,7 +26,9 @@ import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
 import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import LlmSettingsDialog from "./components/Setup/LlmSettingsDialog";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
+import { supportsThinkingToggle } from "./services/api";
 
+const THINKING_STORAGE_KEY = "xai-thinking-enabled";
 const THEME_STORAGE_KEY = "xai-theme";
 
 // Empty-chat prompts. Each maps to a tool the agent already has.
@@ -49,7 +53,27 @@ export default function App() {
   // Runtime lives at the top level so AssistantRuntimeProvider wraps
   // both the sidebar (ConversationList) and the chat area. This lets
   // ConversationList use useThreadListNew / useThreadListItemTrigger.
-  const runtime = useXAIRuntime();
+  const [canToggleThinking, setCanToggleThinking] = useState(false);
+  const [thinkingEnabled, setThinkingEnabled] = useState(
+    () => window.localStorage.getItem(THINKING_STORAGE_KEY) !== "false",
+  );
+  const runtime = useXAIRuntime(thinkingEnabled);
+
+  const [llmStatus, setLlmStatus] = useState(null);
+  const llmBusy = llmStatus?.state === "loading";
+  const activeLlm = llmStatus?.active ?? null;
+
+  // Re-check after every model switch: only some models support the toggle.
+  useEffect(() => {
+    if (llmBusy) return undefined;
+    const controller = new AbortController();
+    supportsThinkingToggle(controller.signal)
+      .then((supported) => {
+        if (!controller.signal.aborted) setCanToggleThinking(supported);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [activeLlm, llmBusy]);
 
   const [theme, setTheme] = useState(getInitialTheme);
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
@@ -122,6 +146,23 @@ export default function App() {
 
           {/* Models button at the bottom */}
           <div className="space-y-2 border-t border-gray-100 p-3 dark:border-gray-800">
+            <LlmSwitcher onStatusChange={setLlmStatus} />
+            {canToggleThinking && (
+              <label className="mb-3 flex cursor-pointer items-center justify-between gap-2 px-1 text-sm text-gray-700 dark:text-gray-200">
+                Thinking mode
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={thinkingEnabled}
+                  onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setThinkingEnabled(enabled);
+                    window.localStorage.setItem(THINKING_STORAGE_KEY, String(enabled));
+                  }}
+                  className="h-4 w-4 accent-blue-600"
+                />
+              </label>
+            )}
             <button
               onClick={() => setModelPanelOpen(true)}
               className="w-full rounded-lg bg-gray-100 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
@@ -138,10 +179,19 @@ export default function App() {
         </aside>
 
         {/* ── Main Chat Area ── */}
-        <main className="flex-1 min-w-0">
+        <main className="relative flex-1 min-w-0">
+          {llmBusy && (
+            <div
+              role="status"
+              className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-gray-700 backdrop-blur-sm dark:bg-gray-950/80 dark:text-gray-200"
+            >
+              Switching language model… chat is unavailable until it has loaded.
+            </div>
+          )}
           <Thread
             components={{
               AssistantMessage: AssistantReasoningMessage,
+              UserMessage: ChatUserMessage,
               Composer: ChatImageComposer,
               MessagesFooter: PendingRunIndicator,
             }}

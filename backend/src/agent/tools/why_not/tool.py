@@ -7,7 +7,12 @@ from src.xai.tabular import TabularExplainer
 
 
 @tool(parse_docstring=True)
-def explain_why_not(instance: dict, expected_label: str, model_id: str | None = None) -> dict:
+def explain_why_not(
+    instance: dict,
+    expected_label: str,
+    method: str | None = None,
+    model_id: str | None = None,
+) -> dict:
     """Explain why an expected label was not predicted for an instance.
 
     Use when the user asks why the model did not predict a specific label ("why not Y?").
@@ -18,6 +23,9 @@ def explain_why_not(instance: dict, expected_label: str, model_id: str | None = 
             and image models take {} because the chat attachment supplies the image.
         expected_label: The label the user expected instead (use a class label from the model
             catalog).
+        method: Optional attribution method override for image models: "auto" (default GEFA),
+            "gefa", "integrated_gradients", "gradcam", "occlusion", or "lime". Omit unless the
+            user asks for a specific method.
         model_id: model_id from the model catalog; omit when only one model exists.
     """
     record = resolve_model(model_id)
@@ -25,7 +33,7 @@ def explain_why_not(instance: dict, expected_label: str, model_id: str | None = 
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        return _why_not_image(record, instance, expected_label)
+        return _why_not_image(record, instance, expected_label, method=method)
     if record.modality == "text":
         return _why_not_text(record, instance, expected_label)
 
@@ -52,7 +60,7 @@ def _label_for_index(idx: int, record) -> str:
     return str(idx)
 
 
-def _why_not_image(record, instance: dict, expected_label: str) -> dict:
+def _why_not_image(record, instance: dict, expected_label: str, method: str | None = None) -> dict:
     from src.models.instance_store import load_image
     from src.xai.image import ImageExplainer
 
@@ -103,7 +111,7 @@ def _why_not_image(record, instance: dict, expected_label: str) -> dict:
         record.model,
         tensor,
         target_class=expected_idx,
-        method="auto",
+        method=method or "auto",
         original_image=original_image,
         transform_info=transform_info.to_dict(),
     )

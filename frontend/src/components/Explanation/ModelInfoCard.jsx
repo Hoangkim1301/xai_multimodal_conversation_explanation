@@ -75,6 +75,12 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
                 <span className="text-gray-400 dark:text-gray-500">Algorithm</span>
                 <p className="font-medium text-gray-700 dark:text-gray-200">{algorithm}</p>
           </div>
+          {data.dataset_name && (
+            <div>
+              <span className="text-gray-400 dark:text-gray-500">Dataset</span>
+              <p className="font-medium text-gray-700 dark:text-gray-200">{data.dataset_name}</p>
+            </div>
+          )}
           <div>
                 <span className="text-gray-400 dark:text-gray-500">Framework</span>
                 <p className="font-medium text-gray-700 dark:text-gray-200">{framework}</p>
@@ -112,7 +118,19 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
           </div>
         )}
 
-        {!description && !trainingNotes && (
+        {data.model_card && (
+          <details className="border-t border-gray-100 pt-2 text-sm dark:border-gray-800">
+            <summary className="cursor-pointer">Model card</summary>
+            <pre className="my-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">
+              {data.model_card}{data.model_card_truncated ? "…" : ""}
+            </pre>
+            <a className="underline" href={`/api/models/${encodeURIComponent(modelId)}/card`} download="README.md">
+              Download full model card
+            </a>
+          </details>
+        )}
+
+        {!description && !trainingNotes && !data.model_card && (
           <div className="border-t border-gray-100 pt-2 text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500">
             No extra model notes were provided with this upload.
           </div>

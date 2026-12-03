@@ -1,12 +1,49 @@
 const API_BASE = "/api";
 
+export async function supportsThinkingToggle(signal) {
+  const response = await fetch(`${API_BASE}/health`, { signal });
+  return response.ok && (await response.json()).supports_thinking_toggle === true;
+}
+
+// ---------------------------------------------------------------------------
+// LLM switcher (cluster deployment only; the controller sits behind /modelctl)
+// ---------------------------------------------------------------------------
+
+const MODELCTL_BASE = "/modelctl";
+
+/**
+ * Returns the controller status, or null when this deployment has no switcher.
+ * Throws when the controller could not be reached or answered with an error, so the caller can
+ * keep its last known state instead of treating a failed poll as "no switcher".
+ */
+export async function getLlmStatus(signal) {
+  const response = await fetch(`${MODELCTL_BASE}/status`, { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Model controller returned ${response.status}`);
+  // Without the controller the SPA fallback answers with index.html.
+  if (!(response.headers.get("content-type") ?? "").includes("application/json")) return null;
+  return await response.json();
+}
+
+export async function selectLlm(id) {
+  const response = await fetch(`${MODELCTL_BASE}/select`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error ?? `Could not switch model: ${response.status}`);
+  return body;
+}
+
 // ---------------------------------------------------------------------------
 // Model upload
 // ---------------------------------------------------------------------------
 
-export async function uploadModel(file, metadata) {
+export async function uploadModel(file, metadata, modelCard) {
   const formData = new FormData();
   formData.append("file", file);
+  if (modelCard) formData.append("model_card", modelCard);
   formData.append("metadata", JSON.stringify(metadata));
 
   const response = await fetch(`${API_BASE}/upload`, {
@@ -19,6 +56,19 @@ export async function uploadModel(file, metadata) {
     throw new Error(error.detail ?? `Upload failed: ${response.status}`);
   }
 
+  return response.json();
+}
+
+export async function inspectModelCard(file, signal) {
+  const form = new FormData();
+  form.append("model_card", file);
+  const response = await fetch(`${API_BASE}/upload/model-card/inspect`, {
+    method: "POST", body: form, signal,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? "Could not read the model card.");
+  }
   return response.json();
 }
 
@@ -112,10 +162,11 @@ export async function uploadTrainingData(modelId, file) {
 // Per-chat instance upload
 // ---------------------------------------------------------------------------
 
-export async function uploadInstance(file, threadId) {
+export async function uploadInstance(file, threadId, { preservePrevious = false } = {}) {
   const formData = new FormData();
   formData.append("file", file);
   if (threadId) formData.append("thread_id", threadId);
+  if (preservePrevious) formData.append("preserve_previous", "true");
 
   const response = await fetch(`${API_BASE}/upload/instance`, {
     method: "POST",
@@ -152,4 +203,8 @@ export async function deleteThreadInstance(threadId) {
 
 export function threadInstanceContentUrl(threadId) {
   return `${API_BASE}/threads/${encodeURIComponent(threadId)}/instance/content`;
+}
+
+export function threadInstanceItemContentUrl(threadId, instanceId) {
+  return `${API_BASE}/threads/${encodeURIComponent(threadId)}/instances/${encodeURIComponent(instanceId)}/content`;
 }

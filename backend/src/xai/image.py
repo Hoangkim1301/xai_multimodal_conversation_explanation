@@ -1,4 +1,4 @@
-"""Image explainer: Grad-CAM, occlusion sensitivity, and LIME for classifiers."""
+"""Image explainer: GEFA, Integrated Gradients, Grad-CAM, occlusion, and LIME."""
 
 import base64
 import io
@@ -78,15 +78,24 @@ class ImageExplainer(ExplainerBase):
                           uses the predicted class.
             layer_name: Name of the conv layer for Grad-CAM.
                         Defaults to the last conv layer.
-            method: "auto", "gradcam", "occlusion", or "lime".
+            method: "auto", "gefa", "integrated_gradients" (alias "ig"),
+                    "gradcam", "occlusion", or "lime".
             n_segments: Number of superpixels for LIME segmentation.
 
         Returns:
             Dict with keys: method, predicted_label, heatmap_b64,
             overlay_b64, top_regions, error (str|None).
         """
+        raw_method = (method or "auto").strip().lower().replace("-", "_").replace(" ", "_")
+        if raw_method in ("ig", "integrated_gradient", "integrated_gradients"):
+            method_key = "integrated_gradients"
+        elif raw_method == "grad_cam":
+            method_key = "gradcam"
+        else:
+            method_key = raw_method
+
         try:
-            if method == "lime":
+            if method_key == "lime":
                 return self._lime_explain(
                     model,
                     instance,
@@ -96,8 +105,48 @@ class ImageExplainer(ExplainerBase):
                     transform_info,
                 )
 
-            if method in ("gradcam", "auto"):
-                result = self._gradcam_explain(
+            if method_key == "integrated_gradients":
+                return self._integrated_gradients_explain(
+                    model,
+                    instance,
+                    target_class,
+                    original_image=original_image,
+                    transform_info=transform_info,
+                    n_steps=kwargs.get("n_steps"),
+                    baseline=kwargs.get("baseline"),
+                    quadrature=kwargs.get("quadrature", "gauss_legendre"),
+                    score_mode=kwargs.get("score_mode", "logit"),
+                    contrast_class=kwargs.get("contrast_class"),
+                    output_type=kwargs.get("output_type", "auto"),
+                    n_noise_samples=int(kwargs.get("n_noise_samples", 1)),
+                    noise_std=float(kwargs.get("noise_std", 0.1)),
+                    display_sigma=float(kwargs.get("display_sigma", 2.0)),
+                    percentile_clip=float(kwargs.get("percentile_clip", 99.0)),
+                )
+
+            if method_key in ("gefa", "auto"):
+                result = self._gefa_explain(
+                    model,
+                    instance,
+                    target_class,
+                    original_image=original_image,
+                    transform_info=transform_info,
+                    sample_num=kwargs.get("sample_num"),
+                    baseline=kwargs.get("baseline"),
+                    quality_mode=kwargs.get("quality_mode"),
+                    score_mode=kwargs.get("score_mode", "logit"),
+                    contrast_class=kwargs.get("contrast_class"),
+                    output_type=kwargs.get("output_type", "auto"),
+                    control_variate=kwargs.get("control_variate", "paper_eq9"),
+                    visual_enhanced=bool(kwargs.get("visual_enhanced", False)),
+                )
+                if "error" not in result:
+                    return result
+                if method_key == "gefa":
+                    return result
+
+            if method_key == "gradcam":
+                return self._gradcam_explain(
                     model,
                     instance,
                     target_class,
@@ -105,12 +154,8 @@ class ImageExplainer(ExplainerBase):
                     original_image,
                     transform_info,
                 )
-                if "error" not in result:
-                    return result
-                if method == "gradcam":
-                    return result
 
-            if method in ("occlusion", "auto"):
+            if method_key in ("occlusion", "auto"):
                 result = self._occlusion_explain(
                     model,
                     instance,
@@ -120,14 +165,14 @@ class ImageExplainer(ExplainerBase):
                 )
                 if "error" not in result:
                     return result
-                if method == "occlusion":
+                if method_key == "occlusion":
                     return result
 
             return {
                 "error": (
                     f"Could not generate explanation with method '{method}'. "
-                    "Grad-CAM needs an eager PyTorch CNN; occlusion sensitivity "
-                    "needs a callable image model."
+                    "Supported image attribution methods are 'gefa', 'integrated_gradients', "
+                    "'occlusion', 'lime', and 'gradcam'."
                 ),
                 "method": method,
             }
@@ -162,7 +207,15 @@ class ImageExplainer(ExplainerBase):
             model.eval()
             accumulated = None
             count = 0
-            method = "gradcam_global"
+            requested_method = (
+                str(kwargs.get("method") or "gefa")
+                .strip()
+                .lower()
+                .replace("-", "_")
+                .replace(" ", "_")
+            )
+            use_ig = requested_method in ("ig", "integrated_gradient", "integrated_gradients")
+            method = "integrated_gradients_global" if use_ig else "gefa_global"
 
             for i, batch in enumerate(training_data):
                 if i >= n_samples:
@@ -173,12 +226,24 @@ class ImageExplainer(ExplainerBase):
                     continue
 
                 try:
-                    result = self._compute_gradcam_heatmap(
-                        model, tensor, target_class=None, layer_name=layer_name
-                    )
+                    if use_ig:
+                        result = self._compute_integrated_gradients_heatmap(
+                            model,
+                            tensor,
+                            target_class=None,
+                            n_steps=kwargs.get("n_steps"),
+                            baseline=kwargs.get("baseline"),
+                        )
+                    else:
+                        result = self._compute_gefa_heatmap(
+                            model,
+                            tensor,
+                            target_class=None,
+                            sample_num=kwargs.get("sample_num", 128),
+                        )
                 except Exception:
                     result = None
-                if result is None:
+                if result is None or "error" in result:
                     result = self._compute_occlusion_heatmap(model, tensor)
                     method = "occlusion_global"
                 if result is None or "error" in result:
@@ -204,6 +269,316 @@ class ImageExplainer(ExplainerBase):
 
         except Exception as exc:
             return {"error": f"Global image explanation failed: {exc}"}
+
+    def _integrated_gradients_explain(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
+        n_steps: int | None = None,
+        baseline: Any = None,
+        quadrature: str = "gauss_legendre",
+        score_mode: str = "logit",
+        contrast_class: int | None = None,
+        output_type: str = "auto",
+        n_noise_samples: int = 1,
+        noise_std: float = 0.1,
+        display_sigma: float = 2.0,
+        percentile_clip: float = 99.0,
+    ) -> dict:
+        """Generate an Integrated Gradients attribution heatmap for one image."""
+        result = self._compute_integrated_gradients_heatmap(
+            model,
+            instance,
+            target_class=target_class,
+            n_steps=n_steps,
+            baseline=baseline,
+            quadrature=quadrature,
+            score_mode=score_mode,
+            contrast_class=contrast_class,
+            output_type=output_type,
+            n_noise_samples=n_noise_samples,
+            noise_std=noise_std,
+            display_sigma=display_sigma,
+            percentile_clip=percentile_clip,
+        )
+        if result is None or "error" in result:
+            return result or {
+                "error": "Integrated Gradients attribution failed.",
+                "method": "integrated_gradients",
+            }
+
+        visual = self._build_visual_result(
+            method="integrated_gradients",
+            model=model,
+            heatmap=result["heatmap"],
+            predicted_class_index=result["predicted_class"],
+            target_class_index=result["target_class"],
+            original_image=original_image,
+            transform_info=transform_info,
+        )
+        visual["n_steps"] = result["n_steps"]
+        visual["quadrature"] = result["quadrature"]
+        visual["baseline"] = result["baseline"]
+        visual["score_mode"] = result["score_mode"]
+        visual["convergence_delta"] = round(float(result["convergence_delta"]), 6)
+        visual["relative_delta"] = round(float(result["relative_delta"]), 6)
+        visual["target_score"] = round(float(result["target_score"]), 6)
+        visual["baseline_score"] = round(float(result["baseline_score"]), 6)
+        return visual
+
+    def _compute_integrated_gradients_heatmap(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None = None,
+        n_steps: int | None = None,
+        baseline: Any = None,
+        quadrature: str = "gauss_legendre",
+        score_mode: str = "logit",
+        contrast_class: int | None = None,
+        output_type: str = "auto",
+        n_noise_samples: int = 1,
+        noise_std: float = 0.1,
+        display_sigma: float = 2.0,
+        percentile_clip: float = 99.0,
+    ) -> dict | None:
+        """Compute exact Integrated Gradients attribution and a display-ready heatmap."""
+        try:
+            from src.config.settings import settings
+            from src.xai.integrated_gradients import (
+                IntegratedGradients4Image,
+                format_ig_display_heatmap,
+            )
+
+            tensor = self._ensure_tensor(instance)
+            if tensor is None:
+                return {"error": "Invalid image input — expected a tensor or array."}
+            if tensor.shape[0] != 1:
+                return {"error": "Integrated Gradients expects one image at a time."}
+
+            used_steps = int(n_steps) if n_steps is not None else int(settings.ig_steps)
+            used_baseline = baseline if baseline is not None else settings.ig_baseline
+
+            explainer = IntegratedGradients4Image(
+                n_steps=used_steps,
+                baseline=used_baseline,
+                quadrature=quadrature,
+                n_noise_samples=n_noise_samples,
+                noise_std=noise_std,
+            )
+            ig_res = explainer.explain(
+                model,
+                tensor,
+                target_class=target_class,
+                score_mode=score_mode,
+                contrast_class=contrast_class,
+                output_type=output_type,
+                return_details=True,
+            )
+            heatmap = format_ig_display_heatmap(
+                ig_res.spatial_attribution,
+                positive_only=True,
+                display_sigma=display_sigma,
+                percentile_clip=percentile_clip,
+            )
+            return {
+                "heatmap": heatmap,
+                "raw_attribution": (
+                    ig_res.spatial_attribution.squeeze(0).detach().cpu().numpy().astype(np.float32)
+                ),
+                "predicted_class": ig_res.predicted_class,
+                "target_class": ig_res.target_class,
+                "n_steps": ig_res.n_steps,
+                "quadrature": ig_res.quadrature,
+                "baseline": ig_res.baseline_kind,
+                "score_mode": score_mode,
+                "convergence_delta": ig_res.convergence_delta,
+                "relative_delta": ig_res.relative_delta,
+                "target_score": ig_res.target_score,
+                "baseline_score": ig_res.baseline_score,
+            }
+        except ImportError:
+            return {"error": "PyTorch is required for Integrated Gradients attribution."}
+        except Exception as exc:
+            return {
+                "error": f"Integrated Gradients attribution failed: {exc}",
+                "method": "integrated_gradients",
+            }
+
+    def _gefa_explain(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None,
+        original_image: Any | None = None,
+        transform_info: dict[str, Any] | None = None,
+        sample_num: int | None = None,
+        baseline: Any = None,
+        quality_mode: str | None = None,
+        score_mode: str = "logit",
+        contrast_class: int | None = None,
+        output_type: str = "auto",
+        control_variate: str = "paper_eq9",
+        visual_enhanced: bool = False,
+    ) -> dict:
+        """Generate a GEFA proxy-gradient attribution heatmap for one image."""
+        result = self._compute_gefa_heatmap(
+            model,
+            instance,
+            target_class=target_class,
+            sample_num=sample_num,
+            baseline=baseline,
+            quality_mode=quality_mode,
+            score_mode=score_mode,
+            contrast_class=contrast_class,
+            output_type=output_type,
+            control_variate=control_variate,
+            visual_enhanced=visual_enhanced,
+        )
+        if result is None or "error" in result:
+            return result or {"error": "GEFA attribution failed.", "method": "gefa"}
+
+        visual = self._build_visual_result(
+            method="gefa",
+            model=model,
+            heatmap=result["heatmap"],
+            predicted_class_index=result["predicted_class"],
+            target_class_index=result["target_class"],
+            original_image=original_image,
+            transform_info=transform_info,
+        )
+        visual["sample_num"] = result["sample_num"]
+        visual["score_mode"] = result["score_mode"]
+        visual["control_variate"] = result["control_variate"]
+        return visual
+
+    def _compute_gefa_heatmap(
+        self,
+        model: Any,
+        instance: Any,
+        target_class: int | None = None,
+        sample_num: int | None = None,
+        baseline: Any = None,
+        quality_mode: str | None = None,
+        score_mode: str = "logit",
+        contrast_class: int | None = None,
+        output_type: str = "auto",
+        control_variate: str = "paper_eq9",
+        visual_enhanced: bool = False,
+    ) -> dict | None:
+        """Compute a GEFA attribution heatmap using black-box forward queries only."""
+        try:
+            import torch
+
+            from src.config.settings import settings
+            from src.xai.gefa import (
+                GEFA4Image,
+                extract_model_scores,
+                get_model_device,
+                get_model_dtype,
+            )
+
+            tensor = self._ensure_tensor(instance)
+            if tensor is None:
+                return {"error": "Invalid image input — expected a tensor or array."}
+            if tensor.shape[0] != 1:
+                return {"error": "GEFA expects one image at a time."}
+
+            if hasattr(model, "eval"):
+                model.eval()
+            device = get_model_device(model, fallback=tensor.device)
+            dtype = get_model_dtype(
+                model, fallback=tensor.dtype if tensor.is_floating_point() else torch.float32
+            )
+            tensor = tensor.to(device=device, dtype=dtype)
+
+            with torch.no_grad():
+                output, resolved_type = extract_model_scores(model, tensor, output_type=output_type)
+            if resolved_type == "labels":
+                predicted_class = int(output[0].item())
+                n_classes = None
+            elif resolved_type == "binary_logit":
+                predicted_class = 1 if float(output[0].item()) >= 0.0 else 0
+                n_classes = 2
+            else:
+                if output.shape[0] != 1:
+                    return {
+                        "error": "Image model must return class scores shaped (batch, classes)."
+                    }
+                predicted_class = int(torch.argmax(output, dim=1).item())
+                n_classes = output.shape[1]
+
+            used_target = target_class if target_class is not None else predicted_class
+            if n_classes is not None and (used_target < 0 or used_target >= n_classes):
+                return {
+                    "error": (
+                        f"Invalid target_class={used_target} for image model with "
+                        f"{n_classes} classes."
+                    ),
+                    "method": "gefa",
+                }
+
+            _, channels, height, width = tensor.shape
+            budget = (
+                int(sample_num)
+                if sample_num is not None
+                else (None if quality_mode is not None else int(settings.gefa_sample_num))
+            )
+            used_baseline = baseline if baseline is not None else settings.gefa_baseline
+
+            gefa = GEFA4Image(
+                sample_num=max(8, budget) if budget is not None else None,
+                quality_mode=quality_mode,
+                input_size=(channels, height, width),
+                baseline=used_baseline,
+                control_variate=control_variate,
+            )
+            if visual_enhanced:
+                attr, enhanced = gefa.explain(
+                    model,
+                    tensor,
+                    batch_size=64,
+                    target_class=used_target,
+                    visual_enhanced=True,
+                    score_mode=score_mode,
+                    contrast_class=contrast_class,
+                    output_type=resolved_type,
+                )
+                chosen = enhanced if float(enhanced.abs().max()) > 1e-8 else attr
+            else:
+                attr = gefa.explain(
+                    model,
+                    tensor,
+                    batch_size=64,
+                    target_class=used_target,
+                    visual_enhanced=False,
+                    score_mode=score_mode,
+                    contrast_class=contrast_class,
+                    output_type=resolved_type,
+                )
+                chosen = attr
+
+            # Positive proxy-gradient contributions supporting `used_target`.
+            pos_attr = torch.relu(chosen)
+            if float(pos_attr.max()) <= 1e-8:
+                pos_attr = attr.abs()
+            heatmap = pos_attr.squeeze(0).detach().cpu().numpy().astype(np.float32)
+            return {
+                "heatmap": self._normalize_heatmap(heatmap),
+                "raw_attribution": attr.squeeze(0).detach().cpu().numpy().astype(np.float32),
+                "predicted_class": predicted_class,
+                "target_class": used_target,
+                "sample_num": gefa.actual_sample_num,
+                "score_mode": score_mode,
+                "control_variate": control_variate,
+            }
+        except ImportError:
+            return {"error": "PyTorch is required for GEFA attribution."}
+        except Exception as exc:
+            return {"error": f"GEFA attribution failed: {exc}"}
 
     def _gradcam_explain(
         self,
