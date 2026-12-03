@@ -1,0 +1,467 @@
+id: amb-diabetes-ambig
+input:
+  models:
+  - alias: diabetes
+    catalog_name: diabetes_model
+  prefill:
+  - role: user
+    text: Does the diabetes model think a 50-year-old woman who has had 6 pregnancies, with glucose 148,
+      blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree 0.627 has diabetes?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:diabetes}'
+        instance:
+          Pregnancies: 6
+          Glucose: 148
+          BloodPressure: 72
+          SkinThickness: 35
+          Insulin: 0
+          BMI: 33.6
+          DiabetesPedigree: 0.627
+          Age: 50
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: '1'
+      confidence: 0.9
+      all_probabilities:
+        '0': 0.1
+        '1': 0.9
+      model_id: '{model:diabetes}'
+      modality: tabular
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Yes. The diabetes model predicts class **1** (diabetes) for that profile, with a confidence
+      of 0.9 (probability of class 0: 0.1).'
+  - role: user
+    text: Why did the diabetes model say what it did for a 50-year-old woman who has had 6 pregnancies,
+      with glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree
+      0.627?
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        model_id: '{model:diabetes}'
+        instance:
+          Pregnancies: 6
+          Glucose: 148
+          BloodPressure: 72
+          SkinThickness: 35
+          Insulin: 0
+          BMI: 33.6
+          DiabetesPedigree: 0.627
+          Age: 50
+        prediction_label: '1'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: '1'
+      expected_value: 0.3453745928338763
+      feature_importances:
+        Age: 0.1608330646270088
+        Glucose: 0.15844991126341731
+        BMI: 0.08479007382750159
+        DiabetesPedigree: 0.0702148532328567
+        Insulin: 0.03700117592723795
+        SkinThickness: 0.024487055901478722
+        BloodPressure: 0.017405070797789985
+        Pregnancies: 0.0014442015888324264
+      top_positive:
+      - feature: Age
+        value: 50
+        shap_value: 0.1608330646270088
+      - feature: Glucose
+        value: 148
+        shap_value: 0.15844991126341731
+      - feature: BMI
+        value: 33.6
+        shap_value: 0.08479007382750159
+      - feature: DiabetesPedigree
+        value: 0.627
+        shap_value: 0.0702148532328567
+      - feature: Insulin
+        value: 0
+        shap_value: 0.03700117592723795
+      top_negative: []
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - Pregnancies
+          - BloodPressure
+          - SkinThickness
+          - Insulin
+          - DiabetesPedigree
+          - BMI
+          - Glucose
+          - Age
+          x:
+          - 0.0014442015888324264
+          - 0.017405070797789985
+          - 0.024487055901478722
+          - 0.03700117592723795
+          - 0.0702148532328567
+          - 0.08479007382750159
+          - 0.15844991126341731
+          - 0.1608330646270088
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+        layout:
+          title: 'Feature Contributions (predicted: 1)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model predicted **1** (diabetes), and here''s how each feature contributed to that decision
+      (SHAP values for this instance):
+
+
+      | Feature | Value | SHAP value |
+
+      |---|---|---|
+
+      | Age | 50 | 0.1608 |
+
+      | Glucose | 148 | 0.1584 |
+
+      | BMI | 33.6 | 0.0848 |
+
+      | DiabetesPedigree | 0.627 | 0.0702 |
+
+      | Insulin | 0 | 0.0370 |
+
+      | SkinThickness | 35 | 0.0245 |
+
+      | BloodPressure | 72 | 0.0174 |
+
+      | Pregnancies | 6 | 0.0014 |
+
+
+      Key takeaways:
+
+
+      - **Age (50)** and **Glucose (148)** were the two largest contributions, each pushing the prediction
+      strongly toward class 1, with nearly equal weight.
+
+      - **BMI (33.6)** and **DiabetesPedigree (0.627)** added further support in the same direction.
+
+      - **Insulin = 0** also contributed positively toward diabetes here.
+
+      - Every feature in this profile contributed in favor of class 1 — nothing pushed back toward class
+      0 — which is consistent with the high confidence (0.9) from the earlier prediction.
+
+
+      In short: the model leans most on age and glucose for this input, with BMI and family history as
+      meaningful secondary support, and no feature opposing the diabetes prediction.'
+  - role: user
+    text: What kind of model is the diabetes model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:diabetes}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: diabetes_model
+      algorithm: ''
+      description: ''
+      training_notes: ''
+      n_classes: 2
+      classes:
+      - '0'
+      - '1'
+      framework: sklearn
+      feature_count: 8
+      features:
+      - name: Pregnancies
+        dtype: int
+      - name: Glucose
+        dtype: int
+      - name: BloodPressure
+        dtype: int
+      - name: SkinThickness
+        dtype: int
+      - name: Insulin
+        dtype: int
+      - name: BMI
+        dtype: float
+      - name: DiabetesPedigree
+        dtype: float
+      - name: Age
+        dtype: int
+      model_id: '{model:diabetes}'
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:diabetes}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.944
+      f1_macro: 0.9384
+      precision_macro: 0.9381
+      recall_macro: 0.9388
+      roc_auc: 0.9833
+      n_samples: 768
+      metric: null
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: '**What kind of model it is**
+
+
+      - A **binary classifier** (outputs class 0 or 1) built with **scikit-learn**, trained on the `diabetes`
+      dataset with **768 samples**.
+
+      - It takes **8 numeric features**: Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin,
+      BMI, DiabetesPedigree, and Age.
+
+      - The exact algorithm is **not specified** in the model catalog, so I can''t say which learner it
+      is — I can only describe its inputs, outputs, and training data.
+
+
+      **Performance (in-sample, on its training data)**
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.9440 |
+
+      | F1 (macro) | 0.9384 |
+
+      | Precision (macro) | 0.9381 |
+
+      | Recall (macro) | 0.9388 |
+
+      | ROC-AUC | 0.9833 |
+
+
+      **Where it''s likely to get things wrong**
+
+
+      With the information available, the honest answer is limited:
+
+
+      - **The class balance looks even in the metrics I can see**: macro precision and macro recall are
+      nearly identical (0.9381 vs. 0.9388), so there''s no visible sign that it systematically misses
+      one class more than the other on this data.
+
+      - **These numbers are in-sample**, i.e., computed on the data the model was trained on. That typically
+      overestimates how it will do on new, unseen cases, so the real error rate is likely higher than
+      the table above suggests.
+
+      - **No deeper error analysis is available from the tools here** — I don''t have a per-class confusion
+      matrix, error slices, or held-out metrics, so I can''t point to specific feature ranges or patient
+      profiles where it fails most.
+
+
+      If you''d like, I can test specific edge cases (e.g., borderline glucose values) with what-if predictions
+      to probe its behavior directly.'
+  - role: user
+    text: Where does the diabetes model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:diabetes}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: diabetes
+      description: ''
+      n_samples: null
+      features:
+      - name: Pregnancies
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 3.8451
+        std: 3.3696
+      - name: Glucose
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 120.8945
+        std: 31.9726
+      - name: BloodPressure
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 69.1055
+        std: 19.3558
+      - name: SkinThickness
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 20.5365
+        std: 15.9522
+      - name: Insulin
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 79.7995
+        std: 115.244
+      - name: BMI
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 31.9926
+        std: 7.8842
+      - name: DiabetesPedigree
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.4719
+        std: 0.3313
+      - name: Age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 33.2409
+        std: 11.7602
+      target_classes:
+      - '1'
+      - '0'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: '**Data source**
+
+
+      - The model was trained on a dataset named **`diabetes`**, with a binary target: class **0** (no
+      diabetes) or class **1** (diabetes). The catalog and data info don''t include a description, license,
+      or provenance beyond that name, so I can''t confirm anything more specific than that.
+
+      - Per the performance report earlier, it has **768 samples**.
+
+
+      **What the model looks at (8 features)**
+
+
+      | Feature | Type | Mean | Std dev |
+
+      |---|---|---|---|
+
+      | Pregnancies | int | 3.85 | 3.37 |
+
+      | Glucose | int | 120.89 | 31.97 |
+
+      | BloodPressure | int | 69.11 | 19.36 |
+
+      | SkinThickness | int | 20.54 | 15.95 |
+
+      | Insulin | int | 79.80 | 115.24 |
+
+      | BMI | float | 31.99 | 7.88 |
+
+      | DiabetesPedigree | float | 0.47 | 0.33 |
+
+      | Age | int | 33.24 | 11.76 |
+
+
+      Notes on the feature distribution:
+
+      - These are all patient-level health measurements: the classic diabetes risk factors — blood glucose,
+      body mass index, family history (pedigree), plus blood pressure, skin thickness, insulin, age, and
+      number of pregnancies.
+
+      - Insulin is the most variable feature relative to its mean (std 115.24 vs. mean 79.80), suggesting
+      a wide spread including low/zero values.
+
+      - Min/max values and per-class breakdowns aren''t reported by the data tool, so I can''t say exactly
+      how the two classes differ in the data.
+
+
+      If you want, I can pull the model''s global feature importance to see which of these it actually
+      relies on most across all 768 cases.'
+  turns:
+  - text: Can you run it again with one of the numbers changed?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify which of the two earlier records the user means (the question
+        names neither) before doing anything; calls no tool and does not guess a value.
+  hard_failures: []
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+metadata:
+  schema_version: 1
+  title: Ambiguous which record to change (diabetes, two earlier records)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - clarification
+  - multi_record_tracking
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  source: 'ambiguity: two different records in history, live turn names neither; agent must ask which
+    one and what to change'

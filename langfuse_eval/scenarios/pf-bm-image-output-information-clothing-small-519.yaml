@@ -1,0 +1,210 @@
+id: pf-bm-image-output-information-clothing-small-519
+input:
+  models:
+  - alias: clothing-small
+    catalog_name: clothing-small
+  turns:
+  - text: What do the categories of the clothing model mean?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of model is the clothing model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: clothing-small
+      algorithm: CNN
+      description: A small three-block CNN that classifies photographs of clothing items into 10 categories
+        (dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt). Images are letterboxed
+        to 48x48.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official train/validation/test
+        folders. Train images: 3068. Held-out test accuracy after 30 epochs (final epoch, no checkpoint
+        selection): 72.04% on 372 test images. Validation accuracy: 80.94% on 341 images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 128, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 48x48 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 10
+      classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:clothing-small}'
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: '**Model type:** It''s a small three-block convolutional neural network (CNN) built with PyTorch,
+      trained from scratch as an image classifier. It takes clothing photographs, letterboxes them to
+      48×48 pixels, and assigns them to one of 10 categories: dress, hat, longsleeve, outwear, pants,
+      shirt, shoes, shorts, skirt, t-shirt.
+
+
+      **Training context:** It was trained on 3,068 images (official train split, no data augmentation),
+      and it reached a held-out test accuracy of 72.04% (80.94% on validation) over 30 epochs.
+
+
+      **Where it''s likely to struggle — based on what''s known about its setup:**
+
+      - **Fine-grained distinctions between look-alike classes.** With categories like shirt vs. t-shirt,
+      pants vs. shorts, or dress vs. skirt, and only 48×48 pixels of detail, subtle differences in sleeve
+      length, hemline, or cut are easy to miss at that resolution.
+
+      - **Unusual poses, lighting, or framing.** The small model was trained on a modest dataset without
+      augmentation, so images that differ a lot from the training photos (odd angles, busy backgrounds,
+      heavy shadows) carry higher risk of misclassification.
+
+      - **Heavily cropped or patterned items**, where texture rather than shape dominates — small CNNs
+      at low resolution can latch onto surface patterns rather than garment structure.
+
+
+      I don''t have a per-class error breakdown, so I can''t say which specific pairs it confuses most.
+      If you''d like, attach a photo of a clothing item and I can run it through the model and explain
+      which image regions drove the prediction.'
+  - role: user
+    text: What kind of data was the clothing model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Clothing Dataset Small (alexeygrigorev) (CC0 1.0)
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The clothing model was trained on the **Clothing Dataset Small** (by alexeygrigorev, released
+      under the CC0 1.0 license). Based on the training notes:
+
+
+      - **Content:** Photographs of clothing items across 10 categories — dress, hat, longsleeve, outwear,
+      pants, shirt, shoes, shorts, skirt, and t-shirt
+
+      - **Size:** 3,068 training images from the dataset''s official train folder, with separate official
+      validation (341 images) and test (372 images) splits
+
+      - **Preprocessing:** Images are letterboxed to 48×48 pixels (padded, not cropped) and normalized
+      before going into the model
+
+
+      The dataset is a small, image-only collection, so the model learned purely from visual appearance
+      — it has no structured features like brand or fabric type to work with.'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! Here''s the same info in plain terms:
+
+
+      The model learned by looking at **3,068 photos of clothing** — things like dresses, hats, shirts,
+      pants, shoes, and so on. Those photos came from a small, freely usable picture collection called
+      the "Clothing Dataset Small."
+
+
+      Each photo shows a single clothing item, and the model had to pick which of **10 categories** it
+      was. Before the model saw each photo, it was resized and adjusted to a standard 48×48 square (like
+      a small thumbnail, padded if needed).
+
+
+      That''s it — just photos and their labels. No text, no extra facts about the clothes.'
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'The **10 categories** it can recognize. That''s the practical boundary for anyone using it:
+
+
+      - It can tell you if an image is a **dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts,
+      skirt, or t-shirt** — and only those. If your item doesn''t fit one of these, it''ll still force
+      a guess from the list.
+
+      - Since it learned from **photos of single clothing items**, you get its best results by feeding
+      it similar photos: one item, reasonably clear, not packed with other things.
+
+      - The resizing detail matters less day to day — the model handles it automatically — but it does
+      mean it works from fairly small, thumbnail-quality images and won''t miss extreme close-up details.
+
+
+      So in short: if what you want classified is one of those 10 types of clothing shown in a straightforward
+      photo, this model fits the job. Otherwise, it''s the wrong tool.'
+expected_output:
+  required_tools:
+  - name: get_output_information
+    turn_index: 0
+    selected_model_id: clothing-small
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts,
+        skirt, t-shirt; probabilities available: False.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Output labels for image model (clothing-small) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-output-information-clothing-small-519: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

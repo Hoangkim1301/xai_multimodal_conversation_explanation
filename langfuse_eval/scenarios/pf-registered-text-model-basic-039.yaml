@@ -1,0 +1,210 @@
+id: pf-registered-text-model-basic-039
+input:
+  models:
+  - alias: text_model
+    catalog_name: text_model
+  turns:
+  - text: What can you tell me about the text_model I registered, and which input features does it document?
+    attachments: []
+  prefill:
+  - role: user
+    text: Before I rely on the text_model model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:text_model}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: unknown
+      description: ''
+      n_samples: null
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - '0'
+      - '1'
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:text_model}'
+        name: text_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The **text_model** takes a single input:
+
+
+      - **Feature:** `text` — a text string (free-form)
+
+      - **Output:** it classifies that text into one of two classes: `0` or `1`
+
+
+      There''s no other structured metadata on the dataset (name listed as unknown), so if you want more
+      context on what kinds of texts it was trained on or what 0/1 mean, let me know and I can pull up
+      the model''s output information or description.'
+  - role: user
+    text: What are the possible results the text_model model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:text_model}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - '0'
+      - '1'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:text_model}'
+        name: text_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The **text_model** can return one of two class labels:
+
+
+      - **`0`**
+
+      - **`1`**
+
+
+      It also outputs probabilities, so each result includes a confidence score for the predicted class.
+
+
+      One thing to note: the model''s metadata doesn''t include a description of what `0` and `1` actually
+      represent (e.g., positive/negative, spam/ham, etc.). If you know the domain this model was trained
+      for, you may need to map those labels yourself — or if you''d like, I can run a few sample texts
+      through it to help infer what each label means in practice.'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! In simple terms:
+
+
+      When you give the **text_model** a piece of text, it will answer with one of two labels:
+
+
+      - **`0`**
+
+      - **`1`**
+
+
+      It will also tell you how sure it is about that answer (as a percentage-style number).
+
+
+      The only catch: the model''s documentation doesn''t say what `0` and `1` mean — for example, whether
+      one stands for "positive" and the other for "negative." You''d need to know that from whoever set
+      up the model. If you''d like, I can test it with a few short texts to figure it out together.'
+  - role: user
+    text: Okay, and what should I keep in mind when I use it?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:text_model}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: text_model
+      algorithm: TF-IDF + logistic regression
+      description: ''
+      training_notes: ''
+      n_classes: 2
+      classes:
+      - '0'
+      - '1'
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:text_model}'
+      model_used:
+        model_id: '{model:text_model}'
+        name: text_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'A few practical things to keep in mind:
+
+
+      1. **The labels are unlabeled.** The model only outputs `0` or `1`, with no documentation on what
+      each means. Before you rely on it, figure out which is which — the safest way is to test it with
+      texts where you know the expected answer.
+
+
+      2. **It''s a word-based model.** It uses TF-IDF + logistic regression, which means it works from
+      the words that appear in your text. Unusual words, spelling variants, or word orders it never saw
+      in training can weaken its accuracy. It''s good at straightforward, in-domain text, but not great
+      at clever phrasing, sarcasm, or text from a totally different topic.
+
+
+      3. **Unknown training data.** The dataset it was trained on is listed as "unknown" in its metadata,
+      so there''s no documented description of the topics it handles. Treat results as reliable only for
+      the kind of text you''ve verified it handles.
+
+
+      4. **Watch the probabilities.** It gives a confidence score with each prediction. For borderline
+      texts the score will be more split between the two classes — those are the predictions to double-check.
+
+
+      5. **Verify before relying on it.** If you tell me what kind of texts you plan to run, I can test
+      a few examples and show you how the model actually behaves on your data.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: text_model
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "text_model", algorithm "TF-IDF + logistic regression", framework sklearn,
+        2 classes. States no other model detail.
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Safe baseline for text_model metadata (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of registered-text-model-basic-039: 4 prior user turns replayed live on
+    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

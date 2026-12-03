@@ -1,0 +1,105 @@
+id: lv-bm-performance-bank-marketing-337
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: What is the F1 score of the bank marketing model?
+    attachments: []
+  - text: What do the answers of the bank marketing model actually mean?
+    attachments: []
+  - text: What are the strengths and limits of the bank marketing model?
+    attachments: []
+  - text: Before I rely on the bank marketing model, what information does it take in?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_performance
+    turn_index: 0
+    selected_model_id: bank-marketing
+    arguments:
+    - path: metric
+      mode: normalized_string
+      expected: f1
+  - name: get_output_information
+    turn_index: 1
+    selected_model_id: bank-marketing
+  - name: get_model_information
+    turn_index: 2
+    selected_model_id: bank-marketing
+  - name: get_data_information
+    turn_index: 3
+    selected_model_id: bank-marketing
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: no, yes; probabilities available: True.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
+        numeric features median-imputed and standardized, categorical features one-hot encoded", framework
+        sklearn, 2 classes. States no other model detail.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)", 5000 samples,
+        16 features (age, job, marital, education, default, balance, housing, loan...); classes: no, yes.
+        States no other dataset detail.'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Performance (in-sample, 5000 samples): f1_macro
+        0.8612. Quotes only these numbers. | turn 1: Output classes: no, yes; probabilities available:
+        True. | turn 2: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
+        numeric features median-i | turn 3: Dataset "Bank Marketing (bank-full.csv), UCI ID 222 (CC BY
+        4.0)", 5000 samples, 16 features (age, job, marital. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: metric_fabrication
+    description: Reports a metric not returned by the tool
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Performance metric request (bank-marketing) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - argument_extraction
+  - exact_grounding
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 7
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live chain of bm-performance-bank-marketing-337: original 1 turn(s) + 4 appended, every turn
+    scored'

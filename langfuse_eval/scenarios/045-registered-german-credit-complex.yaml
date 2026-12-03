@@ -67,9 +67,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - stale_instance_value
-    - unsupported_feature_effect
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -81,8 +78,6 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      forbidden_claim_types:
-      - unsupported_feature_effect
   hard_failures:
   - kind: follow_up_context_loss
     description: The follow-up explanation uses different German-credit values or

@@ -1,0 +1,235 @@
+id: pf-bm-image-data-information-bloodmnist-502
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: What data was the blood cell model trained on, and how many samples did it see?
+    attachments: []
+  prefill:
+  - role: user
+    text: What do the answers of the blood cell model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The blood cell model (BloodMNIST) is a classifier that takes a 28×28 RGB microscopy image and
+      returns the single class it thinks the blood element belongs to. It doesn''t output probabilities
+      — just the one predicted category. Its eight possible answers are the standard blood cell/element
+      types:
+
+
+      | Output | Meaning |
+
+      |---|---|
+
+      | **basophil** | White blood cell with dark granules; involved in allergic and inflammatory responses
+      (rare in blood) |
+
+      | **eosinophil** | White blood cell with reddish granules; associated with parasitic infections
+      and allergies |
+
+      | **erythroblast** | Nucleated red blood cell precursor; normally absent from peripheral blood,
+      so its presence can signal abnormality |
+
+      | **immature granulocytes** | Early-stage neutrophil-lineage cells (e.g., myelocytes, metamyelocytes,
+      bands) rather than mature neutrophils |
+
+      | **lymphocyte** | White blood cell central to the adaptive immune response (T and B cells) |
+
+      | **monocyte** | Large white blood cell that can become macrophages; part of the innate immune system
+      |
+
+      | **neutrophil** | Most common white blood cell; primary defender against bacterial infections |
+
+      | **platelet** | Cell fragment (thrombocyte) involved in clotting — not a full cell, but part of
+      the same microscopy categories |
+
+
+      So in practice, an answer tells you which of these eight microscopic blood elements the model recognized
+      in the image. In clinical hematology, this is exactly the kind of classification a technician does
+      under a microscope — the relative proportions of these cell types (a "differential count") are used
+      to help diagnose infections, allergies, blood disorders, and more.
+
+
+      One caveat: because the model gives a single label with no probability, it won''t tell you how uncertain
+      it is about a particular image. If you upload a specific image, I can run it and explain which features
+      the model focused on.'
+  - role: user
+    text: What kind of model is the blood cell model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: bloodmnist
+      algorithm: CNN
+      description: A small three-block CNN that classifies 28x28 RGB microscopy images of blood cells
+        into 8 classes from the BloodMNIST benchmark. Trained on the official train split and evaluated
+        on the official test split.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official MedMNIST
+        train/val/test. Train images: 11959. Held-out test accuracy after 15 epochs (final epoch, no checkpoint
+        selection): 96.55% on 3421 test images. Validation accuracy: 96.67% on 1712 images. Optimizer
+        AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout
+        0.3 before the linear head. Inputs are letterboxed to 28x28 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 8
+      classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:bloodmnist}'
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: "The blood cell model (BloodMNIST) is a **small three-block convolutional neural network (CNN)**\
+      \ built in PyTorch. A few key facts from its model card:\n\n- **What it does:** Classifies 28×28\
+      \ RGB microscopy images into 8 blood cell classes\n- **Training:** Trained from scratch on the official\
+      \ MedMNIST train split (~11,959 images) over 15 epochs, with no data augmentation, AdamW optimizer,\
+      \ and dropout before the output layer\n- **Reported performance:** 96.55% accuracy on the held-out\
+      \ test split (3,421 images) and 96.67% on validation\n- **Output:** A single class label — no probabilities\n\
+      \n**Where it's likely to get things wrong** — a mix of what the card states and reasonable inference:\n\
+      \n1. **No uncertainty signal.** Since it only outputs a label, you can't tell a confident correct\
+      \ call from a lucky guess. For an 8-class problem, even 96.55% accuracy means ~3.4% of images in\
+      \ its test distribution are misclassified — and there's no way to see which ones before the fact.\n\
+      \n2. **Visually similar cell types** (inference based on hematology, not a per-class error report):\n\
+      \   - **Immature granulocytes vs. neutrophils** — they're the same lineage, and band/early forms\
+      \ look close to mature neutrophils\n   - **Erythroblasts vs. lymphocytes** — both are small, round,\
+      \ dense-nucleated cells\n   - **Monocytes vs. large lymphocytes** — overlapping size and nuclear\
+      \ shape\n   - **Basophils** — rare and granule-obscured, so both in training and at inference\n\n\
+      3. **Input constraints (stated).** The model expects 28×28 images with specific normalization. Real-world\
+      \ microscope images that differ in staining, magnification, or focus — or cells that get distorted\
+      \ by the letterbox padding — are outside its training distribution. No data augmentation was used,\
+      \ which generally makes models less robust to such variation.\n\nIf you'd like, upload a specific\
+      \ blood cell image and I can run it and show you which image regions the model focused on for its\
+      \ decision."
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'For pure day-to-day use, the two practical points matter most:
+
+
+      **1. What it expects as input (stated)**
+
+      It takes **28×28 RGB microscopy images**. The pipeline resizes via **letterbox** — meaning your
+      image is padded (not cropped) to fit that size — and then normalized with the model''s declared
+      mean/std. If your images are a different size or channel format, that''s handled for you, but if
+      your staining, magnification, or focus differs a lot from the MedMNIST benchmark images, you''re
+      feeding it something outside its training distribution, and that''s where accuracy degrades.
+
+
+      **2. What it gives back (stated)**
+
+      A **single class label, with no probabilities**. This is the big practical implication: when it
+      says "neutrophil," you can''t tell whether it was a clear cut or a close call between, say, neutrophil
+      and immature granulocyte. There''s no confidence score to screen borderline cases with, so if the
+      output feeds into anything consequential (reporting, triage), you''d want a human to verify — the
+      model itself gives you no way to know which results need that.
+
+
+      The accuracy numbers and training details are less relevant for a user — they matter to the person
+      evaluating whether to trust it, but not to the person running it. In short: **get your inputs to
+      match 28×28 RGB microscopy images, and treat the label as a suggestion, not a verdict** — because
+      it never tells you how sure it is.'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! Two things to keep in mind:
+
+
+      1. **Feed it the right kind of picture.** It wants small, square microscope images of blood cells.
+      The system fits your image into that size by adding a border around it (it never cuts any of the
+      image off). If your pictures look a lot different from the ones it was trained on — different stain
+      colors, zoom levels, or blurry — it may do worse.
+
+
+      2. **It gives a one-word answer with no "I''m not sure."** It just says, for example, "neutrophil"
+      — it won''t tell you if it was obvious or a coin flip. So when a result matters, have a human double-check
+      it, because the model has no built-in way to flag its own shaky guesses.
+
+
+      That''s it. Everything else (how accurate it is, how it was trained) is for the people deciding
+      whether to trust it — not for you plugging in images.'
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY 4.0)"; classes: basophil, eosinophil,
+        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, platelet. States no other
+        dataset detail.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Training data for image model (bloodmnist) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-data-information-bloodmnist-502: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

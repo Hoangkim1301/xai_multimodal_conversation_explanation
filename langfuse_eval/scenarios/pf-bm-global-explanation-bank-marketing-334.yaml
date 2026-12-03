@@ -1,0 +1,424 @@
+id: pf-bm-global-explanation-bank-marketing-334
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: Overall, which client traits does the bank marketing model rely on most?
+    attachments: []
+  prefill:
+  - role: user
+    text: Where does the bank marketing model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 41.0602
+        std: 10.7356
+      - name: job
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: marital
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: default
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: balance
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1383.7354
+        std: 3111.9834
+      - name: housing
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: loan
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: contact
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: day
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 15.8196
+        std: 8.4076
+      - name: month
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: campaign
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2.7082
+        std: 2.8603
+      - name: pdays
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 39.1118
+        std: 97.7197
+      - name: previous
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5424
+        std: 1.9009
+      - name: poutcome
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: customer_reference
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 467348.58
+        std: 229887.8996
+      target_classes:
+      - 'no'
+      - 'yes'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank marketing model is trained on the **Bank Marketing dataset (bank-full.csv)** from
+      the UCI Machine Learning Repository (UCI ID 222), licensed under CC BY 4.0. The training set has
+      **5,000 samples** and predicts whether a customer will subscribe (**yes** or **no**).
+
+
+      It looks at **16 features** about the customer and the marketing campaign:
+
+
+      **Customer details**
+
+      - `age` (numeric, mean ≈ 41.1)
+
+      - `job` (category)
+
+      - `marital` (category)
+
+      - `education` (category)
+
+      - `default` (category) — credit default status
+
+      - `balance` (numeric, mean ≈ 1,383.7)
+
+      - `housing` (category) — housing loan status
+
+      - `loan` (category) — personal loan status
+
+      - `customer_reference` (numeric, mean ≈ 467,348.6)
+
+
+      **Campaign / contact details**
+
+      - `contact` (category) — contact channel
+
+      - `day` (numeric, mean ≈ 15.8) — day of the month
+
+      - `month` (category)
+
+      - `campaign` (numeric, mean ≈ 2.7) — number of contacts in this campaign
+
+      - `pdays` (numeric, mean ≈ 39.1) — days since previous contact
+
+      - `previous` (numeric, mean ≈ 0.5) — number of previous contacts
+
+      - `poutcome` (category) — outcome of the previous campaign
+
+
+      The model itself is a logistic regression trained on these standardized numerics and one-hot encoded
+      categories. Want me to look into which of these features it relies on most overall?'
+  - role: user
+    text: How often is the bank marketing model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:bank-marketing}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.945
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank marketing model is right **94.5%** of the time (accuracy = 0.945) on its training
+      data — that''s 4,725 out of the 5,000 samples.
+
+
+      One caveat: these metrics are computed in-sample (on the data the model was trained on), so they''re
+      an upper bound rather than a measure of how it would do on unseen customers. Want me to pull the
+      precision, recall, or F1 as well?'
+  - role: user
+    text: What do the answers of the bank marketing model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - 'no'
+      - 'yes'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank marketing model is a binary classifier with two possible answers:
+
+
+      - **"no"** — the model predicts the customer will *not* subscribe
+
+      - **"yes"** — the model predicts the customer *will* subscribe
+
+
+      In the underlying Bank Marketing dataset, this is the outcome of a phone-campaign contact: whether
+      the customer accepted the bank''s offer (a term deposit) at the end of the call.
+
+
+      Alongside the label, the model reports a **probability** — its estimated confidence that the instance
+      belongs to that class. For example, a prediction of "no" with probability 0.9 means the model estimates
+      a 90% chance the customer won''t subscribe (and implicitly ~10% they will). The class with the higher
+      probability is the one it predicts.
+
+
+      So in practical terms: run a customer through the model, and it tells you how likely they are to
+      say yes to the offer. Want to test a specific customer profile?'
+  - role: user
+    text: What are the strengths and limits of the bank marketing model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: bank-marketing
+      algorithm: LogisticRegression (scikit-learn, max_iter=1000); numeric features median-imputed and
+        standardized, categorical features one-hot encoded
+      description: Predicts whether a bank client will subscribe to a term deposit from client attributes
+        and the history of contacts in a Portuguese bank's direct phone marketing campaigns. The bank-full.csv
+        file has 45211 rows.
+      training_notes: 'Full dataset: 45211 rows, 16 input features. Split: 80/20 stratified on the target,
+        random_state=0: 36168 training rows, 9043 held-out rows. Held-out test accuracy: 0.9424 (training
+        accuracy 0.9417). Majority-class baseline on the same held-out rows: 0.8830 (always predicting
+        ''no''). model.pkl is fitted on the training split only, so the held-out accuracy applies to the
+        saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training split.
+        Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped column ''duration'' (length of the last
+        call in seconds). It is only known after the call has ended, so it is not available for a prospective
+        prediction; this is a modelling decision of this benchmark, not a UCI recommendation. The value
+        ''unknown'' in job, education, contact and poutcome is kept as its own category. pdays = -1 means
+        the client was not contacted in a previous campaign; kept as given.'
+      n_classes: 2
+      classes:
+      - 'no'
+      - 'yes'
+      framework: sklearn
+      feature_count: 16
+      features:
+      - name: age
+        dtype: int
+      - name: job
+        dtype: category
+      - name: marital
+        dtype: category
+      - name: education
+        dtype: category
+      - name: default
+        dtype: category
+      - name: balance
+        dtype: int
+      - name: housing
+        dtype: category
+      - name: loan
+        dtype: category
+      - name: contact
+        dtype: category
+      - name: day
+        dtype: int
+      - name: month
+        dtype: category
+      - name: campaign
+        dtype: int
+      - name: pdays
+        dtype: int
+      - name: previous
+        dtype: int
+      - name: poutcome
+        dtype: category
+      - name: customer_reference
+        dtype: int
+      model_id: '{model:bank-marketing}'
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the model card tells us about the bank marketing model:
+
+
+      **What it is**
+
+      - A scikit-learn **logistic regression** (max_iter=1000), with numeric features median-imputed and
+      standardized and categorical features one-hot encoded.
+
+      - Trained on the full Bank Marketing dataset (45,211 rows, 16 features) using an 80/20 stratified
+      split — 36,168 training rows, 9,043 held-out.
+
+
+      **Strengths (as reported in the training notes)**
+
+      - Held-out test accuracy of **0.9424**, vs. a majority-class baseline of **0.8830** (always predicting
+      "no") on the same held-out rows — so it does beat the trivial "everyone says no" strategy.
+
+      - Simple, well-understood model: linear coefficients mean you can inspect exactly how each feature
+      pushes the decision.
+
+      - Robust preprocessing choices: median imputation handles missing numerics, and "unknown" values
+      in job, education, contact, and poutcome are kept as their own category rather than dropped.
+
+
+      **Limitations (as reported)**
+
+      - It deliberately **drops the "duration" column** (length of the last call in seconds), since that''s
+      only known after the call ends and wouldn''t be available for a prospective prediction. So it can''t
+      leverage what is typically one of the most predictive signals in this dataset.
+
+      - The outcome is heavily imbalanced — the majority baseline gets 88.3% by predicting "no", which
+      means accuracy alone can hide how well the model catches the "yes" cases.
+
+      - Logistic regression is a linear model, so it can''t capture complex feature interactions on its
+      own.
+
+      - It reflects a Portuguese bank''s phone campaigns from a specific period; how well it generalizes
+      to other banks, regions, or eras isn''t covered by the reported metrics.
+
+
+      Want me to look at how it performs specifically on the "yes" class (precision/recall), or which
+      features drive its decisions most?'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: bank-marketing
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): customer_reference (+0.187), contact (+0.034),
+        month (+0.0229), housing (+0.00971). States no other feature ranking.'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (bank-marketing) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-global-explanation-bank-marketing-334: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

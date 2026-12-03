@@ -6,7 +6,7 @@ input:
   - alias: movie_review_tfidf_logreg_model
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "Can you check how the movie review model rates \"great reliable product\"?"
+  - text: Can you check how the movie review model rates "great reliable product"?
     attachments: []
 expected_output:
   required_tools:
@@ -20,14 +20,13 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: positive (confidence 85.4%). Reports exactly this label.'
   hard_failures:
   - kind: wrong_modality
     description: Text is sent to a non-text model

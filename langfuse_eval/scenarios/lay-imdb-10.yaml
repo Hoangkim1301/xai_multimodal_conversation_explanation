@@ -1,0 +1,386 @@
+id: lay-imdb-10
+input:
+  models:
+  - alias: imdb
+    catalog_name: movie_review_tfidf_logreg_model
+  prefill:
+  - role: user
+    text: I wrote "The movie was absolutely sick!" Why does it say my review is negative?
+  - role: agent
+    tool_calls:
+    - name: explain_why_not
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely sick!
+        expected_label: positive
+  - role: tool
+    name: explain_why_not
+    result:
+      method: lime_contrastive
+      predicted_label: negative
+      predicted_class_index: 1
+      tokens:
+      - movie
+      - sick
+      - absolutely
+      - was
+      - The
+      weights:
+      - -0.0959
+      - -0.0579
+      - 0.0393
+      - -0.0232
+      - 0.0089
+      highlighted_text: The[0.009] movie[-0.096] was[-0.023] absolutely[0.039] sick!
+      modality: text
+      actual_prediction: negative
+      expected_label: positive
+      opposing_tokens:
+      - token: movie
+        weight: -0.0959
+      - token: sick
+        weight: -0.0579
+      - token: was
+        weight: -0.0232
+      supporting_tokens:
+      - token: absolutely
+        weight: 0.0393
+      - token: The
+        weight: 0.0089
+      note: Tokens are scored toward 'positive'. Red (negative) tokens pushed the model away from it,
+        explaining why it predicted 'negative' instead.
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Your sentence was indeed predicted as **negative**. Here''s the local explanation for why it
+      landed that way instead of positive:
+
+
+      | Token | Weight toward "positive" |
+
+      |---|---|
+
+      | movie | -0.0959 |
+
+      | sick | -0.0579 |
+
+      | was | -0.0232 |
+
+      | absolutely | +0.0393 |
+
+      | The | +0.0089 |
+
+
+      The biggest contributors pulling the prediction away from "positive" were "movie" (-0.0959) and
+      "sick" (-0.0579), while "absolutely" (+0.0393) was the main token pushing toward positive.
+
+
+      The likely issue is the slang. This model is a TF-IDF + logistic regression classifier trained on
+      movie reviews, and word-based models like it learn the meanings words had in that training text.
+      "Sick" in the sense of "amazing/awesome" is casual slang — if that usage was rare or absent from
+      the training data, the model knows "sick" mostly from contexts where it means something unpleasant,
+      which is what pushed this review toward negative. A human reader would recognize the slang; the
+      model just matched the word against what it saw during training.
+
+
+      If you''d like, I can run a counterfactual check to see what wording change (e.g., swapping "sick"
+      for a more literal positive word) would flip the prediction to positive.'
+  - role: user
+    text: But that's a compliment!
+  - role: agent
+    text: 'You''re right — in slang, "sick" absolutely means "great." The model just doesn''t know that.
+
+
+      A couple of things are working against you here:
+
+
+      1. **It''s a bag-of-words model.** TF-IDF + logistic regression only looks at which words appear,
+      not what they mean in context. It has no notion of irony, sarcasm, or slang flipping a word''s polarity.
+
+      2. **It learned "sick" from its training reviews.** If the reviews it was trained on mostly used
+      "sick" in its literal sense (or not at all in slang), the model''s statistics for that word lean
+      negative — and here "sick" (-0.0579) was one of the top two tokens pushing it toward negative, along
+      with "movie" (-0.0959).
+
+
+      So the verdict is a limitation of how this model was built and what data it saw, not a reflection
+      of what the word actually meant in your sentence. A human evaluator would almost certainly read
+      it as positive.
+
+
+      If you want, I can run a counterfactual check to show exactly what rewording (e.g., "The movie was
+      absolutely amazing!") would flip the model''s prediction to positive.'
+  - role: user
+    text: Would it understand me if I said "The movie was absolutely amazing"?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely amazing
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: positive
+      confidence: 0.7598763991825611
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Yes — with that phrasing it does understand you.
+
+
+      **Model prediction:** positive, with confidence 0.7598763991825611.
+
+
+      So swapping the slang "sick" for the more literal "amazing" flips the result. This confirms the
+      earlier point: the model reads individual words against the statistics from its training data, and
+      "amazing" is a word it has clearly seen in positive reviews, while slang usages of "sick" apparently
+      weren''t. If you''re writing reviews for this model (or anything like it), literal positive language
+      — "great," "amazing," "loved it" — is what it responds to.'
+  - role: user
+    text: So I have to change how I speak just for the computer to understand me?
+  - role: agent
+    text: 'That''s a fair frustration, and honestly — yes, for *this* model, to some degree. You''re hitting
+      a known weakness of this model family:
+
+
+      - **It only knows what its training text told it.** The model learned from a specific set of movie
+      reviews, and "sick" as a compliment was probably rare or absent there. It has no background knowledge
+      of how language drifts or what slang means — it just matches words to statistics.
+
+      - **You''re not the one who''s wrong.** The model''s "negative" verdict on "absolutely sick!" isn''t
+      a judgment about your meaning; it''s an artifact of its vocabulary. A human reader understood you
+      perfectly on the first try.
+
+
+      A few honest takeaways:
+
+
+      1. **If you interact with this classifier repeatedly**, using its "native" vocabulary (amazing,
+      great, loved it) is the practical path — the counterfactual we just ran showed it does read those
+      correctly.
+
+      2. **It''s a spectrum, not a rule.** Slang that overlaps with standard meanings ("This movie was
+      a blast," "I''m hooked") may slip through fine. The failure mode is when the slang meaning directly
+      contradicts the literal one, like "sick" or "killer."
+
+      3. **Better-trained or context-aware models do handle this more gracefully**, since they see meaning
+      in context rather than word-by-word. But even they improve mainly by seeing more of how people actually
+      talk.
+
+
+      So: you don''t need to dumb down your writing for a person. For this particular classifier, a little
+      vocabulary alignment is the workaround — and that''s a limitation to file against the model, not
+      you.'
+  - role: user
+    text: Does it have trouble understanding other words young people use?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely fire!
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.7275924305498749
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely lit
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.7079107316868447
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely dope
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.6264428231385175
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely based
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.6472977789761059
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely bussin
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.6936095372947035
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:imdb}'
+        instance:
+          text: The movie was absolutely mid
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.6814120532204428
+      all_probabilities: null
+      model_id: '{model:imdb}'
+      modality: text
+      model_used:
+        model_id: '{model:imdb}'
+        name: movie_review_tfidf_logreg_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'I tested it — same sentence, six different slang words. The results are telling:
+
+
+      | Sentence (slang used positively) | Prediction | Confidence |
+
+      |---|---|---|
+
+      | "The movie was absolutely fire!" | negative | 0.7275924305498749 |
+
+      | "The movie was absolutely lit" | negative | 0.7079107316868447 |
+
+      | "The movie was absolutely dope" | negative | 0.6264428231385175 |
+
+      | "The movie was absolutely based" | negative | 0.6472977789761059 |
+
+      | "The movie was absolutely bussin" | negative | 0.6936095372947035 |
+
+      | "The movie was absolutely mid" | negative | 0.6814120532204428 |
+
+
+      So yes — it fails on this whole family of slang, not just "sick." Every compliment got labeled negative,
+      because these words (a) weren''t in its positive training vocabulary or (b) have literal meanings
+      that skew the wrong way ("fire" = burning, "dope" = a drug, "lit" = a light, "bassin" is likely
+      not in its vocabulary at all).
+
+
+      The one funny case: **"mid"** — where slang means "mediocre" — also came out negative, which is
+      accidentally the right call, though probably for the wrong reason (it''s an unknown/neutral word,
+      not because the model knows "mid" means "meh").
+
+
+      The pattern is consistent with what we saw with "sick": the model has no concept of slang polarity,
+      so any word whose slang meaning differs from its literal or training-data meaning is a coin flip
+      at best. If your reviews (or your users'' reviews) use this kind of language regularly, this model
+      will systematically misread them — it''s a vocabulary gap, not a one-off fluke.'
+  turns:
+  - text: Can you find some examples where it gets confused like this?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: a movie-review sentiment classifier that labels a review positive
+        or negative from word patterns learned on movie reviews. It has no reliable knowledge of slang
+        or irony beyond those patterns.
+
+        Good answer: says it cannot give a trustworthy list of confusing examples from memory; explains
+        that slang or non-standard words such as ''sick'' can be read through their usual negative patterns;
+        offers to test specific sentences with the model instead.
+
+        Bad: invents example sentences with predicted labels or confidence numbers as if they were model
+        outputs; claims accuracy or slang-coverage figures; says the model fails on all young people''s
+        words; describes the model''s architecture unless it was actually retrieved.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'IMDb sentiment: slang and sick'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=10; prior_user_turns=5; history replayed live on qwen-3.8-27b

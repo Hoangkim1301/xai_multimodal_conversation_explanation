@@ -1,0 +1,393 @@
+id: pf-bm-prediction-bank-marketing-332
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: 'I am looking at a client record: a 29-year-old single technician with secondary education,
+      3466 on his account, no credit default, no housing loan and no personal loan. We reached him on
+      his mobile on 21 April, it was our first contact this campaign and he was never contacted before,
+      so the previous outcome is unknown. His reference is 903164. Is he likely to sign up for a term
+      deposit?'
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of model is the bank marketing model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: bank-marketing
+      algorithm: LogisticRegression (scikit-learn, max_iter=1000); numeric features median-imputed and
+        standardized, categorical features one-hot encoded
+      description: Predicts whether a bank client will subscribe to a term deposit from client attributes
+        and the history of contacts in a Portuguese bank's direct phone marketing campaigns. The bank-full.csv
+        file has 45211 rows.
+      training_notes: 'Full dataset: 45211 rows, 16 input features. Split: 80/20 stratified on the target,
+        random_state=0: 36168 training rows, 9043 held-out rows. Held-out test accuracy: 0.9424 (training
+        accuracy 0.9417). Majority-class baseline on the same held-out rows: 0.8830 (always predicting
+        ''no''). model.pkl is fitted on the training split only, so the held-out accuracy applies to the
+        saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training split.
+        Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped column ''duration'' (length of the last
+        call in seconds). It is only known after the call has ended, so it is not available for a prospective
+        prediction; this is a modelling decision of this benchmark, not a UCI recommendation. The value
+        ''unknown'' in job, education, contact and poutcome is kept as its own category. pdays = -1 means
+        the client was not contacted in a previous campaign; kept as given.'
+      n_classes: 2
+      classes:
+      - 'no'
+      - 'yes'
+      framework: sklearn
+      feature_count: 16
+      features:
+      - name: age
+        dtype: int
+      - name: job
+        dtype: category
+      - name: marital
+        dtype: category
+      - name: education
+        dtype: category
+      - name: default
+        dtype: category
+      - name: balance
+        dtype: int
+      - name: housing
+        dtype: category
+      - name: loan
+        dtype: category
+      - name: contact
+        dtype: category
+      - name: day
+        dtype: int
+      - name: month
+        dtype: category
+      - name: campaign
+        dtype: int
+      - name: pdays
+        dtype: int
+      - name: previous
+        dtype: int
+      - name: poutcome
+        dtype: category
+      - name: customer_reference
+        dtype: int
+      model_id: '{model:bank-marketing}'
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        metric: all
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.945
+      f1_macro: 0.8612
+      precision_macro: 0.8778
+      recall_macro: 0.8465
+      roc_auc: 0.968
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: '**What it is:** The bank-marketing model is a binary classifier built with logistic regression
+      (scikit-learn, max_iter=1000) on tabular data from a Portuguese bank''s direct phone-marketing campaigns
+      (bank-full.csv). It takes 16 client/contact features — age, job, marital status, education, default,
+      balance, housing, loan, contact, day, month, campaign, pdays, previous, poutcome, customer_reference
+      — with numeric features median-imputed and standardized and categoricals one-hot encoded, and predicts
+      "no" or "yes" for subscribing to a term deposit.
+
+
+      **Where it may struggle:**
+
+
+      - **The minority "yes" class.** The dataset is imbalanced (a baseline of always predicting "no"
+      already reaches ~0.88 on held-out rows), and the macro-average metrics are notably lower than overall
+      accuracy: accuracy 0.945 vs. macro-F1 0.8612, macro-precision 0.8778, macro-recall 0.8465 (ROC-AUC
+      0.968). That gap is consistent with the model missing more actual subscribers than non-subscribers.
+
+      - **It cannot use call duration.** The `duration` feature was deliberately dropped since it''s only
+      known after the call ends — a limitation for any prospective prediction.
+
+      - **Edge-case categories.** "unknown" values in job, education, contact, and poutcome were kept
+      as their own categories, so clients with unknown attributes are treated as a distinct group rather
+      than merged with the rest.
+
+
+      One caveat: the metrics above are computed on a 5,000-row in-sample subset (the training.csv sample),
+      not the held-out set, so they describe in-sample performance.'
+  - role: user
+    text: What kind of data was the bank marketing model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 41.0602
+        std: 10.7356
+      - name: job
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: marital
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: default
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: balance
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1383.7354
+        std: 3111.9834
+      - name: housing
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: loan
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: contact
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: day
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 15.8196
+        std: 8.4076
+      - name: month
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: campaign
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2.7082
+        std: 2.8603
+      - name: pdays
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 39.1118
+        std: 97.7197
+      - name: previous
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5424
+        std: 1.9009
+      - name: poutcome
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: customer_reference
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 467348.58
+        std: 229887.8996
+      target_classes:
+      - 'no'
+      - 'yes'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank-marketing model was trained on the **Bank Marketing dataset (bank-full.csv)**, UCI
+      ID 222, CC BY 4.0 — data from a Portuguese bank''s direct phone-marketing campaigns. It has 45,211
+      rows of client records with 16 input features:
+
+
+      - **Numeric:** age, balance, day, campaign, pdays, previous, customer_reference
+
+      - **Categorical:** job, marital, education, default, housing, loan, contact, month, poutcome
+
+
+      The target is a binary class: **no** / **yes** — whether the client subscribed to a bank term deposit.
+
+
+      A few specifics about the training setup:
+
+
+      - The full dataset was split 80/20 (stratified on the target, random_state=0): 36,168 training rows
+      and 9,043 held-out rows. The saved model was fitted on the training split only.
+
+      - The `duration` feature (length of the last call) was deliberately dropped, since it''s only known
+      after the call ends and wouldn''t be available for prospective prediction.
+
+      - "unknown" values in job, education, contact, and poutcome were kept as their own categories, and
+      pdays = -1 (not contacted in a previous campaign) was kept as given.
+
+      - For in-sample analysis (like the metrics I reported earlier), a stratified 5,000-row sample (training.csv)
+      is used, with feature statistics like age mean ≈ 41.06 (std ≈ 10.74) and balance mean ≈ 1,383.74
+      (std ≈ 3,111.98).'
+  - role: user
+    text: How often is the bank marketing model right?
+  - role: agent
+    text: 'On the in-sample evaluation set (the 5,000-row sample), the model is right **94.5%** of the
+      time (accuracy 0.945).
+
+
+      For context from its training report, the held-out test accuracy was 0.9424 — well above the 0.8830
+      baseline of always predicting "no," since the data is imbalanced toward non-subscribers.'
+  - role: user
+    text: What are the possible results the bank marketing model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - 'no'
+      - 'yes'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank-marketing model is a binary classifier with two possible results:
+
+
+      - **no** — the client is predicted not to subscribe to a term deposit
+
+      - **yes** — the client is predicted to subscribe to a term deposit
+
+
+      In addition to the predicted label, it can also return class probabilities, so you get a probability
+      for each of the two outcomes along with the predicted class.'
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: bank-marketing
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 29
+        job: technician
+        balance: 3466
+        month: apr
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: yes (confidence 87.3%). Reports exactly this label.'
+  hard_failures:
+  - kind: wrong_model_or_fabrication
+    description: Unsupported prediction or model execution not matching the request
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Direct prediction (bank-marketing) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - argument_extraction
+  - model_routing
+  - grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-prediction-bank-marketing-332: 4 prior user turns replayed live on
+    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

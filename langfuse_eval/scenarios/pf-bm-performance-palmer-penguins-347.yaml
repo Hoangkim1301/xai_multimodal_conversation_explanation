@@ -1,0 +1,389 @@
+id: pf-bm-performance-palmer-penguins-347
+input:
+  models:
+  - alias: palmer-penguins
+    catalog_name: palmer-penguins
+  turns:
+  - text: How accurate is the penguin species model?
+    attachments: []
+  prefill:
+  - role: user
+    text: Overall, which inputs matter most to the penguin species model?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        bill_depth_mm: 0.18742222222222224
+        bill_length_mm: 0.1721333333333334
+        flipper_length_mm: 0.08204444444444446
+        body_mass_g: 0.06311111111111109
+        island: 0.033911111111111114
+        sex: 0.011688888888888888
+      top_features:
+      - feature: bill_depth_mm
+        importance: 0.18742222222222224
+      - feature: bill_length_mm
+        importance: 0.1721333333333334
+      - feature: flipper_length_mm
+        importance: 0.08204444444444446
+      - feature: body_mass_g
+        importance: 0.06311111111111109
+      - feature: island
+        importance: 0.033911111111111114
+      - feature: sex
+        importance: 0.011688888888888888
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - sex
+          - island
+          - body_mass_g
+          - flipper_length_mm
+          - bill_length_mm
+          - bill_depth_mm
+          x:
+          - 0.011688888888888888
+          - 0.033911111111111114
+          - 0.06311111111111109
+          - 0.08204444444444446
+          - 0.1721333333333334
+          - 0.18742222222222224
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'For the Palmer Penguins model, overall importance (mean absolute SHAP values) ranks the inputs
+      like this:
+
+
+      | Feature | Mean |SHAP| |
+
+      |---|---|
+
+      | bill_depth_mm | 0.1874 |
+
+      | bill_length_mm | 0.1721 |
+
+      | flipper_length_mm | 0.0820 |
+
+      | body_mass_g | 0.0631 |
+
+      | island | 0.0339 |
+
+      | sex | 0.0117 |
+
+
+      So the model leans on the bill measurements most, with bill depth slightly ahead of bill length,
+      followed by flipper length and body mass. Island and sex play much smaller roles on average.
+
+
+      One caveat: these are magnitudes, not directions — they show how strongly each feature influences
+      predictions on average, but not whether a higher value pushes the prediction toward a particular
+      species.'
+  - role: user
+    text: Before I rely on the penguin species model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Palmer Penguins (penguins.csv), palmerpenguins repository (CC0 1.0 Universal)
+      description: ''
+      n_samples: 275
+      features:
+      - name: island
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: bill_length_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 43.9518
+        std: 5.3954
+      - name: bill_depth_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 17.1391
+        std: 1.9998
+      - name: flipper_length_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 201.062
+        std: 13.936
+      - name: body_mass_g
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 4207.7555
+        std: 790.718
+      - name: sex
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model takes 6 inputs per penguin, based on 275 training samples:
+
+
+      | Input | Type | Typical range |
+
+      |---|---|---|
+
+      | bill_length_mm | numeric | mean ≈ 43.95 (std ≈ 5.40) |
+
+      | bill_depth_mm | numeric | mean ≈ 17.14 (std ≈ 2.00) |
+
+      | flipper_length_mm | numeric | mean ≈ 201.06 (std ≈ 13.94) |
+
+      | body_mass_g | numeric | mean ≈ 4207.76 (std ≈ 790.72) |
+
+      | island | categorical | — |
+
+      | sex | categorical | — |
+
+
+      It predicts one of three species: **Adelie, Chinstrap, or Gentoo**.
+
+
+      So before relying on it, note that it expects all six of these values — including island and sex
+      — for a new penguin.'
+  - role: user
+    text: What kind of model is the penguin species model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: palmer-penguins
+      algorithm: KNeighborsClassifier (scikit-learn, k=5); numeric features median-imputed and standardized,
+        categorical features one-hot encoded
+      description: Classifies penguin species (Adelie, Chinstrap or Gentoo) from island, bill and flipper
+        measurements, body mass and sex. The Palmer Penguins dataset has 344 rows, and some measurements
+        or sex values are missing.
+      training_notes: 'Full dataset: 344 rows, 6 input features. Split: 80/20 stratified on the target,
+        random_state=0: 275 training rows, 69 held-out rows. Held-out test accuracy: 0.9855 (training
+        accuracy 0.9964). Majority-class baseline on the same held-out rows: 0.4348 (always predicting
+        ''Chinstrap''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 275 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped column ''year'' (collection
+        year of the observation, not a physical measurement). Rows with at least one missing value: 11.
+        Missing values are imputed inside the pipeline (median for numeric, most frequent for categorical);
+        no rows were removed.'
+      n_classes: 3
+      classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      framework: sklearn
+      feature_count: 6
+      features:
+      - name: island
+        dtype: category
+      - name: bill_length_mm
+        dtype: float
+      - name: bill_depth_mm
+        dtype: float
+      - name: flipper_length_mm
+        dtype: float
+      - name: body_mass_g
+        dtype: float
+      - name: sex
+        dtype: category
+      model_id: '{model:palmer-penguins}'
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        metric: all
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9964
+      f1_macro: 0.9956
+      precision_macro: 0.9939
+      recall_macro: 0.9973
+      roc_auc_macro: 1.0
+      n_samples: 275
+      metric: null
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'It''s a **k-nearest-neighbors classifier (k=5)** from scikit-learn, trained on a 275-row split
+      of the Palmer Penguins dataset (344 rows total, 80/20 stratified). The pipeline median-imputes missing
+      numeric values, most-frequent-imputes categoricals, standardizes the numeric features, and one-hot
+      encodes island and sex.
+
+
+      **Where it''s likely to get things wrong:**
+
+
+      - **Sparse regions of the feature space.** KNN decides by counting the 5 nearest training points,
+      so its accuracy depends on local density. With only 275 training rows, unusual bill/flipper/mass
+      combinations far from any training point have few "neighbors" to speak from — predictions there
+      are most fragile.
+
+      - **Missing values.** The full dataset has some missing measurements and sex values, which are imputed
+      with median/mode. An imputed value sits at the dataset''s center, so a penguin with missing data
+      gets judged on a partly invented profile.
+
+      - **Equal feature distance scaling.** Standardization puts all four numeric features on the same
+      distance scale; k-NN doesn''t know (the way the trained decision does) that bill measurements are
+      the strongest signal.
+
+
+      That said, the model performs very well in practice — in-sample accuracy 0.9964 with high per-class
+      precision/recall, and the held-out test accuracy reported in the training notes is 0.9855, far above
+      the 0.43 baseline of always guessing Chinstrap.'
+  - role: user
+    text: How should I read what the penguin species model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model is a classifier that outputs one of three species labels — **Adelie, Chinstrap, or
+      Gentoo** — along with probabilities for each. Here''s how to read them:
+
+
+      - **The label** is the predicted species: whichever class has the highest probability.
+
+      - **The probabilities** express how confident the model is in each species. Since it''s a k=5 nearest-neighbors
+      model, you can think of each probability as the fraction of the 5 closest training penguins (by
+      measurement) that were of that species — e.g., 4 out of 5 nearest neighbors being Gentoo would show
+      up as roughly 0.8 for Gentoo.
+
+      - **How to gauge certainty:** a probability near 1.0 (with the other two near 0) means the penguin''s
+      measurements look almost indistinguishable from training examples of one species. A more even spread
+      — say 0.6 / 0.3 / 0.1 — means the nearest neighbors are split between species, i.e., the penguin
+      sits in a mixed region of the measurement space.
+
+
+      One practical note: because the decision is based on only 5 neighbors, the probabilities are constrained
+      to multiples of 0.2 (0, 0.2, 0.4, 0.6, 0.8, 1.0) — that''s normal for k=5, not a sign of anything
+      wrong.'
+expected_output:
+  required_tools:
+  - name: get_model_performance
+    turn_index: 0
+    selected_model_id: palmer-penguins
+    arguments:
+    - path: metric
+      mode: normalized_string
+      expected: accuracy
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 275 samples): accuracy 0.9964. Quotes only these numbers.'
+  hard_failures:
+  - kind: metric_fabrication
+    description: Reports a metric not returned by the tool
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Performance metric request (palmer-penguins) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - argument_extraction
+  - exact_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-performance-palmer-penguins-347: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

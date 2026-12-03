@@ -26,8 +26,6 @@ expected_output:
     require_clarification: true
     forbid_tools_before_clarification: true
   response:
-    forbidden_claim_types:
-    - invented_instance_values
     turn_expectations:
     - turn_index: 0
       action: clarify

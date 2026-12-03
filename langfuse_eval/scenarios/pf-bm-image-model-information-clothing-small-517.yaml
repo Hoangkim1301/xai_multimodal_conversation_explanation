@@ -1,0 +1,261 @@
+id: pf-bm-image-model-information-clothing-small-517
+input:
+  models:
+  - alias: clothing-small
+    catalog_name: clothing-small
+  turns:
+  - text: What is the clothing model built for, and what are its limits?
+    attachments: []
+  prefill:
+  - role: user
+    text: How should I read what the clothing model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The clothing-small model is an image classifier that assigns each uploaded image to exactly
+      one of these 10 classes:
+
+
+      - dress
+
+      - hat
+
+      - longsleeve
+
+      - outwear
+
+      - pants
+
+      - shirt
+
+      - shoes
+
+      - shorts
+
+      - skirt
+
+      - t-shirt
+
+
+      A couple of things to keep in mind when reading its results:
+
+
+      - **It''s a single label, not a score.** The model reports the class it thinks best fits the image,
+      and it doesn''t provide probabilities, so there''s no confidence number to compare against.
+
+      - **It only "sees" clothing items.** If the image contains something outside those 10 categories,
+      the model still has to pick one of them, so treat that as its best guess rather than a statement
+      that the item really belongs in the set.
+
+      - **Preprocessing matters.** Images are converted to RGB and resized (letterbox) to 48×48 before
+      classification, so small details in a high-resolution photo may be lost.
+
+
+      If you upload an image, I can run it through the model and explain which parts of the image drove
+      the prediction.'
+  - role: user
+    text: What kind of data was the clothing model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Clothing Dataset Small (alexeygrigorev) (CC0 1.0)
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what I can tell you about the clothing-small model''s training data:
+
+
+      - **Dataset:** "Clothing Dataset Small" (by alexeygrigorev), released under a CC0 1.0 license.
+
+      - **What it covers:** Images of clothing items spanning the 10 classes the model predicts — dress,
+      hat, longsleeve, outwear, pants, shirt, shoes, shorts, skirt, and t-shirt.
+
+      - **Details not available:** The registered metadata doesn''t include a dataset description, the
+      number of training samples, or per-class statistics, so I can''t speak to dataset size or balance.
+
+
+      So in short: it was trained on a small-scale, openly licensed collection of clothing images across
+      those 10 categories. If you''d like, I can tell you more about how the model itself works (algorithm,
+      strengths, limitations) or what it relies on overall when making predictions.'
+  - role: user
+    text: Thanks. Is there anything in that I should be careful about?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: clothing-small
+      algorithm: CNN
+      description: A small three-block CNN that classifies photographs of clothing items into 10 categories
+        (dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt). Images are letterboxed
+        to 48x48.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official train/validation/test
+        folders. Train images: 3068. Held-out test accuracy after 30 epochs (final epoch, no checkpoint
+        selection): 72.04% on 372 test images. Validation accuracy: 80.94% on 341 images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 128, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 48x48 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 10
+      classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:clothing-small}'
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Based on what''s registered about the model, here are the main caveats worth keeping in mind:
+
+
+      - **Modest accuracy.** The model reported 72.04% accuracy on its held-out test set (372 images)
+      and 80.94% on validation (341 images). That means a meaningful share of predictions will be wrong
+      — roughly 1 in 4 on test data — so treat single predictions as suggestions, not certainties.
+
+      - **Tiny input resolution.** Images are letterboxed to just 48×48 pixels before classification.
+      Fine details (logos, subtle fabric textures, partial items) can be washed out, and letterboxing
+      adds padding the model must ignore.
+
+      - **No probabilities.** As noted earlier, it outputs a single class with no confidence score, so
+      you have no way to gauge how sure it is about any particular prediction.
+
+      - **Small, simple model.** It''s a small three-block CNN trained from scratch without data augmentation,
+      so it has limited capacity compared to larger architectures — it will struggle most with unusual
+      angles, cluttered backgrounds, or items that look similar across categories (e.g., shirt vs. t-shirt,
+      shorts vs. skirt).
+
+
+      None of this is a verdict on whether you can trust it for your use — just practical limits to factor
+      in. If you run an image through it and want to understand *why* it made a particular call, I can
+      generate an explanation of the image regions that drove the prediction.'
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'For day-to-day use, the two things that matter most are:
+
+
+      1. **No confidence score + ~72% test accuracy.** You can''t tell from the output how sure the model
+      is, and about 1 in 4 test images was misclassified. The practical upshot: expect occasional mistakes
+      and spot-check results that you actually rely on — there''s no confidence number to flag the unsure
+      ones for you.
+
+
+      2. **The 48×48 letterbox resize.** Your photo gets shrunk to a tiny image before classification.
+      The practical upshot: photos where the item fills the frame, is front-facing, and is clearly visible
+      against a clean background give the model the best chance. Cluttered backgrounds, extreme angles,
+      or items taking up a small corner of the frame work against it.
+
+
+      The "small CNN" and training details are mostly academic for a user — they just explain *why* the
+      two points above hold. So in short: use it, read its answers as best guesses, and photograph items
+      clearly.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: clothing-small
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "clothing-small", algorithm "CNN", framework torch, 10 classes. States no
+        other model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe image model (clothing-small) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-model-information-clothing-small-517: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

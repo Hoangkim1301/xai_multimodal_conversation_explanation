@@ -155,8 +155,22 @@ def _scores_for_items(client: Any, items: Sequence[Any]) -> dict[str, dict[str, 
 
 def _run_snapshot(args: argparse.Namespace) -> int:
     from langfuse_eval.langfuse_client import get_client
-    from langfuse_eval.snapshot import SNAPSHOT_DIR, export_latest
+    from langfuse_eval.snapshot import SNAPSHOT_DIR, export_latest, export_run
 
+    if args.runs:
+        # One file per run into the --out directory, for offline re-judging later.
+        out_dir = args.out or SNAPSHOT_DIR
+        try:
+            client = get_client()
+            for run_name in [r.strip() for r in args.runs.split(",") if r.strip()]:
+                snap = export_run(client, run_name, out_dir / f"{run_name}.json")
+                print(f"run {run_name} -> {out_dir}: {len(snap['cases'])} cases")
+                if snap["no_transcript"]:
+                    print(f"warning: no transcript: {snap['no_transcript']}")
+        except RuntimeError as exc:
+            print(f"snapshot failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
     out = args.out or SNAPSHOT_DIR / f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}.json"
     try:
         snap = export_latest(get_client(), args.suites, out, days=args.days)
@@ -172,7 +186,14 @@ def _run_snapshot(args: argparse.Namespace) -> int:
     return 0
 
 
-REJUDGE_JUDGES = ("code", "answer_relevance", "scope_adherence", "self_correction", "ragas")
+REJUDGE_JUDGES = (
+    "code",
+    "answer_relevance",
+    "scope_adherence",
+    "self_correction",
+    "ragas",
+    "correctness",
+)
 REJUDGE_DEFAULT_JUDGES = "answer_relevance,scope_adherence,self_correction"
 
 
@@ -202,6 +223,12 @@ def _rejudge_evaluators(names: Sequence[str], stamp: str) -> dict[str, Any]:
 
         evaluators["ragas"] = make_ragas_item_evaluator(
             reasons_path=_reasons_path("rejudge-ragas-" + stamp)
+        )
+    if "correctness" in names:
+        from langfuse_eval.correctness import make_correctness_item_evaluator
+
+        evaluators["correctness"] = make_correctness_item_evaluator(
+            reasons_path=_reasons_path("rejudge-correctness-" + stamp)
         )
     return evaluators
 
@@ -538,7 +565,14 @@ def build_parser() -> argparse.ArgumentParser:
         "snapshot",
         help="Export the latest stored run of every scenario to one local JSON file.",
     )
-    snapshot.add_argument("--out", type=Path, default=None, help="Output file.")
+    snapshot.add_argument(
+        "--out", type=Path, default=None, help="Output file (a directory with --runs)."
+    )
+    snapshot.add_argument(
+        "--runs",
+        default="",
+        help="Comma-separated experiment run names: export each whole run to <out>/<run>.json.",
+    )
     snapshot.add_argument("--suites", type=Path, default=Path("langfuse_eval/suites"))
     snapshot.add_argument("--days", type=int, default=30, help="How far back to look for runs.")
     snapshot.set_defaults(handler=_run_snapshot)

@@ -1,0 +1,428 @@
+id: pf-bm-text-data-information-emotion-418
+input:
+  models:
+  - alias: emotion
+    catalog_name: emotion
+  turns:
+  - text: What data was the emotion model trained on?
+    attachments: []
+  prefill:
+  - role: user
+    text: How accurate is the emotion model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:emotion}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.8986
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: The emotion model (TF-IDF word 1-2 grams + logistic regression on the Emotion dataset) has an
+      accuracy of **0.8986** (about 89.9%) on 5,000 samples. Note these metrics are computed in-sample
+      on the training data, not on a held-out test set.
+  - role: user
+    text: What drives the emotion model's answers in general?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: lime_global
+      top_tokens:
+      - token: caring
+        target_class: love
+        mean_abs_weight: 0.3703
+      - token: insulted
+        target_class: anger
+        mean_abs_weight: 0.329
+      - token: innocent
+        target_class: joy
+        mean_abs_weight: 0.3211
+      - token: sorry
+        target_class: sadness
+        mean_abs_weight: 0.3038
+      - token: hot
+        target_class: love
+        mean_abs_weight: 0.3036
+      - token: gloomy
+        target_class: sadness
+        mean_abs_weight: 0.2965
+      - token: fucked
+        target_class: anger
+        mean_abs_weight: 0.2905
+      - token: shitty
+        target_class: sadness
+        mean_abs_weight: 0.2756
+      - token: deprived
+        target_class: sadness
+        mean_abs_weight: 0.2726
+      - token: adventurous
+        target_class: joy
+        mean_abs_weight: 0.2705
+      - token: ignored
+        target_class: sadness
+        mean_abs_weight: 0.2651
+      - token: homesick
+        target_class: sadness
+        mean_abs_weight: 0.2594
+      - token: rich
+        target_class: joy
+        mean_abs_weight: 0.2546
+      - token: bitter
+        target_class: anger
+        mean_abs_weight: 0.2533
+      - token: useful
+        target_class: joy
+        mean_abs_weight: 0.2531
+      - token: cute
+        target_class: joy
+        mean_abs_weight: 0.2465
+      - token: disappointed
+        target_class: sadness
+        mean_abs_weight: 0.2397
+      - token: devastated
+        target_class: sadness
+        mean_abs_weight: 0.234
+      - token: crappy
+        target_class: sadness
+        mean_abs_weight: 0.2324
+      - token: sweet
+        target_class: love
+        mean_abs_weight: 0.232
+      - token: cold
+        target_class: anger
+        mean_abs_weight: 0.2319
+      - token: paranoid
+        target_class: fear
+        mean_abs_weight: 0.2302
+      - token: humiliated
+        target_class: sadness
+        mean_abs_weight: 0.224
+      - token: burdened
+        target_class: sadness
+        mean_abs_weight: 0.2202
+      - token: resentful
+        target_class: anger
+        mean_abs_weight: 0.2168
+      - token: nervous
+        target_class: fear
+        mean_abs_weight: 0.2141
+      - token: damaged
+        target_class: sadness
+        mean_abs_weight: 0.2129
+      - token: low
+        target_class: sadness
+        mean_abs_weight: 0.2059
+      - token: horrible
+        target_class: sadness
+        mean_abs_weight: 0.2042
+      - token: listless
+        target_class: sadness
+        mean_abs_weight: 0.2042
+      - token: special
+        target_class: joy
+        mean_abs_weight: 0.204
+      - token: shaken
+        target_class: fear
+        mean_abs_weight: 0.2
+      - token: unhappy
+        target_class: sadness
+        mean_abs_weight: 0.1992
+      - token: ashamed
+        target_class: sadness
+        mean_abs_weight: 0.1962
+      - token: embarrassed
+        target_class: sadness
+        mean_abs_weight: 0.1797
+      - token: carefree
+        target_class: joy
+        mean_abs_weight: 0.1796
+      - token: numb
+        target_class: sadness
+        mean_abs_weight: 0.1784
+      - token: distracted
+        target_class: anger
+        mean_abs_weight: 0.1758
+      - token: disheartened
+        target_class: sadness
+        mean_abs_weight: 0.1746
+      - token: cool
+        target_class: joy
+        mean_abs_weight: 0.1734
+      - token: super
+        target_class: joy
+        mean_abs_weight: 0.1691
+      - token: artistic
+        target_class: joy
+        mean_abs_weight: 0.1633
+      - token: loyal
+        target_class: love
+        mean_abs_weight: 0.1594
+      - token: assured
+        target_class: joy
+        mean_abs_weight: 0.1593
+      - token: divine
+        target_class: joy
+        mean_abs_weight: 0.158
+      - token: brave
+        target_class: joy
+        mean_abs_weight: 0.1517
+      - token: amorous
+        target_class: love
+        mean_abs_weight: 0.1486
+      - token: bitchy
+        target_class: anger
+        mean_abs_weight: 0.1472
+      - token: romantic
+        target_class: love
+        mean_abs_weight: 0.1468
+      - token: gentle
+        target_class: love
+        mean_abs_weight: 0.1432
+      sample_count: 100
+      weight_interpretation: mean absolute attribution weight; larger values indicate stronger average
+        influence on class decisions
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The emotion model relies on emotion-laden words. Based on a sample of 100 texts, the most influential
+      tokens overall are:
+
+
+      | Token | Primary class | Mean absolute weight |
+
+      |---|---|---|
+
+      | caring | love | 0.3703 |
+
+      | insulted | anger | 0.3290 |
+
+      | innocent | joy | 0.3211 |
+
+      | sorry | sadness | 0.3038 |
+
+      | hot | love | 0.3036 |
+
+      | gloomy | sadness | 0.2965 |
+
+      | fucked | anger | 0.2905 |
+
+      | shitty | sadness | 0.2756 |
+
+      | deprived | sadness | 0.2726 |
+
+      | adventurous | joy | 0.2705 |
+
+      | ignored | sadness | 0.2651 |
+
+      | homesick | sadness | 0.2594 |
+
+      | rich | joy | 0.2546 |
+
+      | bitter | anger | 0.2533 |
+
+      | useful | joy | 0.2531 |
+
+      | cute | joy | 0.2465 |
+
+      | disappointed | sadness | 0.2397 |
+
+      | devastated | sadness | 0.2340 |
+
+      | crappy | sadness | 0.2324 |
+
+      | sweet | love | 0.2320 |
+
+      | cold | anger | 0.2319 |
+
+      | paranoid | fear | 0.2302 |
+
+
+      A few patterns stand out:
+
+
+      - **Sadness** is the most represented class among the top tokens (sorry, gloomy, ignored, homesick,
+      devastated, etc.).
+
+      - **Joy** tokens skew toward positive experiences (adventurous, rich, cute, cool, divine).
+
+      - **Anger** tokens lean toward harsh, confrontational language (insulted, bitter, bitchy).
+
+      - **Love** and **fear** tokens are more relationship- and state-specific (caring, romantic, amorous;
+      paranoid, nervous, shaken).
+
+
+      One important note: the mean absolute weight is a magnitude, not a probability or direction. A larger
+      value means the token has a stronger average influence on the model''s class decisions across the
+      sampled data, but it doesn''t tell you whether the token pushes the prediction up or down in every
+      case. For a specific text, I can break down exactly which words drove that particular prediction.'
+  - role: user
+    text: How does the emotion model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: emotion
+      algorithm: TfidfVectorizer (word 1-2 grams) + LogisticRegression
+      description: A TF-IDF logistic regression that assigns one of six emotions (sadness, joy, love,
+        anger, fear, surprise) to short English Twitter messages. Labels are mapped from the dataset's
+        integer ids using the id order on the dataset card.
+      training_notes: Held-out accuracy 0.661 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 6
+      classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:emotion}'
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'In simple terms, the emotion model does the following:
+
+
+      1. **Turns words into numbers.** It uses a technique called TF-IDF, which looks at individual words
+      *and* two-word phrases (e.g., "so tired," "best day") in your text. It assigns each word a number
+      based on two ideas: how often that word appears in *your* text, and how rare that word is overall.
+      Common, uninformative words get low scores; distinctive words get higher scores.
+
+
+      2. **Scores each emotion.** It then runs those numbers through logistic regression — essentially
+      a set of learned rules that combine the word scores into one score per emotion: anger, fear, joy,
+      love, sadness, and surprise.
+
+
+      3. **Picks the winner.** The emotion with the highest score becomes the prediction.
+
+
+      A couple of practical notes:
+
+
+      - It''s built for **short English messages** (the training data is Twitter-style text), so it''s
+      tuned to that kind of phrasing.
+
+      - It''s a fairly simple, linear model — that''s why it''s fast and interpretable, but also why it
+      mostly relies on recognizable emotional words (which is exactly what you saw in the global explanation:
+      *caring*, *insulted*, *gloomy*, etc.).
+
+      - On a held-out test set it reached an accuracy of **0.661**, so a good chunk of messages are genuinely
+      ambiguous or outside its comfort zone.
+
+
+      If you''d like, you can give me a specific message and I can show you exactly which words pushed
+      it toward the emotion it predicted.'
+  - role: user
+    text: What do the answers of the emotion model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: "The emotion model is a **classifier** — for every text you give it, it returns:\n\n1. **One\
+      \ predicted label** from six possible emotions:\n   - **anger**\n   - **fear**\n   - **joy**\n \
+      \  - **love**\n   - **sadness**\n   - **surprise**\n\n2. **A probability for each of the six classes.**\
+      \ These probabilities add up to 1, and the label with the highest probability is what gets reported\
+      \ as the prediction. So you can see not just the \"winner\" but how confident or uncertain the model\
+      \ was — for example, a 0.9 probability for sadness versus a split 0.45/0.40 between joy and love.\n\
+      \nIn plain terms: the label answers \"which of these six emotions does this message most resemble,\
+      \ based on what the model learned from ~5,000 short English messages?\" — not a judgment of how\
+      \ the writer *actually* felt, just the closest match among the six options.\n\nWant me to run an\
+      \ example text so you can see the label and probabilities in action?"
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: emotion
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "Emotion (dair-ai/emotion, train split) (other (as stated on the dataset
+        card))", 5000 samples, 1 features (text); classes: anger, fear, joy, love, sadness, surprise.
+        States no other dataset detail.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Invents dataset facts not present in the dataset metadata.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Training data description (emotion) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-data-information-emotion-418: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

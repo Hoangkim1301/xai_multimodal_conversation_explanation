@@ -1,0 +1,261 @@
+id: pf-bm-image-model-information-eurosat-rgb-554
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: What was the satellite land-use model built to do?
+    attachments: []
+  prefill:
+  - role: user
+    text: What are the possible results the satellite land use model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The satellite land use model (EuroSAT RGB) can classify an image into one of these 10 land
+      cover categories:
+
+
+      1. **AnnualCrop** – fields planted with crops that grow and are harvested once a year
+
+      2. **Forest** – woodland or forested areas
+
+      3. **HerbaceousVegetation** – non-woody vegetation like grasslands or meadows
+
+      4. **Highway** – road infrastructure
+
+      5. **Industrial** – industrial or commercial zones
+
+      6. **Pasture** – grazing land
+
+      7. **PermanentCrop** – land with long-term crops (e.g., orchards, vineyards)
+
+      8. **Residential** – built-up residential areas
+
+      9. **River** – river and waterway features
+
+      10. **SeaLake** – large open water bodies like seas or lakes
+
+
+      The model outputs just a single class label — no probability score is provided. If you''d like,
+      attach a satellite image and I can run it through the model and explain how it made the decision.'
+  - role: user
+    text: What kind of data was the satellite land use model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: EuroSAT RGB (Sentinel-2, 64x64 native) (MIT)
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The model was trained on **EuroSAT RGB**, a dataset based on **Sentinel-2 satellite imagery**
+      with a native resolution of 64×64 pixels. The data is released under the MIT license.
+
+
+      Key details:
+
+
+      - **Source**: Sentinel-2 satellite observations (Earth observation imagery)
+
+      - **Resolution**: 64×64 pixels per image (the model itself resizes inputs to 32×32 using a letterbox
+      method, preserving aspect ratio with padding)
+
+      - **Color mode**: RGB (3-channel color imagery)
+
+      - **Target classes**: 10 land cover categories — AnnualCrop, Forest, HerbaceousVegetation, Highway,
+      Industrial, Pasture, PermanentCrop, Residential, River, and SeaLake
+
+
+      Note that the exact training samples aren''t available in this environment, so I can''t give you
+      the number of training images or per-class breakdowns. Would you like to know more about how the
+      model works (algorithm, strengths, limitations)?'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! Here''s the short version:
+
+
+      The model learned by looking at **real photos taken from space** — by a satellite called Sentinel-2.
+      Each photo is a tiny square of Earth''s surface, just 64×64 pixels.
+
+
+      Each square photo was labeled with what''s in it — for example:
+
+
+      - a farm field
+
+      - a forest
+
+      - a highway
+
+      - a city neighborhood
+
+      - a river or lake
+
+
+      So the model basically studied a bunch of little labeled satellite squares and learned to recognize
+      those 10 types of ground. When you give it a new square, it says which type it thinks you''re showing
+      it.'
+  - role: user
+    text: Thanks. Is there anything in that I should be careful about?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: eurosat-rgb
+      algorithm: CNN
+      description: A small three-block CNN that classifies Sentinel-2 RGB satellite image patches into
+        10 land-use and land-cover classes. The 64x64 native patches are downscaled to 32x32.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: stratified
+        80/20 split of the 27,000 labeled images (seed). Train images: 21600. Held-out test accuracy after
+        10 epochs (final epoch, no checkpoint selection): 94.56% on 5400 test images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 32x32 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 10
+      classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:eurosat-rgb}'
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'A few things worth knowing before you rely on it:
+
+
+      **It only speaks "satellite patch" language.** The model was trained exclusively on small square
+      Sentinel-2 satellite images of the Earth''s surface. If you feed it an ordinary photo — say, a landscape
+      picture from a phone or a different kind of satellite image — it will still give you an answer,
+      but that answer may not be meaningful. It''s tuned to look at exactly that style of image.
+
+
+      **It never tells you how sure it is.** You get just one category name, with no confidence score.
+      So if two land types look similar (like an orchard vs. open farmland), you won''t get a signal that
+      the model was torn between them.
+
+
+      **Your image gets resized automatically.** Whatever you upload, the system shrinks and pads it to
+      a tiny 32×32 square and adjusts the color values to match what the model expects. It handles this
+      for you — you don''t need to do anything — but it''s good to know detail gets lost in that shrink.
+
+
+      **One number for context:** the model reported 94.56% accuracy on the held-out test portion of its
+      training data. That''s a single test score on data from the same EuroSAT setup, not a guarantee
+      on any new image you bring in.
+
+
+      So in short: great for the specific job it was trained for, but don''t point it at everything and
+      treat every answer as final. Want to test it on an image to see how it behaves?'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "eurosat-rgb", algorithm "CNN", framework torch, 10 classes. States no other
+        model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe image model (eurosat-rgb) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-model-information-eurosat-rgb-554: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

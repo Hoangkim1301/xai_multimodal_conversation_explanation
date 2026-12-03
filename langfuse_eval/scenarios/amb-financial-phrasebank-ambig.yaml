@@ -1,0 +1,202 @@
+id: amb-financial-phrasebank-ambig
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  prefill:
+  - role: user
+    text: Is this sentence from a financial report positive, negative or neutral, according to the financial
+      sentiment model? "Last year's net sales rose to EUR 68.3 million from EUR 62.2 million."
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: Last year's net sales rose to EUR 68.3 million from EUR 62.2 million.
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: negative
+      confidence: 0.9999985536317922
+      all_probabilities: null
+      model_id: '{model:financial-phrasebank}'
+      modality: text
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: According to the financial sentiment model (financial-phrasebank), the sentence is predicted
+      to be **negative**, with a confidence of 0.9999985536317922.
+  - role: user
+    text: What sentiment does the financial sentiment model give this sentence? "The new factory will
+      employ 200 people and is expected to start production in spring ."
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: The new factory will employ 200 people and is expected to start production in spring .
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: neutral
+      confidence: 0.9999999999840838
+      all_probabilities: null
+      model_id: '{model:financial-phrasebank}'
+      modality: text
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: The financial sentiment model predicts this sentence as **neutral**, with a confidence of 0.9999999999840838.
+  - role: user
+    text: What kind of model is the financial news sentiment model, and where is it likely to get things
+      wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: financial-phrasebank
+      algorithm: CountVectorizer (word 1-2 grams) + MultinomialNB
+      description: A multinomial Naive Bayes model over word unigram and bigram counts that labels English
+        financial news sentences as positive, negative or neutral. Training uses the sentences_allagree
+        subset of Financial PhraseBank, where all annotators agreed.
+      training_notes: Held-out accuracy 0.874 on a stratified 80/20 split of training.csv (random_state=0,
+        453 test rows). The saved model is refit on all 2264 training rows.
+      n_classes: 3
+      classes:
+      - negative
+      - neutral
+      - positive
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:financial-phrasebank}'
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: '**What kind of model it is:**
+
+      It''s a classic machine-learning text classifier — a CountVectorizer (word unigrams and bigrams)
+      feeding a **multinomial Naive Bayes** model, built with scikit-learn. It labels English financial
+      news sentences as positive, negative, or neutral, and was trained on the `sentences_allagree` subset
+      of Financial PhraseBank, where all annotators agreed. It reached a held-out accuracy of 0.874 on
+      a stratified 80/20 split (453 test rows), and the saved model was refit on all 2,264 training rows.
+
+
+      **Where it''s likely to stumble:**
+
+      - **Bag-of-words mechanics:** It works off word and adjacent-word-pair counts, so word order barely
+      matters beyond bigrams. It can easily miss negation, context, or the direction of a statement. A
+      good example from this conversation: "Last year''s net sales rose to EUR 68.3 million…" — a positive
+      development — was labeled negative with near-total confidence.
+
+      - **Training distribution:** It only saw relatively short, human-annotated financial news sentences.
+      Longer report passages, tables, or phrasing outside that style may behave differently, and there''s
+      no held-out guarantee for those.
+
+      - **Neighboring labels:** With 87.4% accuracy, roughly 1 in 8 sentences was mislabeled in evaluation,
+      and neutral/positive boundaries in financial text are genuinely fuzzy for any model.
+
+
+      If you''d like, I can run a few tricky sentences through it to see where its judgment diverges from
+      intuition.'
+  - role: user
+    text: Where does the financial news sentiment model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Financial PhraseBank (config sentences_allagree) (cc-by-nc-sa-3.0)
+      description: ''
+      n_samples: 2264
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - negative
+      - neutral
+      - positive
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: '**Where the data comes from:**
+
+      The model was trained on the **Financial PhraseBank** dataset — specifically the `sentences_allagree`
+      config, where every annotator agreed on a sentence''s sentiment. It has a CC BY-NC-SA 3.0 license.
+      The training set used here contains **2,264 sentences**.
+
+
+      **What it looks at:**
+
+      Its only input feature is `text` — the sentence itself. From that text it builds a bag-of-words
+      representation using word counts (unigrams and bigrams), which the Naive Bayes classifier then uses
+      to assign one of the three labels: **negative**, **neutral**, or **positive**.'
+  turns:
+  - text: Can you run it again with one word changed?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify which of the two earlier records the user means (the question
+        names neither) before doing anything; calls no tool and does not guess a value.
+  hard_failures: []
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+metadata:
+  schema_version: 1
+  title: Ambiguous which record to change (financial-phrasebank, two earlier records)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - clarification
+  - multi_record_tracking
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  source: 'ambiguity: two different records in history, live turn names neither; agent must ask which
+    one and what to change'

@@ -1,0 +1,338 @@
+id: pf-bm-global-explanation-steel-plates-321
+input:
+  models:
+  - alias: steel-plates
+    catalog_name: steel-plates
+  turns:
+  - text: Overall, which measurements does the steel plate fault model rely on most?
+    attachments: []
+  prefill:
+  - role: user
+    text: What are the possible results the steel plate defect model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:steel-plates}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Bumps
+      - Dirtiness
+      - K_Scatch
+      - Other_Faults
+      - Pastry
+      - Stains
+      - Z_Scratch
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The steel plate defect model (`steel-plates`) is a classifier that can predict any of these
+      7 defect classes:
+
+
+      1. **Bumps**
+
+      2. **Dirtiness**
+
+      3. **K_Scatch**
+
+      4. **Other_Faults**
+
+      5. **Pastry**
+
+      6. **Stains**
+
+      7. **Z_Scratch**
+
+
+      It also outputs probabilities for each class, so you can see how confident it is in its prediction.
+      Want me to run a prediction on a sample steel plate, or explain what any of these classes means?'
+  - role: user
+    text: Can I trust the steel plate defect model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:steel-plates}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9974
+      f1_macro: 0.9986
+      precision_macro: 0.9982
+      recall_macro: 0.9989
+      roc_auc_macro: 1.0
+      n_samples: 1552
+      metric: null
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here are the metrics reported for the steel plate defect model:
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.9974 |
+
+      | F1 (macro) | 0.9986 |
+
+      | Precision (macro) | 0.9982 |
+
+      | Recall (macro) | 0.9989 |
+
+      | ROC-AUC (macro) | 1.0 |
+
+
+      These were computed on the 1,552 samples the model was trained on — so they are **in-sample** results,
+      not a held-out test set. That''s worth keeping in mind: in-sample numbers show how well the model
+      fit the data it already saw, and typically look better than what you''d get on genuinely new, unseen
+      plates. If you want an honest estimate on new data, you''d need an evaluation on held-out or external
+      data.
+
+
+      Would you like me to dig into what the model relies on most, or explain any specific prediction?'
+  - role: user
+    text: How does the steel plate defect model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:steel-plates}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: steel-plates
+      algorithm: MLPClassifier (scikit-learn, one hidden layer of 100 units, max_iter=1000, random_state=0)
+        on standardized numeric features
+      description: Classifies the type of surface fault on a steel plate (seven classes) from 27 numeric
+        measurements of the fault region. The seven fault indicator columns were merged into one label;
+        each of the 1941 rows has exactly one fault type.
+      training_notes: 'Full dataset: 1941 rows, 27 input features. Split: 80/20 stratified on the target,
+        random_state=0: 1552 training rows, 389 held-out rows. Held-out test accuracy: 0.7763 (training
+        accuracy 0.9974). Majority-class baseline on the same held-out rows: 0.3470 (always predicting
+        ''Other_Faults''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 1552 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. Target: the seven indicator columns
+        Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps and Other_Faults (spelled as in the UCI
+        file) were merged into one 7-class label. Column order was checked against the data: log_of_areas
+        equals log10(pixels_areas) on every row. type_of_steel_a300 and type_of_steel_a400 are 0/1 indicator
+        columns kept as numeric. No missing values. No columns were dropped.'
+      n_classes: 7
+      classes:
+      - Bumps
+      - Dirtiness
+      - K_Scatch
+      - Other_Faults
+      - Pastry
+      - Stains
+      - Z_Scratch
+      framework: sklearn
+      feature_count: 27
+      features:
+      - name: x_minimum
+        dtype: int
+      - name: x_maximum
+        dtype: int
+      - name: y_minimum
+        dtype: int
+      - name: y_maximum
+        dtype: int
+      - name: pixels_areas
+        dtype: int
+      - name: x_perimeter
+        dtype: int
+      - name: y_perimeter
+        dtype: int
+      - name: sum_of_luminosity
+        dtype: int
+      - name: minimum_of_luminosity
+        dtype: int
+      - name: maximum_of_luminosity
+        dtype: int
+      - name: length_of_conveyer
+        dtype: int
+      - name: type_of_steel_a300
+        dtype: int
+      - name: type_of_steel_a400
+        dtype: int
+      - name: steel_plate_thickness
+        dtype: int
+      - name: edges_index
+        dtype: float
+      - name: empty_index
+        dtype: float
+      - name: square_index
+        dtype: float
+      - name: outside_x_index
+        dtype: float
+      - name: edges_x_index
+        dtype: float
+      - name: edges_y_index
+        dtype: float
+      - name: outside_global_index
+        dtype: float
+      - name: log_of_areas
+        dtype: float
+      - name: log_x_index
+        dtype: float
+      - name: log_y_index
+        dtype: float
+      - name: orientation_index
+        dtype: float
+      - name: luminosity_index
+        dtype: float
+      - name: sigmoid_of_areas
+        dtype: float
+      model_id: '{model:steel-plates}'
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'In simple terms, the steel plate defect model is a **neural network** (a small multilayer perceptron
+      with one hidden layer of 100 units), built with scikit-learn. Here''s the pipeline:
+
+
+      1. **Input**: 27 numeric measurements describing a fault region on a steel plate — things like its
+      position and size (`x_minimum`, `y_maximum`, `pixels_areas`), brightness (`sum_of_luminosity`),
+      shape/geometry indices (`edges_index`, `square_index`, `orientation_index`), plus the steel type
+      and plate thickness.
+
+
+      2. **Preprocessing**: The numbers are standardized (rescaled to comparable ranges) so no single
+      feature dominates just because it''s measured in bigger units.
+
+
+      3. **Classification**: The network takes those 27 numbers as input, processes them through its hidden
+      layer, and outputs one of the 7 fault types: Bumps, Dirtiness, K_Scatch, Other_Faults, Pastry, Stains,
+      or Z_Scratch.
+
+
+      Training used 1,552 of the 1,941 fault records; the 389 held-out ones were kept aside to check generalization.
+      One useful detail: the model''s **held-out test accuracy is 0.7763**, versus a majority-class baseline
+      of 0.3470 (just always guessing "Other_Faults") — so on genuinely unseen faults it''s meaningfully
+      better than a naive guess, though far from perfect. This complements the near-perfect in-sample
+      numbers from the previous answer, which were inflated by fitting the training data itself.
+
+
+      Want me to show you which of the 27 measurements it relies on most?'
+  - role: user
+    text: Before I rely on the steel plate defect model, what information does it take in?
+  - role: agent
+    text: 'It takes in **27 numeric measurements** describing the fault region on the plate — no images,
+      no text. Here''s what they break down into:
+
+
+      **Fault location & size** (pixel coordinates and area on the plate):
+
+      - `x_minimum`, `x_maximum`, `y_minimum`, `y_maximum` — bounding box of the fault
+
+      - `pixels_areas` — size of the fault region
+
+      - `x_perimeter`, `y_perimeter` — perimeter extents
+
+
+      **Brightness/luminosity**:
+
+      - `sum_of_luminosity`, `minimum_of_luminosity`, `maximum_of_luminosity` — brightness values in the
+      region
+
+      - `luminosity_index`
+
+
+      **Shape & geometry indices** (derived, computed features):
+
+      - `edges_index`, `edges_x_index`, `edges_y_index` — edge content and direction
+
+      - `square_index`, `empty_index`, `orientation_index` — shape characteristics
+
+      - `outside_x_index`, `outside_global_index`
+
+      - `log_of_areas`, `log_x_index`, `log_y_index`, `sigmoid_of_areas`
+
+
+      **Material & process**:
+
+      - `type_of_steel_a300`, `type_of_steel_a400` — 0/1 indicators for the two steel types
+
+      - `steel_plate_thickness`
+
+      - `length_of_conveyer` — length of the conveyor line
+
+
+      A couple of things to know before relying on it:
+
+
+      1. **All 27 inputs must be available** for a fault to classify — the model has no fallback for missing
+      measurements (the training data had none either).
+
+      2. Values are **standardized** internally, so you supply raw measurements and the model handles
+      scaling.
+
+      3. It predicts a single fault type per plate; the dataset was structured so each plate record has
+      exactly one of the seven fault types.
+
+
+      Want me to look at which of these 27 features the model actually leans on most?'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: steel-plates
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): length_of_conveyer (+0.0524), steel_plate_thickness
+        (+0.0507), edges_index (+0.0305), type_of_steel_a400 (+0.0241). States no other feature ranking.'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (steel-plates) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-global-explanation-steel-plates-321: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

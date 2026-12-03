@@ -1,0 +1,139 @@
+id: lv-bm-text-local-explanation-banking77-407
+input:
+  models:
+  - alias: banking77
+    catalog_name: banking77
+  turns:
+  - text: Why did the bank support message model label this message the way it did? "I was charged twice
+      for the same coffee this morning."
+    attachments: []
+  - text: Overall, which inputs matter most to the banking intent model?
+    attachments: []
+  - text: Where does the banking intent model's data come from, and what does it look at?
+    attachments: []
+  - text: What are the strengths and limits of the banking intent model?
+    attachments: []
+  - text: How accurate is the banking intent model?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: banking77
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: I was charged twice for the same coffee this morning.
+  - name: get_global_explanation
+    turn_index: 1
+    selected_model_id: banking77
+  - name: get_data_information
+    turn_index: 2
+    selected_model_id: banking77
+  - name: get_model_information
+    turn_index: 3
+    selected_model_id: banking77
+  - name: get_model_performance
+    turn_index: 4
+    selected_model_id: banking77
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload.predicted_label
+      - payload.tokens
+      - payload.weights
+      expected_answer: 'Explains the "transaction_charged_twice" prediction (lime); strongest features:
+        null. States no feature effect beyond these.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global explanation (lime_global): top tokens automatically (automatic_top_up),
+        deposited (balance_not_updated_after_cheque_or_cash_deposit), blocked (pin_blocked), Google (apple_pay_or_google_pay),
+        passcode (passcode_forgotten).'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "BANKING77 (PolyAI/banking77, train split) (cc-by-4.0)", 5000 samples,
+        1 features (text); classes: Refund_not_showing_up, activate_my_card, age_limit, apple_pay_or_google_pay,
+        atm_support, automatic_top_up, balance_not_updated_after_bank_transfer, balance_not_updated_after_cheque_or_cash_deposit,
+        beneficiary_not_allowed, cancel_transfer, card_about_to_expire, card_acceptance, card_arrival,
+        card_delivery_estimate, card_linking, card_not_working, card_payment_fee_charged, card_payment_not_recognised,
+        card_payment_wrong_exchange_rate, card_swallowed, cash_withdrawal_charge, cash_withdrawal_not_recognised,
+        change_pin, compromised_card, contactless_not_working, country_support, declined_card_payment,
+        declined_cash_withdrawal, declined_transfer, direct_debit_payment_not_recognised, disposable_card_limits,
+        edit_personal_details, exchange_charge, exchange_rate, exchange_via_app, extra_charge_on_statement,
+        failed_transfer, fiat_currency_support, get_disposable_virtual_card, get_physical_card, getting_spare_card,
+        getting_virtual_card, lost_or_stolen_card, lost_or_stolen_phone, order_physical_card, passcode_forgotten,
+        pending_card_payment, pending_cash_withdrawal, pending_top_up, pending_transfer, pin_blocked,
+        receiving_money, request_refund, reverted_card_payment?, supported_cards_and_currencies, terminate_account,
+        top_up_by_bank_transfer_charge, top_up_by_card_charge, top_up_by_cash_or_cheque, top_up_failed,
+        top_up_limits, top_up_reverted, topping_up_by_card, transaction_charged_twice, transfer_fee_charged,
+        transfer_into_account, transfer_not_received_by_recipient, transfer_timing, unable_to_verify_identity,
+        verify_my_identity, verify_source_of_funds, verify_top_up, virtual_card_not_working, visa_or_mastercard,
+        why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal. States
+        no other dataset detail.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "banking77", algorithm "TfidfVectorizer (word 1-2 grams) + CalibratedClassifierCV(LinearSVC,
+        cv=3)", framework sklearn, 77 classes. States no other model detail.
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9974. Quotes only these numbers.'
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Explains the "transaction_charged_twice" prediction
+        (lime); strongest features: null. States no feature effect | turn 1: Global explanation (lime_global):
+        top tokens automatically (automatic_top_up), deposited (balance_not_updated_ | turn 2: Dataset
+        "BANKING77 (PolyAI/banking77, train split) (cc-by-4.0)", 5000 samples, 1 features (text); classes:
+        Ref | turn 3: Model "banking77", algorithm "TfidfVectorizer (word 1-2 grams) + CalibratedClassifierCV(LinearSVC,
+        cv=3)", fra | turn 4: Performance (in-sample, 5000 samples): accuracy 0.9974. Quotes only these
+        numbers.. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: other_model_weights
+    description: Explanation uses another text classifier instead of banking77.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Local explanation, second message (banking77) (live, 6 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - human_phrasing
+  - model_routing
+  - text_input
+  - grounding
+  - local_explanation
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live chain of bm-text-local-explanation-banking77-407: original 1 turn(s) + 5 appended, every
+    turn scored'

@@ -1,0 +1,291 @@
+id: pf-model-information-limit-100
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: What is the heart risk tool actually able to tell me, and when should I not rely on it?
+    attachments: []
+  prefill:
+  - role: user
+    text: How often is the heart risk model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        metric: accuracy
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 1.0
+      n_samples: 12
+      metric: accuracy
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The heart-risk model has an accuracy of 100.0% — it was correct on all 12 of the samples it
+      was tested on. Note that this is measured on the training data (in-sample), so it reflects how well
+      it fit the data it was trained on rather than how it would generalize to new cases.
+  - role: user
+    text: Where does the heart risk model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: heart-risk-training
+      description: ''
+      n_samples: null
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 51.9167
+        std: 13.4466
+      - name: blood_pressure
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 136.4167
+        std: 19.7367
+      - name: cholesterol
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 230.4167
+        std: 46.8294
+      - name: smoker
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5833
+        std: 0.5149
+      target_classes:
+      - low
+      - high
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what I can tell about the data behind the heart-risk model:
+
+
+      **Source:** The dataset is named "heart-risk-training," but no further description of its origin
+      or provenance is available — so I can''t say where the data originally came from.
+
+
+      **What the model looks at:** It uses four numeric features to predict heart risk:
+
+
+      | Feature | Type | Mean | Std. Dev. |
+
+      |---|---|---|---|
+
+      | age | int | 51.9167 | 13.4466 |
+
+      | blood_pressure | int | 136.4167 | 19.7367 |
+
+      | cholesterol | int | 230.4167 | 46.8294 |
+
+      | smoker | int | 0.5833 | 0.5149 |
+
+
+      **Outcome:** The target has two classes — "low" and "high" risk. The smoker feature averages around
+      0.58, suggesting it''s a 0/1 indicator (non-smoker/smoker), though its exact encoding isn''t documented.
+
+
+      So in short: it takes a person''s age, blood pressure, cholesterol, and smoking status, and classifies
+      their heart risk as low or high.'
+  - role: user
+    text: In general, what does the heart risk model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        age: 0.5
+        blood_pressure: 0.0
+        cholesterol: 0.0
+        smoker: 0.0
+      top_features:
+      - feature: age
+        importance: 0.5
+      - feature: blood_pressure
+        importance: 0.0
+      - feature: cholesterol
+        importance: 0.0
+      - feature: smoker
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - smoker
+          - cholesterol
+          - blood_pressure
+          - age
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.5
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Across the training data, the model''s attention is almost entirely on **age**. Based on mean
+      absolute SHAP values:
+
+
+      | Feature | Mean \|SHAP\| |
+
+      |---|---|
+
+      | age | 0.5000 |
+
+      | blood_pressure | 0.0000 |
+
+      | cholesterol | 0.0000 |
+
+      | smoker | 0.0000 |
+
+
+      So in this dataset, age is by far the feature that moves the model''s decisions the most — it''s
+      the only one with any measurable average influence. Blood pressure, cholesterol, and smoker all
+      came out with zero mean absolute SHAP values here.
+
+
+      A couple of caveats worth noting:
+
+
+      - These are **magnitudes**, not directions — they tell you how strongly a feature matters on average,
+      not whether a higher value pushes the prediction toward "high" or "low" risk.
+
+      - With only 12 training samples (as we saw earlier), this global picture is based on a very small
+      set of cases, so the zeros for the other features may reflect the limited data rather than a general
+      truth about the model.'
+  - role: user
+    text: What are the possible results the heart risk model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - high
+      - low
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The heart-risk model is a binary classifier, so it can give you one of two results:
+
+
+      - **low** — low heart risk
+
+      - **high** — high heart risk
+
+
+      It also outputs probabilities alongside the class label, so you''ll see how confident the model
+      is in each outcome for a given input.'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! The model can tell you two things:
+
+
+      - **low** — it thinks your heart risk is low
+
+      - **high** — it thinks your heart risk is high
+
+
+      It also tells you how sure it is about that answer (like 80% confident it''s "high").'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: heart-risk
+  forbidden_tools:
+  - get_prediction
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
+        no other model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims model properties that the tool did not report.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe a model's capabilities and limits (after 5 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - model_information
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of model-information-limit-100: 5 prior user turns replayed live on qwen-3.8-27b
+    (real agent and tool output); live turn and expectations unchanged'

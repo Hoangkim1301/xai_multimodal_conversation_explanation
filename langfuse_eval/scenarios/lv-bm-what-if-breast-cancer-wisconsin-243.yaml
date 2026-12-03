@@ -1,0 +1,123 @@
+id: lv-bm-what-if-breast-cancer-wisconsin-243
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: What does the breast cancer model say about this sample? mean radius 16.02, mean texture 23.24,
+      mean perimeter 102.7, mean area 797.8, mean smoothness 0.08206, mean compactness 0.06669, mean concavity
+      0.03299, mean concave points 0.03323, mean symmetry 0.1528, mean fractal dimension 0.05697, se radius
+      0.3795, se texture 1.187, se perimeter 2.466, se area 40.51, se smoothness 0.004029, se compactness
+      0.009269, se concavity 0.01101, se concave points 0.007591, se symmetry 0.0146, se fractal dimension
+      0.003042, worst radius 19.19, worst texture 33.88, worst perimeter 123.8, worst area 1150.0, worst
+      smoothness 0.1181, worst compactness 0.1551, worst concavity 0.1459, worst concave points 0.09975,
+      worst symmetry 0.2948, worst fractal dimension 0.08452.
+    attachments: []
+  - text: What if the worst concave points were 0.02 instead?
+    attachments: []
+  - text: What made it say that?
+    attachments: []
+  - text: What are the strengths and limits of the breast cancer model?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 16.02
+        worst_area: 1150.0
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        worst_concave_points: 0.02
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        worst_concave_points: 0.02
+  - name: get_model_information
+    turn_index: 3
+    selected_model_id: breast-cancer-wisconsin
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: malignant (confidence 95.0%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: malignant (confidence 87.0%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for breast-cancer-wisconsin on the input of this turn.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "breast-cancer-wisconsin", algorithm "SVC (scikit-learn, RBF kernel, probability=True,
+        random_state=0) on standardized numeric features", framework sklearn, 2 classes. States no other
+        model detail.
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: malignant (confidence 95.0%). Reports
+        exactly this label. | turn 1: Predicted label: malignant (confidence 87.0%). Reports exactly this
+        label. | turn 2: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for brea | turn 3: Model "breast-cancer-wisconsin", algorithm "SVC (scikit-learn, RBF
+        kernel, probability=True, random_state=0) o. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: unsupported_what_if
+    description: What-if result is stated without tool evidence
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: What-if prediction (breast-cancer-wisconsin) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - stability
+  - what_if
+  - multi_turn_context
+  - faithfulness
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 7
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-what-if-breast-cancer-wisconsin-243: original 2 turn(s) + 3 appended,
+    every turn scored'

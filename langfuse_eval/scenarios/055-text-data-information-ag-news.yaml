@@ -8,7 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "What data was the news topic model trained on, what are its inputs and which topics can it predict?"
+  - text: What data was the news topic model trained on, what are its inputs and which topics can it predict?
     attachments: []
 expected_output:
   required_tools:
@@ -22,9 +22,6 @@ expected_output:
   - get_local_explanation
   - get_global_explanation
   response:
-    forbidden_claim_types:
-    - invented_dataset_fact
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -33,6 +30,8 @@ expected_output:
       - payload.dataset_name
       - payload.features
       - payload.target_classes
+      expected_answer: 'Dataset "ag_news_training_data", 119971 samples, 1 features (text); classes: Business,
+        Sci/Tech, Sports, World. States no other dataset detail.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of ag-news.

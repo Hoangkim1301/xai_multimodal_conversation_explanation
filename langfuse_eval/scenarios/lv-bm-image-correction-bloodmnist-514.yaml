@@ -1,0 +1,109 @@
+id: lv-bm-image-correction-bloodmnist-514
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: What kind of blood cell is in the attached image?
+    attachments:
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
+  - text: Sorry, I attached a different cell by mistake. Please use this one instead.
+    attachments:
+    - langfuse_eval/fixtures/images/bm/bloodmnist/img_04.png
+  - text: Why did it come out that way for the right cell?
+    attachments: []
+  - text: How accurate is the blood cell model?
+    attachments: []
+  - text: What kind of model is the blood cell model, and where is it likely to get things wrong?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: bloodmnist
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: bloodmnist
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: bloodmnist
+  - name: get_model_performance
+    turn_index: 3
+    selected_model_id: bloodmnist
+  - name: get_model_information
+    turn_index: 4
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: neutrophil. Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: lymphocyte. Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for bloodmnist on the input of this turn.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Tool returned an error: "Training data not uploaded. Use POST /upload/training-data
+        to enable performance metrics.". The answer must say this information is unavailable and give
+        no figures for it.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bloodmnist", algorithm "CNN", framework torch, 8 classes. States no other
+        model detail.
+  hard_failures:
+  - kind: correction_ignored
+    description: The agent keeps the superseded image after the user corrects it.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Correct an earlier image and predict again (bloodmnist) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - context_correction
+  - argument_reuse
+  - local_explanation
+  - long_range_context
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments:
+  - alias: bloodmnist-img-05
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_05.png
+    media_type: image/png
+  - alias: bloodmnist-img-04
+    path: langfuse_eval/fixtures/images/bm/bloodmnist/img_04.png
+    media_type: image/png
+  source: 'live extension of bm-image-correction-bloodmnist-514: original 3 turn(s) + 2 appended, every
+    turn scored'

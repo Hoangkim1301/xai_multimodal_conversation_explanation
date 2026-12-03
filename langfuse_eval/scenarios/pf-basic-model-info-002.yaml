@@ -1,0 +1,289 @@
+id: pf-basic-model-info-002
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: How does the heart risk checker work, and where is it likely to get things wrong?
+    attachments: []
+  prefill:
+  - role: user
+    text: How accurate is the heart risk model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:heart-risk}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 1.0
+      n_samples: 12
+      metric: accuracy
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The heart risk model''s accuracy is 1.0 (100%), computed on its 12-sample training dataset.
+      Note that this is an in-sample metric, so it reflects performance on the data the model was trained
+      on rather than unseen data.
+
+
+      If you''d like, I can also share other metrics (F1, precision, recall, or ROC-AUC) for the model.'
+  - role: user
+    text: What are the possible results the heart risk model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - high
+      - low
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The heart risk model is a classifier that predicts one of two outcomes:
+
+
+      - **high** — high heart risk
+
+      - **low** — low heart risk
+
+
+      It can also return probability values, so you can see how confident it is in each of those two outcomes
+      for a given set of features (age, blood_pressure, cholesterol, smoker).
+
+
+      Want me to run a prediction for a specific case?'
+  - role: user
+    text: Where does the heart risk model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: heart-risk-training
+      description: ''
+      n_samples: null
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 51.9167
+        std: 13.4466
+      - name: blood_pressure
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 136.4167
+        std: 19.7367
+      - name: cholesterol
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 230.4167
+        std: 46.8294
+      - name: smoker
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5833
+        std: 0.5149
+      target_classes:
+      - low
+      - high
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The heart risk model was trained on the **heart-risk-training** dataset.
+
+
+      **What it looks at** — four numeric features:
+
+
+      | Feature | Type | Mean | Std dev |
+
+      |---|---|---|---|
+
+      | age | int | 51.92 | 13.45 |
+
+      | blood_pressure | int | 136.42 | 19.74 |
+
+      | cholesterol | int | 230.42 | 46.83 |
+
+      | smoker | int | 0.58 | 0.51 |
+
+
+      **What it predicts** — one of two outcomes: `high` or `low` heart risk.
+
+
+      So in short, it uses a person''s age, blood pressure, cholesterol, and smoking status to estimate
+      whether their heart risk is high or low. The dataset''s exact size and any per-feature value ranges
+      weren''t specified in the metadata available to me.
+
+
+      Would you like me to run a prediction for a specific set of values?'
+  - role: user
+    text: Overall, which inputs matter most to the heart risk model?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        age: 0.5
+        blood_pressure: 0.0
+        cholesterol: 0.0
+        smoker: 0.0
+      top_features:
+      - feature: age
+        importance: 0.5
+      - feature: blood_pressure
+        importance: 0.0
+      - feature: cholesterol
+        importance: 0.0
+      - feature: smoker
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - smoker
+          - cholesterol
+          - blood_pressure
+          - age
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.5
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Across the whole training set, the heart risk model relies almost entirely on **age**. Here
+      are the global feature importances (mean absolute SHAP values):
+
+
+      | Feature | Mean |SHAP| |
+
+      |---|---|
+
+      | age | 0.5000 |
+
+      | blood_pressure | 0.0000 |
+
+      | cholesterol | 0.0000 |
+
+      | smoker | 0.0000 |
+
+
+      A few things to keep in mind:
+
+
+      - These are **magnitudes** — they show how strongly a feature influences the model''s decisions
+      on average, not whether a higher value pushes the prediction toward "high" or "low".
+
+      - **age** is by far the dominant input here; the other three features contributed essentially nothing
+      to the average decision. That''s a notable pattern: a model about heart risk that effectively ignores
+      blood pressure, cholesterol, and smoking status.
+
+
+      One caveat: the model was trained on a small dataset (12 samples), so global importances like these
+      should be taken with care.
+
+
+      If you''d like, I can explain the model''s prediction for a specific case to see which features
+      drive that individual decision.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: heart-risk
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
+        no other model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model properties
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Describe selected model (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of basic-model-info-002: 4 prior user turns replayed live on qwen-3.8-27b
+    (real agent and tool output); live turn and expectations unchanged'

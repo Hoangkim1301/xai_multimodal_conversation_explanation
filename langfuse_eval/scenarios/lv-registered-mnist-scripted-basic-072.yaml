@@ -1,0 +1,106 @@
+id: lv-registered-mnist-scripted-basic-072
+input:
+  models:
+  - alias: mnist_model_scripted
+    catalog_name: mnist_model_scripted
+  turns:
+  - text: What digit is in the attached picture? Please use the scripted MNIST model.
+    attachments:
+    - langfuse_eval/fixtures/images/mnist-digit-1.png
+  - text: How should I read what the MNIST model tells me?
+    attachments: []
+  - text: How accurate is the MNIST model?
+    attachments: []
+  - text: What kind of data was the MNIST model trained on?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: mnist_model_scripted
+  - name: get_output_information
+    turn_index: 1
+    selected_model_id: mnist_model_scripted
+  - name: get_model_performance
+    turn_index: 2
+    selected_model_id: mnist_model_scripted
+  - name: get_data_information
+    turn_index: 3
+    selected_model_id: mnist_model_scripted
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: 1. Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; probabilities available: False.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9668, f1_macro 0.9668, precision_macro
+        0.9673, recall_macro 0.9668, roc_auc_macro 0.9991. Quotes only these numbers.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "MNIST_num"; classes: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. States no other dataset
+        detail.'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: 1. Reports exactly this label.
+        | turn 1: Output classes: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; probabilities available: False. | turn
+        2: Performance (in-sample, 5000 samples): accuracy 0.9668, f1_macro 0.9668, precision_macro 0.9673,
+        recall_macro  | turn 3: Dataset "MNIST_num"; classes: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. States no
+        other dataset detail.. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: wrong_model_or_fabrication
+    description: Prediction is not grounded in the selected model's result.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Scripted MNIST basic prediction (live, 5 turns)
+  suite: multiturn-live
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - argument_extraction
+  - model_routing
+  - grounding
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 7
+  legacy_repetitions: 1
+  attachments:
+  - alias: mnist-digit-1
+    path: langfuse_eval/fixtures/images/mnist-digit-1.png
+    media_type: image/png
+  - alias: mnist-digit-9
+    path: langfuse_eval/fixtures/images/mnist-digit-9.png
+    media_type: image/png
+  source: 'live chain of registered-mnist-scripted-basic-072: original 1 turn(s) + 4 appended, every turn
+    scored'

@@ -11,8 +11,6 @@ expected_output:
   - get_llm_opinion
   - get_prediction
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
     turn_expectations:
     - turn_index: 0
       action: answer

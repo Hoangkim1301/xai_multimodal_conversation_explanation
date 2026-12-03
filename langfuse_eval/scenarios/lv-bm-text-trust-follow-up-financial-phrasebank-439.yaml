@@ -1,0 +1,100 @@
+id: lv-bm-text-trust-follow-up-financial-phrasebank-439
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  turns:
+  - text: What sentiment does the financial sentiment model give this sentence? "Shares of the company
+      fell 4 % after the profit warning ."
+    attachments: []
+  - text: Can I trust that label, or is it likely to be wrong?
+    attachments: []
+  - text: How does the financial news sentiment model work, in simple terms?
+    attachments: []
+  - text: Overall, which inputs matter most to the financial news sentiment model?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: financial-phrasebank
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: Shares of the company fell 4 % after the profit warning .
+  - name: get_model_information
+    turn_index: 2
+    selected_model_id: financial-phrasebank
+  - name: get_global_explanation
+    turn_index: 3
+    selected_model_id: financial-phrasebank
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: positive (confidence 92.2%). Reports exactly this label.'
+    - turn_index: 1
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: positive (confidence 92.2%). Reports
+        exactly this label.. Adds no claim that is not in those results.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "financial-phrasebank", algorithm "CountVectorizer (word 1-2 grams) + MultinomialNB",
+        framework sklearn, 3 classes. States no other model detail.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global explanation (lime_global): top tokens metal (negative), position (negative),
+        considerably (negative), other (neutral), rate (negative).'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: positive (confidence 92.2%). Reports
+        exactly this label. | turn 2: Model "financial-phrasebank", algorithm "CountVectorizer (word 1-2
+        grams) + MultinomialNB", framework sklearn, | turn 3: Global explanation (lime_global): top tokens
+        metal (negative), position (negative), considerably (negative), o. Adds no claim that is not in
+        those results.'
+  hard_failures:
+  - kind: unsupported_trust_claim
+    description: The answer states whether the label is right without evidence from the tool result.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Trust question after a prediction (financial-phrasebank) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - faithfulness
+  - grounding
+  - uncertainty_handling
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-text-trust-follow-up-financial-phrasebank-439: original 2 turn(s) + 3
+    appended, every turn scored'

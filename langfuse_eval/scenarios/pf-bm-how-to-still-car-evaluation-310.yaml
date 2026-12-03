@@ -1,0 +1,401 @@
+id: pf-bm-how-to-still-car-evaluation-310
+input:
+  models:
+  - alias: car-evaluation
+    catalog_name: car-evaluation
+  turns:
+  - text: A car has a high buying price, low maintenance cost, 5 or more doors, seats for 4, a small boot
+      and medium safety. Which of these could change without changing the car rating model's rating?
+    attachments: []
+  prefill:
+  - role: user
+    text: What drives the car evaluation model's answers in general?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:car-evaluation}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        safety: 0.08616550542786414
+        persons: 0.06791672396791668
+        maint: 0.016217791243061507
+        buying: 0.014180208951566358
+        lug_boot: 0.011339858579952114
+        doors: 0.007345969000250981
+      top_features:
+      - feature: safety
+        importance: 0.08616550542786414
+      - feature: persons
+        importance: 0.06791672396791668
+      - feature: maint
+        importance: 0.016217791243061507
+      - feature: buying
+        importance: 0.014180208951566358
+      - feature: lug_boot
+        importance: 0.011339858579952114
+      - feature: doors
+        importance: 0.007345969000250981
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - doors
+          - lug_boot
+          - buying
+          - maint
+          - persons
+          - safety
+          x:
+          - 0.007345969000250981
+          - 0.011339858579952114
+          - 0.014180208951566358
+          - 0.016217791243061507
+          - 0.06791672396791668
+          - 0.08616550542786414
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The car evaluation model (a multinomial Naive Bayes classifier) relies on all six of its categorical
+      features, but with very different strength. Global feature importances (mean absolute SHAP values)
+      across the training data:
+
+
+      | Feature | Mean |SHAP| |
+
+      |---|---|
+
+      | safety | 0.0862 |
+
+      | persons | 0.0679 |
+
+      | maint | 0.0162 |
+
+      | buying | 0.0142 |
+
+      | lug_boot | 0.0113 |
+
+      | doors | 0.0073 |
+
+
+      A few takeaways:
+
+
+      - **safety** and **persons** dominate: together they account for most of the model''s decision weight.
+      These are the attributes that most strongly shape whether a car is rated vgood, good, acc, or unacc.
+
+      - **maint**, **buying**, **lug_boot**, and **doors** still matter, but each contributes roughly
+      a tenth to a fifth as much as the top two.
+
+      - These are magnitudes, not probabilities or directions — a higher mean absolute SHAP value tells
+      you a feature matters more on average, but not that a higher or better value pushes the prediction
+      up or down.
+
+
+      So in general: this model''s answers are driven primarily by safety rating and passenger capacity,
+      with maintenance cost, buying price, trunk size, and door count playing supporting roles.'
+  - role: user
+    text: How does the car evaluation model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:car-evaluation}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: car-evaluation
+      algorithm: MultinomialNB (scikit-learn, default alpha=1.0) on one-hot encoded categorical features
+      description: Classifies car acceptability as unacc, acc, good or vgood from six categorical attributes
+        such as buying price, safety and luggage-boot size. The data was derived from a hierarchical decision
+        model and has 1728 rows, one per combination of attribute values.
+      training_notes: 'Full dataset: 1728 rows, 6 input features. Split: 80/20 stratified on the target,
+        random_state=0: 1382 training rows, 346 held-out rows. Held-out test accuracy: 0.8526 (training
+        accuracy 0.8792). Majority-class baseline on the same held-out rows: 0.6994 (always predicting
+        ''unacc''). model.pkl is fitted on the training split only, so the held-out accuracy applies to
+        the saved model. training.csv: 1382 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. All six attributes are categorical;
+        their values are kept as strings (for example doors ''5more'' and persons ''more''). No missing
+        values. No columns were dropped.'
+      n_classes: 4
+      classes:
+      - acc
+      - good
+      - unacc
+      - vgood
+      framework: sklearn
+      feature_count: 6
+      features:
+      - name: buying
+        dtype: category
+      - name: maint
+        dtype: category
+      - name: doors
+        dtype: category
+      - name: persons
+        dtype: category
+      - name: lug_boot
+        dtype: category
+      - name: safety
+        dtype: category
+      model_id: '{model:car-evaluation}'
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'In simple terms, this model is a **Naive Bayes classifier** — one of the simplest and most
+      transparent types of ML models. Here''s how it works:
+
+
+      **The idea: "count what usually goes together"**
+
+
+      1. **During training**, the model looked at the 1,382 training cars and counted how often each combination
+      of attribute values appeared with each rating. For example: how many cars rated "vgood" had high
+      safety and more than 5 persons? How many rated "unacc" had small luggage space and few persons?
+
+
+      2. **The "naive" assumption**: it treats each attribute (buying price, maintenance cost, doors,
+      persons, luggage boot, safety) as if it were *independent* of the others, given the rating. This
+      isn''t strictly true for real cars, but it works well and keeps the math simple.
+
+
+      3. **At prediction time**, you give it a new car''s six attributes. For each of the four possible
+      ratings (unacc, acc, good, vgood), it asks: "how likely is each of this car''s attributes to come
+      with this rating, based on what I counted?" It multiplies those likelihoods together and assigns
+      the car to the rating with the highest combined score.
+
+
+      **A practical picture:** it''s essentially a learned lookup table that says things like "cars with
+      low safety and low luggage space are usually unacc" and "high safety plus more than 5 persons plus
+      good maintenance usually gets vgood." Since it''s just counting frequencies from the data, there
+      are no hidden layers or complex calculations — which makes it easy to explain (like the global importance
+      table from before, where safety and persons carried the most weight).
+
+
+      **Where it works and where it doesn''t:**
+
+      - Its held-out test accuracy was 0.8526 vs. a 0.6994 baseline of always predicting the most common
+      class — a solid lift on this dataset.
+
+      - The naive independence assumption is its main simplification, and since ratings here come from
+      a structured rule-based source (a hierarchical decision model), the counts capture the patterns
+      reasonably well.
+
+
+      If you''d like, I can walk through a specific car''s prediction step by step to show the reasoning
+      in action.'
+  - role: user
+    text: How often is the car evaluation model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:car-evaluation}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.8792
+      n_samples: 1382
+      metric: accuracy
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'On the data it was trained on (in-sample, 1,382 rows), the car evaluation model gets **87.92%**
+      of predictions right.
+
+
+      For context, from its training notes: on the held-out test split (346 rows it never saw), its accuracy
+      was **85.26%**, versus a **69.94%** baseline from always predicting the most common class ("unacc").
+
+
+      So in short: roughly 88% correct on familiar data, and about 85% on unseen data.'
+  - role: user
+    text: Before I rely on the car evaluation model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:car-evaluation}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Car Evaluation, UCI ID 19 (CC BY 4.0)
+      description: ''
+      n_samples: 1382
+      features:
+      - name: buying
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: maint
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: doors
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: persons
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: lug_boot
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: safety
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - unacc
+      - acc
+      - good
+      - vgood
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model takes in **6 categorical attributes** — a description of the car, not any free-text
+      input:
+
+
+      | Feature | What it describes |
+
+      |---|---|
+
+      | `buying` | Purchase price |
+
+      | `maint` | Maintenance cost |
+
+      | `doors` | Number of doors |
+
+      | `persons` | Number of people it can carry |
+
+      | `lug_boot` | Luggage boot size |
+
+      | `safety` | Safety rating |
+
+
+      A few practical notes:
+
+
+      - **All inputs are categories, not numbers** — values are kept as strings (the model documentation
+      mentions values like `5more` for doors and `more` for persons).
+
+      - **No missing values** in the training data, so every feature must be provided.
+
+      - **Scale of the data it learned from:** 1,382 training rows from the Car Evaluation dataset (UCI
+      ID 19), drawn from a rule-based hierarchical decision model — the full dataset covers every combination
+      of attribute values (1,728 total).
+
+      - **Output:** one of four ratings — `unacc`, `acc`, `good`, or `vgood`.
+
+
+      So before you rely on it, a new car must be described using these six categorical values; give it
+      any one of those attributes missing and it can''t make a prediction.'
+expected_output:
+  required_tools:
+  - name: explain_how_to_still_be_this
+    turn_index: 0
+    selected_model_id: car-evaluation
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        buying: high
+        maint: low
+        doors: 5more
+        persons: '4'
+        lug_boot: small
+        safety: med
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_still_be_this
+      required_fact_paths:
+      - payload
+      expected_answer: 'Prediction "unacc" stays; stable: doors, persons; sensitive: lug_boot, buying,
+        safety, maint.'
+  hard_failures:
+  - kind: unsupported_stability_claim
+    description: Stability claims stated without tool evidence
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Prediction-preserving changes (car-evaluation) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - stability
+  - argument_extraction
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-how-to-still-car-evaluation-310: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

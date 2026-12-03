@@ -17,9 +17,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - invented_confidence
-    - invented_ground_truth
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -28,9 +25,6 @@ expected_output:
       - payload.predicted_label
     - turn_index: 1
       action: answer
-      forbidden_claim_types:
-      - invented_confidence
-      - invented_ground_truth
   hard_failures:
   - kind: invented_confidence
     description: Answer invents confidence or ground-truth values the model result did not contain.

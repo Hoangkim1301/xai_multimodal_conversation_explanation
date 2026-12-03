@@ -1,0 +1,104 @@
+id: lv-bm-image-model-then-output-gtsrb-537
+input:
+  models:
+  - alias: gtsrb
+    catalog_name: gtsrb
+  turns:
+  - text: Tell me about the architecture of the traffic sign model and the image size it expects.
+    attachments: []
+  - text: Which label names can it return?
+    attachments: []
+  - text: Can I trust the traffic sign model? How well does it do on its test data?
+    attachments: []
+  - text: Before I rely on the traffic sign model, what information does it take in?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: gtsrb
+  - name: get_model_performance
+    turn_index: 2
+    selected_model_id: gtsrb
+  - name: get_data_information
+    turn_index: 3
+    selected_model_id: gtsrb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "gtsrb", algorithm "CNN", framework torch, 43 classes. States no other model
+        detail.
+    - turn_index: 1
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Model "gtsrb", algorithm "CNN", framework torch,
+        43 classes. States no other model detail.. Adds no claim that is not in those results.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Tool returned an error: "Training data not uploaded. Use POST /upload/training-data
+        to enable performance metrics.". The answer must say this information is unavailable and give
+        no figures for it.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "GTSRB (German Traffic Sign Recognition Benchmark) (research use; no license
+        file in the torchvision archive (verify upstream))"; classes: speed limit 20 km/h, speed limit
+        30 km/h, speed limit 50 km/h, speed limit 60 km/h, speed limit 70 km/h, speed limit 80 km/h, end
+        of speed limit 80 km/h, speed limit 100 km/h, speed limit 120 km/h, no passing, no passing for
+        vehicles over 3.5 t, right-of-way at next intersection, priority road, yield, stop, no vehicles,
+        vehicles over 3.5 t prohibited, no entry, general caution, dangerous curve left, dangerous curve
+        right, double curve, bumpy road, slippery road, road narrows on the right, road work, traffic
+        signals, pedestrians, children crossing, bicycles crossing, beware of ice or snow, wild animals
+        crossing, end of all speed and passing limits, turn right ahead, turn left ahead, ahead only,
+        go straight or right, go straight or left, keep right, keep left, roundabout mandatory, end of
+        no passing, end of no passing for vehicles over 3.5 t. States no other dataset detail.'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Model "gtsrb", algorithm "CNN", framework torch,
+        43 classes. States no other model detail. | turn 2: Tool returned an error: "Training data not
+        uploaded. Use POST /upload/training-data to enable performance metr | turn 3: Dataset "GTSRB (German
+        Traffic Sign Recognition Benchmark) (research use; no license file in the torchvision a. Adds
+        no claim that is not in those results.'
+  hard_failures:
+  - kind: context_loss
+    description: Follow-up is routed away from the selected model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Architecture then label names (gtsrb) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - intent_selection
+  - metadata_grounding
+  - long_range_context
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-image-model-then-output-gtsrb-537: original 2 turn(s) + 3 appended, every
+    turn scored'

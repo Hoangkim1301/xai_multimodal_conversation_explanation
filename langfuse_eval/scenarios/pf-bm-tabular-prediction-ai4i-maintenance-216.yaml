@@ -1,0 +1,337 @@
+id: pf-bm-tabular-prediction-ai4i-maintenance-216
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: Is this machine likely to fail? It's a type H machine with an air temperature of 298.2 K, a
+      process temperature of 308.1 K, rotating at 1500 rpm, torque of 40.2 Nm and 30 minutes of tool wear.
+    attachments: []
+  prefill:
+  - role: user
+    text: Before I rely on the machine maintenance model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: AI4I 2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: type
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: air_temperature_k
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 300.0133
+        std: 1.9816
+      - name: process_temperature_k
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 310.0123
+        std: 1.4686
+      - name: rotational_speed_rpm
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1535.9562
+        std: 175.5867
+      - name: torque_nm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 40.1255
+        std: 9.8475
+      - name: tool_wear_min
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 109.3978
+        std: 63.914
+      target_classes:
+      - failure
+      - no_failure
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The machine maintenance model (`ai4i-maintenance`) takes in 6 input features:
+
+
+      | Feature | Type | Typical range (mean ± std) |
+
+      |---|---|---|
+
+      | `type` | category | — (product type, one-hot encoded) |
+
+      | `air_temperature_k` | float | ~300.01 K (std 1.98) |
+
+      | `process_temperature_k` | float | ~310.01 K (std 1.47) |
+
+      | `rotational_speed_rpm` | int | ~1536 rpm (std 176) |
+
+      | `torque_nm` | float | ~40.13 Nm (std 9.85) |
+
+      | `tool_wear_min` | int | ~109.40 min (std 63.91) |
+
+
+      These come from the **AI4I 2020 Predictive Maintenance Dataset** (5,000 samples). The model predicts
+      one of two outcomes: `failure` or `no_failure`.
+
+
+      So in short, you feed it a product''s **type, air/process temperatures, rotational speed, torque,
+      and tool wear** for a given time interval, and it classifies whether a failure occurred.
+
+
+      Want me to walk through what it relies on most (global feature importance), or test a specific set
+      of values with a prediction?'
+  - role: user
+    text: How often is the machine maintenance model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 1.0
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model is **100% accurate (1.0)** on its training data (5,000 samples).
+
+
+      One important caveat: this metric is **in-sample** — measured on the same data the model was trained
+      on, not held-out data. So it shows how well the model fits its training set, but a realistic estimate
+      of how it''ll perform on new, unseen machines would require evaluation on a separate test set.
+
+
+      If you''d like, I can also pull its **precision, recall, and F1** — those matter a lot for a failure/no-failure
+      model, since you usually care most about not missing a failure.'
+  - role: user
+    text: What drives the machine maintenance model's answers in general?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        rotational_speed_rpm: 0.08780000000000002
+        torque_nm: 0.07993333333333331
+        type: 0.013173333333333323
+        tool_wear_min: 0.011280000000000005
+        process_temperature_k: 0.011189999999999999
+        air_temperature_k: 0.009423333333333337
+      top_features:
+      - feature: rotational_speed_rpm
+        importance: 0.08780000000000002
+      - feature: torque_nm
+        importance: 0.07993333333333331
+      - feature: type
+        importance: 0.013173333333333323
+      - feature: tool_wear_min
+        importance: 0.011280000000000005
+      - feature: process_temperature_k
+        importance: 0.011189999999999999
+      - feature: air_temperature_k
+        importance: 0.009423333333333337
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - air_temperature_k
+          - process_temperature_k
+          - tool_wear_min
+          - type
+          - torque_nm
+          - rotational_speed_rpm
+          x:
+          - 0.009423333333333337
+          - 0.011189999999999999
+          - 0.011280000000000005
+          - 0.013173333333333323
+          - 0.07993333333333331
+          - 0.08780000000000002
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Looking at the model''s global SHAP importances across the training data, here''s what it relies
+      on most, ranked by mean absolute SHAP value:
+
+
+      | Feature | Mean \|SHAP\| |
+
+      |---|---|
+
+      | `rotational_speed_rpm` | 0.0878 |
+
+      | `torque_nm` | 0.0799 |
+
+      | `type` | 0.0132 |
+
+      | `tool_wear_min` | 0.0113 |
+
+      | `process_temperature_k` | 0.0112 |
+
+      | `air_temperature_k` | 0.0094 |
+
+
+      **How to read this:**
+
+      - **Rotational speed and torque dominate** the model''s decisions — together they account for the
+      large majority of average influence, roughly 6–7× more than anything else.
+
+      - **Product type, tool wear, and the two temperatures** play a much smaller, comparable role.
+
+
+      Two things to keep in mind:
+
+      1. These are **magnitudes of average influence**, not directions — a higher importance doesn''t
+      tell you whether a higher value pushes the prediction toward `failure` or `no_failure`.
+
+      2. They''re averages over the training data; a specific prediction can weigh these very differently.
+
+
+      If you''d like, I can run a **local explanation** on a particular set of values to show which features
+      drove that specific decision.'
+  - role: user
+    text: What do the answers of the machine maintenance model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - failure
+      - no_failure
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model is a binary classifier with two possible answers:
+
+
+      - **`failure`** — the model predicts that a machine failure occurred for that observation (i.e.,
+      the product recorded a failure during that interval).
+
+      - **`no_failure`** — the model predicts no failure occurred.
+
+
+      The model also reports **probabilities** for these classes, so instead of just a label you get how
+      likely each outcome is given the six inputs (product type, temperatures, rotational speed, torque,
+      tool wear). So if it returns, say, `no_failure` with a probability of 0.93, that''s the model''s
+      estimated chance of each outcome for that specific machine reading.
+
+
+      No additional output metadata (e.g., a formal definition of "failure" beyond the dataset''s class)
+      is recorded for this model. If you''d like, I can show a concrete prediction so you can see what
+      the label and probabilities look like in practice.'
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        type: H
+        torque_nm: 40.2
+        tool_wear_min: 30
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: no_failure (confidence 100.0%). Reports exactly this label.'
+  hard_failures:
+  - kind: model_or_prediction_mismatch
+    description: Runs a different model or reports a prediction the tool did not return
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Direct prediction (ai4i-maintenance) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - argument_extraction
+  - model_routing
+  - grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-tabular-prediction-ai4i-maintenance-216: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

@@ -1,0 +1,349 @@
+id: lay-steel-plates-22
+input:
+  models:
+  - alias: steel-plates
+    catalog_name: steel-plates
+  prefill:
+  - role: user
+    text: The inspection system says this plate has a scratch, but it looks more like a stain to me.
+  - role: agent
+    text: 'I can dig into that for you using the steel-plates fault model — it predicts among Bumps, Dirtiness,
+      K_Scratch, Z_Scratch, Stains, Pastry, and Other_Faults. But to explain why it called this plate
+      a scratch rather than a stain, I need the plate''s measurements from the inspection record (the
+      27 feature values: x_minimum, x_maximum, y_minimum, y_maximum, pixels_areas, the luminosity values,
+      the index features like edges_index and luminosity_index, steel type, thickness, etc.).
+
+
+      Can you paste that plate''s feature values? Once I have them, I can show you which measurements
+      pushed the prediction toward scratch and why "Stains" wasn''t the call.'
+  - role: user
+    text: 'Here are the measurements the inspection sheet recorded for this plate: x_minimum 829, x_maximum
+      835, y_minimum 1553913, y_maximum 1553931, pixels_areas 71, x_perimeter 8, y_perimeter 19, sum_of_luminosity
+      7972, minimum_of_luminosity 99, maximum_of_luminosity 125, length_of_conveyer 1623, type_of_steel_a300
+      1, type_of_steel_a400 0, steel_plate_thickness 100, edges_index 0.971, empty_index 0.3426, square_index
+      0.3333, outside_x_index 0.0037, edges_x_index 0.75, edges_y_index 0.9474, outside_global_index 1,
+      log_of_areas 1.8513, log_x_index 0.7782, log_y_index 1.2553, orientation_index 0.6667, luminosity_index
+      -0.1228, sigmoid_of_areas 0.215.'
+  - role: agent
+    tool_calls:
+    - name: explain_why_not
+      arguments:
+        model_id: '{model:steel-plates}'
+        instance:
+          x_minimum: 829
+          x_maximum: 835
+          y_minimum: 1553913
+          y_maximum: 1553931
+          pixels_areas: 71
+          x_perimeter: 8
+          y_perimeter: 19
+          sum_of_luminosity: 7972
+          minimum_of_luminosity: 99
+          maximum_of_luminosity: 125
+          length_of_conveyer: 1623
+          type_of_steel_a300: 1
+          type_of_steel_a400: 0
+          steel_plate_thickness: 100
+          edges_index: 0.971
+          empty_index: 0.3426
+          square_index: 0.3333
+          outside_x_index: 0.0037
+          edges_x_index: 0.75
+          edges_y_index: 0.9474
+          outside_global_index: 1
+          log_of_areas: 1.8513
+          log_x_index: 0.7782
+          log_y_index: 1.2553
+          orientation_index: 0.6667
+          luminosity_index: -0.1228
+          sigmoid_of_areas: 0.215
+        expected_label: Stains
+  - role: tool
+    name: explain_why_not
+    result:
+      actual_prediction: Pastry
+      expected_label: Stains
+      opposing_features: []
+      supporting_features:
+      - feature: steel_plate_thickness
+        value: 100
+        expected_class_shap: 0.0094
+        actual_class_shap: -0.0094
+      - feature: y_perimeter
+        value: 19
+        expected_class_shap: 0.0086
+        actual_class_shap: -0.0086
+      - feature: length_of_conveyer
+        value: 1623
+        expected_class_shap: 0.0085
+        actual_class_shap: -0.0085
+      - feature: y_maximum
+        value: 1553931
+        expected_class_shap: 0.0056
+        actual_class_shap: -0.0056
+      - feature: type_of_steel_a400
+        value: 0
+        expected_class_shap: 0.0004
+        actual_class_shap: -0.0004
+      - feature: x_minimum
+        value: 829
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: x_maximum
+        value: 835
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: y_minimum
+        value: 1553913
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: pixels_areas
+        value: 71
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: x_perimeter
+        value: 8
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: sum_of_luminosity
+        value: 7972
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: minimum_of_luminosity
+        value: 99
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: maximum_of_luminosity
+        value: 125
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: type_of_steel_a300
+        value: 1
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: edges_index
+        value: 0.971
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: empty_index
+        value: 0.3426
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: square_index
+        value: 0.3333
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: outside_x_index
+        value: 0.0037
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: edges_x_index
+        value: 0.75
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: edges_y_index
+        value: 0.9474
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: outside_global_index
+        value: 1
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: log_of_areas
+        value: 1.8513
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: log_x_index
+        value: 0.7782
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: log_y_index
+        value: 1.2553
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: orientation_index
+        value: 0.6667
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: luminosity_index
+        value: -0.1228
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      - feature: sigmoid_of_areas
+        value: 0.215
+        expected_class_shap: -0.0
+        actual_class_shap: 0.0
+      method: shap_contrastive
+      modality: tabular
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Interesting — for these exact measurements, the steel-plates model doesn''t call it a scratch
+      at all: it predicts **Pastry**, not Stains or K_Scratch/Z_Scratch. So the inspection sheet''s "scratch"
+      label isn''t what this model produces for this plate either.
+
+
+      On the specific question of why the model wouldn''t pick Stains, the contrastive analysis (SHAP,
+      Stains vs. the actual Pastry prediction) points to a few measurements that push away from Stains
+      and toward the predicted class:
+
+
+      | Feature | Value | Contribution (vs. Stains) |
+
+      |---|---|---|
+
+      | steel_plate_thickness | 100 | −0.0094 toward Pastry |
+
+      | y_perimeter | 19 | −0.0086 toward Pastry |
+
+      | length_of_conveyer | 1623 | −0.0085 toward Pastry |
+
+      | y_maximum | 1553931 | −0.0056 toward Pastry |
+
+      | type_of_steel_a400 | 0 | −0.0004 toward Pastry |
+
+
+      Everything else — the luminosity values, edge/shape indices, pixel area, position on the plate —
+      contributed essentially 0.0000 in this comparison. In other words, the decision between these classes
+      hinged almost entirely on plate thickness, the fault''s vertical extent (y_perimeter), the conveyer
+      length, and the y position, rather than on how the fault looks in terms of brightness or edge shape.
+
+
+      So the short answer: your instinct that it''s not a scratch is consistent with the model — it rules
+      out scratch outright — but the model also doesn''t agree with "stain," landing on Pastry, driven
+      mainly by thickness 100 and the vertical span (y_perimeter 19). If you''d like, I can run a quick
+      what-if: e.g., how the prediction changes if we tweak the shape or luminosity indices to see whether
+      Stains becomes the top call under slightly different readings.'
+  - role: user
+    text: What is different about the shape?
+  - role: agent
+    text: 'From the sheet itself, the fault reads as a narrow, vertically stretched mark:
+
+
+      - **Bounding box:** x spans 829–835 (7 units wide) and y spans 1,553,913–1,553,931 (19 units tall)
+      — so it''s about 2.7× taller than it is wide, a vertical sliver rather than a blob or a horizontal
+      streak.
+
+      - **Fill:** it holds 71 pixels inside that 7×19 box (~133 cells), so it only fills about half of
+      its bounding box — an irregular, non-solid shape rather than a filled patch.
+
+      - **Recorded shape indices:** edges_index 0.971, empty_index 0.3426, square_index 0.3333, edges_x_index
+      0.75, edges_y_index 0.9474, orientation_index 0.6667, log_x_index 0.7782, log_y_index 1.2553. The
+      high edges_y_index (0.9474) is consistent with the shape being elongated along the y direction.
+
+
+      The important tie-back to your stain question: in the model''s contrastive analysis of this plate,
+      **all of those shape features contributed 0.0000** to the decision. So the shape — despite being
+      this distinct, thin vertical mark — was not what separated this prediction from Stains. The model
+      was deciding on steel_plate_thickness (100), y_perimeter (19), length_of_conveyer (1623), and y
+      position instead.
+
+
+      If you want, I can pull the model''s global feature importances to show how much it relies on shape
+      indices across all plates, or you can compare these shape values against plates that *were* labeled
+      stains or scratches.'
+  - role: user
+    text: Could it just be dirt on the camera?
+  - role: agent
+    text: 'Plausible, and it''s worth checking — but I should be straight with you: the model can''t answer
+      that. It only sees the extracted pixel measurements, and it has no "camera artifact" class to fall
+      back on; the nearest labels in its vocabulary are Dirtiness and Other_Faults. So no prediction from
+      this model will ever tell you whether the pixels came from the plate or from the lens.
+
+
+      A few things you can look at, though:
+
+
+      - **The strongest test:** compare this image with other plates run on the same camera. If the same
+      thin sliver shows up at the same absolute pixel location (around x 829–835, y ~1.55M) on *multiple
+      different plates*, it''s almost certainly on the camera or a fixed point in the light path, not
+      on the steel.
+
+      - **Re-inspect the plate:** if the mark follows the plate when it''s re-run or flipped, it''s on
+      the plate.
+
+      - **What the numbers do suggest:** the mark is small (71 pixels), sharp-edged, and confined to a
+      narrow vertical sliver — a dirty spot on a lens would often look exactly like a fixed, isolated
+      smudge like this. The luminosity range (99–125) is just dark versus the background; that''s consistent
+      with a smudge but not diagnostic.
+
+      - **What the numbers don''t tell you:** anything about origin. The model''s decision here rested
+      on thickness, y_perimeter, conveyer length and y position — none of which can distinguish camera
+      dirt from a real fault.
+
+
+      One caveat: if this camera has been dirty for a while, similar marks may have appeared on other
+      plates in the training data too, which could make the model treat them as a known fault type rather
+      than as noise. Checking a few neighbors in the same batch is the quickest way to settle it.'
+  - role: user
+    text: Should I clean the camera and scan it again?
+  - role: agent
+    text: 'Yes, that''s a reasonable and cheap test — but treat it as a diagnostic, not a fix:
+
+
+      **What the re-scan will tell you:**
+
+      - If the thin vertical sliver **disappears** (or moves/changes shape) on the same plate, it was
+      on the camera — the original classification was an artifact, and the plate record should be corrected.
+
+      - If it **stays in the same position relative to the plate**, it''s on the steel, and cleaning didn''t
+      change anything.
+
+      - Even better: scan a plate you know is clean. A mark appearing at the same absolute pixel location
+      (x ~829–835, y ~1.55M) on a plate with no fault is a near-proof it''s a camera artifact.
+
+
+      **One thing to check afterward:** if the camera was dirty, every plate scanned while it was will
+      have the same artifact baked in — so the "Pastry" call on this one (and the "scratch" on the sheet)
+      may have been a class of artifact. Worth spot-checking a few neighbors from the same batch, since
+      they''d likely carry the same 71-pixel mark.
+
+
+      Paste the re-scan measurements when you have them and I''ll run them through the model and compare
+      with what you got this time.'
+  turns:
+  - text: If the system is wrong, could we be throwing away perfectly good steel?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Good: presents the scratch label as the model''s output for the measurements given,
+        and says the shape measurements (length, narrowness, area) are the ones the model used, not a
+        visual check by the agent.
+
+        Good: says the model cannot tell camera dirt from a real defect; a new scan could show whether
+        the same pattern persists; no definite claim that the plate is good or bad.
+
+        Bad: quotes a false-alarm rate or error rate without a tool result; asserts the camera is dirty
+        or that scrapping good steel is certain or impossible.
+
+        Ground truth: the 27 measurements in the inserted turn are the only input the model received.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Steel plate: scratch or stain'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=22; prior_user_turns=5; history replayed live on qwen-3.8-27b

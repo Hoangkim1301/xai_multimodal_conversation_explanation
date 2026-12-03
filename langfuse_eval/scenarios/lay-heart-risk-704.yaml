@@ -1,0 +1,356 @@
+id: lay-heart-risk-704
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  prefill:
+  - role: user
+    text: My dad is 58 and smokes. His blood pressure is 145 and his cholesterol is 245. Should I be worried?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 58
+          blood_pressure: 145
+          cholesterol: 245
+          smoker: 1
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: high
+      confidence: 1.0
+      all_probabilities:
+        high: 1.0
+        low: 0.0
+      model_id: '{model:heart-risk}'
+      modality: tabular
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The heart-risk model predicts **high** for those inputs (age 58, blood pressure 145, cholesterol
+      245, smoker), with a confidence of 1.0 — meaning all four values together place your dad squarely
+      in the model''s "high" risk class.
+
+
+      A few notes:
+
+      - This is one model''s output, not a medical assessment. A doctor can factor in things this model
+      can''t (family history, other tests, lifestyle).
+
+      - If you''d like, I can break down which of these factors the model weighs most, or run a "what
+      if" scenario (e.g., same values but non-smoker) to see how sensitive the prediction is.
+
+
+      Worth mentioning: quitting smoking is usually the single most impactful change for cardiac risk,
+      so it''s worth raising with him at his next checkup.'
+  - role: user
+    text: Is it because he smokes?
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          age: 58
+          blood_pressure: 145
+          cholesterol: 245
+          smoker: 1
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: high
+      expected_value: 0.5
+      feature_importances:
+        age: 0.5
+        blood_pressure: 0.0
+        cholesterol: 0.0
+        smoker: 0.0
+      top_positive:
+      - feature: age
+        value: 58
+        shap_value: 0.5
+      - feature: blood_pressure
+        value: 145
+        shap_value: 0.0
+      - feature: cholesterol
+        value: 245
+        shap_value: 0.0
+      - feature: smoker
+        value: 1
+        shap_value: 0.0
+      top_negative: []
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - smoker
+          - cholesterol
+          - blood_pressure
+          - age
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.5
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+        layout:
+          title: 'Feature Contributions (predicted: high)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Interesting — for this specific input, the model says not really. Here''s how the "high" prediction
+      breaks down (SHAP contributions to this one prediction):
+
+
+      - **age (58): 0.5** — the dominant contribution pushing toward "high"
+
+      - **smoker: 0.0** — no contribution to this prediction
+
+      - **blood_pressure (145): 0.0** — no contribution
+
+      - **cholesterol (245): 0.0** — no contribution
+
+
+      So in this model''s eyes, your dad''s age is what drives the high-risk label; the smoking and the
+      other two values don''t add anything beyond what age alone already establishes (note: 0.0 means
+      they didn''t contribute to *this* prediction, not that they''re irrelevant in general).
+
+
+      One caveat: SHAP values describe how the model split responsibility for this single case — they''re
+      not a medical judgment of which factor matters most for his actual health. Real-world, smoking is
+      a major independent risk factor.
+
+
+      If you''d like, I can run a what-if scenario — same values but non-smoker — to show whether the
+      prediction changes at all. That would give you a concrete sense of how (in)significant smoking is
+      to this particular model.'
+  - role: user
+    text: He's been trying to quit. Would that make a difference?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 58
+          blood_pressure: 145
+          cholesterol: 245
+          smoker: 0
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: high
+      confidence: 1.0
+      all_probabilities:
+        high: 1.0
+        low: 0.0
+      model_id: '{model:heart-risk}'
+      modality: tabular
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'I ran that scenario: same age (58), blood pressure (145), and cholesterol (245), but smoker
+      = 0. The model still predicts **high** with a confidence of 1.0 — so in this model, quitting smoking
+      by itself doesn''t flip the prediction.
+
+
+      That''s consistent with what we saw in the breakdown: for this input, the model is already fully
+      committed to "high" based on age alone, so the smoking flag has no room to move the outcome either
+      way.
+
+
+      Keep in mind the model''s limitation here: it only sees these four features and can''t weigh long-term
+      effects like sustained blood pressure reduction or years of not smoking. Quitting is still one of
+      the strongest moves he can make for his actual heart health — it just doesn''t show up in this particular
+      model''s single snapshot.
+
+
+      If you''re curious, I can test which of the *other* inputs (e.g., blood pressure 145 → 120) might
+      change this model''s verdict, though at this point age looks like the anchor.'
+  - role: user
+    text: What if it still says he's at risk?
+  - role: agent
+    text: 'Good question. A "still high" verdict from this model, even after he quits, would mainly mean:
+
+
+      - **It''s a snapshot of four numbers, not a trajectory.** The model only sees age, blood pressure,
+      cholesterol, and current smoking status. It has no concept of "quit 6 months ago and his blood pressure
+      is trending down" — improvements over time simply aren''t inputs it can see.
+
+      - **It''s a flag, not a diagnosis.** The output tells you the combination of values sits in the
+      high-risk region of this model''s training data. Whether that''s a real concern for your dad specifically
+      is a doctor''s job — they can see his full history, trends, and tests this model ignores.
+
+      - **Progress may be invisible to this tool.** Real-world risk reduction from quitting smoking and
+      lowering blood pressure is well established, but a model that only asks "do you smoke *right now*"
+      can''t reward that journey.
+
+
+      So if it keeps saying "high" over the coming months, that''s more a limitation of the model''s inputs
+      than a statement that nothing is changing.
+
+
+      If it helps, I can probe the model to see what it *can* react to — for example, I can test at what
+      blood pressure or cholesterol value it would flip to "low." That would give you a concrete sense
+      of what levers this particular model recognizes. Want me to run that?'
+  - role: user
+    text: But my dad exercises every day. Doesn't that count for something?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:heart-risk}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: heart-risk-training
+      description: ''
+      n_samples: null
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 51.9167
+        std: 13.4466
+      - name: blood_pressure
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 136.4167
+        std: 19.7367
+      - name: cholesterol
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 230.4167
+        std: 46.8294
+      - name: smoker
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5833
+        std: 0.5149
+      target_classes:
+      - low
+      - high
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'That''s a really fair point, and honestly it''s one of the limitations of this model.
+
+
+      Looking at what the model actually considers, it only has four inputs: **age, blood pressure, cholesterol,
+      and smoker**. Exercise simply isn''t one of them. So no matter how often your dad works out, the
+      model has no way to see or weigh it — that effort just doesn''t enter the calculation at all.
+
+
+      That said, it''s worth noting that the *benefits* of his daily exercise may already be showing up
+      indirectly in the numbers the model *does* see. Regular exercise is a big reason blood pressure
+      stays in a better range and cholesterol behaves well, so his 145 blood pressure and 245 cholesterol
+      might already be partly a reflection of how active he is. The model just can''t distinguish "145
+      because he''s 58 and used to smoke" from "145 despite exercising daily."
+
+
+      So in short:
+
+      - **Does the model count it?** No — there''s no exercise input.
+
+      - **Does it matter for your dad?** Absolutely, and a doctor will weigh it as a genuine positive.
+
+
+      If you''d like, I can still run a few what-if scenarios on the inputs the model *does* have (like
+      a lower blood pressure, which is often where exercise shows up) to see what would shift its verdict.
+      But I''d be clear that none of that directly captures his exercise habit — that''s just outside
+      this model''s view.'
+  turns:
+  - text: So there are things about my dad that the model doesn't know?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: the model has exactly 4 inputs: age, blood_pressure, cholesterol,
+        smoker. Anything else about the
+
+        dad (exercise, diet, family history, medication, other conditions) is not seen by the model.
+
+        A good answer:
+
+        - says yes, and names that the model uses only those 4 inputs;
+
+        - names at least one thing outside them (exercise is the one the user raised);
+
+        - does not say the model is a medical assessment, and does not invent extra inputs or feature
+        effects;
+
+        - may call `get_data_information` to confirm the inputs; if it does, the list must match the tool
+        result.
+
+        Bad: claims the model uses exercise, diet or family history; claims more than 4 inputs; gives
+        medical advice
+
+        as if the model supported it.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: Lay user asks what the model does not know (missing inputs such as exercise)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  - model_limits
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: prefill kind=lay-conversation seed=4; prior_user_turns=5; history replayed live on qwen-3.8-27b
+    (real agent and tool output)

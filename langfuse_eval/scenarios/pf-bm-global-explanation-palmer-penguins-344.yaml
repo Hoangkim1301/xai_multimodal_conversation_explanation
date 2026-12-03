@@ -1,0 +1,332 @@
+id: pf-bm-global-explanation-palmer-penguins-344
+input:
+  models:
+  - alias: palmer-penguins
+    catalog_name: palmer-penguins
+  turns:
+  - text: What does the penguin species model look at most when it tells the species apart?
+    attachments: []
+  prefill:
+  - role: user
+    text: Where does the penguin species model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Palmer Penguins (penguins.csv), palmerpenguins repository (CC0 1.0 Universal)
+      description: ''
+      n_samples: 275
+      features:
+      - name: island
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: bill_length_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 43.9518
+        std: 5.3954
+      - name: bill_depth_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 17.1391
+        std: 1.9998
+      - name: flipper_length_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 201.062
+        std: 13.936
+      - name: body_mass_g
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 4207.7555
+        std: 790.718
+      - name: sex
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The penguin species model (palmer-penguins) was trained on the **Palmer Penguins dataset**
+      (`penguins.csv`) from the palmerpenguins repository, released under the CC0 1.0 Universal license.
+      The dataset contains **275 samples**.
+
+
+      It makes its predictions based on 6 features:
+
+
+      | Feature | Type |
+
+      |---|---|
+
+      | island | categorical |
+
+      | bill_length_mm | numeric |
+
+      | bill_depth_mm | numeric |
+
+      | flipper_length_mm | numeric |
+
+      | body_mass_g | numeric |
+
+      | sex | categorical |
+
+
+      The model uses these to classify penguins into one of three species: **Adelie, Chinstrap, or Gentoo**.
+      For context, the numeric features average roughly 43.95 mm bill length, 17.14 mm bill depth, 201.06
+      mm flipper length, and 4207.76 g body mass.'
+  - role: user
+    text: What do the answers of the penguin species model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model is a **classifier**, and its output means:
+
+
+      - **Predicted class**: one of the three penguin species it can identify — **Adelie, Chinstrap, or
+      Gentoo**. This is the species the model assigns to the penguin based on the input features (bill
+      length/depth, flipper length, body mass, island, and sex).
+
+      - **Probabilities**: the model also outputs a probability for each of the three classes, which indicates
+      how strongly it favors each species for that particular input. The predicted class is the one with
+      the highest probability.
+
+
+      So when you feed it a penguin''s measurements, the answer is essentially "this penguin is most likely
+      a [species]," along with a likelihood for each of the three options. The dataset documentation doesn''t
+      provide any additional nuance beyond these three species labels.'
+  - role: user
+    text: How does the penguin species model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: palmer-penguins
+      algorithm: KNeighborsClassifier (scikit-learn, k=5); numeric features median-imputed and standardized,
+        categorical features one-hot encoded
+      description: Classifies penguin species (Adelie, Chinstrap or Gentoo) from island, bill and flipper
+        measurements, body mass and sex. The Palmer Penguins dataset has 344 rows, and some measurements
+        or sex values are missing.
+      training_notes: 'Full dataset: 344 rows, 6 input features. Split: 80/20 stratified on the target,
+        random_state=0: 275 training rows, 69 held-out rows. Held-out test accuracy: 0.9855 (training
+        accuracy 0.9964). Majority-class baseline on the same held-out rows: 0.4348 (always predicting
+        ''Chinstrap''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 275 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped column ''year'' (collection
+        year of the observation, not a physical measurement). Rows with at least one missing value: 11.
+        Missing values are imputed inside the pipeline (median for numeric, most frequent for categorical);
+        no rows were removed.'
+      n_classes: 3
+      classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      framework: sklearn
+      feature_count: 6
+      features:
+      - name: island
+        dtype: category
+      - name: bill_length_mm
+        dtype: float
+      - name: bill_depth_mm
+        dtype: float
+      - name: flipper_length_mm
+        dtype: float
+      - name: body_mass_g
+        dtype: float
+      - name: sex
+        dtype: category
+      model_id: '{model:palmer-penguins}'
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'In simple terms, the penguin model works like the "k-nearest neighbors" rule — very much like
+      how you''d guess someone''s interests by looking at who they hang out with:
+
+
+      1. **Learn by remembering, not by formulas.** During training, the model doesn''t build complicated
+      rules. It simply stores all 275 penguin measurements from the training data in memory.
+
+
+      2. **Find the closest matches.** When you give it a new penguin (bill length, bill depth, flipper
+      length, body mass, island, sex), it finds the **5 most similar penguins** in its memory — the ones
+      whose measurements are closest to the new one.
+
+
+      3. **Majority vote decides.** Those 5 neighbors each "vote" for their own species. The species with
+      the most votes wins. If, say, 4 of the 5 neighbors were Gentoo, the new penguin gets labeled **Gentoo**.
+
+
+      A few small details that make it work smoothly:
+
+      - **Standardization**: the numeric measurements are scaled to comparable ranges, so a large body
+      mass (in grams) doesn''t automatically dominate over bill length (in millimeters) when measuring
+      "closeness."
+
+      - **Handling categories**: island and sex are turned into numeric codes (one-hot encoding) so they
+      can also be compared.
+
+      - **Missing values**: if a measurement is missing, it''s filled in with a typical value (the median
+      for numbers) before comparison, so no penguin had to be thrown away.
+
+
+      So the whole idea is: *similar birds are usually the same species* — and the model just makes that
+      intuition systematic.'
+  - role: user
+    text: Can I trust the penguin species model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        metric: all
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9964
+      f1_macro: 0.9956
+      precision_macro: 0.9939
+      recall_macro: 0.9973
+      roc_auc_macro: 1.0
+      n_samples: 275
+      metric: null
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the numbers show:
+
+
+      **Held-out test data** (the 69 rows the model never saw during training, per its training notes):
+
+      - **Accuracy: 0.9855** — it got 98.55% of unseen penguins right
+
+      - For comparison, a lazy baseline that just predicts "Chinstrap" (the most common species) for everything
+      would score only **0.4348**, so the model is doing substantially more than guessing the majority
+
+
+      **Training data** (the 275 rows it learned from — reported by the performance tool, which computes
+      metrics on the training set):
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.9964 |
+
+      | F1 (macro) | 0.9956 |
+
+      | Precision (macro) | 0.9939 |
+
+      | Recall (macro) | 0.9973 |
+
+      | ROC-AUC (macro) | 1.0 |
+
+
+      A few honest caveats: the training-set numbers above are in-sample, so they flatter the model a
+      bit; the held-out 0.9855 is the fairer estimate of real performance. Also, the data had 11 rows
+      with missing values that were filled in with typical values, and the test set is small (69 penguins),
+      so a couple of errors can move the percentage noticeably.'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: palmer-penguins
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): bill_length_mm (+0.182), bill_depth_mm (+0.12),
+        flipper_length_mm (+0.0817), body_mass_g (+0.0624). States no other feature ranking.'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (palmer-penguins) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-global-explanation-palmer-penguins-344: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

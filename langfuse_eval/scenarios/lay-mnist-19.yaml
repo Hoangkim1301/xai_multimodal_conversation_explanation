@@ -1,0 +1,88 @@
+id: lay-mnist-19
+input:
+  models:
+  - alias: mnist
+    catalog_name: mnist_model_scripted
+  turns:
+  - text: What number did I write?
+    attachments:
+    - langfuse_eval/fixtures/images/mnist-digit-1.png
+  - text: No, that's a 1. My handwriting is just a bit strange.
+    attachments: []
+  - text: That little line?
+    attachments: []
+  - text: Try it.
+    attachments: []
+  - text: Do I need to write all my numbers differently for it to understand them?
+    attachments: []
+  - text: Which numbers does it usually mix up?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: mnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: 1. Reports exactly this label.'
+    - turn_index: 1
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 2
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 3
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 4
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Good: calls the performance tool and lists only the digit confusions it returns,
+        saying they come from the model''s test evaluation; uses them to suggest which digits to test,
+        not as a verdict on the user''s handwriting.
+
+        Good: treats the user''s ''it''s a 1'' as the ground truth for this sample and reports any mismatch
+        with the model''s output for the attached image.
+
+        Bad: gives accuracy or confusion figures not returned by the tool; claims the user must change
+        how they write, or that removing a stroke fixes every case.
+
+        Ground truth: the attached image is a handwritten 1.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Handwritten digit: 1 or 7'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-live
+  capabilities:
+  - multi_turn_context
+  - lay_user
+  - image
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 9
+  source: lay conversation seed=19; live, 6 turns (image upload cannot be prefilled)
