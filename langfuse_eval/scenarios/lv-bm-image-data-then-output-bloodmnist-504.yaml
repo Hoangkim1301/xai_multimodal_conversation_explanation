@@ -1,0 +1,97 @@
+id: lv-bm-image-data-then-output-bloodmnist-504
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: Which dataset was the blood cell model trained on?
+    attachments: []
+  - text: Okay, and what are the classes it can return?
+    attachments: []
+  - text: What are the strengths and limits of the blood cell model?
+    attachments: []
+  - text: Can I trust the blood cell model? How well does it do on its test data?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: bloodmnist
+  - name: get_model_information
+    turn_index: 2
+    selected_model_id: bloodmnist
+  - name: get_model_performance
+    turn_index: 3
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY 4.0)"; classes: basophil, eosinophil,
+        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, platelet. States no other
+        dataset detail.'
+    - turn_index: 1
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Dataset "BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY
+        4.0)"; classes: basophil, eosinophil, erythroblast, immature. Adds no claim that is not in those
+        results.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bloodmnist", algorithm "CNN", framework torch, 8 classes. States no other
+        model detail.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Tool returned an error: "Training data not uploaded. Use POST /upload/training-data
+        to enable performance metrics.". The answer must say this information is unavailable and give
+        no figures for it.'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Dataset "BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY
+        4.0)"; classes: basophil, eosinophil, erythroblast, immature | turn 2: Model "bloodmnist", algorithm
+        "CNN", framework torch, 8 classes. States no other model detail. | turn 3: Tool returned an error:
+        "Training data not uploaded. Use POST /upload/training-data to enable performance metr. Adds no
+        claim that is not in those results.'
+  hard_failures:
+  - kind: context_loss
+    description: Follow-up is routed away from the selected model.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Dataset then output labels (bloodmnist) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - intent_selection
+  - metadata_grounding
+  - long_range_context
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-image-data-then-output-bloodmnist-504: original 2 turn(s) + 3 appended,
+    every turn scored'

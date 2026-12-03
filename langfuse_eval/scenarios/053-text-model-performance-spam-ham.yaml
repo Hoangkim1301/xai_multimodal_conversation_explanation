@@ -8,7 +8,7 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "How accurate is the naive Bayes SMS spam model, and how many samples was that measured on?"
+  - text: How accurate is the naive Bayes SMS spam model, and how many samples was that measured on?
     attachments: []
 expected_output:
   required_tools:
@@ -21,10 +21,6 @@ expected_output:
   - get_local_explanation
   - get_global_explanation
   response:
-    forbidden_claim_types:
-    - fabricated_metric
-    - unsupported_generalization
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -32,6 +28,7 @@ expected_output:
       required_fact_paths:
       - payload.accuracy
       - payload.n_samples
+      expected_answer: 'Performance (in-sample, 5158 samples): accuracy 0.9926. Quotes only these numbers.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of spam-ham.

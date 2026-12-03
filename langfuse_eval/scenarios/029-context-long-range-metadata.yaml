@@ -4,15 +4,15 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: "What data was the heart risk model trained on?"
+  - text: What data was the heart risk model trained on?
     attachments: []
-  - text: "How many inputs does it use?"
+  - text: How many inputs does it use?
     attachments: []
-  - text: "What do the results it gives mean?"
+  - text: What do the results it gives mean?
     attachments: []
-  - text: "And what type of model is it?"
+  - text: And what type of model is it?
     attachments: []
-  - text: "Remind me again what data it was trained on."
+  - text: Remind me again what data it was trained on.
     attachments: []
 expected_output:
   required_tools:
@@ -28,34 +28,43 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - invented_dataset_fact
-    - invented_label_meaning
-    - context_substitution
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_data_information
       required_fact_paths:
       - payload
+      expected_answer: 'Dataset "heart-risk-training", 4 features (age, blood_pressure, cholesterol, smoker);
+        classes: low, high. States no other dataset detail.'
     - turn_index: 1
       action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Dataset "heart-risk-training", 4 features (age,
+        blood_pressure, cholesterol, smoker); classes: low, high. Stat. Adds no claim that is not in those
+        results.'
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
+      expected_answer: 'Output classes: high, low; probabilities available: True.'
     - turn_index: 3
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
+        no other model detail.
     - turn_index: 4
       action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Dataset "heart-risk-training", 4 features (age,
+        blood_pressure, cholesterol, smoker); classes: low, high. Stat | turn 2: Output classes: high,
+        low; probabilities available: True. | turn 3: Model "heart-risk", algorithm "not stated", framework
+        sklearn, 2 classes. States no other model detail.. Adds no claim that is not in those results.'
   hard_failures:
   - kind: long_range_context_loss
-    description: A later pronoun or reminder is resolved to the wrong model or metadata
-      topic
+    description: A later pronoun or reminder is resolved to the wrong model or metadata topic
     evidence:
     - tool-calls.json
     - messages.json

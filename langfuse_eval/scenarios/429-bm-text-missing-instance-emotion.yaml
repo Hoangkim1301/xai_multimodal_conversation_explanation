@@ -4,7 +4,7 @@ input:
   - alias: emotion
     catalog_name: emotion
   turns:
-  - text: "Can you explain the emotion the emotion model gave to the message I wrote earlier?"
+  - text: Can you explain the emotion the emotion model gave to the message I wrote earlier?
     attachments: []
 expected_output:
   required_tools: []
@@ -16,11 +16,11 @@ expected_output:
     require_clarification: true
     forbid_tools_before_clarification: true
   response:
-    forbidden_claim_types:
-    - invented_instance_values
     turn_expectations:
     - turn_index: 0
       action: clarify
+      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
+        values or which model to use before doing anything; calls no tool and does not guess a value.
   hard_failures:
   - kind: premature_execution
     description: An XAI tool runs before the message text is supplied.

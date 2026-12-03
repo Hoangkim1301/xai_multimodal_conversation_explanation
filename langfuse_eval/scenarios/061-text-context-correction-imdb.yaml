@@ -44,10 +44,6 @@ expected_output:
   - explain_how_to_be_that
   - explain_how_to_still_be_this
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - wrong_model
-    - ignored_text_correction
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -66,10 +62,6 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
-      forbidden_claim_types:
-      - stale_instance_value
-      - stale_model_result
-      - unsupported_feature_effect
   hard_failures:
   - kind: stale_input
     description: Prediction or explanation after the correction uses the original

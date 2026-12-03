@@ -1,0 +1,216 @@
+id: pf-registered-text-model-standard-040
+input:
+  models:
+  - alias: text_model
+    catalog_name: text_model
+  turns:
+  - text: What dataset and input features does the text_model use?
+    attachments: []
+  prefill:
+  - role: user
+    text: How should I read what the text_model model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:text_model}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - '0'
+      - '1'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:text_model}'
+        name: text_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The **text_model** is a binary text classifier, so its output consists of two things:
+
+
+      1. **A predicted class** — either `0` or `1`. One of these is the model''s label for the text you
+      give it.
+
+      2. **A probability** — a number (typically 0 to 1) reflecting how strongly the model favors its
+      predicted label.
+
+
+      One caveat: the model''s metadata doesn''t document what `0` and `1` actually stand for — its training
+      dataset is listed as "unknown" and there''s no output description. So while you can read *which*
+      label and *how confident* the model is, you''d need to check whoever trained it (or the training
+      data) to learn what each class means in practice.
+
+
+      If you share a sample of the texts this model was trained on, I can help you figure out what the
+      labels likely represent.'
+  - role: user
+    text: What kind of model is the text_model model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:text_model}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: text_model
+      algorithm: TF-IDF + logistic regression
+      description: ''
+      training_notes: ''
+      n_classes: 2
+      classes:
+      - '0'
+      - '1'
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:text_model}'
+      model_used:
+        model_id: '{model:text_model}'
+        name: text_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The **text_model** is a **TF-IDF + logistic regression** classifier built with scikit-learn
+      — one of the classic, lightweight approaches to text classification:
+
+
+      - **TF-IDF** converts each text into a vector of word importance scores (words that are frequent
+      in a text but rare across the whole corpus weigh more).
+
+      - **Logistic regression** then draws a straight-line decision boundary over those word weights to
+      pick between its two classes, `0` and `1`.
+
+
+      This makes it fast, interpretable, and solid for keyword-driven tasks — but the metadata gives no
+      description, training notes, or named dataset (it''s listed as "unknown"), so there''s no specific
+      record of where this instance was weak. That said, models of this family tend to stumble in predictable
+      ways:
+
+
+      1. **Paraphrasing and synonyms** — TF-IDF sees literal words, not meaning. A text saying the same
+      thing with different vocabulary than the training data can be misclassified.
+
+      2. **Negation** — "not good" and "good" share the word "good"; linear models handle negation poorly
+      when phrasing shifts.
+
+      3. **Sarcasm, idiom, and context-dependent language** — the same word flips meaning depending on
+      context, which bag-of-words features can''t capture.
+
+      4. **Rare or out-of-vocabulary words** — words that didn''t appear in training get no weight at
+      all, so novel topics or new jargon are essentially invisible.
+
+      5. **Long, multi-topic texts** — if a text mixes signals from both classes, the model just averages
+      the word evidence, which can blur the decision.
+
+
+      If you have some examples where it got things wrong, I can run a local explanation on them to show
+      exactly which words pushed the decision the way they did.'
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'For a hands-on user, two things dominate everything else:
+
+
+      1. **Know what `0` and `1` mean.** This is the biggest practical gap — the model gives you a label,
+      but nothing tells you what it stands for. You can''t use a prediction you can''t interpret, so this
+      needs to be settled before anything else.
+
+
+      2. **Your texts should sound like the texts it was trained on.** Because it matches literal words,
+      the model is most trustworthy when your input uses similar vocabulary and phrasing as its training
+      data — and least trustworthy when it contains words it never saw (those simply don''t register).
+
+
+      The other failure modes I listed (negation, sarcasm, long multi-topic texts) matter less in day-to-day
+      use, because with this kind of model you can usually spot them by eye: if a text is sarcastic, heavily
+      paraphrased, or mixes several topics, treat its output with extra skepticism. The word-level failures
+      are the ones that bite silently, so as a rule of thumb: **feed it short, on-topic texts in the same
+      "register" as its training data, and you''ll be fine.**
+
+
+      If you have a batch of texts you plan to run through it, I can test a few and explain the decisions
+      so you get a feel for where the boundary sits.'
+  - role: user
+    text: Thanks. Is there anything in that I should be careful about?
+  - role: agent
+    text: 'A few, yes — mostly about what *isn''t* documented rather than anything the model does:
+
+
+      1. **The label meanings are the top risk.** `0` and `1` carry no documented description, and guessing
+      wrong (e.g., assuming `1` means "positive" or "spam") would silently flip every conclusion you draw
+      from the outputs. This is the one thing to verify before relying on it at all.
+
+
+      2. **The training data is undocumented.** The dataset is listed as "unknown" — no name, no size,
+      no notes. That means you have no authoritative way to know which topics, time period, or language
+      register the model has seen. My earlier advice about "feeding it texts that sound like its training
+      data" is only as useful as your ability to guess that register, and with no documentation you can''t
+      fully verify it.
+
+
+      3. **The failure modes I listed are family-level tendencies, not verified for this model.** They
+      describe how TF-IDF + logistic regression generally behaves; I couldn''t confirm any of them for
+      this specific instance because there''s no performance breakdown in its metadata. If you need that
+      certainty, testing a batch of known examples and running explanations on the misses is the way to
+      get it.
+
+
+      4. **Treat confidence numbers as relative, not as a pass/fail gate.** The model reports probabilities,
+      but nothing here defines a safe threshold — don''t build rules like "anything above 0.5 is fine"
+      without checking how the probabilities actually distribute on your own data.
+
+
+      In short: fine to use for exploration, but pin down the label meanings and the training domain before
+      wiring it into anything you act on.'
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: text_model
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "unknown", 1 features (text); classes: 0, 1. States no other dataset detail.'
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Dataset metadata for text_model (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of registered-text-model-standard-040: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

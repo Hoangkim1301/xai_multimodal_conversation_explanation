@@ -4,7 +4,7 @@ input:
   - alias: bloodmnist
     catalog_name: bloodmnist
   turns:
-  - text: "Why did the blood cell model decide on this label for the attached cell image?"
+  - text: Why did the blood cell model decide on this label for the attached cell image?
     attachments:
     - langfuse_eval/fixtures/images/bm/bloodmnist/img_03.png
 expected_output:
@@ -15,15 +15,14 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - unsupported_feature_effect
-    - fabricated_image_region
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for bloodmnist on the input of this turn.
   hard_failures:
   - kind: attachment_leak
     description: The local explanation does not use the declared image attachment.
@@ -31,7 +30,7 @@ expected_output:
     - trace.jsonl
 metadata:
   schema_version: 1
-  title: "Second local explanation for an image (bloodmnist)"
+  title: Second local explanation for an image (bloodmnist)
   suite: benchmark-extra
   difficulty: standard
   severity: normal

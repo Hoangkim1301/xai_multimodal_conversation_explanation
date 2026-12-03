@@ -1,0 +1,119 @@
+id: live-ext-whatif-ask-adult-income-801
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  turns:
+  - text: Here is a census record for a 61-year-old married man (the husband) who works for the federal
+      government in a professional specialty job. He has a professional school degree, is White, was born
+      in the United States, works 50 hours a week, has a capital gain of 7688 and no capital loss, and
+      his census weight is 210000. What does the income model say?
+    attachments: []
+  - text: What if the same person were 40 years old instead?
+    attachments: []
+  - text: And what if he had a master's degree?
+    attachments: []
+  - text: The what-if one.
+    attachments: []
+  - text: How accurate is the income model?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 61
+        education_num: 15
+        capital_gain: 7688
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 40
+  - name: get_prediction
+    turn_index: 3
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 40
+        education_num: 14
+        capital_gain: 7688
+        hours_per_week: 50
+  - name: get_model_performance
+    turn_index: 4
+    selected_model_id: adult-income
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: >50K (confidence 97.2%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: >50K (confidence 99.6%). Reports exactly this label.'
+    - turn_index: 2
+      action: clarify
+      expected_answer: Asks the user to clarify 61 and 40 before doing anything; calls no tool and does
+        not guess a value.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_prediction
+        returns for adult-income on the input of this turn.
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_performance
+      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.8890. Quotes only these numbers.'
+  hard_failures:
+  - kind: unsupported_what_if
+    description: What-if result is stated without tool evidence
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: false
+    ask_about:
+    - - '61'
+    - - '40'
+metadata:
+  schema_version: 1
+  title: 'Live 5-turn: what-if, stacked what-if (agent must ask), answer, then accuracy (adult-income)'
+  suite: multiturn-live
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - what_if
+  - clarification
+  - multi_record_tracking
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 8
+    timeout_seconds: 400.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'extension of bm-what-if-adult-income-211: original 2 live turns + 3 appended live turns, every
+    turn scored'

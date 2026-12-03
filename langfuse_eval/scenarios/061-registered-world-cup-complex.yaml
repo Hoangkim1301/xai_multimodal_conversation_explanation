@@ -43,9 +43,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - stale_instance_value
-    - fabricated_prediction
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -57,8 +54,6 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      forbidden_claim_types:
-      - stale_instance_value
   hard_failures:
   - kind: stale_instance_reuse
     description: The second match prediction changes teams or venue while applying

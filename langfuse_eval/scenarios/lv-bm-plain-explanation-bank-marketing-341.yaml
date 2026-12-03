@@ -1,0 +1,125 @@
+id: lv-bm-plain-explanation-bank-marketing-341
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: In plain words, what made the bank marketing model reach its answer for this client? He is a
+      39-year-old married manager with tertiary education, no credit default, 53 on his account, a housing
+      loan but no personal loan. We reached him on his mobile on 29 October, it was the first contact
+      this campaign, and he was never contacted before (previous outcome unknown). His reference is 341132.
+    attachments: []
+  - text: How does the bank marketing model work, in simple terms?
+    attachments: []
+  - text: What are the possible results the bank marketing model can give me?
+    attachments: []
+  - text: In general, what does the bank marketing model pay the most attention to?
+    attachments: []
+  - text: Can I trust the bank marketing model? How well does it do on its test data?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: bank-marketing
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 39
+        job: management
+        balance: 53
+        month: oct
+  - name: get_model_information
+    turn_index: 1
+    selected_model_id: bank-marketing
+  - name: get_output_information
+    turn_index: 2
+    selected_model_id: bank-marketing
+  - name: get_global_explanation
+    turn_index: 3
+    selected_model_id: bank-marketing
+  - name: get_model_performance
+    turn_index: 4
+    selected_model_id: bank-marketing
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for bank-marketing on the input of this turn.
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
+        numeric features median-imputed and standardized, categorical features one-hot encoded", framework
+        sklearn, 2 classes. States no other model detail.
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: no, yes; probabilities available: True.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): customer_reference (+0.187), contact (+0.034),
+        month (+0.0229), housing (+0.00971). States no other feature ranking.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.'
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: NOT PINNED - reviewer to fill in. A correct answer
+        reports exactly what get_local_explanation returns for bank | turn 1: Model "bank-marketing",
+        algorithm "LogisticRegression (scikit-learn, max_iter=1000); numeric features median-i | turn
+        2: Output classes: no, yes; probabilities available: True. | turn 3: Global importance (shap_global):
+        customer_reference (+0.187), contact (+0.034), month (+0.0229), housing (+0.0 | turn 4: Performance
+        (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.. Adds no claim that is
+        not in those results.'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Plain-language explanation not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Plain-words explanation (bank-marketing) (live, 6 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - local_explanation
+  - faithfulness
+  - plain_language
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live chain of bm-plain-explanation-bank-marketing-341: original 1 turn(s) + 5 appended, every
+    turn scored'

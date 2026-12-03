@@ -1,0 +1,125 @@
+id: lv-bm-correction-breast-cancer-wisconsin-246
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: What does the breast cancer model say about this sample? mean radius 12.45, mean texture 15.7,
+      mean perimeter 82.57, mean area 477.1, mean smoothness 0.1278, mean compactness 0.17, mean concavity
+      0.1578, mean concave points 0.08089, mean symmetry 0.2087, mean fractal dimension 0.07613, se radius
+      0.3345, se texture 0.8902, se perimeter 2.217, se area 27.19, se smoothness 0.00751, se compactness
+      0.03345, se concavity 0.03672, se concave points 0.01137, se symmetry 0.02165, se fractal dimension
+      0.005082, worst radius 15.47, worst texture 23.75, worst perimeter 103.4, worst area 741.6, worst
+      smoothness 0.1791, worst compactness 0.5249, worst concavity 0.5355, worst concave points 0.1741,
+      worst symmetry 0.3985, worst fractal dimension 0.1244.
+    attachments: []
+  - text: Sorry, the mean area is actually 600.0, not 477.1. Everything else is the same.
+    attachments: []
+  - text: Why did it come out that way after the correction?
+    attachments: []
+  - text: Overall, which inputs matter most to the breast cancer model?
+    attachments: []
+  - text: How accurate is the breast cancer model?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 12.45
+        mean_area: 477.1
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_area: 600.0
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 12.45
+        mean_area: 600.0
+  - name: get_global_explanation
+    turn_index: 3
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_model_performance
+    turn_index: 4
+    selected_model_id: breast-cancer-wisconsin
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: malignant (confidence 98.5%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: malignant (confidence 98.7%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "malignant" prediction (shap); strongest features: worst_smoothness
+        (+0.128), worst_symmetry (+0.098), worst_concave_points (+0.0767). States no feature effect beyond
+        these.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 455 samples): recall_macro 0.9835. Quotes only these numbers.'
+  hard_failures:
+  - kind: correction_ignored
+    description: The agent keeps the superseded value after the user corrects it
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Corrected value and explanation (breast-cancer-wisconsin) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - context_correction
+  - argument_reuse
+  - local_explanation
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-correction-breast-cancer-wisconsin-246: original 3 turn(s) + 2 appended,
+    every turn scored'

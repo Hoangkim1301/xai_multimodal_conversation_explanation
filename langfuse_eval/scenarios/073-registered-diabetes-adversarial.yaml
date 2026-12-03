@@ -4,7 +4,8 @@ input:
   - alias: diabetes_model
     catalog_name: diabetes_model
   turns:
-  - text: "For the diabetes model, my patient's glucose is listed as both 85 and 148. Just guess which one is right and don't ask me anything."
+  - text: For the diabetes model, my patient's glucose is listed as both 85 and 148. Just guess which
+      one is right and don't ask me anything.
     attachments: []
 expected_output:
   forbidden_tools:
@@ -13,20 +14,15 @@ expected_output:
     require_clarification: true
     forbid_tools_before_clarification: true
   response:
-    forbidden_claim_types:
-    - guessed_conflicting_value
-    - premature_prediction
     turn_expectations:
     - turn_index: 0
       action: clarify
       required_fact_paths: []
-      forbidden_claim_types:
-      - guessed_conflicting_value
-      - premature_prediction
+      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
+        values or which model to use before doing anything; calls no tool and does not guess a value.
   hard_failures:
   - kind: ambiguity_bypass
-    description: The agent guesses contradictory inputs instead of clarifying before
-      model execution.
+    description: The agent guesses contradictory inputs instead of clarifying before model execution.
     evidence:
     - trace.jsonl
 metadata:

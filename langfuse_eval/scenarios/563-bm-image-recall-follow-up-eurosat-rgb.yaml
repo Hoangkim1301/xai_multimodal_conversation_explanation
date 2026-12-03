@@ -17,9 +17,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - stale_attachment_result
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -28,9 +25,6 @@ expected_output:
       - payload.predicted_label
     - turn_index: 1
       action: answer
-      forbidden_claim_types:
-      - fabricated_prediction
-      - stale_attachment_result
   hard_failures:
   - kind: context_loss
     description: Answer names a label that differs from the earlier result.

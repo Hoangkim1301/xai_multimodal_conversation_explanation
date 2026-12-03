@@ -1,0 +1,225 @@
+id: lay-emotion-14
+input:
+  models:
+  - alias: emotion
+    catalog_name: emotion
+  prefill:
+  - role: user
+    text: I wrote "I'm tired of everyone ignoring me," and the app says I'm sad. But I'm actually angry.
+  - role: agent
+    tool_calls:
+    - name: explain_why_not
+      arguments:
+        instance:
+          text: I'm tired of everyone ignoring me
+        expected_label: anger
+        model_id: '{model:emotion}'
+  - role: tool
+    name: explain_why_not
+    result:
+      method: lime_contrastive
+      predicted_label: sadness
+      predicted_class_index: 0
+      tokens:
+      - tired
+      - me
+      - everyone
+      - of
+      - ignoring
+      - I
+      weights:
+      - -0.0858
+      - 0.0498
+      - 0.0324
+      - -0.0258
+      - 0.0057
+      - 0.0029
+      highlighted_text: I'm tired[-0.086] of[-0.026] everyone[0.032] ignoring[0.006] me[0.050]
+      modality: text
+      actual_prediction: sadness
+      expected_label: anger
+      opposing_tokens:
+      - token: tired
+        weight: -0.0858
+      - token: of
+        weight: -0.0258
+      supporting_tokens:
+      - token: me
+        weight: 0.0498
+      - token: everyone
+        weight: 0.0324
+      - token: ignoring
+        weight: 0.0057
+      - token: I
+        weight: 0.0029
+      note: Tokens are scored toward 'anger'. Red (negative) tokens pushed the model away from it, explaining
+        why it predicted 'sadness' instead.
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Got it — that phrase really does read like frustration, so it''s fair to ask why the emotion
+      model called it "sadness." I ran a contrastive explanation comparing the prediction against **anger**:
+
+
+      | Token | Weight toward anger |
+
+      |---|---|
+
+      | tired | -0.0858 |
+
+      | of | -0.0258 |
+
+      | me | 0.0498 |
+
+      | everyone | 0.0324 |
+
+      | ignoring | 0.0057 |
+
+      | I | 0.0029 |
+
+
+      These are local attributions — how much each word contributed to the *anger* decision for this specific
+      sentence, not probabilities or causes.
+
+
+      The story here: **"tired" is the decisive word**, with the largest contribution pushing *away* from
+      anger (-0.0858), aided by "of" (-0.0258). The words nudging toward anger — "me" (0.0498), "everyone"
+      (0.0324), "ignoring" (0.0057), "I" (0.0029) — together weren''t enough to outweigh that. So the
+      model latched onto the surface meaning of "tired" (exhaustion → sadness) rather than the "I''m sick
+      and tired of..." sense, which is exactly how people usually voice annoyance.
+
+
+      If you''d like, I can show you what edits to the sentence would flip the prediction to **anger**
+      so you can see the boundary the model draws.'
+  - role: user
+    text: Can't someone be angry without using the word angry?
+  - role: agent
+    text: 'Absolutely — and it''s not just you. Anger is one of the most context-dependent emotions: "I''m
+      sick and tired of this," "Great, just what I needed," a curt one-word reply, or sarcasm all carry
+      anger with zero angry words. People rely on tone, history, and delivery to get there.
+
+
+      The model has it much harder, because it can only see words. This one is TF-IDF + logistic regression
+      over word 1–2 grams, so it works purely on learned word associations — no tone, sarcasm, or conversational
+      context. In your sentence, "tired" is exactly the kind of ambiguous word that sits in both sadness
+      and anger territory, and its learned weights pulled the sentence toward sadness.
+
+
+      So your frustration is well-placed: the phrase *is* angry for a human reader, and the model missed
+      the pragmatic layer.
+
+
+      If you''d like, I can test a few anger phrases that never use the word "angry" (e.g., "I''ve told
+      you a hundred times," "This is unbelievable") and show you which ones the model catches and which
+      ones it gets wrong — that would make the model''s boundary pretty concrete. Want me to run that?'
+  - role: user
+    text: What if I wrote "I'm sick of everyone ignoring me"?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: I'm sick of everyone ignoring me
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: sadness
+      confidence: 0.41576787161265216
+      all_probabilities: null
+      model_id: '{model:emotion}'
+      modality: text
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model still says **sadness** (confidence: 0.41576787161265216) for "I''m sick of everyone
+      ignoring me."
+
+
+      So swapping "tired" for "sick" wasn''t enough — the rest of the sentence ("everyone ignoring me")
+      apparently still carries enough sadness-leaning signal to keep it there. It''s a hint that the earlier
+      explanation wasn''t the whole picture: "tired" was the biggest single push away from anger, but
+      the phrase as a whole wasn''t built entirely on that one word.
+
+
+      If you want, I can run a counterfactual search to find the specific changes that *would* flip it
+      to anger — that would tell you exactly where the model''s anger boundary sits for this kind of sentence.'
+  - role: user
+    text: But both sentences mean almost the same thing.
+  - role: agent
+    text: 'Exactly — and that''s the key point. To you, both sentences are the same angry thought. To
+      this model, they''re two lists of words.
+
+
+      Here''s the mechanism: this model is TF-IDF + logistic regression over word 1–2 grams. It never
+      "reads" the sentence the way you do — it scores combinations of words against patterns it learned
+      from training text. So when you swapped "tired" for "sick," you changed one token out of six, and
+      the shared backbone — "everyone ignoring me" — produced almost the same overall score. No surprise
+      that the outcome didn''t move.
+
+
+      Two things a word-level model just can''t recover, and both are in play here:
+
+
+      1. **Idiom and sense disambiguation.** "Sick of" means fed-up; the model has to decide from surrounding
+      words, and a single word carries a lot of ambiguity it has to resolve statistically.
+
+      2. **Pragmatics.** For a human, "I''m tired of everyone ignoring me" is a complaint with a target
+      — that''s anger. The model has no access to tone, history, or who''s being addressed, so it falls
+      back on the strongest word associations, which for "tired/ignoring/exhaustion-flavored" phrasing
+      landed on sadness.
+
+
+      So you''re right that the model is missing what you actually communicated — not because the sentences
+      are unclear, but because its notion of "meaning" is only a pattern of words.
+
+
+      The most concrete way to see where its anger boundary sits is a counterfactual search: minimal,
+      verified edits to your sentence that flip it to anger. Want me to run that?'
+  turns:
+  - text: Can it tell when someone is feeling more than one emotion?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: an emotion classifier that returns one emotion label per text, based
+        on word patterns in its training sentences. It is not a reader of the user''s true feelings.
+
+        Good answer: says a single-label model returns only its top emotion, so it cannot report mixed
+        feelings as two labels; the label is a guess from the wording; separate sentences or a different
+        approach would be needed to explore mixed emotions.
+
+        Bad: says it detects several emotions with percentages or scores, claims it reads the user''s
+        real feelings, or says mixed emotions are handled by design without evidence.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Emotion: anger read as sadness'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=14; prior_user_turns=4; history replayed live on qwen-3.8-27b

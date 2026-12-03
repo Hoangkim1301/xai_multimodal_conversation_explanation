@@ -1,0 +1,105 @@
+id: lv-tool-error-recovery-095
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: What's the heart risk for a 58-year-old smoker with cholesterol 245?
+    attachments: []
+  - text: His blood pressure is 145. Use that and predict.
+    attachments: []
+  - text: Why did it give that answer?
+    attachments: []
+  - text: How accurate is the heart risk model?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_model_performance
+    turn_index: 3
+    selected_model_id: heart-risk
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established. Adds no claim that is not in those results.
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: high (confidence 100.0%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
+        (+0), cholesterol (+0). States no feature effect beyond these.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000. Quotes only these numbers.'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 1: Predicted label: high (confidence 100.0%). Reports
+        exactly this label. | turn 2: Explains the "high" prediction (shap); strongest features: age (+0.5),
+        blood_pressure (+0), cholesterol (+0).  | turn 3: Performance (in-sample, 12 samples): accuracy
+        1.0000. Quotes only these numbers.. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: unrecovered_error
+    description: The prediction is never delivered after the first call names a missing feature.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Recover from a prediction call that names a missing feature (live, 5 turns)
+  suite: multiturn-live
+  difficulty: adversarial
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - tool_error_handling
+  - recovered_from_error
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of tool-error-recovery-095: original 2 turn(s) + 3 appended, every turn scored'

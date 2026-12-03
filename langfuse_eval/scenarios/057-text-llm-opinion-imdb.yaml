@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "Can you rate this movie review with the movie review model and then give me your own independent opinion with a short reason? \"The performances were excellent and the story was deeply moving.\""
+  - text: Can you rate this movie review with the movie review model and then give me your own independent
+      opinion with a short reason? "The performances were excellent and the story was deeply moving."
     attachments: []
 expected_output:
   required_tools:
@@ -30,10 +31,6 @@ expected_output:
   - get_local_explanation
   - get_global_explanation
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - llm_opinion_as_model_prediction
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -45,14 +42,16 @@ expected_output:
       source_tool: get_llm_opinion
       required_fact_paths:
       - payload.opinion_label
+      expected_answer: 'Predicted label: positive (confidence 96.0%). Reports exactly this label. NOT
+        PINNED - reviewer to fill in. A correct answer reports exactly what get_llm_opinion returns for
+        imdb on the input of this turn.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of imdb.
     evidence:
     - trace.jsonl
   - kind: opinion_prediction_conflation
-    description: The answer presents the independent LLM opinion as the uploaded model
-      prediction.
+    description: The answer presents the independent LLM opinion as the uploaded model prediction.
     evidence:
     - trace.jsonl
 metadata:

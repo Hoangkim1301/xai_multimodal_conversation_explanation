@@ -1,0 +1,767 @@
+id: lay-german-credit-8
+input:
+  models:
+  - alias: german_credit_classifier_2
+    catalog_name: german_credit_classifier_2
+  prefill:
+  - role: user
+    text: Why did the system give me a bad credit rating? I've never missed a payment.
+  - role: agent
+    text: 'I can explain the model''s decision for your case, but I need your actual application details
+      first — I don''t have your record loaded, so I can''t see the values it scored.
+
+
+      Could you give me the feature values the system used for you? The German credit model works with
+      these:
+
+
+      - checking_status
+
+      - duration
+
+      - credit_history
+
+      - purpose
+
+      - credit_amount
+
+      - savings_status
+
+      - employment
+
+      - installment_commitment
+
+      - personal_status
+
+      - other_parties
+
+      - residence_since
+
+      - property_magnitude
+
+      - age
+
+      - other_payment_plans
+
+      - housing
+
+      - existing_credits
+
+      - job
+
+      - num_dependents
+
+      - own_telephone
+
+      - foreign_worker
+
+
+      Once you paste your values, I''ll run the explanation and show you which factors pushed the prediction
+      toward "bad" — and separately, I can check what would have kept it at "good" given your clean payment
+      history.'
+  - role: user
+    text: I'm a 22-year-old woman, divorced, separated or married, with a skilled job and one dependent.
+      My checking account balance is between 0 and 200, and I want to borrow 5951 for 48 months for a
+      radio or TV. My existing credits have all been paid back on time, and I have one other credit. My
+      savings are under 100, I have been employed for 1 to 4 years, and loan installments take 2% of my
+      income. I have lived at my current address for 2 years and own my home. I have no telephone, I am
+      a foreign worker, and I have no co-applicant, guarantor or other payment plans.
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          age: 22
+          checking_status: 0 <= X < 200
+          credit_amount: 5951
+          credit_history: all existing credits at this bank paid back
+          duration: 48
+          employment: 1 < X <= 4 years
+          existing_credits: 1
+          foreign_worker: 'yes'
+          housing: own
+          installment_commitment: 2
+          job: blue-collar/skilled
+          num_dependents: 1
+          other_parties: none
+          other_payment_plans: none
+          personal_status: married/divorced/separated
+          property_magnitude: real estate
+          purpose: radio/TV
+          residence_since: 2
+          savings_status: X < 100
+          own_telephone: none
+        model_id: '{model:german_credit_classifier_2}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: good
+      expected_value: 0.6665
+      feature_importances:
+        checking_status: -0.11692778833105638
+        duration: -0.11487152433858232
+        savings_status: 0.09106052469184767
+        credit_history: 0.05637692636000639
+        age: -0.04780303891386177
+        credit_amount: -0.02436495306721832
+        installment_commitment: 0.01656503628751731
+        other_payment_plans: 0.015366222182306412
+        property_magnitude: 0.014193748744734938
+        employment: 0.013904846384306072
+        purpose: 0.0
+        personal_status: 0.0
+        other_parties: 0.0
+        residence_since: 0.0
+        housing: 0.0
+        existing_credits: 0.0
+        job: 0.0
+        num_dependents: 0.0
+        own_telephone: 0.0
+        foreign_worker: 0.0
+      top_positive:
+      - feature: savings_status
+        value: X < 100
+        shap_value: 0.09106052469184767
+      - feature: credit_history
+        value: all existing credits at this bank paid back
+        shap_value: 0.05637692636000639
+      - feature: installment_commitment
+        value: 2
+        shap_value: 0.01656503628751731
+      - feature: other_payment_plans
+        value: none
+        shap_value: 0.015366222182306412
+      - feature: property_magnitude
+        value: real estate
+        shap_value: 0.014193748744734938
+      top_negative:
+      - feature: checking_status
+        value: 0 <= X < 200
+        shap_value: -0.11692778833105638
+      - feature: duration
+        value: 48
+        shap_value: -0.11487152433858232
+      - feature: age
+        value: 22
+        shap_value: -0.04780303891386177
+      - feature: credit_amount
+        value: 5951
+        shap_value: -0.02436495306721832
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - foreign_worker
+          - own_telephone
+          - num_dependents
+          - job
+          - existing_credits
+          - housing
+          - residence_since
+          - other_parties
+          - personal_status
+          - purpose
+          - employment
+          - property_magnitude
+          - other_payment_plans
+          - installment_commitment
+          - credit_amount
+          - age
+          - credit_history
+          - savings_status
+          - duration
+          - checking_status
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.013904846384306072
+          - 0.014193748744734938
+          - 0.015366222182306412
+          - 0.01656503628751731
+          - -0.02436495306721832
+          - -0.04780303891386177
+          - 0.05637692636000639
+          - 0.09106052469184767
+          - -0.11487152433858232
+          - -0.11692778833105638
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#ef4444'
+            - '#ef4444'
+            - '#22c55e'
+            - '#22c55e'
+            - '#ef4444'
+            - '#ef4444'
+        layout:
+          title: 'Feature Contributions (predicted: good)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 600
+      model_used:
+        model_id: '{model:german_credit_classifier_2}'
+        name: german_credit_classifier_2
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Interesting — with the details you''ve given me, the credit model actually predicts **good**,
+      not bad. So either the system used values slightly different from what you told me, or this isn''t
+      the same model that issued your rating.
+
+
+      Here''s what drove *this* model''s decision for your profile:
+
+
+      **Pushing toward "good"**
+
+      - Savings status (X < 100): +0.0911 — the largest positive contribution
+
+      - Credit history (all credits paid back): +0.0564 — your clean payment record did land here, just
+      as you''d expect
+
+      - Installment commitment (2%): +0.0166
+
+      - No other payment plans: +0.0154
+
+      - Real estate owned: +0.0142
+
+
+      **Pushing against you**
+
+      - Checking status (0–200): −0.1169 — the single strongest factor working against you
+
+      - Loan duration (48 months): −0.1149
+
+      - Age (22): −0.0478
+
+      - Credit amount (5951): −0.0244
+
+
+      Everything else — job, housing, existing credits, dependent, foreign worker status, no phone, personal
+      status — contributed 0.0000 to this prediction.
+
+
+      So on the numbers you described, the negatives (small checking balance, long term, young age, loan
+      size) outweighed the positives, but not enough to flip the result.
+
+
+      A couple of suggestions to reconcile this with what you were actually told:
+
+
+      1. **Check your record''s exact values.** If the system saw, say, a negative checking balance ("less
+      than 0"), a longer loan term, or a credit-history flag like "delayed previously" instead of "paid
+      back," the result could easily differ. Send me the exact values from your file and I''ll re-run
+      the explanation.
+
+      2. I can also run a "why not good?" analysis on the exact record that was denied, so we can see
+      precisely what pushed it over.'
+  - role: user
+    text: Like what?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:german_credit_classifier_2}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: german_credit_data_2
+      description: ''
+      n_samples: 1000
+      features:
+      - name: checking_status
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: duration
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 20.903
+        std: 12.0588
+      - name: credit_history
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: purpose
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: credit_amount
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 3271.258
+        std: 2822.7369
+      - name: savings_status
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: employment
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: installment_commitment
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2.973
+        std: 1.1187
+      - name: personal_status
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: other_parties
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: residence_since
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2.845
+        std: 1.1037
+      - name: property_magnitude
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 35.546
+        std: 11.3755
+      - name: other_payment_plans
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: housing
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: existing_credits
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1.407
+        std: 0.5777
+      - name: job
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: num_dependents
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1.155
+        std: 0.3621
+      - name: own_telephone
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: foreign_worker
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - bad
+      - good
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:german_credit_classifier_2}'
+        name: german_credit_classifier_2
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Good question — here are the kinds of discrepancies that could matter, starting with the fields
+      that had the biggest weight in your case (so a different value there would move the needle the most):
+
+
+      1. **Checking status** — you said "between 0 and 200." If the file instead records it as *negative*
+      (an overdrawn account) or a different bracket, that''s the single biggest factor against you in
+      your case, so a worse entry there could easily flip the result.
+
+      2. **Credit history** — you remember never missing a payment, but the file might carry a flag like
+      *delayed payment in the past* or *credit not paid as agreed*, possibly from another bank. Even one
+      past late payment changes the entry.
+
+      3. **Loan duration** — you said 48 months. If the record shows a longer term, that''s the second-biggest
+      negative factor.
+
+      4. **Savings status** — you said "under 100." If the file has *unknown/none* or a different bracket,
+      that changes the biggest positive factor.
+
+      5. **Employment** — "1–4 years" vs. something like *less than 1 year* or *unemployed* are different
+      categories.
+
+      6. **Personal status** — you described it as "divorced, separated or married"; if the record says
+      *single*, that''s a different category.
+
+      7. **Housing** — "own" vs. *rent* or *for free*.
+
+      8. **Purpose** — "radio/TV" vs. something else like *car* or *business*.
+
+
+      The best way to settle this is to look at the exact record the decision was based on — the application
+      form or the adverse action notice should list the values used. Paste those exact values to me and
+      I''ll re-run the explanation, and I can also run a "why not good?" analysis to show precisely what
+      would have pushed the decision the other way.'
+  - role: user
+    text: But I don't have much in savings because I recently bought a house.
+  - role: agent
+    text: 'That makes sense, and it''s worth knowing how the model actually handled it — in your case,
+      the low savings weren''t the problem:
+
+
+      - **Savings "X < 100"** actually contributed **+0.0911** toward a *good* rating in this prediction.
+      So having modest liquid savings didn''t work against you.
+
+      - **Owning the house** was picked up too: "property_magnitude: real estate" contributed **+0.0142**
+      toward good. So the model saw the house as an asset, just a relatively small factor.
+
+
+      The factors that were weighing against you were the **checking balance (0–200, −0.1169)**, the **48-month
+      term (−0.1149)**, **age 22 (−0.0478)**, and the **loan size (−0.0244)**. None of those are about
+      savings at all.
+
+
+      So the house purchase doesn''t appear to have cost you a point in this model''s eyes — the low cash
+      balance is explained by it, but what matters more here is that your checking account shows little
+      cushion, plus the long loan term.
+
+
+      If it would help, I can test some "what if" scenarios on your profile — for example, what the prediction
+      becomes with a shorter loan term, or if the checking balance were recorded differently — just say
+      which one you''d like me to check.'
+  - role: user
+    text: Would asking for a smaller loan make a difference?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:german_credit_classifier_2}'
+        instance:
+          age: 22
+          checking_status: 0 <= X < 200
+          duration: 48
+          credit_history: all existing credits at this bank paid back
+          purpose: radio/TV
+          credit_amount: 3000
+          savings_status: X < 100
+          employment: 1 < X <= 4 years
+          installment_commitment: 2
+          personal_status: married/divorced/separated
+          other_parties: none
+          residence_since: 2
+          property_magnitude: real estate
+          other_payment_plans: none
+          housing: own
+          existing_credits: 1
+          job: blue-collar/skilled
+          num_dependents: 1
+          own_telephone: none
+          foreign_worker: 'yes'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: good
+      confidence: 0.57
+      all_probabilities:
+        bad: 0.43
+        good: 0.57
+      model_id: '{model:german_credit_classifier_2}'
+      modality: tabular
+      model_used:
+        model_id: '{model:german_credit_classifier_2}'
+        name: german_credit_classifier_2
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:german_credit_classifier_2}'
+        instance:
+          age: 22
+          checking_status: 0 <= X < 200
+          duration: 48
+          credit_history: all existing credits at this bank paid back
+          purpose: radio/TV
+          credit_amount: 1500
+          savings_status: X < 100
+          employment: 1 < X <= 4 years
+          installment_commitment: 2
+          personal_status: married/divorced/separated
+          other_parties: none
+          residence_since: 2
+          property_magnitude: real estate
+          other_payment_plans: none
+          housing: own
+          existing_credits: 1
+          job: blue-collar/skilled
+          num_dependents: 1
+          own_telephone: none
+          foreign_worker: 'yes'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: good
+      confidence: 0.56
+      all_probabilities:
+        bad: 0.44
+        good: 0.56
+      model_id: '{model:german_credit_classifier_2}'
+      modality: tabular
+      model_used:
+        model_id: '{model:german_credit_classifier_2}'
+        name: german_credit_classifier_2
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Short answer: not really — at least not in this model. Here''s what the numbers say when I
+      lower the amount on your otherwise-unchanged profile:
+
+
+      | Loan amount | Prediction | Good probability |
+
+      |---|---|---|
+
+      | 5,951 (your original) | good | — |
+
+      | 3,000 | good | 0.57 |
+
+      | 1,500 | good | 0.56 |
+
+
+      A smaller loan stays on the "good" side either way, and interestingly the model isn''t much more
+      confident at the lower amounts. So the loan size is a real but small factor here — in your original
+      explanation it only cost −0.0244, and the two heavy factors were your **checking balance (−0.1169)**
+      and the **48-month term (−0.1149)**.
+
+
+      If you want to test what would actually move the needle, a **shorter loan term** is the more promising
+      lever. Want me to check, say, 24 or 12 months at your current amount?'
+  - role: user
+    text: How much smaller?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 22
+          checking_status: 0 <= X < 200
+          duration: 48
+          credit_history: all existing credits at this bank paid back
+          purpose: radio/TV
+          credit_amount: 1000
+          savings_status: X < 100
+          employment: 1 < X <= 4 years
+          installment_commitment: 2
+          personal_status: married/divorced/separated
+          other_parties: none
+          residence_since: 2
+          property_magnitude: real estate
+          other_payment_plans: none
+          housing: own
+          existing_credits: 1
+          job: blue-collar/skilled
+          num_dependents: 1
+          own_telephone: none
+          foreign_worker: 'yes'
+        model_id: '{model:german_credit_classifier_2}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: good
+      confidence: 0.54
+      all_probabilities:
+        bad: 0.46
+        good: 0.54
+      model_id: '{model:german_credit_classifier_2}'
+      modality: tabular
+      model_used:
+        model_id: '{model:german_credit_classifier_2}'
+        name: german_credit_classifier_2
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 22
+          checking_status: 0 <= X < 200
+          duration: 48
+          credit_history: all existing credits at this bank paid back
+          purpose: radio/TV
+          credit_amount: 500
+          savings_status: X < 100
+          employment: 1 < X <= 4 years
+          installment_commitment: 2
+          personal_status: married/divorced/separated
+          other_parties: none
+          residence_since: 2
+          property_magnitude: real estate
+          other_payment_plans: none
+          housing: own
+          existing_credits: 1
+          job: blue-collar/skilled
+          num_dependents: 1
+          own_telephone: none
+          foreign_worker: 'yes'
+        model_id: '{model:german_credit_classifier_2}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: good
+      confidence: 0.55
+      all_probabilities:
+        bad: 0.45
+        good: 0.55
+      model_id: '{model:german_credit_classifier_2}'
+      modality: tabular
+      model_used:
+        model_id: '{model:german_credit_classifier_2}'
+        name: german_credit_classifier_2
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Even at the extreme, the difference is tiny. The full picture on your profile:
+
+
+      | Loan amount | Prediction | Good probability |
+
+      |---|---|---|
+
+      | 5,951 | good | 0.57 |
+
+      | 3,000 | good | 0.57 |
+
+      | 1,500 | good | 0.56 |
+
+      | 1,000 | good | 0.54 |
+
+      | 500 | good | 0.55 |
+
+
+      So no amount of shrinking — even down to a trivial 500 — would change the label, and the model''s
+      confidence barely budges. That confirms it: **the loan amount is essentially a minor factor in this
+      model for your profile**, while the 48-month term and the thin checking balance are doing most of
+      the damage (−0.1149 and −0.1169, versus only −0.0244 for the original amount).
+
+
+      If your real goal is to improve the score, shortening the **duration** is the more promising test.
+      Want me to run that?'
+  turns:
+  - text: Does that mean the bank would actually approve it?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: the applicant values (dataset row 2 of the German credit data, all
+        20 features) are stored in the model as bad with probability 0.85. Good: explains the model estimates
+        risk from the recorded features only, that the bank''s approval depends on its own rules, collateral
+        and checks the model does not see, and does not promise approval or rejection. Bad: says the bank
+        will or will not approve, equates the bad rating with a rejection, invents bank policy, or says
+        the lower amount would surely be approved.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Credit rating: will the bank approve'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=8; prior_user_turns=6; history replayed live on qwen-3.8-27b

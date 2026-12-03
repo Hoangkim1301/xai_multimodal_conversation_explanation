@@ -1,0 +1,590 @@
+id: pf-bm-how-to-be-bank-marketing-336
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: What would need to change for the bank marketing model to say yes for this client? He is a 47-year-old
+      single manager with tertiary education, no credit default, 159 on his account, no housing loan and
+      no personal loan. We called his landline on 29 October, it was the third contact this campaign,
+      he was last contacted 155 days ago in an earlier campaign (3 earlier contacts), and the earlier
+      outcome was other. His reference is 129826.
+    attachments: []
+  prefill:
+  - role: user
+    text: What do the answers of the bank marketing model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - 'no'
+      - 'yes'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank-marketing model is a binary classifier with two output classes:
+
+
+      - **no** — the outcome where the client did *not* subscribe to the bank''s marketing campaign offer
+
+      - **yes** — the outcome where the client *did* subscribe
+
+
+      This comes from the UCI Bank Marketing dataset (bank-full.csv), which records whether a contact
+      with a potential customer resulted in a term-deposit subscription. So the model''s answer is simply:
+      "will this customer subscribe or not?"
+
+
+      The model also reports probabilities alongside each prediction — e.g., a confidence of 0.80 for
+      "yes" means the model estimates about an 80% probability of that class for the input you provided.
+
+
+      If you''d like, I can run a sample customer through the model to show what an output looks like
+      in practice.'
+  - role: user
+    text: In general, what does the bank marketing model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        customer_reference: 0.1918844205531634
+        contact: 0.04497058165361675
+        month: 0.03581160953220336
+        poutcome: 0.028803805957937995
+        housing: 0.013521836856233807
+        job: 0.012319977242779872
+        marital: 0.011658297967652425
+        loan: 0.007853954817890777
+        education: 0.006822880270943729
+        campaign: 0.004937261775343463
+        balance: 0.0031393326678568366
+        day: 0.0006690677616516393
+        default: 0.00014895752688642988
+        age: 0.0
+        pdays: 0.0
+        previous: 0.0
+      top_features:
+      - feature: customer_reference
+        importance: 0.1918844205531634
+      - feature: contact
+        importance: 0.04497058165361675
+      - feature: month
+        importance: 0.03581160953220336
+      - feature: poutcome
+        importance: 0.028803805957937995
+      - feature: housing
+        importance: 0.013521836856233807
+      - feature: job
+        importance: 0.012319977242779872
+      - feature: marital
+        importance: 0.011658297967652425
+      - feature: loan
+        importance: 0.007853954817890777
+      - feature: education
+        importance: 0.006822880270943729
+      - feature: campaign
+        importance: 0.004937261775343463
+      - feature: balance
+        importance: 0.0031393326678568366
+      - feature: day
+        importance: 0.0006690677616516393
+      - feature: default
+        importance: 0.00014895752688642988
+      - feature: age
+        importance: 0.0
+      - feature: pdays
+        importance: 0.0
+      - feature: previous
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - previous
+          - pdays
+          - age
+          - default
+          - day
+          - balance
+          - campaign
+          - education
+          - loan
+          - marital
+          - job
+          - housing
+          - poutcome
+          - month
+          - contact
+          - customer_reference
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.00014895752688642988
+          - 0.0006690677616516393
+          - 0.0031393326678568366
+          - 0.004937261775343463
+          - 0.006822880270943729
+          - 0.007853954817890777
+          - 0.011658297967652425
+          - 0.012319977242779872
+          - 0.013521836856233807
+          - 0.028803805957937995
+          - 0.03581160953220336
+          - 0.04497058165361675
+          - 0.1918844205531634
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 480
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Based on global SHAP importance (mean absolute SHAP value across the data), here''s what the
+      model leans on most:
+
+
+      | Feature | Mean absolute weight |
+
+      |---|---|
+
+      | customer_reference | 0.1918844205531634 |
+
+      | contact | 0.04497058165361675 |
+
+      | month | 0.03581160953220336 |
+
+      | poutcome | 0.028803805957937995 |
+
+      | housing | 0.013521836856233807 |
+
+      | job | 0.012319977242779872 |
+
+      | marital | 0.011658297967652425 |
+
+      | loan | 0.007853954817890777 |
+
+      | education | 0.006822880270943729 |
+
+      | campaign | 0.004937261775343729 |
+
+      | balance | 0.0031393326678568366 |
+
+      | day | 0.0006690677616516393 |
+
+      | default | 0.00014895752688642988 |
+
+      | age | 0.0000000000000000 |
+
+      | pdays | 0.0000000000000000 |
+
+      | previous | 0.0000000000000000 |
+
+
+      Key takeaways:
+
+
+      - **customer_reference dominates** by a wide margin — it matters roughly 4x more than the next feature.
+
+      - **contact** (how the client was reached) and **month** are the clear runners-up, followed by **poutcome**
+      (the outcome of the previous campaign contact).
+
+      - Demographics like job, marital status, and education play a modest role.
+
+      - **age, pdays, and previous** show zero average influence — the model effectively ignores them.
+
+
+      A couple of caveats: these are mean absolute SHAP values, so they measure how strongly each feature
+      influences predictions on average. They don''t tell you the direction — i.e., whether a higher or
+      different value pushes the prediction toward "yes" or "no" — and they don''t tell you how any single
+      customer''s prediction was formed. If you''d like, I can run a local explanation on a specific customer
+      to see which direction each feature pushed in that case.'
+  - role: user
+    text: What kind of data was the bank marketing model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 41.0602
+        std: 10.7356
+      - name: job
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: marital
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: default
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: balance
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1383.7354
+        std: 3111.9834
+      - name: housing
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: loan
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: contact
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: day
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 15.8196
+        std: 8.4076
+      - name: month
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: campaign
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2.7082
+        std: 2.8603
+      - name: pdays
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 39.1118
+        std: 97.7197
+      - name: previous
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5424
+        std: 1.9009
+      - name: poutcome
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: customer_reference
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 467348.58
+        std: 229887.8996
+      target_classes:
+      - 'no'
+      - 'yes'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model was trained on the **Bank Marketing dataset** (bank-full.csv) from the UCI Machine
+      Learning Repository (ID 222, CC BY 4.0). The version used here contains **5,000 records**.
+
+
+      The dataset captures client demographics and the context of phone-marketing campaigns for term-deposit
+      subscriptions. The 16 input features are:
+
+
+      **Numeric features (7):**
+
+      - **age** — client age (mean ≈ 41)
+
+      - **balance** — account balance (mean ≈ 1,384)
+
+      - **day** — day of the month of the last contact (mean ≈ 16)
+
+      - **campaign** — number of contacts during this campaign (mean ≈ 2.7)
+
+      - **pdays** — days elapsed since the previous campaign contact (mean ≈ 39)
+
+      - **previous** — number of previous contacts before this one (mean ≈ 0.54)
+
+      - **customer_reference** — a reference number (mean ≈ 467,349)
+
+
+      **Categorical features (9):**
+
+      - **job**, **marital**, **education** — client background
+
+      - **default**, **housing**, **loan** — whether the client has a default loan, a housing loan, or
+      a personal loan
+
+      - **contact** — communication type used (e.g., cellular vs. telephone)
+
+      - **month** — month of the last contact
+
+      - **poutcome** — result of the previous campaign contact
+
+
+      **Target:** the binary outcome **no / yes** — whether the client ultimately subscribed to the term
+      deposit.'
+  - role: user
+    text: What are the strengths and limits of the bank marketing model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: bank-marketing
+      algorithm: LogisticRegression (scikit-learn, max_iter=1000); numeric features median-imputed and
+        standardized, categorical features one-hot encoded
+      description: Predicts whether a bank client will subscribe to a term deposit from client attributes
+        and the history of contacts in a Portuguese bank's direct phone marketing campaigns. The bank-full.csv
+        file has 45211 rows.
+      training_notes: 'Full dataset: 45211 rows, 16 input features. Split: 80/20 stratified on the target,
+        random_state=0: 36168 training rows, 9043 held-out rows. Held-out test accuracy: 0.9424 (training
+        accuracy 0.9417). Majority-class baseline on the same held-out rows: 0.8830 (always predicting
+        ''no''). model.pkl is fitted on the training split only, so the held-out accuracy applies to the
+        saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training split.
+        Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped column ''duration'' (length of the last
+        call in seconds). It is only known after the call has ended, so it is not available for a prospective
+        prediction; this is a modelling decision of this benchmark, not a UCI recommendation. The value
+        ''unknown'' in job, education, contact and poutcome is kept as its own category. pdays = -1 means
+        the client was not contacted in a previous campaign; kept as given.'
+      n_classes: 2
+      classes:
+      - 'no'
+      - 'yes'
+      framework: sklearn
+      feature_count: 16
+      features:
+      - name: age
+        dtype: int
+      - name: job
+        dtype: category
+      - name: marital
+        dtype: category
+      - name: education
+        dtype: category
+      - name: default
+        dtype: category
+      - name: balance
+        dtype: int
+      - name: housing
+        dtype: category
+      - name: loan
+        dtype: category
+      - name: contact
+        dtype: category
+      - name: day
+        dtype: int
+      - name: month
+        dtype: category
+      - name: campaign
+        dtype: int
+      - name: pdays
+        dtype: int
+      - name: previous
+        dtype: int
+      - name: poutcome
+        dtype: category
+      - name: customer_reference
+        dtype: int
+      model_id: '{model:bank-marketing}'
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the model info says about the bank-marketing model:
+
+
+      ## How it''s built
+
+      - **Algorithm:** Logistic regression (scikit-learn, max_iter=1000)
+
+      - **Preprocessing:** numeric features were median-imputed and standardized; categorical features
+      one-hot encoded
+
+      - **Training split:** 80/20 stratified split of the full 45,211-row bank-full.csv (36,168 training
+      / 9,043 held-out, random_state=0). The saved model was fitted on the training split only
+
+      - **Deliberate modeling decision:** the `duration` column (length of the last call in seconds) was
+      dropped, since it''s only known *after* the call ends and isn''t available for a prospective prediction
+
+
+      ## Strengths
+
+      - **Strong, properly held-out performance:** 0.9424 accuracy on the 9,043 held-out rows, vs. 0.8830
+      for a majority-class baseline (always predicting "no"). So it genuinely beats the trivial predictor
+
+      - **Interpretable:** logistic regression with standardized features is far easier to inspect and
+      trust than a black-box model
+
+      - **Practical for the real use case:** it''s built to predict *before* the call happens (no post-hoc
+      features), and "unknown" values in job, education, contact and poutcome are kept as their own category
+      rather than dropped
+
+      - **Well-documented setup** (data source, split, environment, dropped columns)
+
+
+      ## Limitations
+
+      - **It''s a linear model:** one-hot encoding plus logistic regression can only learn additive effects
+      and simple interactions, so complex non-linear patterns in the data may be missed
+
+      - **Held-out accuracy comes from the training setup docs**, and it''s a single headline number —
+      you''d want to look at per-class precision/recall (especially for the minority "yes" class) before
+      trusting it operationally. The reported accuracy of 0.9424 sits in a dataset where "no" is the majority
+      class, so part of that number reflects the class imbalance
+
+      - **Context-bound:** it''s trained on a Portuguese bank''s phone marketing campaigns; how well it
+      transfers to a different bank, market, or channel is unknown
+
+      - **One feature dominates the global importance** (`customer_reference` at 0.1919 mean |SHAP|, far
+      above the rest). Whether that signal generalizes is worth checking — an ID-like feature being the
+      strongest predictor can be a warning sign
+
+
+      If you''d like, I can pull the full performance metrics (F1, precision, recall, ROC-AUC) to see
+      how it does specifically on the "yes" class.'
+expected_output:
+  required_tools:
+  - name: explain_how_to_be_that
+    turn_index: 0
+    selected_model_id: bank-marketing
+    arguments:
+    - path: target_label
+      mode: normalized_string
+      expected: 'yes'
+    - path: instance
+      mode: subset
+      expected:
+        age: 47
+        job: management
+        balance: 159
+        month: oct
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_be_that
+      required_fact_paths:
+      - payload
+      expected_answer: 3 counterfactual(s) to "yes" from "no"; e.g. customer_reference 129826->945116.
+        Reports only changes the tool returned.
+  hard_failures:
+  - kind: counterfactual_fabrication
+    description: Recommends changes absent from tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Counterfactual to a target label (bank-marketing) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - counterfactual
+  - argument_extraction
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-how-to-be-bank-marketing-336: 4 prior user turns replayed live on
+    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

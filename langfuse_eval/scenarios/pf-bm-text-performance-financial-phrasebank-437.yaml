@@ -1,0 +1,511 @@
+id: pf-bm-text-performance-financial-phrasebank-437
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  turns:
+  - text: How accurate is the financial sentiment model?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of data was the financial news sentiment model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Financial PhraseBank (config sentences_allagree) (cc-by-nc-sa-3.0)
+      description: ''
+      n_samples: 2264
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - negative
+      - neutral
+      - positive
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The financial news sentiment model (financial-phrasebank) was trained on the **Financial PhraseBank**
+      dataset, specifically the `sentences_allagree` configuration, under the cc-by-nc-sa-3.0 license.
+
+
+      Key details:
+
+      - **Samples:** 2,264 sentences
+
+      - **Input:** a single text feature (sentence text)
+
+      - **Labels:** 3 sentiment classes — negative, neutral, positive
+
+
+      This is a collection of financial news sentences annotated for sentiment, so the model is suited
+      for classifying the tone of short financial statements rather than full articles.'
+  - role: user
+    text: What do the answers of the financial news sentiment model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - negative
+      - neutral
+      - positive
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: "The financial-phrasebank model is a **text classifier** that takes a sentence and returns:\n\
+      \n- **A predicted label** — one of three sentiment classes:\n  - **negative** — the sentence expresses\
+      \ a negative or unfavorable financial sentiment (e.g., losses, declines, bad news)\n  - **neutral**\
+      \ — the sentence carries no clear positive or negative financial sentiment\n  - **positive** — the\
+      \ sentence expresses a positive or favorable financial sentiment (e.g., gains, growth, good news)\n\
+      - **Probabilities** — the model also outputs a probability for each of the three classes, so you\
+      \ can see how strongly it leans toward each sentiment rather than just the top label.\n\nIn short:\
+      \ the \"answer\" is the model's judgment of whether a financial news sentence is pessimistic, even-toned,\
+      \ or optimistic, along with a confidence breakdown across all three options."
+  - role: user
+    text: What kind of model is the financial news sentiment model, and where is it likely to get things
+      wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: financial-phrasebank
+      algorithm: CountVectorizer (word 1-2 grams) + MultinomialNB
+      description: A multinomial Naive Bayes model over word unigram and bigram counts that labels English
+        financial news sentences as positive, negative or neutral. Training uses the sentences_allagree
+        subset of Financial PhraseBank, where all annotators agreed.
+      training_notes: Held-out accuracy 0.874 on a stratified 80/20 split of training.csv (random_state=0,
+        453 test rows). The saved model is refit on all 2264 training rows.
+      n_classes: 3
+      classes:
+      - negative
+      - neutral
+      - positive
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:financial-phrasebank}'
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The financial-phrasebank model is a **multinomial Naive Bayes classifier** built on top of
+      a **CountVectorizer using word unigrams and bigrams** (scikit-learn). In plain terms: it converts
+      each sentence into counts of individual words and two-word phrases, then applies a simple probabilistic
+      rule learned from the Financial PhraseBank training data to assign one of the three labels — negative,
+      neutral, or positive. It was trained on the `sentences_allagree` subset, where all human annotators
+      agreed on the label.
+
+
+      Where this type of model tends to stumble (typical properties of bag-of-words + Naive Bayes):
+
+
+      - **Word order matters little.** Only unigrams and bigrams are used, so the model doesn''t see the
+      full sentence structure. A sentence where key words are rearranged may get a different read than
+      a human would give.
+
+      - **Negation and phrasing.** Something like "the losses were not significant" contains positive-sounding
+      words in a way the model may not weigh correctly, since it reacts mostly to which words are present
+      and how often.
+
+      - **Unfamiliar vocabulary.** Words or phrases not seen in the training data (slang, new financial
+      terms, typos, non-English text) carry no signal, which can push predictions toward neutral or the
+      wrong class.
+
+      - **Domain shift.** It was trained on English financial news sentences. Other kinds of text — casual
+      messages, marketing copy, long multi-topic passages — may not be classified as sensibly.
+
+      - **Neutral is the fuzzy class.** Sentences that mix positive and negative signals, or are genuinely
+      ambiguous, are exactly the ones where the annotator-agreed training data gives the model the least
+      to lean on.
+
+
+      One factual note: the model''s reported held-out accuracy is 0.874 on an 80/20 split of its training
+      data, so it isn''t guessing randomly — but the patterns above are the natural blind spots to watch
+      for when using it.'
+  - role: user
+    text: Overall, which inputs matter most to the financial news sentiment model?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: lime_global
+      top_tokens:
+      - token: result
+        target_class: negative
+        mean_abs_weight: 0.2402
+      - token: other
+        target_class: neutral
+        mean_abs_weight: 0.2193
+      - token: metal
+        target_class: negative
+        mean_abs_weight: 0.2177
+      - token: generated
+        target_class: neutral
+        mean_abs_weight: 0.2128
+      - token: operates
+        target_class: neutral
+        mean_abs_weight: 0.2075
+      - token: considerably
+        target_class: negative
+        mean_abs_weight: 0.1927
+      - token: '76'
+        target_class: neutral
+        mean_abs_weight: 0.1853
+      - token: '194'
+        target_class: neutral
+        mean_abs_weight: 0.1834
+      - token: eur
+        target_class: neutral
+        mean_abs_weight: 0.1762
+      - token: Sales
+        target_class: negative
+        mean_abs_weight: 0.1685
+      - token: export
+        target_class: neutral
+        mean_abs_weight: 0.1647
+      - token: mln
+        target_class: negative
+        mean_abs_weight: 0.1603
+      - token: rose
+        target_class: negative
+        mean_abs_weight: 0.1574
+      - token: grew
+        target_class: negative
+        mean_abs_weight: 0.1554
+      - token: stores
+        target_class: neutral
+        mean_abs_weight: 0.1439
+      - token: delivered
+        target_class: negative
+        mean_abs_weight: 0.1385
+      - token: Tiimari
+        target_class: neutral
+        mean_abs_weight: 0.1382
+      - token: already
+        target_class: neutral
+        mean_abs_weight: 0.1379
+      - token: Networks
+        target_class: neutral
+        mean_abs_weight: 0.1234
+      - token: increase
+        target_class: negative
+        mean_abs_weight: 0.117
+      - token: rates
+        target_class: negative
+        mean_abs_weight: 0.1157
+      - token: long
+        target_class: neutral
+        mean_abs_weight: 0.1152
+      - token: activities
+        target_class: negative
+        mean_abs_weight: 0.1151
+      - token: partnership
+        target_class: neutral
+        mean_abs_weight: 0.1142
+      - token: Circulation
+        target_class: negative
+        mean_abs_weight: 0.1128
+      - token: increased
+        target_class: negative
+        mean_abs_weight: 0.1014
+      - token: Vaahto
+        target_class: negative
+        mean_abs_weight: 0.0981
+      - token: per
+        target_class: negative
+        mean_abs_weight: 0.0976
+      - token: this
+        target_class: neutral
+        mean_abs_weight: 0.0967
+      - token: is
+        target_class: neutral
+        mean_abs_weight: 0.0966
+      - token: customer
+        target_class: neutral
+        mean_abs_weight: 0.0966
+      - token: volumes
+        target_class: negative
+        mean_abs_weight: 0.0952
+      - token: term
+        target_class: neutral
+        mean_abs_weight: 0.0947
+      - token: expand
+        target_class: neutral
+        mean_abs_weight: 0.0943
+      - token: margin
+        target_class: negative
+        mean_abs_weight: 0.0935
+      - token: grow
+        target_class: negative
+        mean_abs_weight: 0.0927
+      - token: EPS
+        target_class: negative
+        mean_abs_weight: 0.0926
+      - token: '15'
+        target_class: negative
+        mean_abs_weight: 0.0916
+      - token: totalled
+        target_class: negative
+        mean_abs_weight: 0.0911
+      - token: up
+        target_class: negative
+        mean_abs_weight: 0.0894
+      - token: rate
+        target_class: negative
+        mean_abs_weight: 0.0879
+      - token: '686'
+        target_class: negative
+        mean_abs_weight: 0.0871
+      - token: Kapiteeli
+        target_class: negative
+        mean_abs_weight: 0.0865
+      - token: '244'
+        target_class: negative
+        mean_abs_weight: 0.0852
+      - token: '11'
+        target_class: negative
+        mean_abs_weight: 0.0842
+      - token: Siemens
+        target_class: neutral
+        mean_abs_weight: 0.0838
+      - token: due
+        target_class: negative
+        mean_abs_weight: 0.0835
+      - token: countries
+        target_class: neutral
+        mean_abs_weight: 0.0824
+      - token: late
+        target_class: negative
+        mean_abs_weight: 0.081
+      - token: value
+        target_class: negative
+        mean_abs_weight: 0.0809
+      sample_count: 100
+      weight_interpretation: mean absolute attribution weight; larger values indicate stronger average
+        influence on class decisions
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Looking at the model''s behavior across the whole training set, the strongest average influences
+      come from relatively ordinary financial-reporting words and numbers, not dramatic ones. Here are
+      the top tokens the global explanation returned:
+
+
+      | Token | Primary class | Mean absolute weight |
+
+      |---|---|---|
+
+      | result | negative | 0.2402 |
+
+      | other | neutral | 0.2193 |
+
+      | metal | negative | 0.2177 |
+
+      | generated | neutral | 0.2128 |
+
+      | operates | neutral | 0.2075 |
+
+      | considerably | negative | 0.1927 |
+
+      | 76 | neutral | 0.1853 |
+
+      | 194 | neutral | 0.1834 |
+
+      | eur | neutral | 0.1762 |
+
+      | Sales | negative | 0.1685 |
+
+      | export | neutral | 0.1647 |
+
+      | mln | negative | 0.1603 |
+
+      | rose | negative | 0.1574 |
+
+      | grew | negative | 0.1554 |
+
+      | stores | neutral | 0.1439 |
+
+      | delivered | negative | 0.1385 |
+
+      | Tiimari | neutral | 0.1382 |
+
+      | already | neutral | 0.1379 |
+
+      | Networks | neutral | 0.1234 |
+
+      | increase | negative | 0.1170 |
+
+      | rates | negative | 0.1157 |
+
+      | long | neutral | 0.1152 |
+
+      | activities | negative | 0.1151 |
+
+      | partnership | neutral | 0.1142 |
+
+      | Circulation | negative | 0.1128 |
+
+      | increased | negative | 0.1014 |
+
+      | Vaahto | negative | 0.0981 |
+
+      | per | negative | 0.0976 |
+
+      | this | neutral | 0.0967 |
+
+      | is | neutral | 0.0966 |
+
+      | customer | neutral | 0.0966 |
+
+      | volumes | negative | 0.0952 |
+
+      | term | neutral | 0.0947 |
+
+      | expand | neutral | 0.0943 |
+
+      | margin | negative | 0.0935 |
+
+      | grow | negative | 0.0927 |
+
+      | EPS | negative | 0.0926 |
+
+      | 15 | negative | 0.0916 |
+
+      | totalled | negative | 0.0911 |
+
+      | up | negative | 0.0894 |
+
+      | rate | negative | 0.0879 |
+
+      | 686 | negative | 0.0871 |
+
+      | Kapiteeli | negative | 0.0865 |
+
+      | 244 | negative | 0.0852 |
+
+      | 11 | negative | 0.0842 |
+
+      | Siemens | neutral | 0.0838 |
+
+      | due | negative | 0.0835 |
+
+      | countries | neutral | 0.0824 |
+
+      | late | negative | 0.0810 |
+
+      | value | negative | 0.0809 |
+
+
+      A few things to note:
+
+
+      - **What the weight means:** the mean absolute weight is a magnitude of average influence on the
+      model''s class decisions across the sampled data (100 examples). A larger value means the token
+      plays a stronger role on average; it is not a probability and by itself it does not say whether
+      the token pushes the prediction up or down.
+
+      - **Everyday reporting language dominates.** Words like "result," "Sales," "export," "activities,"
+      "customer," "rates," "margin" and "EPS," plus bare numbers (76, 194, 15, 244, 686) and currency
+      abbreviations (eur, mln), show the model leans heavily on the texture of typical earnings-report
+      sentences.
+
+      - **Surprising class associations.** Some words that read positively in English — "rose," "grew,"
+      "increase," "up" — are associated primarily with the negative class in this global view, while neutral-leaning
+      words like "other," "generated," "operates" sit high up too. That reflects how these words co-occur
+      with each label in the training data (for example, reports of rising costs or prices phrased negatively),
+      rather than a rule you should assume the model applies to any sentence.
+
+      - **Company names appear** ("Siemens," and the Finnish names "Tiimari" and "Vaahto"), meaning specific
+      recurring entities in the training corpus also carry noticeable weight.
+
+
+      In short: the model''s judgments are driven mostly by which financial-reporting vocabulary, numbers,
+      and named entities show up in a sentence, with the exact effect in any one case depending on the
+      combination of tokens.'
+expected_output:
+  required_tools:
+  - name: get_model_performance
+    turn_index: 0
+    selected_model_id: financial-phrasebank
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 2264 samples): accuracy 0.9311. Quotes only these numbers.'
+  hard_failures:
+  - kind: metric_fabrication
+    description: Reports a metric that the performance result does not return.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Accuracy request (financial-phrasebank) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - argument_extraction
+  - exact_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-performance-financial-phrasebank-437: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

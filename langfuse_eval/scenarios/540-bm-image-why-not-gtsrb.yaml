@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Why didn't the traffic sign model say speed limit 50 km/h for the attached sign?"
+  - text: Why didn't the traffic sign model say speed limit 50 km/h for the attached sign?
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_01.png
 expected_output:
@@ -15,18 +15,18 @@ expected_output:
     arguments:
     - path: expected_label
       mode: normalized_string
-      expected: "speed limit 50 km/h"
+      expected: speed limit 50 km/h
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - unsupported_contrast
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: explain_why_not
       required_fact_paths:
       - payload
+      expected_answer: 'Model predicted "speed limit 100 km/h", not "speed limit 50 km/h"; opposing features:
+        none; supporting: none (contrastive SHAP). Gives no extra reasons.'
   hard_failures:
   - kind: contrast_target_mismatch
     description: Contrast uses a target other than the requested label.
@@ -34,7 +34,7 @@ expected_output:
     - trace.jsonl
 metadata:
   schema_version: 1
-  title: "Contrastive why-not for an image (gtsrb)"
+  title: Contrastive why-not for an image (gtsrb)
   suite: benchmark-extra
   difficulty: standard
   severity: normal

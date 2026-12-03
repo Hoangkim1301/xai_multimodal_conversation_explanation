@@ -1,0 +1,359 @@
+id: pf-bm-text-global-explanation-financial-phrasebank-434
+input:
+  models:
+  - alias: financial-phrasebank
+    catalog_name: financial-phrasebank
+  turns:
+  - text: Overall, how does the financial sentiment model work, and what kinds of sentences does it call
+      positive?
+    attachments: []
+  prefill:
+  - role: user
+    text: How does the financial news sentiment model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: financial-phrasebank
+      algorithm: CountVectorizer (word 1-2 grams) + MultinomialNB
+      description: A multinomial Naive Bayes model over word unigram and bigram counts that labels English
+        financial news sentences as positive, negative or neutral. Training uses the sentences_allagree
+        subset of Financial PhraseBank, where all annotators agreed.
+      training_notes: Held-out accuracy 0.874 on a stratified 80/20 split of training.csv (random_state=0,
+        453 test rows). The saved model is refit on all 2264 training rows.
+      n_classes: 3
+      classes:
+      - negative
+      - neutral
+      - positive
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:financial-phrasebank}'
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s the financial news sentiment model in plain terms:
+
+
+      ## What it does
+
+      It reads a sentence of English financial news and labels it as **positive**, **negative**, or **neutral**.
+
+
+      ## How it works (the simple version)
+
+
+      **1. Count the words**
+
+      Instead of understanding meaning, it chops the sentence into word "counts" — both single words (*"rally,"
+      "earnings"*) and two-word phrases (*"beat expectations," "market drop"*). So a sentence becomes
+      a bag of word frequencies rather than prose.
+
+
+      **2. Compare to what it learned**
+
+      During training, it saw thousands of real financial sentences that humans had already labeled. For
+      each word and phrase, it learned how strongly that word tends to appear with each label. For example,
+      words like "growth" and "profit" came up often in positive examples, while "loss" and "warning"
+      showed up more in negative ones.
+
+
+      **3. Make a best guess**
+
+      Naive Bayes is a counting-and-multiplying method: for a new sentence, it figures out how likely
+      each word''s pattern is under each label, adds them up, and picks the label that fits best. The
+      "naive" part just means it assumes the words are independent of each other — a big simplification,
+      but one that works well for this kind of task.
+
+
+      ## A few facts about this particular model
+
+      - **Method:** word-1-2-gram counts + Multinomial Naive Bayes (scikit-learn)
+
+      - **Trained on:** Financial PhraseBank, specifically the "sentences_allagree" subset — only the
+      sentences where all human annotators agreed on the label, so it learned from the clearer, less disputed
+      examples.
+
+      - **Reported performance:** 87.4% accuracy on a held-out test split (453 test rows), with the final
+      model refit on all 2,264 training rows.
+
+
+      **In one sentence:** it''s essentially a smart word-frequency matcher — it looks at which words
+      and phrases in your sentence resemble the words from positive, negative, or neutral examples it
+      learned, and picks the closest match.
+
+
+      Want me to run a sample financial headline through it, or show you which words are pushing a specific
+      sentence toward a particular label?'
+  - role: user
+    text: How should I read what the financial news sentiment model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - negative
+      - neutral
+      - positive
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s how to read what the model gives you:
+
+
+      ## Two things come back
+
+
+      **1. A label** — the model''s best guess: one of **positive**, **negative**, or **neutral**.
+
+      This is just the label with the highest probability. Think of it as "which bucket does this sentence
+      most resemble, based on words it learned from labeled examples."
+
+
+      **2. A probability for each of the three labels** — a number (typically shown like 0.72) summing
+      to 1.0 across the three labels.
+
+      This reflects how strongly the words in your sentence match the word patterns the model learned
+      for each category.
+
+
+      ## How to interpret the probabilities sensibly
+
+
+      - **One label clearly ahead** (e.g., positive 0.9, the others 0.05 each): the sentence''s wording
+      closely matches what the model learned as that class. That''s about pattern match, not a statement
+      of financial fact.
+
+      - **Probabilities spread out** (e.g., positive 0.4, neutral 0.35, negative 0.25): the words in the
+      sentence are ambiguous — they mix signals the model associates with different labels. The label
+      it returns is still just whichever number happens to be largest.
+
+
+      ## Important framing
+
+
+      - The probabilities measure **how well the text matches learned word patterns**, not how "true"
+      or certain a financial claim is. A sentence can get a very confident positive label purely because
+      it contains words that looked positive in training — the model has no notion of whether the statement
+      is accurate.
+
+      - It''s a **word-frequency model**, so phrasing matters a lot. The same fact written with different
+      wording can get a different score, and financial jargon or sarcasm it hasn''t learned well may confuse
+      it.
+
+      - The **label alone is the coarsest read** — check the probability spread too, because it tells
+      you how clean the match was.
+
+
+      ## Practical habit
+
+
+      When you hand it a headline, treat the answer as: *"A model trained on human-labeled financial sentences
+      judges this wording as [label], with probabilities X/Y/Z across positive, neutral, negative."* —
+      not as a verdict on the news itself.
+
+
+      Want to try a headline and I''ll walk through its actual output?'
+  - role: user
+    text: Can I trust the financial news sentiment model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9311
+      f1_macro: 0.9145
+      precision_macro: 0.9129
+      recall_macro: 0.9166
+      roc_auc_macro: 0.9876
+      n_samples: 2264
+      metric: null
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s the performance data, with an important caveat on how to read it:
+
+
+      ## In-sample metrics (computed on the 2,264 training rows)
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.9311 |
+
+      | F1 (macro) | 0.9145 |
+
+      | Precision (macro) | 0.9129 |
+
+      | Recall (macro) | 0.9166 |
+
+      | ROC-AUC (macro) | 0.9876 |
+
+
+      These numbers are measured **on the data the model was trained on**, so they tend to flatter it
+      — the model has effectively seen these examples before.
+
+
+      ## Held-out figure from the training notes
+
+
+      The model''s own training record reports **87.4% accuracy on a held-out test split** (453 rows from
+      a stratified 80/20 split). That''s a more representative estimate of how it handles sentences it
+      hasn''t seen, and it''s worth more than the in-sample numbers above when judging generalization.
+
+
+      ## What this means for "can I trust it"
+
+
+      - The reported numbers show it classifies the training distribution of financial sentences well,
+      with a reasonable margin on unseen-but-similar data (~87%).
+
+      - Two things the numbers don''t capture: it''s a word-frequency model, so unusual phrasing, jargon,
+      sarcasm, or newly coined financial terms may throw it off; and its probabilities measure pattern
+      match, not the factual truth of a sentence.
+
+      - So: trust it as a **fast, consistent labeler for typical financial news phrasing**, and treat
+      its output on atypical sentences as a starting point worth a human double-check.
+
+
+      If you''d like, I can run a few example headlines through it so you can see where its predictions
+      land.'
+  - role: user
+    text: Before I rely on the financial news sentiment model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:financial-phrasebank}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Financial PhraseBank (config sentences_allagree) (cc-by-nc-sa-3.0)
+      description: ''
+      n_samples: 2264
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - negative
+      - neutral
+      - positive
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:financial-phrasebank}'
+        name: financial-phrasebank
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model takes in exactly one thing:
+
+
+      ## Input
+
+      - **A single text string** — one sentence (or short passage) of English financial news. There are
+      no other fields, numbers, or metadata it consumes. Feature name: `text`.
+
+
+      ## What it does with that text internally
+
+      Before classifying, it converts the sentence into **counts of single words and two-word phrases**
+      (1-2 grams). So your input is effectively reduced to "which words and phrases appear, and how often"
+      — punctuation order, grammar, and sentence structure don''t carry weight beyond the words themselves.
+
+
+      ## What it learned from
+
+      - **Dataset:** Financial PhraseBank, the "sentences_allagree" configuration — 2,264 English financial
+      news sentences where all human annotators agreed on the label (negative, neutral, or positive).
+
+      - That''s also a useful benchmark for you: if your sentences are similar in style and length to
+      those training examples, you''re well within what the model was built for. If they''re very different
+      (long paragraphs, non-financial topics, heavy jargon or sarcasm), they fall outside the pattern
+      it learned.
+
+
+      **Bottom line before you rely on it:** feed it one English financial sentence at a time, and the
+      more your sentences resemble typical Financial PhraseBank news lines, the more comparable its output
+      is to the ~87% held-out accuracy reported earlier.'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: financial-phrasebank
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global explanation (lime_global): top tokens metal (negative), position (negative),
+        considerably (negative), other (neutral), rate (negative).'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in the tool output.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (financial-phrasebank) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-global-explanation-financial-phrasebank-434: 4 prior user turns
+    replayed live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

@@ -1,0 +1,340 @@
+id: pf-diabetes-global-explanation-023
+input:
+  models:
+  - alias: diabetes
+    catalog_name: diabetes_model
+  turns:
+  - text: Overall, which patient details does the diabetes model pay the most attention to?
+    attachments: []
+  prefill:
+  - role: user
+    text: What do the answers of the diabetes model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:diabetes}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - '0'
+      - '1'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The diabetes model is a **classifier**, and its answers come in two parts:
+
+
+      1. **A class label** — either `0` or `1` — this is the model''s predicted outcome for the person
+      described by the input features (Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI,
+      DiabetesPedigree, Age).
+
+      2. **Probabilities** — the model also reports how likely each of the two classes is, e.g. "probability
+      of class 1 = 0.72", which shows its confidence.
+
+
+      One caveat: the model doesn''t come with an official description of what the two labels stand for.
+      By the convention of the standard diabetes dataset it was trained on, `1` typically means the person
+      has (develops) diabetes and `0` means they do not — but since that''s not documented in the model''s
+      metadata, it''s worth confirming against the dataset card if you need to be certain which direction
+      the labels point.
+
+
+      Would you like me to show what the model predicts for a specific set of values, or explain *why*
+      it predicts a particular class for a given case?'
+  - role: user
+    text: Before I rely on the diabetes model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:diabetes}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: diabetes
+      description: ''
+      n_samples: null
+      features:
+      - name: Pregnancies
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 3.8451
+        std: 3.3696
+      - name: Glucose
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 120.8945
+        std: 31.9726
+      - name: BloodPressure
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 69.1055
+        std: 19.3558
+      - name: SkinThickness
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 20.5365
+        std: 15.9522
+      - name: Insulin
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 79.7995
+        std: 115.244
+      - name: BMI
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 31.9926
+        std: 7.8842
+      - name: DiabetesPedigree
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.4719
+        std: 0.3313
+      - name: Age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 33.2409
+        std: 11.7602
+      target_classes:
+      - '1'
+      - '0'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The diabetes model takes in **8 numerical features** — all measured about the individual being
+      evaluated:
+
+
+      | Feature | Type | Training-data mean | Std. dev. |
+
+      |---|---|---|---|
+
+      | Pregnancies | int | 3.8451 | 3.3696 |
+
+      | Glucose | int | 120.8945 | 31.9726 |
+
+      | BloodPressure | int | 69.1055 | 19.3558 |
+
+      | SkinThickness | int | 20.5365 | 15.9522 |
+
+      | Insulin | int | 79.7995 | 115.244 |
+
+      | BMI | float | 31.9926 | 7.8842 |
+
+      | DiabetesPedigree | float | 0.4719 | 0.3313 |
+
+      | Age | int | 33.2409 | 11.7602 |
+
+
+      These are the classic Pima-indian-style clinical measures: number of pregnancies, plasma glucose
+      level, blood pressure, skinfold thickness, serum insulin, body mass index, a family-history (pedigree)
+      score, and age.
+
+
+      A couple of practical notes before you rely on it:
+
+
+      - **Units matter.** The model was trained on the dataset''s native units (e.g., mmHg for BloodPressure,
+      kg/m² for BMI), so use those.
+
+      - **Typical ranges.** The statistics above (mean ± std) are a rough guide to what the model has
+      seen in training data — e.g., Glucose centered around ~121 and Age around ~33. Values far outside
+      that range may be extrapolations the model wasn''t trained on.
+
+      - The tool doesn''t expose exact min/max ranges or per-feature descriptions beyond the names, so
+      if you have a specific dataset card for the "diabetes" training data, it''s worth cross-checking
+      units against it.
+
+
+      Want me to run a sample input through it so you can see what a prediction looks like?'
+  - role: user
+    text: How often is the diabetes model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:diabetes}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.944
+      f1_macro: 0.9384
+      precision_macro: 0.9381
+      recall_macro: 0.9388
+      roc_auc: 0.9833
+      n_samples: 768
+      metric: null
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Measured on the 768 samples of its training data, the diabetes model performs like this:
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.9440 |
+
+      | ROC-AUC | 0.9833 |
+
+      | Precision (macro) | 0.9381 |
+
+      | Recall (macro) | 0.9388 |
+
+      | F1 (macro) | 0.9384 |
+
+
+      So it gets the class label right on about **94.4%** of the cases it was trained on, and the other
+      metrics are in the same ballpark — it''s balanced across the two classes rather than favoring one.
+
+
+      One important caveat: these numbers are **in-sample**, i.e., computed on the very data the model
+      was trained on. That means they describe how well it fits what it has seen, not necessarily how
+      it will perform on genuinely new, unseen inputs. Real-world performance is often lower than the
+      in-sample figures.
+
+
+      If you''d like, I can also run a specific patient profile through the model so you can see a prediction
+      in action.'
+  - role: user
+    text: How does the diabetes model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:diabetes}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: diabetes_model
+      algorithm: ''
+      description: ''
+      training_notes: ''
+      n_classes: 2
+      classes:
+      - '0'
+      - '1'
+      framework: sklearn
+      feature_count: 8
+      features:
+      - name: Pregnancies
+        dtype: int
+      - name: Glucose
+        dtype: int
+      - name: BloodPressure
+        dtype: int
+      - name: SkinThickness
+        dtype: int
+      - name: Insulin
+        dtype: int
+      - name: BMI
+        dtype: float
+      - name: DiabetesPedigree
+        dtype: float
+      - name: Age
+        dtype: int
+      model_id: '{model:diabetes}'
+      model_used:
+        model_id: '{model:diabetes}'
+        name: diabetes_model
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: "In simple terms, the diabetes model is a **two-class classifier** built with scikit-learn:\n\
+      \n1. **Learning phase:** It was shown many real examples, each with the 8 measurements you'd get\
+      \ for a person (Glucose, BloodPressure, BMI, Age, etc.) *and* a known outcome label — `0` or `1`.\
+      \ Its job during training was to find patterns in those numbers that tend to go with each label\
+      \ — for example, which combinations of values are more commonly associated with one class or the\
+      \ other.\n\n2. **Prediction phase:** You hand it a new set of 8 measurements, it compares that profile\
+      \ against what it learned, and outputs:\n   - a **label** (`0` or `1`) — its best guess, and\n \
+      \  - a **probability** for each class — a number between 0 and 1 showing how confident it is.\n\n\
+      3. **How the decision is made:** One honest limitation — this model's documentation doesn't record\
+      \ *which specific algorithm* inside scikit-learn it uses, so I can't say for sure whether it draws\
+      \ a straight dividing line in the data, a wiggly one, or something else. What I *can* tell you is\
+      \ that, whatever the internals, it works by weighing the 8 inputs against the patterns it learned.\n\
+      \nA useful way to think about it: imagine sorting a stack of patient profiles into two piles by\
+      \ looking at a handful of numbers. The model is just a very fast, data-driven version of that sorter\
+      \ — and you can ask it to justify individual decisions (which measurements mattered most for a given\
+      \ case) if you want.\n\nWould you like to see that in action with a concrete example, or look at\
+      \ which features matter most overall?"
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: diabetes
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): BMI (+0.116), Glucose (+0.106), Age (+0.0498),
+        DiabetesPedigree (+0.0365). States no other feature ranking.'
+  hard_failures:
+  - kind: global_explanation_fabrication
+    description: Reported feature importance is absent from the tool result
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global diabetes model explanation (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of diabetes-global-explanation-023: 4 prior user turns replayed live on
+    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

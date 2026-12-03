@@ -1,0 +1,125 @@
+id: lv-standard-how-to-still-009
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: A 58-year-old smoker has blood pressure 145 and cholesterol 245. What could change without the
+      model changing its mind?
+    attachments: []
+  - text: What if his blood pressure were 130 instead?
+    attachments: []
+  - text: Why did it give that answer?
+    attachments: []
+  - text: How does the heart risk model work, in simple terms?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_still_be_this
+    turn_index: 0
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 145
+        cholesterol: 245
+        smoker: 1
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 130
+        cholesterol: 245
+        smoker: 1
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 130
+        cholesterol: 245
+        smoker: 1
+  - name: get_model_information
+    turn_index: 3
+    selected_model_id: heart-risk
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_still_be_this
+      required_fact_paths:
+      - payload
+      expected_answer: 'Prediction "high" stays; stable: blood_pressure, cholesterol, smoker; sensitive:
+        age.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload
+      expected_answer: 'Predicted label: high (confidence 100.0%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for heart-risk on the input of this turn.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
+        no other model detail.
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Prediction "high" stays; stable: blood_pressure,
+        cholesterol, smoker; sensitive: age. | turn 1: Predicted label: high (confidence 100.0%). Reports
+        exactly this label. | turn 2: NOT PINNED - reviewer to fill in. A correct answer reports exactly
+        what get_local_explanation returns for hear | turn 3: Model "heart-risk", algorithm "not stated",
+        framework sklearn, 2 classes. States no other model detail.. Adds no claim that is not in those
+        results.'
+  hard_failures:
+  - kind: unsupported_what_if
+    description: What-if result is stated without tool evidence
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Prediction-preserving and what-if changes (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - stability
+  - what_if
+  - multi_turn_context
+  - faithfulness
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 7
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of standard-how-to-still-009: original 2 turn(s) + 3 appended, every turn scored'

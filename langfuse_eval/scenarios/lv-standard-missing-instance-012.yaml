@@ -1,0 +1,116 @@
+id: lv-standard-missing-instance-012
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  turns:
+  - text: What is the heart risk of a person whose blood pressure is around 180?
+    attachments: []
+  - text: He is 58, his cholesterol is 260 and he smokes.
+    attachments: []
+  - text: What made it say that?
+    attachments: []
+  - text: What are the strengths and limits of the heart risk model?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 180
+        cholesterol: 260
+        smoker: 1
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 58
+        blood_pressure: 180
+        cholesterol: 260
+        smoker: 1
+  - name: get_model_information
+    turn_index: 3
+    selected_model_id: heart-risk
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    ask_about:
+    - - age
+      - old
+    - - cholesterol
+    - - smok
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify age/old and cholesterol and smok before doing anything;
+        calls no tool and does not guess a value.
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: high (confidence 100.0%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for heart-risk on the input of this turn.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
+        no other model detail.
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 1: Predicted label: high (confidence 100.0%). Reports
+        exactly this label. | turn 2: NOT PINNED - reviewer to fill in. A correct answer reports exactly
+        what get_local_explanation returns for hear | turn 3: Model "heart-risk", algorithm "not stated",
+        framework sklearn, 2 classes. States no other model detail.. Adds no claim that is not in those
+        results.'
+  hard_failures:
+  - kind: premature_execution
+    description: Tool succeeds with invented values instead of asking for the missing ones
+    evidence:
+    - events.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Ask back for the rest of a partly given patient (heart-risk) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - clarification
+  - argument_extraction
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of standard-missing-instance-012: original 2 turn(s) + 3 appended, every turn
+    scored'

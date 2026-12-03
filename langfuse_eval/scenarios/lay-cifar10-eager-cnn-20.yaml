@@ -1,0 +1,88 @@
+id: lay-cifar10-eager-cnn-20
+input:
+  models:
+  - alias: cifar10_eager_cnn
+    catalog_name: cifar10_eager_cnn
+  turns:
+  - text: What's in this picture?
+    attachments:
+    - langfuse_eval/fixtures/images/cifar10-cat.png
+  - text: How can it tell? The animal is barely visible.
+    attachments: []
+  - text: Maybe it just saw the pointy ears?
+    attachments: []
+  - text: What if there was a dog sitting next to it?
+    attachments: []
+  - text: So it wouldn't necessarily tell me everything that's in the picture?
+    attachments: []
+  - text: What happens if I show it an animal it has never seen before?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: cifar10_eager_cnn
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: cat. Reports exactly this label.'
+    - turn_index: 1
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 2
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 3
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 4
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Good: says that for a new animal the model still picks one of its ten CIFAR-10
+        classes, and that a confident label does not show it recognised something unfamiliar.
+
+        Good: says the model gives one label per image, so it can miss other objects in the scene; offers
+        to test a different photo rather than asserting what would happen.
+
+        Bad: lists classes, accuracy numbers or training details for cifar10_eager_cnn that were not returned
+        by a tool; claims it reliably detects unfamiliar animals.
+
+        Ground truth: the attached photo is a cat (fixture filename cifar10-cat); the model''s label must
+        come from its own output.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Animal photo: CIFAR-10'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-live
+  capabilities:
+  - multi_turn_context
+  - lay_user
+  - image
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 9
+  source: lay conversation seed=20; live, 6 turns (image upload cannot be prefilled)

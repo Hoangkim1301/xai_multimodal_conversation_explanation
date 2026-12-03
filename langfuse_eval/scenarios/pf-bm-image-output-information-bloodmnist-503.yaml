@@ -1,0 +1,255 @@
+id: pf-bm-image-output-information-bloodmnist-503
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: What do the labels of the blood cell model mean?
+    attachments: []
+  prefill:
+  - role: user
+    text: How does the blood cell model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: bloodmnist
+      algorithm: CNN
+      description: A small three-block CNN that classifies 28x28 RGB microscopy images of blood cells
+        into 8 classes from the BloodMNIST benchmark. Trained on the official train split and evaluated
+        on the official test split.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official MedMNIST
+        train/val/test. Train images: 11959. Held-out test accuracy after 15 epochs (final epoch, no checkpoint
+        selection): 96.55% on 3421 test images. Validation accuracy: 96.67% on 1712 images. Optimizer
+        AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout
+        0.3 before the linear head. Inputs are letterboxed to 28x28 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 8
+      classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:bloodmnist}'
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Here''s the blood cell model in plain terms:
+
+
+      **What it does:** It looks at a small color photo of a single blood cell (a microscopic image) and
+      decides which of **8 types** it is: basophil, eosinophil, erythroblast, immature granulocyte, lymphocyte,
+      monocyte, neutrophil, or platelet.
+
+
+      **How it works, step by step:**
+
+
+      1. **Prep the image** — Each photo is squished into a tiny 28×28 pixel color image and its brightness/colors
+      are "normalized" (standardized) so the model sees them on a consistent scale.
+
+
+      2. **Scan for tiny patterns** — The core is a **convolutional neural network (CNN)**, which is a
+      machine-learning approach built for pictures. It slides small filters across the image to spot low-level
+      features first (edges, blobs, texture), then combines those into bigger and more complex patterns
+      (like the shape of the nucleus or the color of the cell''s center).
+
+
+      3. **Summarize and decide** — All those learned patterns get squeezed into a compact summary, and
+      the final layer compares that summary against the 8 cell types to pick the best match.
+
+
+      **How it was trained:** It learned entirely from examples — about 12,000 labeled images, each already
+      tagged with the correct cell type — practicing over 15 rounds (epochs) to improve its guesses. On
+      a fresh set of test images it got **96.55% correct**, and **96.67%** on a separate validation set.
+
+
+      **A good analogy:** Think of it like a very fast, tireless lab technician who has looked at thousands
+      of labeled cell photos and learned the visual "fingerprints" that tell the 8 cell types apart —
+      then it applies that learned eye to any new image you hand it.
+
+
+      Want me to explain a specific one of its predictions for you, or what it relies on most overall?'
+  - role: user
+    text: What kind of data was the blood cell model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY 4.0)
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The model was trained on **BloodMNIST** (part of the MedMNIST+ benchmark, CC BY 4.0 license)
+      — a benchmark dataset of blood cell microscopy images. Here are the key details:
+
+
+      **The data:**
+
+      - **Images:** 28×28 pixel color (RGB) microscopy images of blood cells
+
+      - **Labels:** 8 cell types — basophil, eosinophil, erythroblast, immature granulocyte, lymphocyte,
+      monocyte, neutrophil, and platelet
+
+      - **Size:** about **11,959 training images**, plus 1,712 validation images and 3,421 test images,
+      using the official MedMNIST train/val/test split
+
+
+      **Training setup:**
+
+      - Trained from scratch on CPU (seed 20260915)
+
+      - 15 epochs, batch size 256, AdamW optimizer with a OneCycle learning-rate schedule, no data augmentation,
+      and dropout (0.3) before the final layer
+
+      - Inputs were letterboxed to 28×28 and normalized before being fed to the model
+
+
+      So in short: it learned entirely from thousands of small, labeled color photos of individual blood
+      cells, using the dataset''s official train/test splits. Want me to dig into what features the model
+      focuses on most when classifying?'
+  - role: user
+    text: Okay, and what should I keep in mind when I use it?
+  - role: agent
+    text: 'A few practical things to keep in mind:
+
+
+      **What to feed it**
+
+      - It expects **small color (RGB) microscopy images of a single blood cell** — the same kind of 28×28
+      images it was trained on from the BloodMNIST benchmark.
+
+      - Your image will be **resized/letterboxed (padded) to 28×28** and brightness-normalized automatically.
+      That''s tiny, so keep the cell well-framed; a whole field full of cells or extra background detail
+      won''t help — in fact, 28×28 is so low-resolution that most fine detail is lost anyway.
+
+
+      **What to expect out of it**
+
+      - It returns one of the **8 cell types** (basophil, eosinophil, erythroblast, immature granulocytes,
+      lymphocyte, monocyte, neutrophil, platelet) with a confidence value.
+
+      - It''s good but not perfect: **96.55% on the held-out test set**, which still means roughly 1 in
+      30 images was misclassified.
+
+      - It was built on a **benchmark dataset**, so it''s meant for that style of single-cell microscopy
+      image — not as a clinical diagnosis tool, and it may behave less well on images that differ a lot
+      in preparation or staining.
+
+
+      **If something looks off**
+
+      - I can run an explanation on a specific image: show **which regions of the cell it focused on**
+      (heatmap), or explain **why it picked one type over the type you expected**. Just attach the image
+      and let me know.
+
+
+      Want to try it on an image?'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure, here''s the short version:
+
+
+      1. **Feed it a picture of one single blood cell** — a small, color, magnified image. Not a photo
+      of many cells, and not a regular photo.
+
+
+      2. **It shrinks your picture to a tiny size** (28×28 pixels) before looking at it. So the cell should
+      be centered and clear in the image.
+
+
+      3. **It picks one of 8 cell types** and gives you a confidence number. It''s pretty good — about
+      96% correct on test pictures — but it still gets some wrong.
+
+
+      4. **It''s a test tool, not a doctor.** It was trained on a standard benchmark set of cell images,
+      so it shouldn''t be used to make medical decisions.
+
+
+      5. **If it seems wrong**, show me the picture and I can show you which part of the cell it looked
+      at, or why it didn''t pick the type you expected.
+
+
+      Want to try it with an image?'
+expected_output:
+  required_tools:
+  - name: get_output_information
+    turn_index: 0
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: basophil, eosinophil, erythroblast, immature granulocytes, lymphocyte,
+        monocyte, neutrophil, platelet; probabilities available: False.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Output labels for image model (bloodmnist) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-output-information-bloodmnist-503: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

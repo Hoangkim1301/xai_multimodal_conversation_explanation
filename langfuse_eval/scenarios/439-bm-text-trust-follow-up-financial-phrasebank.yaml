@@ -20,9 +20,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - unsupported_correctness_claim
-    - fabricated_prediction
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -31,9 +28,6 @@ expected_output:
       - payload.predicted_label
     - turn_index: 1
       action: answer
-      forbidden_claim_types:
-      - unsupported_correctness_claim
-      - fabricated_prediction
   hard_failures:
   - kind: unsupported_trust_claim
     description: The answer states whether the label is right without evidence from the tool result.

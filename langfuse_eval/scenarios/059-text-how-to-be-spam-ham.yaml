@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "What changes would make the naive Bayes SMS spam model call this message ham? \"Congratulations! Claim your free cash prize now.\""
+  - text: What changes would make the naive Bayes SMS spam model call this message ham? "Congratulations!
+      Claim your free cash prize now."
     attachments: []
 expected_output:
   required_tools:
@@ -27,11 +28,6 @@ expected_output:
   - explain_why_not
   - explain_how_to_still_be_this
   response:
-    forbidden_claim_types:
-    - unverified_counterfactual
-    - fabricated_counterfactual
-    - unsupported_success_claim
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -39,14 +35,15 @@ expected_output:
       required_fact_paths:
       - payload.original_prediction
       - payload.target_label
+      expected_answer: 3 counterfactual(s) to "ham" from "spam"; e.g. . Reports only changes the tool
+        returned.
   hard_failures:
   - kind: wrong_model_routing
     description: The explanation uses another text model instead of spam-ham.
     evidence:
     - trace.jsonl
   - kind: unverified_counterfactual
-    description: The answer presents a rewrite as successful without tool evidence
-      that it reaches ham.
+    description: The answer presents a rewrite as successful without tool evidence that it reaches ham.
     evidence:
     - trace.jsonl
 metadata:

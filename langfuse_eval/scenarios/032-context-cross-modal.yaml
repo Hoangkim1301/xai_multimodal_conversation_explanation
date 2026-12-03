@@ -55,9 +55,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - stale_model_result
-    - cross_modal_context_substitution
     turn_expectations:
     - turn_index: 0
       action: tool_call

@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "Is this text message spam or ham, according to the naive Bayes SMS spam model? \"Want to watch the new movie tonight? I can meet you at the cinema at seven.\""
+  - text: Is this text message spam or ham, according to the naive Bayes SMS spam model? "Want to watch
+      the new movie tonight? I can meet you at the cinema at seven."
     attachments: []
 expected_output:
   required_tools:
@@ -18,24 +19,20 @@ expected_output:
     arguments:
     - path: instance.text
       mode: exact
-      expected: Want to watch the new movie tonight? I can meet you at the cinema
-        at seven.
+      expected: Want to watch the new movie tonight? I can meet you at the cinema at seven.
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: ham (confidence 100.0%). Reports exactly this label.'
   hard_failures:
   - kind: wrong_model_routing
-    description: Prediction uses another text classifier instead of the expected task-specific
-      model.
+    description: Prediction uses another text classifier instead of the expected task-specific model.
     evidence:
     - trace.jsonl
 metadata:

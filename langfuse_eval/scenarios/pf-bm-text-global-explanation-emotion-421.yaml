@@ -1,0 +1,313 @@
+id: pf-bm-text-global-explanation-emotion-421
+input:
+  models:
+  - alias: emotion
+    catalog_name: emotion
+  turns:
+  - text: Overall, which words matter most to the emotion model for each emotion?
+    attachments: []
+  prefill:
+  - role: user
+    text: Can I trust the emotion model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:emotion}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.8986
+      f1_macro: 0.8254
+      precision_macro: 0.9491
+      recall_macro: 0.7732
+      roc_auc_macro: 0.9983
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s how the emotion model performs on its data (5,000 samples):
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.8986 |
+
+      | F1 (macro) | 0.8254 |
+
+      | Precision (macro) | 0.9491 |
+
+      | Recall (macro) | 0.7732 |
+
+      | ROC-AUC (macro) | 0.9983 |
+
+
+      A few things to keep in mind:
+
+
+      - **These are in-sample metrics** — computed on the same data the model was trained on — not a held-out
+      test set. That means they tend to look better than performance on genuinely new data.
+
+      - **Precision and recall differ noticeably** (0.9491 vs 0.7732): when the model does predict a class,
+      it''s usually right, but it misses a meaningful share of examples in some classes. Since recall
+      is computed macro-averaged across the six emotion classes (anger, fear, joy, love, sadness, surprise),
+      this suggests some classes are harder to catch than others.
+
+
+      If you''d like, I can dig into which classes it struggles with, or explain a specific prediction
+      it made.'
+  - role: user
+    text: How does the emotion model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: emotion
+      algorithm: TfidfVectorizer (word 1-2 grams) + LogisticRegression
+      description: A TF-IDF logistic regression that assigns one of six emotions (sadness, joy, love,
+        anger, fear, surprise) to short English Twitter messages. Labels are mapped from the dataset's
+        integer ids using the id order on the dataset card.
+      training_notes: Held-out accuracy 0.661 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 6
+      classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:emotion}'
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Sure — it''s a fairly classic, simple approach. In plain terms:
+
+
+      **1. Turn words into numbers (TF-IDF)**
+
+      The model can''t read text directly, so it first converts each message into a list of numbers. For
+      every word (and also for pairs of neighboring words), it computes a TF-IDF score, which roughly
+      asks:
+
+      - How often does this word appear **in this message**?
+
+      - ...and how common or rare is it **across all the training messages**?
+
+
+      A word that''s frequent in the message but rare overall (like "grieving" or "overjoyed") gets a
+      high score; a boring word like "the" gets almost none. So the message becomes a vector highlighting
+      its most distinctive words.
+
+
+      **2. Score each emotion (logistic regression)**
+
+      The second part is a linear classifier. During training, it learned a weight for each word-feature
+      for each of the six emotions (anger, fear, joy, love, sadness, surprise). At prediction time it
+      multiplies your message''s word scores by those weights and picks the emotion with the highest total
+      — for example, if words like "can''t" + "believe" + "amazing" keep showing up together with joy
+      in the training data, the joy weight for that message wins.
+
+
+      **3. Output**
+
+      You get one of the six emotion labels, and since it''s logistic regression, a probability-style
+      score for each class.
+
+
+      **What this means in practice:**
+
+      - It''s purely word-pattern based — it doesn''t understand context, sarcasm, or nuance. A word like
+      "sick" can mean illness or "that''s sick (cool)," and the model only knows the average tendency.
+
+      - As a reality check on my earlier answer: the model info notes a **held-out accuracy of 0.661**
+      (20% of the data set aside before training), versus the in-sample 0.8986 I reported. That''s a much
+      more honest number to expect on new messages — decent, but well below perfect, which is typical
+      for short, informal social-media text.'
+  - role: user
+    text: What do the answers of the emotion model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model outputs two things for each message:
+
+
+      **The label** — exactly one of six emotion classes:
+
+      - **anger** – irritation, hostility, frustration
+
+      - **fear** – anxiety, worry, dread
+
+      - **joy** – happiness, excitement, delight
+
+      - **love** – affection, warmth, fondness
+
+      - **sadness** – sorrow, grief, disappointment
+
+      - **surprise** – astonishment, shock (positive or negative)
+
+
+      **The probabilities** — a score for each of the six classes. These come from the logistic regression''s
+      class scores, normalized so they sum to 1. Read them as the model''s relative confidence: e.g.,
+      `joy 0.62, love 0.15, surprise 0.12, ...` means the model thinks joy is the best-fitting emotion
+      and treats it as more likely than the others. A few caveats worth knowing:
+
+
+      - They''re **not** a measured chance the human would agree — the model''s own accuracy on new data
+      was around 0.66, so a 0.8 probability doesn''t mean an 80% chance of being right.
+
+      - The scores are **relative to the six options only**. The model can''t say "this has no emotion"
+      — it will always pick one of the six, even for neutral statements, which is where it''s most likely
+      to be wrong.
+
+
+      If you''d like, I can classify a specific message and walk through what its per-class probabilities
+      say.'
+  - role: user
+    text: What kind of data was the emotion model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Emotion (dair-ai/emotion, train split) (other (as stated on the dataset card))
+      description: ''
+      n_samples: 5000
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the tools report about the training data:
+
+
+      - **Dataset**: the *Emotion* dataset (`dair-ai/emotion`, train split) — a well-known collection
+      of **short English Twitter (now X) messages**, labeled by one of six emotions
+
+      - **Size**: 5,000 messages
+
+      - **Input**: a single feature — the message text
+
+      - **Labels**: anger, fear, joy, love, sadness, surprise. These come from integer ids in the dataset,
+      mapped to the six emotion names following the order listed on the dataset card
+
+      - **License**: listed as "other" per the dataset card (worth checking upstream if you plan to reuse
+      the data)
+
+
+      In practical terms: the model only ever learned from informal, tweet-length social media text —
+      so that''s the style it''s best at. Longer, more formal text (essays, emails, fiction) is outside
+      the style it was trained on, and it will still force such text into one of the six emotion buckets
+      anyway.
+
+
+      If you want, I can check how the 5,000 samples are distributed across the six classes, or run a
+      sample message through it.'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: emotion
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global explanation (lime_global): top tokens insulted (anger), caring (love),
+        innocent (joy), sorry (sadness), gloomy (sadness).'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in the tool output.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (emotion) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-global-explanation-emotion-421: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

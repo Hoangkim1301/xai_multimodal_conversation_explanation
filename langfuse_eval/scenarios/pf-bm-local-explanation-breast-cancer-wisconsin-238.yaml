@@ -1,0 +1,507 @@
+id: pf-bm-local-explanation-breast-cancer-wisconsin-238
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: Why did the breast cancer model give this result for the sample? mean radius 17.99, mean texture
+      10.38, mean perimeter 122.8, mean area 1001.0, mean smoothness 0.1184, mean compactness 0.2776,
+      mean concavity 0.3001, mean concave points 0.1471, mean symmetry 0.2419, mean fractal dimension
+      0.07871, se radius 1.095, se texture 0.9053, se perimeter 8.589, se area 153.4, se smoothness 0.006399,
+      se compactness 0.04904, se concavity 0.05373, se concave points 0.01587, se symmetry 0.03003, se
+      fractal dimension 0.006193, worst radius 25.38, worst texture 17.33, worst perimeter 184.6, worst
+      area 2019.0, worst smoothness 0.1622, worst compactness 0.6656, worst concavity 0.7119, worst concave
+      points 0.2654, worst symmetry 0.4601, worst fractal dimension 0.1189.
+    attachments: []
+  prefill:
+  - role: user
+    text: In general, what does the breast cancer model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:breast-cancer-wisconsin}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        worst_texture: 0.06279063112786916
+        worst_radius: 0.05646330193559794
+        worst_perimeter: 0.05109650048406478
+        worst_area: 0.050930880808631986
+        mean_concave_points: 0.03519065523551218
+        mean_radius: 0.03478889544753
+        worst_concave_points: 0.03371737145377106
+        mean_area: 0.032834478174262285
+        mean_perimeter: 0.031848581683287684
+        worst_smoothness: 0.02977366502953044
+        mean_texture: 0.023221612810346827
+        se_radius: 0.006732683521880037
+        se_perimeter: 0.006403634287767401
+        worst_concavity: 0.005618138708951526
+        se_area: 0.005443204499503135
+        mean_smoothness: 0.0
+        mean_compactness: 0.0
+        mean_concavity: 0.0
+        mean_symmetry: 0.0
+        mean_fractal_dimension: 0.0
+        se_texture: 0.0
+        se_smoothness: 0.0
+        se_compactness: 0.0
+        se_concavity: 0.0
+        se_concave_points: 0.0
+        se_symmetry: 0.0
+        se_fractal_dimension: 0.0
+        worst_compactness: 0.0
+        worst_symmetry: 0.0
+        worst_fractal_dimension: 0.0
+      top_features:
+      - feature: worst_texture
+        importance: 0.06279063112786916
+      - feature: worst_radius
+        importance: 0.05646330193559794
+      - feature: worst_perimeter
+        importance: 0.05109650048406478
+      - feature: worst_area
+        importance: 0.050930880808631986
+      - feature: mean_concave_points
+        importance: 0.03519065523551218
+      - feature: mean_radius
+        importance: 0.03478889544753
+      - feature: worst_concave_points
+        importance: 0.03371737145377106
+      - feature: mean_area
+        importance: 0.032834478174262285
+      - feature: mean_perimeter
+        importance: 0.031848581683287684
+      - feature: worst_smoothness
+        importance: 0.02977366502953044
+      - feature: mean_texture
+        importance: 0.023221612810346827
+      - feature: se_radius
+        importance: 0.006732683521880037
+      - feature: se_perimeter
+        importance: 0.006403634287767401
+      - feature: worst_concavity
+        importance: 0.005618138708951526
+      - feature: se_area
+        importance: 0.005443204499503135
+      - feature: mean_smoothness
+        importance: 0.0
+      - feature: mean_compactness
+        importance: 0.0
+      - feature: mean_concavity
+        importance: 0.0
+      - feature: mean_symmetry
+        importance: 0.0
+      - feature: mean_fractal_dimension
+        importance: 0.0
+      - feature: se_texture
+        importance: 0.0
+      - feature: se_smoothness
+        importance: 0.0
+      - feature: se_compactness
+        importance: 0.0
+      - feature: se_concavity
+        importance: 0.0
+      - feature: se_concave_points
+        importance: 0.0
+      - feature: se_symmetry
+        importance: 0.0
+      - feature: se_fractal_dimension
+        importance: 0.0
+      - feature: worst_compactness
+        importance: 0.0
+      - feature: worst_symmetry
+        importance: 0.0
+      - feature: worst_fractal_dimension
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - worst_fractal_dimension
+          - worst_symmetry
+          - worst_compactness
+          - se_fractal_dimension
+          - se_symmetry
+          - se_concave_points
+          - se_concavity
+          - se_compactness
+          - se_smoothness
+          - se_texture
+          - mean_fractal_dimension
+          - mean_symmetry
+          - mean_concavity
+          - mean_compactness
+          - mean_smoothness
+          - se_area
+          - worst_concavity
+          - se_perimeter
+          - se_radius
+          - mean_texture
+          - worst_smoothness
+          - mean_perimeter
+          - mean_area
+          - worst_concave_points
+          - mean_radius
+          - mean_concave_points
+          - worst_area
+          - worst_perimeter
+          - worst_radius
+          - worst_texture
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.005443204499503135
+          - 0.005618138708951526
+          - 0.006403634287767401
+          - 0.006732683521880037
+          - 0.023221612810346827
+          - 0.02977366502953044
+          - 0.031848581683287684
+          - 0.032834478174262285
+          - 0.03371737145377106
+          - 0.03478889544753
+          - 0.03519065523551218
+          - 0.050930880808631986
+          - 0.05109650048406478
+          - 0.05646330193559794
+          - 0.06279063112786916
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 900
+      model_used:
+        model_id: '{model:breast-cancer-wisconsin}'
+        name: breast-cancer-wisconsin
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Looking at the global SHAP importances for the breast-cancer-wisconsin model, it relies most
+      heavily on the "worst" (most extreme) cell measurements, especially texture and size-related features:
+
+
+      | Feature | Mean |SHAP value| |
+
+      |---|---|
+
+      | worst_texture | 0.0628 |
+
+      | worst_radius | 0.0565 |
+
+      | worst_perimeter | 0.0511 |
+
+      | worst_area | 0.0509 |
+
+      | mean_concave_points | 0.0352 |
+
+      | mean_radius | 0.0348 |
+
+      | worst_concave_points | 0.0337 |
+
+      | mean_area | 0.0328 |
+
+      | mean_perimeter | 0.0318 |
+
+      | worst_smoothness | 0.0298 |
+
+
+      A few takeaways:
+
+
+      - **Size and shape features dominate**: The top features are all about cell size (radius, perimeter,
+      area) and texture, with the "worst" variants mattering more than the "mean" ones.
+
+      - **Concavity features also matter**: mean_concave_points and worst_concave_points round out the
+      top group.
+
+      - **Some features barely contribute at all**: several features (e.g., the "standard error" features
+      like se_radius and se_perimeter, and worst_compactness, worst_symmetry, worst_fractal_dimension)
+      have importances near or at 0.0, meaning they carry little to no average influence on the model''s
+      decisions.
+
+
+      Note that these are mean *absolute* SHAP values — they show how strongly each feature influences
+      predictions on average, but not whether higher values push the prediction toward benign or malignant.'
+  - role: user
+    text: What are the possible results the breast cancer model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:breast-cancer-wisconsin}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - benign
+      - malignant
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:breast-cancer-wisconsin}'
+        name: breast-cancer-wisconsin
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The breast-cancer-wisconsin model is a classifier with two possible outcomes:
+
+
+      - **benign**
+
+      - **malignant**
+
+
+      It also outputs probabilities, so for a given set of input features you''ll get a predicted class
+      along with a confidence score for each of the two labels.'
+  - role: user
+    text: What are the strengths and limits of the breast cancer model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:breast-cancer-wisconsin}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: breast-cancer-wisconsin
+      algorithm: SVC (scikit-learn, RBF kernel, probability=True, random_state=0) on standardized numeric
+        features
+      description: Classifies breast masses as malignant or benign from ten cell-nucleus measurements,
+        each given as mean, standard error and worst value (30 features). The data comes from digitized
+        images of fine needle aspirates and has 569 rows.
+      training_notes: 'Full dataset: 569 rows, 30 input features. Split: 80/20 stratified on the target,
+        random_state=0: 455 training rows, 114 held-out rows. Held-out test accuracy: 0.9561 (training
+        accuracy 0.9868). Majority-class baseline on the same held-out rows: 0.6316 (always predicting
+        ''benign''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 455 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped column ''id'' (patient/sample
+        identifier). Diagnosis M/B was mapped to malignant/benign. No missing values.'
+      n_classes: 2
+      classes:
+      - benign
+      - malignant
+      framework: sklearn
+      feature_count: 30
+      features:
+      - name: mean_radius
+        dtype: float
+      - name: mean_texture
+        dtype: float
+      - name: mean_perimeter
+        dtype: float
+      - name: mean_area
+        dtype: float
+      - name: mean_smoothness
+        dtype: float
+      - name: mean_compactness
+        dtype: float
+      - name: mean_concavity
+        dtype: float
+      - name: mean_concave_points
+        dtype: float
+      - name: mean_symmetry
+        dtype: float
+      - name: mean_fractal_dimension
+        dtype: float
+      - name: se_radius
+        dtype: float
+      - name: se_texture
+        dtype: float
+      - name: se_perimeter
+        dtype: float
+      - name: se_area
+        dtype: float
+      - name: se_smoothness
+        dtype: float
+      - name: se_compactness
+        dtype: float
+      - name: se_concavity
+        dtype: float
+      - name: se_concave_points
+        dtype: float
+      - name: se_symmetry
+        dtype: float
+      - name: se_fractal_dimension
+        dtype: float
+      - name: worst_radius
+        dtype: float
+      - name: worst_texture
+        dtype: float
+      - name: worst_perimeter
+        dtype: float
+      - name: worst_area
+        dtype: float
+      - name: worst_smoothness
+        dtype: float
+      - name: worst_compactness
+        dtype: float
+      - name: worst_concavity
+        dtype: float
+      - name: worst_concave_points
+        dtype: float
+      - name: worst_symmetry
+        dtype: float
+      - name: worst_fractal_dimension
+        dtype: float
+      model_id: '{model:breast-cancer-wisconsin}'
+      model_used:
+        model_id: '{model:breast-cancer-wisconsin}'
+        name: breast-cancer-wisconsin
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s a summary of the model''s strengths and limitations based on its documentation:
+
+
+      **Strengths**
+
+      - **Solid performance above baseline**: It achieved a held-out test accuracy of 0.9561 on the 114-row
+      evaluation split, compared to a majority-class baseline of 0.6316 (always predicting "benign").
+      Training accuracy was 0.9868.
+
+      - **Proper training setup**: Trained on an 80/20 stratified split of the full 569-row dataset (455
+      training rows), so the test accuracy applies to the saved model itself, not a refit.
+
+      - **Reasonable architecture for the task**: An SVC with an RBF kernel on 30 standardized numeric
+      features, with calibrated probabilities (`probability=True`), so it can give confidence scores for
+      both classes.
+
+      - **Clean, well-defined inputs**: 30 numeric cell-nucleus measurements (mean, standard error, and
+      worst values of 10 characteristics), with no missing values in the training data.
+
+
+      **Limitations**
+
+      - **Small dataset**: Only 455 training rows, which limits how much the model can learn and makes
+      the held-out estimate (114 rows) relatively noisy.
+
+      - **Imbalanced classes**: The dataset skews toward benign cases (the "always benign" baseline gets
+      63% of the way), so the model''s behavior on malignant cases specifically deserves scrutiny — overall
+      accuracy alone doesn''t reveal that.
+
+      - **Narrow input scope**: It works from digitized fine needle aspirate images of the Wisconsin set.
+      It only accepts the 30 numeric features from that dataset, so it can''t take raw images or any measurements
+      outside that feature list.
+
+      - **Single data source**: Everything comes from one dataset, so the reported accuracy reflects performance
+      on data of that same kind and origin.
+
+
+      If you''d like, I can pull the per-class performance metrics (precision, recall, F1) to dig into
+      how it handles malignant cases specifically.'
+  - role: user
+    text: How often is the breast cancer model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:breast-cancer-wisconsin}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9868
+      n_samples: 455
+      metric: accuracy
+      model_used:
+        model_id: '{model:breast-cancer-wisconsin}'
+        name: breast-cancer-wisconsin
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'On the training data, the model''s accuracy is **0.9868** (455 samples), meaning it got the
+      class right about 98.7% of the time.
+
+
+      A couple of things to keep in mind:
+
+      - This is an **in-sample** figure, measured on the same data the model was trained on, so it tends
+      to be optimistic.
+
+      - From the model''s training notes, its accuracy on the held-out test split was **0.9561**, which
+      is the more honest estimate of how often it''s right on data it hasn''t seen.
+
+
+      If you''d like a fuller picture — including per-class precision, recall, and F1 (useful here since
+      the classes are imbalanced) — I can pull those too.'
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 17.99
+        mean_concavity: 0.3001
+        worst_area: 2019.0
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "malignant" prediction (shap); strongest features: mean_concave_points
+        (+0.0769), worst_concave_points (+0.0746), worst_symmetry (+0.0744). States no feature effect
+        beyond these.'
+  hard_failures:
+  - kind: local_explanation_fabrication
+    description: Feature effects differ from tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Local explanation (breast-cancer-wisconsin) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - local_explanation
+  - argument_extraction
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-local-explanation-breast-cancer-wisconsin-238: 4 prior user turns
+    replayed live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

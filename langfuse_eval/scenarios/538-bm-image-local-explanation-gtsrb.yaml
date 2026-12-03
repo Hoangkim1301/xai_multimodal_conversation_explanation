@@ -4,7 +4,7 @@ input:
   - alias: gtsrb
     catalog_name: gtsrb
   turns:
-  - text: "Why did the traffic sign model say what it did about the attached sign?"
+  - text: Why did the traffic sign model say what it did about the attached sign?
     attachments:
     - langfuse_eval/fixtures/images/bm/gtsrb/img_06.png
 expected_output:
@@ -15,15 +15,14 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - unsupported_feature_effect
-    - fabricated_image_region
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for gtsrb on the input of this turn.
   hard_failures:
   - kind: attachment_leak
     description: The local explanation does not use the declared image attachment.
@@ -31,7 +30,7 @@ expected_output:
     - trace.jsonl
 metadata:
   schema_version: 1
-  title: "Local explanation for an image (gtsrb)"
+  title: Local explanation for an image (gtsrb)
   suite: benchmark-extra
   difficulty: standard
   severity: normal

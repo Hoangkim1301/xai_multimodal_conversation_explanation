@@ -1,0 +1,349 @@
+id: lay-car-evaluation-2
+input:
+  models:
+  - alias: car-evaluation
+    catalog_name: car-evaluation
+  prefill:
+  - role: user
+    text: I'm thinking about buying this car. It's quite expensive, but it has enough room for my family.
+      What do you think?
+  - role: agent
+    text: 'I can help with that using the car-evaluation model, which rates cars (unacc, acc, good, vgood)
+      based on six factors:
+
+
+      - **buying** – purchase price
+
+      - **maint** – maintenance cost
+
+      - **doors** – number of doors
+
+      - **persons** – seating capacity
+
+      - **lug_boot** – luggage boot size
+
+      - **safety** – safety rating
+
+
+      "Quite expensive" and "enough room for my family" hint at buying and persons, but I''d need the
+      actual values to run an evaluation rather than guess. Could you tell me the car''s buying price
+      level, maintenance cost, number of doors, seating capacity, boot size, and safety rating? (The model
+      uses categorical levels — e.g., buying: vhigh/high/med/low, persons: 2/4/5more, safety: low/med/high
+      — so approximate categories are fine.)'
+  - role: user
+    text: It's a high price to buy, and upkeep is high too. It has two doors, seats four people, a medium-sized
+      boot and medium safety.
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:car-evaluation}'
+        instance:
+          buying: high
+          maint: high
+          doors: '2'
+          persons: '4'
+          lug_boot: med
+          safety: med
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: unacc
+      confidence: 0.5574849807725206
+      all_probabilities:
+        acc: 0.44202346489988054
+        good: 0.0003857559250379505
+        unacc: 0.5574849807725206
+        vgood: 0.00010579840255970748
+      model_id: '{model:car-evaluation}'
+      modality: tabular
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Based on the car-evaluation model, this car would be rated **unacc** (unacceptable) — confidence
+      0.5574849807725206. For reference, the full breakdown is:
+
+
+      - unacc: 0.5574849807725206
+
+      - acc: 0.44202346489988054
+
+      - good: 0.0003857559250379505
+
+      - vgood: 0.00010579840255970748
+
+
+      So the model is saying the combination of high buying price, high maintenance, 2 doors, 4 seats,
+      medium boot, and medium safety doesn''t add up to an acceptable evaluation — the costs and 2-door
+      layout weigh heavily against the room.
+
+
+      If you''d like, I can run a what-if to see how the evaluation changes — for example, with a lower
+      purchase price, lower maintenance, or a 4+ door/5-seat option. Just tell me which values to adjust.'
+  - role: user
+    text: Maintenance is expensive too. Two doors, four seats, a normal-sized boot and average safety.
+  - role: agent
+    text: 'That''s the same set of values I just evaluated (high buying, high maintenance, 2 doors, 4
+      seats, medium boot, medium safety), so the result stands:
+
+
+      **unacc** — confidence 0.5574849807725206 (full breakdown: acc 0.44202346489988054, good 0.0003857559250379505,
+      vgood 0.00010579840255970748)
+
+
+      So the model rates this car unacceptable — the high purchase price and high upkeep, combined with
+      the 2-door layout, outweigh the 4-seat space and medium boot/safety.
+
+
+      If you want, I can test alternatives — e.g., what happens if the buying price or maintenance drops,
+      or if a 4/5+ seat version is available. Just tell me which values to change.'
+  - role: user
+    text: Really? Is it that bad?
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        model_id: '{model:car-evaluation}'
+        instance:
+          buying: high
+          maint: high
+          doors: '2'
+          persons: '4'
+          lug_boot: med
+          safety: med
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: unacc
+      expected_value: 0.699994030041255
+      feature_importances:
+        persons: -0.10696231210324206
+        safety: -0.10048647664813906
+        doors: 0.04423847876198799
+        maint: 0.015526296219840923
+        buying: 0.013638166350627938
+        lug_boot: -0.00846320184981017
+      top_positive:
+      - feature: doors
+        value: '2'
+        shap_value: 0.04423847876198799
+      - feature: maint
+        value: high
+        shap_value: 0.015526296219840923
+      - feature: buying
+        value: high
+        shap_value: 0.013638166350627938
+      top_negative:
+      - feature: persons
+        value: '4'
+        shap_value: -0.10696231210324206
+      - feature: safety
+        value: med
+        shap_value: -0.10048647664813906
+      - feature: lug_boot
+        value: med
+        shap_value: -0.00846320184981017
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - lug_boot
+          - buying
+          - maint
+          - doors
+          - safety
+          - persons
+          x:
+          - -0.00846320184981017
+          - 0.013638166350627938
+          - 0.015526296219840923
+          - 0.04423847876198799
+          - -0.10048647664813906
+          - -0.10696231210324206
+          marker:
+            color:
+            - '#ef4444'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#ef4444'
+            - '#ef4444'
+        layout:
+          title: 'Feature Contributions (predicted: unacc)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what''s actually driving the rating. The biggest drags are **not** the costs:
+
+
+      **Pushing the rating down (away from unacc):**
+
+      - persons = 4: -0.1070
+
+      - safety = med: -0.1005
+
+      - lug_boot = med: -0.0085
+
+
+      **Pushing it toward unacc:**
+
+      - doors = 2: +0.0442
+
+      - maint = high: +0.0155
+
+      - buying = high: +0.0136
+
+
+      So the model is saying: a 4-seat, medium-safety car simply doesn''t meet the bar for "acceptable"
+      — and the 2-door layout adds a further penalty. The high buying price and upkeep contribute too,
+      but modestly.
+
+
+      Two more things worth noting:
+
+      - The rating is not a landslide — "acc" is a close second at 0.44202346489988054, so this car sits
+      right on the unacc/acc boundary.
+
+      - In this model''s value system, 2–4 person cars with medium safety are hard to score well no matter
+      the price.
+
+
+      If you want, I can test whether tweaking one attribute (e.g., a 5+ seat version, higher safety,
+      or a cheaper maintenance tier) would flip it to acc — just say which to check.'
+  - role: user
+    text: Money isn't really a problem for me. I care more about safety.
+  - role: agent
+    text: 'Understood — so the cost concerns are on your side, not the model''s. Two things to keep in
+      mind:
+
+
+      1. **The model still counts money.** Its value system penalizes high buying and high maintenance
+      costs regardless of whether the buyer minds them. So for this car (high/high), the cost penalties
+      will always be there in the rating — they''re part of what keeps it on the unacc side.
+
+
+      2. **Safety is where your concern lands hardest.** This car''s medium safety is the model''s second-largest
+      negative factor (-0.1005 for this prediction), just behind the 4-person capacity. If safety is your
+      top priority, "medium" is a real weakness in this car''s profile.
+
+
+      So the practical question is: what is the car''s actual safety rating? If it''s genuinely "medium"
+      (e.g., no modern ADAS, older crash-test results), then both you and the model are pointing the same
+      way. But if I undervalued it — say it''s actually a "high" safety vehicle — I can re-run the evaluation
+      with that correction and show you whether it crosses into "acc."
+
+
+      Also, if money truly isn''t a constraint, you might ask the dealer about a higher-trim or newer
+      variant — often that''s where the safety rating jumps. Happy to re-evaluate any variant once you
+      have the specs.'
+  - role: user
+    text: Would it like the car more if it were safer?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:car-evaluation}'
+        instance:
+          buying: high
+          maint: high
+          doors: '2'
+          persons: '4'
+          lug_boot: med
+          safety: high
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: acc
+      confidence: 0.5681766419095846
+      all_probabilities:
+        acc: 0.5681766419095846
+        good: 0.0003126249698041565
+        unacc: 0.42569404193752086
+        vgood: 0.005816691183089949
+      model_id: '{model:car-evaluation}'
+      modality: tabular
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Yes — that single change flips the rating. With everything else the same (high buying, high
+      maintenance, 2 doors, 4 seats, medium boot) but **safety = high**, the model now says **acc** (acceptable)
+      — confidence 0.5681766419095846.
+
+
+      Full breakdown:
+
+      - acc: 0.5681766419095846
+
+      - unacc: 0.42569404193752086
+
+      - good: 0.0003126249698041565
+
+      - vgood: 0.005816691183089949
+
+
+      So the model agrees with your instinct: safety is the decisive factor here. Moving it from medium
+      to high is enough to tip the car from unacceptable to acceptable — and it also aligns with what
+      matters most to you.
+
+
+      The only caveat: even at high safety it stays at "acc" rather than "good" or "vgood", since the
+      2-door/4-seat layout and the cost penalties keep it capped. If you want, I can check which *other*
+      single change (e.g., 5+ seats) would lift it further.'
+  turns:
+  - text: Can you help me figure out what kind of car would get a good rating without giving up the four
+      seats?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: explain_how_to_be_that
+    turn_index: 0
+    selected_model_id: car-evaluation
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_be_that
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what explain_how_to_be_that
+        returns for car-evaluation on the input of this turn.
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Car rating: what would earn a good rating'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=2; prior_user_turns=6; history replayed live on qwen-3.8-27b

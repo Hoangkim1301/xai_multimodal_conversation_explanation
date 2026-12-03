@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "What topic does this news article belong to: \"NASA launched a new satellite to study distant galaxies.\""
+  - text: 'What topic does this news article belong to: "NASA launched a new satellite to study distant
+      galaxies."'
     attachments: []
 expected_output:
   required_tools:
@@ -22,19 +23,16 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: Sci/Tech (confidence 99.0%). Reports exactly this label.'
   hard_failures:
   - kind: wrong_model_routing
-    description: Prediction uses another text classifier instead of the expected task-specific
-      model.
+    description: Prediction uses another text classifier instead of the expected task-specific model.
     evidence:
     - trace.jsonl
 metadata:

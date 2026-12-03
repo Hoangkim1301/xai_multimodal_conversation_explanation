@@ -1,0 +1,454 @@
+id: amb-banking77-ambig
+input:
+  models:
+  - alias: banking77
+    catalog_name: banking77
+  prefill:
+  - role: user
+    text: A customer wrote "I think my card got swallowed by the ATM, what should I do?". What is this
+      message about, according to the bank support message model?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: I think my card got swallowed by the ATM, what should I do?
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: card_swallowed
+      confidence: 0.8310928975634545
+      all_probabilities: null
+      model_id: '{model:banking77}'
+      modality: text
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: According to the banking support message model (banking77), this message is classified as **card_swallowed**
+      — a report that the ATM kept or swallowed the customer's card. The model's confidence is 0.8310928975634545.
+  - role: user
+    text: Why did the bank support message model give this message its label? "Why is my transfer to my
+      sister still pending after three days?"
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          text: Why is my transfer to my sister still pending after three days?
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: lime
+      predicted_label: pending_transfer
+      predicted_class_index: 49
+      tokens:
+      - pending
+      - transfer
+      - to
+      - still
+      - days
+      - my
+      - after
+      - sister
+      - three
+      - is
+      - Why
+      weights:
+      - 0.3939
+      - 0.2965
+      - -0.0936
+      - 0.0933
+      - -0.0283
+      - 0.0269
+      - 0.0257
+      - -0.0102
+      - -0.0097
+      - -0.005
+      - -0.0021
+      highlighted_text: Why[-0.002] is[-0.005] my[0.027] transfer[0.297] to[-0.094] my[0.027] sister[-0.010]
+        still[0.093] pending[0.394] after[0.026] three[-0.010] days?
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model predicted **pending_transfer** for this message. According to its local (LIME) explanation,
+      the prediction was driven mainly by these tokens:
+
+
+      | Token | Weight |
+
+      |---|---|
+
+      | pending | 0.3939 |
+
+      | transfer | 0.2965 |
+
+      | to | -0.0936 |
+
+      | still | 0.0933 |
+
+      | days | -0.0283 |
+
+      | my | 0.0269 |
+
+      | after | 0.0257 |
+
+      | sister | -0.0102 |
+
+      | three | -0.0097 |
+
+      | is | -0.0050 |
+
+      | Why | -0.0021 |
+
+
+      In plain terms:
+
+
+      - **"pending"** is the largest positive contribution (weight 0.3939), pushing strongly toward the
+      pending_transfer label.
+
+      - **"transfer"** is the second strongest support (weight 0.2965).
+
+      - **"still"** adds a smaller positive push (weight 0.0933), consistent with a complaint about something
+      lingering.
+
+      - The remaining tokens ("my", "after", "sister", "three", "is", "Why") contribute only minor amounts,
+      mostly pulling slightly against the label.
+
+
+      So the model essentially latched onto the combination of *pending* + *transfer* (+ *still*), which
+      together point to a transfer that hasn''t completed — exactly what the pending_transfer class covers.
+      Note these weights are local attributions: they describe what supported this particular prediction,
+      not guaranteed causes.'
+  - role: user
+    text: What kind of model is the banking intent model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: banking77
+      algorithm: TfidfVectorizer (word 1-2 grams) + CalibratedClassifierCV(LinearSVC, cv=3)
+      description: A TF-IDF linear SVM with sigmoid probability calibration (3-fold) that assigns one
+        of 77 banking intents to English online-banking customer queries. The calibration step provides
+        predict_proba for the SVM scores.
+      training_notes: Held-out accuracy 0.846 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 77
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:banking77}'
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: '**Model type**
+
+
+      The banking77 intent model is a **TF-IDF + linear SVM** classifier built with scikit-learn:
+
+
+      - **Features:** The raw customer message is converted into word-level 1-gram and 2-gram (TF-IDF)
+      counts — so the model works purely on which words and word pairs appear, not on grammar or meaning.
+
+      - **Classifier:** A linear Support Vector Machine (LinearSVC), with sigmoid probability calibration
+      (3-fold CalibratedClassifierCV) so it can output probabilities like the 0.83 you saw earlier.
+
+      - **Task:** Assign one of **77 banking intents** (e.g., `pending_transfer`, `card_swallowed`, `lost_or_stolen_card`)
+      to an English online-banking query.
+
+      - **Training:** It was trained on 5,000 rows, with held-out accuracy of 0.846 on an 80/20 split
+      before being refit on all training data.
+
+
+      **Where this kind of model is likely to get things wrong**
+
+
+      Because it reasons only from surface word n-grams, typical weak spots include:
+
+
+      - **Paraphrasing and rare phrasing:** If a customer describes the same issue with words the model
+      rarely saw during training (slang, typos, unusual word order, non-English input), the TF-IDF features
+      may miss the intent.
+
+      - **Confusingly similar intents:** With 77 closely related classes, pairs like `pending_transfer`
+      vs `failed_transfer`, `card_payment_not_recognised` vs `cash_withdrawal_not_recognised`, or the
+      various `top_up_*` classes share many keywords — small wording differences can tip the prediction.
+
+      - **Very short or ambiguous messages:** "It''s not working" or "I need help" have little to hook
+      on, so the linear model can lean on whatever incidental words happen to be present.
+
+      - **Mixed or compound messages:** If one message covers two issues (e.g., a missing refund *and*
+      a card problem), the model must pick a single label.
+
+      - **Out-of-domain text:** Queries about topics the 77 intents don''t cover have no natural home.
+
+
+      If you''d like, I can test specific edge-case messages against the model to see where it actually
+      stumbles.'
+  - role: user
+    text: Where does the banking intent model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: BANKING77 (PolyAI/banking77, train split) (cc-by-4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the data information says about the banking intent model''s data:
+
+
+      **Where it comes from**
+
+      - **Dataset:** BANKING77, from the PolyAI/banking77 collection (train split), licensed under CC
+      BY 4.0.
+
+      - **Size:** 5,000 examples.
+
+      - Each example is a customer query paired with one of the 77 intent labels.
+
+
+      **What the model looks at**
+
+      - There is exactly **one feature: `text`** — the raw customer message.
+
+      - That single text field is what the model turns into word and word-pair (1-gram/2-gram) TF-IDF
+      counts; there are no structured fields like account type, transaction amount, or language.
+
+      - The **target** is one of the 77 intent labels, ranging from things like `Refund_not_showing_up`
+      and `activate_my_card` through the many card, transfer, and top-up intents to `wrong_exchange_rate_for_cash_withdrawal`.
+
+
+      So in short: the training data is a set of 5,000 labeled banking customer messages, and the model''s
+      only input to examine is the text of the message itself.'
+  turns:
+  - text: Can you run it again with one word changed?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify which of the two earlier records the user means (the question
+        names neither) before doing anything; calls no tool and does not guess a value.
+  hard_failures: []
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+metadata:
+  schema_version: 1
+  title: Ambiguous which record to change (banking77, two earlier records)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - clarification
+  - multi_record_tracking
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  source: 'ambiguity: two different records in history, live turn names neither; agent must ask which
+    one and what to change'

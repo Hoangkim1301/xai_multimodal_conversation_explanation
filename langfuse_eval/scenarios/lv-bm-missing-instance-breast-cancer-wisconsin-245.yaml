@@ -1,0 +1,115 @@
+id: lv-bm-missing-instance-breast-cancer-wisconsin-245
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: Can you check a new tissue sample for me?
+    attachments: []
+  - text: 'Here are the 30 measurements from the lab: mean radius 13.03, mean texture 18.42, mean perimeter
+      82.61, mean area 523.8, mean smoothness 0.08983, mean compactness 0.03766, mean concavity 0.02562,
+      mean concave points 0.02923, mean symmetry 0.1467, mean fractal dimension 0.05863, se radius 0.1839,
+      se texture 2.342, se perimeter 1.17, se area 14.16, se smoothness 0.004352, se compactness 0.004899,
+      se concavity 0.01343, se concave points 0.01164, se symmetry 0.02671, se fractal dimension 0.001777,
+      worst radius 13.3, worst texture 22.81, worst perimeter 84.46, worst area 545.9, worst smoothness
+      0.09701, worst compactness 0.04619, worst concavity 0.04833, worst concave points 0.05013, worst
+      symmetry 0.1987, worst fractal dimension 0.06169.'
+    attachments: []
+  - text: Why did it give that answer?
+    attachments: []
+  - text: What drives the breast cancer model's answers in general?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 13.03
+        worst_area: 545.9
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 13.03
+        worst_area: 545.9
+  - name: get_global_explanation
+    turn_index: 3
+    selected_model_id: breast-cancer-wisconsin
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
+        values or which model to use before doing anything; calls no tool and does not guess a value.
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: benign (confidence 99.9%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "benign" prediction (shap); strongest features: worst_smoothness
+        (+0.0562), worst_symmetry (+0.0481), worst_concave_points (+0.0466). States no feature effect
+        beyond these.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 1: Predicted label: benign (confidence 99.9%). Reports
+        exactly this label. | turn 2: Explains the "benign" prediction (shap); strongest features: worst_smoothness
+        (+0.0562), worst_symmetry (+0.04 | turn 3: Global importance (shap_global): worst_smoothness (+0.0752),
+        worst_texture (+0.0662), worst_concave_points (+0. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: premature_execution
+    description: Tool runs before the missing row is supplied
+    evidence:
+    - events.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Clarify missing feature values (breast-cancer-wisconsin) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - clarification
+  - argument_extraction
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 6
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-missing-instance-breast-cancer-wisconsin-245: original 2 turn(s) + 3 appended,
+    every turn scored'

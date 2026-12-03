@@ -1,0 +1,794 @@
+id: pf-bm-text-data-information-banking77-402
+input:
+  models:
+  - alias: banking77
+    catalog_name: banking77
+  turns:
+  - text: What data was the bank support message model trained on?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of model is the banking intent model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: banking77
+      algorithm: TfidfVectorizer (word 1-2 grams) + CalibratedClassifierCV(LinearSVC, cv=3)
+      description: A TF-IDF linear SVM with sigmoid probability calibration (3-fold) that assigns one
+        of 77 banking intents to English online-banking customer queries. The calibration step provides
+        predict_proba for the SVM scores.
+      training_notes: Held-out accuracy 0.846 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 77
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:banking77}'
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: '**Model type:** The banking intent model (`banking77`) is a scikit-learn text classifier built
+      from:
+
+      - **TF-IDF vectorizer** over word 1-grams and 2-grams (i.e., individual words and adjacent word
+      pairs)
+
+      - **LinearSVC** (a linear support vector classifier)
+
+      - **Sigmoid probability calibration** (3-fold), which gives calibrated `predict_proba` scores
+
+
+      It assigns one of **77 banking intents** to English online-banking customer queries, and was refit
+      on all 5,000 BANKING77 training rows. It hit a **held-out accuracy of 0.846** on a stratified 1,000-row
+      test split — so roughly 1 in 6 queries is misclassified even on in-domain data.
+
+
+      **Where it''s likely to get things wrong:** Given that design, the soft spots are:
+
+      - **Near-duplicate intent pairs.** Many of the 77 labels differ by only a few words (e.g., `pending_transfer`
+      vs `failed_transfer` vs `transfer_not_received_by_recipient`; `top_up_failed` vs `top_up_reverted`;
+      `card_payment_not_recognised` vs `direct_debit_payment_not_recognised`). Since the model keys off
+      surface word/bigram patterns, queries that use slightly different vocabulary or mix up those distinctions
+      are the most confusing cases.
+
+      - **Paraphrases, typos, and casual phrasing.** TF-IDF has no semantic understanding — a user describing
+      the same problem with unseen phrasing gets a weaker signal than the training wording.
+
+      - **Ambiguous or multi-intent messages.** A query touching two intents at once has to land on one
+      label.
+
+
+      If you''d like concrete evidence rather than the general picture, I can pull per-class **precision/recall**
+      or run explanations on specific misclassified-style queries to see which intents it actually confuses.
+      Want me to do that?'
+  - role: user
+    text: In general, what does the banking intent model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: lime_global
+      top_tokens:
+      - token: automatically
+        target_class: automatic_top_up
+        mean_abs_weight: 0.6759
+      - token: Google
+        target_class: apple_pay_or_google_pay
+        mean_abs_weight: 0.5498
+      - token: passcode
+        target_class: passcode_forgotten
+        mean_abs_weight: 0.4692
+      - token: blocked
+        target_class: pin_blocked
+        mean_abs_weight: 0.4548
+      - token: pin
+        target_class: change_pin
+        mean_abs_weight: 0.4493
+      - token: deposited
+        target_class: balance_not_updated_after_cheque_or_cash_deposit
+        mean_abs_weight: 0.4457
+      - token: deposit
+        target_class: balance_not_updated_after_cheque_or_cash_deposit
+        mean_abs_weight: 0.436
+      - token: option
+        target_class: automatic_top_up
+        mean_abs_weight: 0.4329
+      - token: refund
+        target_class: Refund_not_showing_up
+        mean_abs_weight: 0.4116
+      - token: virtual
+        target_class: getting_virtual_card
+        mean_abs_weight: 0.3853
+      - token: cheque
+        target_class: top_up_by_cash_or_cheque
+        mean_abs_weight: 0.3849
+      - token: contactless
+        target_class: contactless_not_working
+        mean_abs_weight: 0.3695
+      - token: rates
+        target_class: exchange_rate
+        mean_abs_weight: 0.3524
+      - token: track
+        target_class: card_arrival
+        mean_abs_weight: 0.3395
+      - token: add
+        target_class: supported_cards_and_currencies
+        mean_abs_weight: 0.3381
+      - token: expiration
+        target_class: card_about_to_expire
+        mean_abs_weight: 0.3359
+      - token: expires
+        target_class: card_about_to_expire
+        mean_abs_weight: 0.3328
+      - token: details
+        target_class: edit_personal_details
+        mean_abs_weight: 0.3293
+      - token: transferred
+        target_class: balance_not_updated_after_bank_transfer
+        mean_abs_weight: 0.3196
+      - token: delivered
+        target_class: card_delivery_estimate
+        mean_abs_weight: 0.3136
+      - token: limit
+        target_class: top_up_limits
+        mean_abs_weight: 0.2982
+      - token: modify
+        target_class: edit_personal_details
+        mean_abs_weight: 0.2867
+      - token: Express
+        target_class: supported_cards_and_currencies
+        mean_abs_weight: 0.2724
+      - token: didn
+        target_class: top_up_failed
+        mean_abs_weight: 0.2684
+      - token: beneficiary
+        target_class: beneficiary_not_allowed
+        mean_abs_weight: 0.261
+      - token: weeks
+        target_class: card_arrival
+        mean_abs_weight: 0.2608
+      - token: funds
+        target_class: verify_source_of_funds
+        mean_abs_weight: 0.2571
+      - token: payment
+        target_class: pending_card_payment
+        mean_abs_weight: 0.2458
+      - token: withdrew
+        target_class: cash_withdrawal_charge
+        mean_abs_weight: 0.2408
+      - token: stores
+        target_class: declined_card_payment
+        mean_abs_weight: 0.2347
+      - token: same
+        target_class: transaction_charged_twice
+        mean_abs_weight: 0.2323
+      - token: twice
+        target_class: transaction_charged_twice
+        mean_abs_weight: 0.2322
+      - token: fiat
+        target_class: fiat_currency_support
+        mean_abs_weight: 0.232
+      - token: recipient
+        target_class: transfer_not_received_by_recipient
+        mean_abs_weight: 0.2288
+      - token: item
+        target_class: request_refund
+        mean_abs_weight: 0.2188
+      - token: more
+        target_class: getting_spare_card
+        mean_abs_weight: 0.2151
+      - token: disposable
+        target_class: disposable_card_limits
+        mean_abs_weight: 0.2132
+      - token: American
+        target_class: supported_cards_and_currencies
+        mean_abs_weight: 0.2059
+      - token: request
+        target_class: declined_cash_withdrawal
+        mean_abs_weight: 0.2053
+      - token: ups
+        target_class: top_up_limits
+        mean_abs_weight: 0.2044
+      - token: pending
+        target_class: pending_card_payment
+        mean_abs_weight: 0.1985
+      - token: holding
+        target_class: fiat_currency_support
+        mean_abs_weight: 0.1925
+      - token: cards
+        target_class: getting_spare_card
+        mean_abs_weight: 0.1909
+      - token: transaction
+        target_class: cancel_transfer
+        mean_abs_weight: 0.1887
+      - token: Visa
+        target_class: visa_or_mastercard
+        mean_abs_weight: 0.1878
+      - token: withdrawals
+        target_class: cash_withdrawal_charge
+        mean_abs_weight: 0.1863
+      - token: identity
+        target_class: verify_my_identity
+        mean_abs_weight: 0.1855
+      - token: play
+        target_class: apple_pay_or_google_pay
+        mean_abs_weight: 0.1855
+      - token: fee
+        target_class: transfer_fee_charged
+        mean_abs_weight: 0.1818
+      - token: return
+        target_class: request_refund
+        mean_abs_weight: 0.1783
+      sample_count: 100
+      weight_interpretation: mean absolute attribution weight; larger values indicate stronger average
+        influence on class decisions
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the model leans on most across the corpus (global token attributions, mean absolute
+      weight — larger = stronger average influence on class decisions; it''s a magnitude, not a probability
+      or direction):
+
+
+      | Token | Primary class | Mean absolute weight |
+
+      |---|---|---|
+
+      | automatically | automatic_top_up | 0.6759 |
+
+      | Google | apple_pay_or_google_pay | 0.5498 |
+
+      | passcode | passcode_forgotten | 0.4692 |
+
+      | blocked | pin_blocked | 0.4548 |
+
+      | pin | change_pin | 0.4493 |
+
+      | deposited | balance_not_updated_after_cheque_or_cash_deposit | 0.4457 |
+
+      | deposit | balance_not_updated_after_cheque_or_cash_deposit | 0.4360 |
+
+      | option | automatic_top_up | 0.4329 |
+
+      | refund | Refund_not_showing_up | 0.4116 |
+
+      | virtual | getting_virtual_card | 0.3853 |
+
+      | cheque | top_up_by_cash_or_cheque | 0.3849 |
+
+      | contactless | contactless_not_working | 0.3695 |
+
+      | rates | exchange_rate | 0.3524 |
+
+      | track | card_arrival | 0.3395 |
+
+      | add | supported_cards_and_currencies | 0.3381 |
+
+      | expiration | card_about_to_expire | 0.3359 |
+
+      | expires | card_about_to_expire | 0.3328 |
+
+      | details | edit_personal_details | 0.3293 |
+
+      | transferred | balance_not_updated_after_bank_transfer | 0.3196 |
+
+      | delivered | card_delivery_estimate | 0.3136 |
+
+      | limit | top_up_limits | 0.2982 |
+
+      | modify | edit_personal_details | 0.2867 |
+
+      | Express | supported_cards_and_currencies | 0.2724 |
+
+      | didn | top_up_failed | 0.2684 |
+
+      | beneficiary | beneficiary_not_allowed | 0.2610 |
+
+      | weeks | card_arrival | 0.2608 |
+
+      | funds | verify_source_of_funds | 0.2571 |
+
+      | payment | pending_card_payment | 0.2458 |
+
+      | withdrew | cash_withdrawal_charge | 0.2408 |
+
+      | stores | declined_card_payment | 0.2347 |
+
+      | same | transaction_charged_twice | 0.2323 |
+
+      | twice | transaction_charged_twice | 0.2322 |
+
+      | fiat | fiat_currency_support | 0.2320 |
+
+      | recipient | transfer_not_received_by_recipient | 0.2288 |
+
+      | item | request_refund | 0.2188 |
+
+      | more | getting_spare_card | 0.2151 |
+
+      | disposable | disposable_card_limits | 0.2132 |
+
+      | American | supported_cards_and_currencies | 0.2059 |
+
+      | request | declined_cash_withdrawal | 0.2053 |
+
+      | ups | top_up_limits | 0.2044 |
+
+      | pending | pending_card_payment | 0.1985 |
+
+      | holding | fiat_currency_support | 0.1925 |
+
+      | cards | getting_spare_card | 0.1909 |
+
+      | transaction | cancel_transfer | 0.1887 |
+
+      | Visa | visa_or_mastercard | 0.1878 |
+
+      | withdrawals | cash_withdrawal_charge | 0.1863 |
+
+      | identity | verify_my_identity | 0.1855 |
+
+      | play | apple_pay_or_google_pay | 0.1855 |
+
+      | fee | transfer_fee_charged | 0.1818 |
+
+      | return | request_refund | 0.1783 |
+
+
+      **The pattern:** the model pays most attention to distinctive, intent-specific keywords — "automatically",
+      "passcode", "blocked", "cheque", "contactless", "twice" — rather than generic words. Most top tokens
+      map cleanly to one intent, which is what lets the 77-way classifier sort queries: hit the right
+      keyword and the corresponding intent gets a strong push. The weaker, shared words further down (payment,
+      transaction, cards, fee) matter less on average because they appear across many intents. This is
+      exactly the behavior you''d expect from a TF-IDF + linear SVM: it''s a keyword-association model,
+      so its decisions turn on the presence or absence of a handful of telltale terms.'
+  - role: user
+    text: How accurate is the banking intent model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:banking77}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9974
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model''s accuracy is **0.9974** (99.74%), computed on all 5,000 uploaded training rows.
+
+
+      One important caveat: that''s an **in-sample** figure, so it overstates real-world performance.
+      The model''s training notes report a **held-out accuracy of 0.846** on a stratified 1,000-row test
+      split — that''s the more realistic estimate, meaning it gets roughly 85% of unseen banking queries
+      right.
+
+
+      If you want a finer picture, I can also pull per-intent precision, recall, or F1 (e.g., which of
+      the 77 intents it''s weakest on).'
+  - role: user
+    text: What are the possible results the banking intent model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model returns one of **77 banking intent labels** for each input (along with calibrated
+      probabilities for each). Here''s the full set, grouped by topic:
+
+
+      **Cards — order & management** (11)
+
+      activate_my_card, card_arrival, card_delivery_estimate, card_linking, get_disposable_virtual_card,
+      get_physical_card, getting_spare_card, getting_virtual_card, order_physical_card, disposable_card_limits,
+      virtual_card_not_working
+
+
+      **Cards — problems & security** (11)
+
+      card_about_to_expire, card_acceptance, card_not_working, card_swallowed, compromised_card, lost_or_stolen_card,
+      lost_or_stolen_phone, visa_or_mastercard, change_pin, pin_blocked, passcode_forgotten
+
+
+      **Card payments** (10)
+
+      apple_pay_or_google_pay, automatic_top_up, card_payment_fee_charged, card_payment_not_recognised,
+      card_payment_wrong_exchange_rate, contactless_not_working, declined_card_payment, pending_card_payment,
+      reverted_card_payment?, transaction_charged_twice
+
+
+      **Cash & ATM** (7)
+
+      atm_support, cash_withdrawal_charge, cash_withdrawal_not_recognised, declined_cash_withdrawal, pending_cash_withdrawal,
+      wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal
+
+
+      **Top-ups** (9)
+
+      pending_top_up, top_up_by_bank_transfer_charge, top_up_by_card_charge, top_up_by_cash_or_cheque,
+      top_up_failed, top_up_limits, top_up_reverted, topping_up_by_card, verify_top_up
+
+
+      **Transfers & money movement** (10)
+
+      beneficiary_not_allowed, cancel_transfer, declined_transfer, failed_transfer, pending_transfer,
+      receiving_money, transfer_fee_charged, transfer_into_account, transfer_not_received_by_recipient,
+      transfer_timing
+
+
+      **Refunds** (2)
+
+      Refund_not_showing_up, request_refund
+
+
+      **Balances & statement issues** (4)
+
+      balance_not_updated_after_bank_transfer, balance_not_updated_after_cheque_or_cash_deposit, direct_debit_payment_not_recognised,
+      extra_charge_on_statement
+
+
+      **Currency, exchange & acceptance** (6)
+
+      country_support, exchange_charge, exchange_rate, exchange_via_app, fiat_currency_support, supported_cards_and_currencies
+
+
+      **Account, identity & limits** (7)
+
+      age_limit, edit_personal_details, terminate_account, unable_to_verify_identity, verify_my_identity,
+      verify_source_of_funds, why_verify_identity
+
+
+      So in practice you get something like `pending_top_up` for "why hasn''t my balance topped up yet?"
+      — with a probability score over all 77 classes. Note the many near-synonymous families (the transfer,
+      top-up, and card-payment groups) — that''s where the model''s predictions can be hard to distinguish.
+      Want me to run a sample query through it?'
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: banking77
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "BANKING77 (PolyAI/banking77, train split) (cc-by-4.0)", 5000 samples,
+        1 features (text); classes: Refund_not_showing_up, activate_my_card, age_limit, apple_pay_or_google_pay,
+        atm_support, automatic_top_up, balance_not_updated_after_bank_transfer, balance_not_updated_after_cheque_or_cash_deposit,
+        beneficiary_not_allowed, cancel_transfer, card_about_to_expire, card_acceptance, card_arrival,
+        card_delivery_estimate, card_linking, card_not_working, card_payment_fee_charged, card_payment_not_recognised,
+        card_payment_wrong_exchange_rate, card_swallowed, cash_withdrawal_charge, cash_withdrawal_not_recognised,
+        change_pin, compromised_card, contactless_not_working, country_support, declined_card_payment,
+        declined_cash_withdrawal, declined_transfer, direct_debit_payment_not_recognised, disposable_card_limits,
+        edit_personal_details, exchange_charge, exchange_rate, exchange_via_app, extra_charge_on_statement,
+        failed_transfer, fiat_currency_support, get_disposable_virtual_card, get_physical_card, getting_spare_card,
+        getting_virtual_card, lost_or_stolen_card, lost_or_stolen_phone, order_physical_card, passcode_forgotten,
+        pending_card_payment, pending_cash_withdrawal, pending_top_up, pending_transfer, pin_blocked,
+        receiving_money, request_refund, reverted_card_payment?, supported_cards_and_currencies, terminate_account,
+        top_up_by_bank_transfer_charge, top_up_by_card_charge, top_up_by_cash_or_cheque, top_up_failed,
+        top_up_limits, top_up_reverted, topping_up_by_card, transaction_charged_twice, transfer_fee_charged,
+        transfer_into_account, transfer_not_received_by_recipient, transfer_timing, unable_to_verify_identity,
+        verify_my_identity, verify_source_of_funds, verify_top_up, virtual_card_not_working, visa_or_mastercard,
+        why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal. States
+        no other dataset detail.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Invents dataset facts not present in the dataset metadata.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Training data description (banking77) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-data-information-banking77-402: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

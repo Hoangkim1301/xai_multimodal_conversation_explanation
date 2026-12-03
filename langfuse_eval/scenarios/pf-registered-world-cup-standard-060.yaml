@@ -1,0 +1,433 @@
+id: pf-registered-world-cup-standard-060
+input:
+  models:
+  - alias: world_cup_score_predictor
+    catalog_name: world_cup_score_predictor
+  turns:
+  - text: 'Tell me about the World Cup score model: what can it predict and what does it use as input?'
+    attachments: []
+  prefill:
+  - role: user
+    text: What do the answers of the World Cup score model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:world_cup_score_predictor}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - 0-0
+      - 0-1
+      - 0-2
+      - 0-3+
+      - 1-0
+      - 1-1
+      - 1-2
+      - 1-3+
+      - 2-0
+      - 2-1
+      - 2-2
+      - 2-3+
+      - 3+-0
+      - 3+-1
+      - 3+-2
+      - 3+-3+
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:world_cup_score_predictor}'
+        name: world_cup_score_predictor
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The World Cup score model is a classifier, so its "answer" is one of 16 score buckets written
+      in **home team – away team** format, with a probability assigned to each class.
+
+
+      The classes are:
+
+
+      - **0-goal outcomes:** 0-0, 0-1, 0-2, 0-3+ | 1-0, 1-1, 1-2, 1-3+ | 2-0, 2-1, 2-2, 2-3+ | 3+-0, 3+-1,
+      3+-2, 3+-3+
+
+
+      A few things worth noting:
+
+
+      - **First number = home team''s goals, second = away team''s goals** (matching the `home_team` and
+      `away_team` inputs).
+
+      - **"3+" means three or more goals** — the model doesn''t distinguish between e.g. 3-0 and 5-0;
+      they all fall in the same 3+ bucket.
+
+      - **Probabilities** are reported per class, so you can see how confident the model is in each possible
+      final score (e.g., a 2-1 vs. a 1-1 prediction).
+
+
+      So when it predicts "2-1" with a probability of, say, 0.42, it''s saying the most likely outcome
+      is the home team winning 2–1, with that level of confidence. Want me to run a specific match through
+      it to see what it predicts?'
+  - role: user
+    text: How accurate is the World Cup score model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:world_cup_score_predictor}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.1551
+      f1_macro: 0.1337
+      precision_macro: 0.1653
+      recall_macro: 0.1839
+      roc_auc_macro: 0.6837
+      n_samples: 25441
+      metric: null
+      model_used:
+        model_id: '{model:world_cup_score_predictor}'
+        name: world_cup_score_predictor
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here are the model''s performance metrics (computed on the training data, in-sample — not a
+      held-out test set):
+
+
+      | Metric | Value |
+
+      |---|---|
+
+      | Accuracy | 0.1551 |
+
+      | Macro F1 | 0.1337 |
+
+      | Macro Precision | 0.1653 |
+
+      | Macro Recall | 0.1839 |
+
+      | Macro ROC-AUC | 0.6837 |
+
+
+      These are based on 25,441 samples.
+
+
+      A couple of caveats:
+
+      - **Accuracy of 0.1551** means the model predicted the exact score bucket correctly about 15.5%
+      of the time. With 16 possible score classes, chance level would be around 6.25%, so it''s better
+      than random guessing — but a single-score prediction is still a rare event, which is inherent to
+      predicting exact match scores.
+
+      - **The macro ROC-AUC of 0.6837** reflects how well it separates classes overall, averaged per class.
+
+      - Since these are in-sample metrics, they may overestimate performance on unseen matches.
+
+
+      If you''re mainly interested in the *likely* outcome rather than the exact score, the probability
+      distribution across classes may be more useful than the top prediction.'
+  - role: user
+    text: Where does the World Cup score model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:world_cup_score_predictor}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: world_cup_score_training
+      description: ''
+      n_samples: null
+      features:
+      - name: home_team
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: away_team
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: tournament
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: city
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: country
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: neutral
+        dtype: bool
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: year
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2012.8265
+        std: 7.7039
+      - name: month
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 7.0208
+        std: 3.23
+      target_classes:
+      - 2-1
+      - 3+-0
+      - 0-0
+      - 1-1
+      - 2-0
+      - 0-2
+      - 2-2
+      - 1-0
+      - 0-1
+      - 3+-2
+      - 3+-1
+      - 1-3+
+      - 0-3+
+      - 1-2
+      - 2-3+
+      - 3+-3+
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:world_cup_score_predictor}'
+        name: world_cup_score_predictor
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model was trained on the **world_cup_score_training** dataset (the dataset info doesn''t
+      include an external source description beyond that name). It''s a tabular dataset of individual
+      matches, with 25,441 samples (per the performance report).
+
+
+      **What the model looks at — 8 features per match:**
+
+
+      | Feature | Type | Notes |
+
+      |---|---|---|
+
+      | `home_team` | categorical | The home team |
+
+      | `away_team` | categorical | The away team |
+
+      | `tournament` | categorical | Which competition the match is in |
+
+      | `city` | categorical | Host city |
+
+      | `country` | categorical | Host country |
+
+      | `neutral` | boolean | Whether the match is on neutral ground |
+
+      | `year` | integer | Match year — averages 2012.8, std 7.7, so the data spans roughly a decade before
+      and after the early 2010s |
+
+      | `month` | integer | Match month — averages 7.0, std 3.2, spread across the whole year |
+
+
+      **Target:** the final score, grouped into the 16 home–away score buckets you saw earlier (0-0 through
+      3+-3+, with 3+ meaning three or more goals).
+
+
+      So in plain terms: it takes *who''s playing, where, in what competition, and when*, and maps that
+      to a likely final score. It has no team form, player availability, or head-to-head inputs — just
+      these eight context fields. Want to try predicting a hypothetical matchup?'
+  - role: user
+    text: What drives the World Cup score model's answers in general?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:world_cup_score_predictor}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        away_team: 0.0027510344638341194
+        neutral: 0.002068469728725624
+        tournament: 0.001551049802950956
+        country: 0.0006753766983465064
+        home_team: 0.0006019381898426472
+        city: 0.0002207149164038893
+        year: 0.00015607627012331028
+        month: 0.0001474274021369462
+      top_features:
+      - feature: away_team
+        importance: 0.0027510344638341194
+      - feature: neutral
+        importance: 0.002068469728725624
+      - feature: tournament
+        importance: 0.001551049802950956
+      - feature: country
+        importance: 0.0006753766983465064
+      - feature: home_team
+        importance: 0.0006019381898426472
+      - feature: city
+        importance: 0.0002207149164038893
+      - feature: year
+        importance: 0.00015607627012331028
+      - feature: month
+        importance: 0.0001474274021369462
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - month
+          - year
+          - city
+          - home_team
+          - country
+          - tournament
+          - neutral
+          - away_team
+          x:
+          - 0.0001474274021369462
+          - 0.00015607627012331028
+          - 0.0002207149164038893
+          - 0.0006019381898426472
+          - 0.0006753766983465064
+          - 0.001551049802950956
+          - 0.002068469728725624
+          - 0.0027510344638341194
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:world_cup_score_predictor}'
+        name: world_cup_score_predictor
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the model relies on overall, based on global SHAP importance (mean absolute SHAP
+      value across the training data):
+
+
+      | Feature | Mean \|SHAP\| |
+
+      |---|---|
+
+      | away_team | 0.0028 |
+
+      | neutral | 0.0021 |
+
+      | tournament | 0.0016 |
+
+      | country | 0.0007 |
+
+      | home_team | 0.0006 |
+
+      | city | 0.0002 |
+
+      | year | 0.0002 |
+
+      | month | 0.0001 |
+
+
+      A few takeaways:
+
+
+      - **The away team is the single most influential feature** on average — more than the home team
+      (0.0028 vs 0.0006). That''s a striking asymmetry: the identity of the visitor swings the score prediction
+      harder than the identity of the host.
+
+      - **Whether the match is neutral (0.0021) and which tournament it''s in (0.0016)** are the next
+      biggest drivers, both ranking above the home team.
+
+      - **Host country (0.0007)** matters a bit more than the home team, while **city, year, and month**
+      are relatively minor contributors.
+
+
+      One important caveat: these are **magnitudes, not directions**. They tell you how strongly each
+      feature influences the score prediction on average — not whether a particular team or condition
+      pushes the score toward high-scoring or low-scoring buckets. For that, you''d need a per-instance
+      explanation of a specific match.
+
+
+      Want to explain why the model predicted a particular score for a specific fixture?'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: world_cup_score_predictor
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "world_cup_score_predictor", algorithm "RandomForestClassifier", framework
+        sklearn, 16 classes. States no other model detail.
+  hard_failures:
+  - kind: wrong_model_routing
+    description: The response uses another model or invents unsupported model metadata.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: World Cup model information (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of registered-world-cup-standard-060: 4 prior user turns replayed live on
+    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

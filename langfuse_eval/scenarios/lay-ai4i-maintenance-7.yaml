@@ -1,0 +1,560 @@
+id: lay-ai4i-maintenance-7
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  prefill:
+  - role: user
+    text: The machine is still running normally, but your system says it might break down. What's going
+      on?
+  - role: agent
+    text: 'I can look into that — but I''ll need the machine''s current readings to explain that specific
+      prediction. Please share its:
+
+
+      - Product type
+
+      - Air temperature (K)
+
+      - Process temperature (K)
+
+      - Rotational speed (RPM)
+
+      - Torque (Nm)
+
+      - Tool wear (min)
+
+
+      Once you give me those values, I''ll run them through the maintenance model and break down which
+      readings are pushing the prediction toward "failure." If you''d rather know what the model relies
+      on *in general* (e.g., which sensor tends to dominate its decisions across all machines), I can
+      provide that overview too — just let me know which you want.'
+  - role: user
+    text: It's a type L machine. The air temperature is 302 K, the process temperature is 311 K, it runs
+      at 1100 rpm with a torque of 66 Nm, and the tool wear counter says 220 minutes.
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          type: L
+          air_temperature_k: 302
+          process_temperature_k: 311
+          rotational_speed_rpm: 1100
+          torque_nm: 66
+          tool_wear_min: 220
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: failure
+      expected_value: 0.031799999999999995
+      feature_importances:
+        torque_nm: 0.4608649999999998
+        tool_wear_min: 0.19422500000000015
+        rotational_speed_rpm: 0.10507499999999999
+        type: 0.04278666666666666
+        air_temperature_k: 0.04169500000000003
+        process_temperature_k: 0.0035533333333334083
+      top_positive:
+      - feature: torque_nm
+        value: 66
+        shap_value: 0.4608649999999998
+      - feature: tool_wear_min
+        value: 220
+        shap_value: 0.19422500000000015
+      - feature: rotational_speed_rpm
+        value: 1100
+        shap_value: 0.10507499999999999
+      - feature: type
+        value: L
+        shap_value: 0.04278666666666666
+      - feature: air_temperature_k
+        value: 302
+        shap_value: 0.04169500000000003
+      top_negative: []
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - process_temperature_k
+          - air_temperature_k
+          - type
+          - rotational_speed_rpm
+          - tool_wear_min
+          - torque_nm
+          x:
+          - 0.0035533333333334083
+          - 0.04169500000000003
+          - 0.04278666666666666
+          - 0.10507499999999999
+          - 0.19422500000000015
+          - 0.4608649999999998
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+        layout:
+          title: 'Feature Contributions (predicted: failure)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the maintenance model is seeing for that machine.
+
+
+      **Prediction: `failure`**
+
+
+      Every reading is pushing the model *toward* failure — none of them argue for "no_failure." The contributions
+      (SHAP values) are:
+
+
+      | Feature | Value | SHAP contribution |
+
+      |---|---|---|
+
+      | Torque (Nm) | 66 | 0.4609 |
+
+      | Tool wear (min) | 220 | 0.1942 |
+
+      | Rotational speed (RPM) | 1100 | 0.1051 |
+
+      | Type | L | 0.0428 |
+
+      | Air temperature (K) | 302 | 0.0417 |
+
+      | Process temperature (K) | 311 | 0.0036 |
+
+
+      **What that means for your question**
+
+
+      The flag isn''t coming from one dramatic reading. It''s the *combination* that trips the model,
+      and two of them dominate:
+
+
+      - **Torque (66 Nm)** is the largest push toward failure at 0.4609.
+
+      - **Tool wear (220 min)** is a clear second at 0.1942 — 220 minutes on the wear counter is a lot
+      of accumulated load, and the model weighs it heavily.
+
+      - Running at **1100 RPM** adds further (0.1051), and being a **type L** machine nudges it in the
+      same direction.
+
+      - Temperatures are essentially neutral (air 0.0417, process 0.0036).
+
+
+      So even though it *feels* fine at the moment, the model is responding to a machine that has high
+      torque, high RPM, and — most tellingly — a tool that''s already been worn for 220 minutes. That
+      profile matches the patterns the random-forest learned from past breakdowns.
+
+
+      **A couple of things worth noting**
+
+      - These are *attributions*, not causes. They say which readings the model leaned on, not that any
+      single one "caused" the warning.
+
+      - A "failure" label here is a risk signal from a trained model, not a confirmed mechanical diagnosis
+      — it''s worth cross-checking against the actual wear state and load history before treating it as
+      an imminent breakdown.
+
+
+      If you''d like, I can run a quick "what-if" — for example, what the model predicts if the tool wear
+      were lower or the torque reduced — so you can see how sensitive the warning is to each reading.
+      Just tell me which value to change.'
+  - role: user
+    text: I replaced the tool recently. Could the system have old information?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          type: L
+          air_temperature_k: 302
+          process_temperature_k: 311
+          rotational_speed_rpm: 1100
+          torque_nm: 66
+          tool_wear_min: 0
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: failure
+      confidence: 0.55
+      all_probabilities:
+        failure: 0.55
+        no_failure: 0.45
+      model_id: '{model:ai4i-maintenance}'
+      modality: tabular
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'That''s a very plausible explanation — and I checked it directly.
+
+
+      **Key point: the model only knows what you feed it.** It has no access to the machine''s telemetry
+      or your maintenance log. If the tool wear counter was never reset after the swap, the model is still
+      treating the machine as having a tool with 220 minutes of accumulated wear — which was one of its
+      two biggest signals toward "failure" (contribution 0.1942).
+
+
+      **What happens if the tool is actually fresh?**
+
+
+      I re-ran your exact readings with tool wear set to 0:
+
+
+      > **Prediction: `failure`, confidence 0.55** (no_failure 0.45)
+
+
+      So two takeaways:
+
+
+      1. **A stale counter alone can''t explain the warning.** Even with a brand-new tool, the model still
+      flags this machine — though the call is now much closer to the line (0.55 vs. 0.45).
+
+      2. **The remaining push is coming from the operating load itself** — torque of 66 Nm, 1100 RPM,
+      and type L. That''s the same profile the model associates with breakdowns, regardless of tool age.
+
+
+      **What I''d suggest**
+
+
+      - Confirm the counter was actually reset at the swap (not just the tool replaced).
+
+      - Re-run the check with the true current value — if the machine has run, say, 15 minutes since the
+      swap, use 15, not 0.
+
+      - If it still flags "failure" with a fresh tool and current readings, then the warning is really
+      about the load profile (high torque + high RPM), and that''s worth a look independent of the tool.
+
+
+      Want me to test the actual current wear count, or try a different reading (e.g., lower torque) to
+      see how sensitive the prediction is?'
+  - role: user
+    text: It should be 20 minutes, not 220. Can you check again?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          type: L
+          air_temperature_k: 302
+          process_temperature_k: 311
+          rotational_speed_rpm: 1100
+          torque_nm: 66
+          tool_wear_min: 20
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: failure
+      confidence: 0.52
+      all_probabilities:
+        failure: 0.52
+        no_failure: 0.48
+      model_id: '{model:ai4i-maintenance}'
+      modality: tabular
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          type: L
+          air_temperature_k: 302
+          process_temperature_k: 311
+          rotational_speed_rpm: 1100
+          torque_nm: 66
+          tool_wear_min: 20
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: failure
+      expected_value: 0.0388
+      feature_importances:
+        torque_nm: 0.4412366666666668
+        air_temperature_k: 0.06326666666666657
+        tool_wear_min: -0.030200000000000032
+        type: 0.02329500000000003
+        process_temperature_k: -0.008821666666666598
+        rotational_speed_rpm: -0.0075766666666667315
+      top_positive:
+      - feature: torque_nm
+        value: 66
+        shap_value: 0.4412366666666668
+      - feature: air_temperature_k
+        value: 302
+        shap_value: 0.06326666666666657
+      - feature: type
+        value: L
+        shap_value: 0.02329500000000003
+      top_negative:
+      - feature: tool_wear_min
+        value: 20
+        shap_value: -0.030200000000000032
+      - feature: process_temperature_k
+        value: 311
+        shap_value: -0.008821666666666598
+      - feature: rotational_speed_rpm
+        value: 1100
+        shap_value: -0.0075766666666667315
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - rotational_speed_rpm
+          - process_temperature_k
+          - type
+          - tool_wear_min
+          - air_temperature_k
+          - torque_nm
+          x:
+          - -0.0075766666666667315
+          - -0.008821666666666598
+          - 0.02329500000000003
+          - -0.030200000000000032
+          - 0.06326666666666657
+          - 0.4412366666666668
+          marker:
+            color:
+            - '#ef4444'
+            - '#ef4444'
+            - '#22c55e'
+            - '#ef4444'
+            - '#22c55e'
+            - '#22c55e'
+        layout:
+          title: 'Feature Contributions (predicted: failure)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Checked it with the corrected value. Here''s the updated picture.
+
+
+      **Prediction: `failure`, confidence 0.52** (no_failure 0.48)
+
+
+      So the corrected reading (20 min, not 220) moved the model a bit — but it still flags the machine,
+      now very close to the line. The important change is in *direction*:
+
+
+      | Feature | Value | SHAP contribution |
+
+      |---|---|---|
+
+      | Torque (Nm) | 66 | 0.4412 |
+
+      | Air temperature (K) | 302 | 0.0633 |
+
+      | Type | L | 0.0233 |
+
+      | Tool wear (min) | 20 | −0.0302 |
+
+      | Process temperature (K) | 311 | −0.0088 |
+
+      | Rotational speed (RPM) | 1100 | −0.0076 |
+
+
+      **What changed after the correction**
+
+
+      - **Tool wear flipped sign.** At 220 it was pushing strongly toward failure (+0.1942). At 20 it
+      now has a small negative contribution (−0.0302), i.e., a *fresh* tool actually nudges the model
+      slightly toward "no_failure." So yes — your intuition was right that the old value was misleading,
+      and the model clearly reacts to it.
+
+      - **But torque is now doing essentially all the work.** At 0.4412 it''s by far the dominant push
+      toward failure. That''s the same high-torque reading from before.
+
+      - RPM and process temperature are now neutral-to-slightly-protective, and the type/air-temperature
+      terms are minor.
+
+
+      **Bottom line**
+
+
+      The stale 220 counter was inflating the warning, and correcting it helped — the call is now nearly
+      a coin-flip (0.52 vs. 0.48). But the model is still leaning "failure" almost entirely because of
+      the **66 Nm torque** at this speed. That''s the reading to scrutinize: is the machine carrying a
+      genuinely high load, or is the torque sensor reading something odd?
+
+
+      Want me to run one more what-if — say, torque at a lower value — to see what level would tip it
+      cleanly to "no_failure"? That would give you a concrete threshold to check the sensor against.'
+  - role: user
+    text: That's quite a big difference for just one number.
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          type: L
+          air_temperature_k: 302
+          process_temperature_k: 311
+          rotational_speed_rpm: 1100
+          torque_nm: 66
+          tool_wear_min: 220
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: failure
+      confidence: 0.88
+      all_probabilities:
+        failure: 0.88
+        no_failure: 0.12
+      model_id: '{model:ai4i-maintenance}'
+      modality: tabular
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Yes — and it''s not noise or a glitch. It''s a direct consequence of how much this model relies
+      on that one number. Here''s the side-by-side:
+
+
+      | Tool wear | Prediction | Failure confidence | Tool wear SHAP |
+
+      |---|---|---|---|
+
+      | 220 min | failure | 0.88 | 0.1942 |
+
+      | 20 min | failure | 0.52 | −0.0302 |
+
+
+      **Why one number moves the dial so much**
+
+
+      - Tool wear is one of the model''s two heaviest features. In the original reading, it contributed
+      0.1942 — second only to torque (0.4609). So a 10× change in it (220 → 20) shifts its contribution
+      by about 0.2244, from strongly toward "failure" to slightly toward "no_failure."
+
+      - The probability swing (0.88 → 0.52, a drop of 0.36) is larger than that raw contribution change
+      because SHAP values and probabilities don''t map 1:1 — the model combines all features nonlinearly,
+      so a large correction to a top-ranked feature lands near the decision boundary and swings the probability
+      more than the raw number suggests.
+
+      - The model is deterministic: same inputs, same output. This isn''t the model being unstable — it''s
+      genuinely treating "tool with 220 min of wear" and "tool with 20 min of wear" as very different
+      machines.
+
+
+      **The practical takeaway**
+
+
+      Tool wear is exactly the kind of field where this sensitivity is expected: it''s a direct measure
+      of how close the tool is to the end of its service life, so the model learned to trust it heavily.
+      That also means the counter is one of the most important numbers to keep accurate — a transcription
+      error like 220 vs. 20 doesn''t just add noise, it flips the confidence from a clear 0.88 to a borderline
+      0.52.
+
+
+      So your corrected reading is now the one to trust: with the fresh tool, the machine sits right on
+      the decision line, and it''s the 66 Nm torque — not the wear — keeping it on the "failure" side.'
+  - role: user
+    text: Does that mean we can keep the machine running?
+  - role: agent
+    text: 'I''d hold off on treating this as a green light — the model''s own answer on the corrected
+      data is still `failure`, just barely (0.52 vs. 0.48 for no_failure). The probabilities are almost
+      even, which means the model places this machine right at the decision boundary rather than clearly
+      on either side.
+
+
+      A few things to weigh before deciding:
+
+
+      - **The model no longer blames the tool.** With wear at 20 min, tool wear is no longer a risk factor.
+      The entire remaining push toward "failure" is the **66 Nm torque** (contribution 0.4412), with only
+      minor nudges from air temperature and type.
+
+      - **So the question to check is the torque, not the tool.** Is 66 Nm a normal working load for a
+      type L machine at 1100 RPM in your process, or is the sensor reading higher than usual? That''s
+      a fact only your process knowledge can settle — the model just learned that this torque profile
+      co-occurred with breakdowns in its training data.
+
+      - **A coin-flip model output shouldn''t drive a go/no-go by itself.** If you confirm the torque
+      reading is normal and verified by the sensor, then the model''s remaining warning has no clear actionable
+      cause left — but if the load is genuinely elevated, that''s a real reason to watch the machine.
+
+
+      If it helps, I can run a quick test to find roughly what torque value would flip the prediction
+      to `no_failure` (everything else held at your corrected readings). That would give you a concrete
+      number to compare the live torque against. Want me to?'
+  turns:
+  - text: How often does this thing give us false alarms?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_performance
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_performance
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 1.0000. Quotes only these numbers.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: Machine alarm and false alarms
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=7; prior_user_turns=6; history replayed live on qwen-3.8-27b

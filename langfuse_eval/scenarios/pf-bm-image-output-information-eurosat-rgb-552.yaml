@@ -1,0 +1,245 @@
+id: pf-bm-image-output-information-eurosat-rgb-552
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: What do the classes of the satellite land-use model mean?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of data was the satellite land use model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: EuroSAT RGB (Sentinel-2, 64x64 native) (MIT)
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The satellite land use model (eurosat-rgb) was trained on the **EuroSAT RGB** dataset — RGB
+      image patches from Sentinel-2 satellite imagery, with a native resolution of 64x64 pixels (MIT license).
+
+
+      The model classifies images into 10 land cover classes:
+
+
+      - AnnualCrop
+
+      - Forest
+
+      - HerbaceousVegetation
+
+      - Highway
+
+      - Industrial
+
+      - Pasture
+
+      - PermanentCrop
+
+      - Residential
+
+      - River
+
+      - SeaLake
+
+
+      At inference time, the model expects 32x32 RGB input, with letterbox resizing applied to the original
+      image.'
+  - role: user
+    text: What are the strengths and limits of the satellite land use model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: eurosat-rgb
+      algorithm: CNN
+      description: A small three-block CNN that classifies Sentinel-2 RGB satellite image patches into
+        10 land-use and land-cover classes. The 64x64 native patches are downscaled to 32x32.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: stratified
+        80/20 split of the 27,000 labeled images (seed). Train images: 21600. Held-out test accuracy after
+        10 epochs (final epoch, no checkpoint selection): 94.56% on 5400 test images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 32x32 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 10
+      classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:eurosat-rgb}'
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The satellite land use model is a small three-block CNN classifying Sentinel-2 RGB patches
+      into 10 land-use classes. Based on its training record:
+
+
+      **Strengths**
+
+      - Achieved a held-out test accuracy of 94.56% on 5,400 test images, using a stratified 80/20 split
+      of 27,000 labeled images
+
+      - Relatively simple, compact architecture (three-block CNN) that was trainable from scratch on CPU
+
+      - Well-controlled training setup: fixed seed, AdamW optimizer with a OneCycle learning-rate schedule,
+      dropout (0.3) before the linear head, and proper normalization of inputs
+
+
+      **Limits**
+
+      - Small capacity — it''s deliberately a lightweight model, so it may struggle with subtle distinctions
+      between similar classes (e.g., AnnualCrop vs. PermanentCrop, or Pasture vs. HerbaceousVegetation)
+
+      - No data augmentation was used during training, which can reduce robustness to variations in imagery
+      (rotation, lighting, seasonal changes)
+
+      - Inputs are downscaled from the native 64x64 to 32x32, discarding fine detail that could help with
+      small or thin features like roads or rivers
+
+      - Trained for only 10 epochs with no checkpoint selection, so the final model is simply the last
+      epoch rather than the best-performing one
+
+      - Its training distribution is the EuroSAT Sentinel-2 dataset, so performance on imagery from other
+      sensors, regions, or resolutions is not verified
+
+
+      If you''d like, I can run performance metrics or explain a specific satellite image prediction.'
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'For a user, the most practical detail is the **input contract**: feed it an RGB image patch,
+      and the system handles letterbox resizing to 32x32 and normalization automatically. Then it returns
+      one of the 10 land-cover classes (AnnualCrop, Forest, HerbaceousVegetation, Highway, Industrial,
+      Pasture, PermanentCrop, Residential, River, SeaLake).
+
+
+      The other things matter less in day-to-day use:
+
+
+      - **What it outputs** — the 10 class labels are what you''ll actually see, so knowing them is as
+      important as the input format.
+
+      - **Where it was trained** — if your imagery looks like EuroSAT Sentinel-2 patches (similar sensor,
+      scale, regions), you can expect behavior close to the reported 94.56% held-out accuracy. If your
+      imagery differs, accuracy is unverified.
+
+      - **The architecture and optimizer details** — interesting for someone rebuilding or fine-tuning
+      it, but irrelevant if you''re just running predictions.
+
+
+      So in short: know the 10 labels, supply RGB patches, and note that your results will be most trustworthy
+      on imagery resembling the Sentinel-2 EuroSAT data it was trained on.'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! Here''s the short version:
+
+
+      **To use it, you just need to know two things:**
+
+
+      1. **What to give it** — an RGB image (like a small square of satellite imagery). The system does
+      the resizing and cleanup for you.
+
+      2. **What you get back** — one of 10 labels: a land-cover type, like forest, river, residential
+      area, highway, and so on.
+
+
+      **One caveat:** it learned from one specific kind of satellite imagery (Sentinel-2). It should work
+      great on similar images, but if your images look quite different, you can''t be sure how well it''ll
+      do.
+
+
+      Everything else — how it was built, the training math, the 94.56% test score — is nice background,
+      but not something you need to think about just to run it.
+
+
+      Want to try it on an image?'
+expected_output:
+  required_tools:
+  - name: get_output_information
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: AnnualCrop, Forest, HerbaceousVegetation, Highway, Industrial,
+        Pasture, PermanentCrop, Residential, River, SeaLake; probabilities available: False.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Output labels for image model (eurosat-rgb) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-output-information-eurosat-rgb-552: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

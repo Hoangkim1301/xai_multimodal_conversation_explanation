@@ -1,0 +1,313 @@
+id: pf-bm-global-explanation-car-evaluation-305
+input:
+  models:
+  - alias: car-evaluation
+    catalog_name: car-evaluation
+  turns:
+  - text: Across all cars, which attributes matter most to the car rating model?
+    attachments: []
+  prefill:
+  - role: user
+    text: What are the possible results the car evaluation model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:car-evaluation}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - acc
+      - good
+      - unacc
+      - vgood
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The car evaluation model is a classifier that can return one of four labels:
+
+
+      - **acc**
+
+      - **vgood**
+
+      - **good**
+
+      - **unacc**
+
+
+      These are the four evaluation grades the model was trained to predict. Along with the predicted
+      label, the model also provides probability values, so you can see how confident it is in each possible
+      result.'
+  - role: user
+    text: What are the strengths and limits of the car evaluation model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:car-evaluation}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: car-evaluation
+      algorithm: MultinomialNB (scikit-learn, default alpha=1.0) on one-hot encoded categorical features
+      description: Classifies car acceptability as unacc, acc, good or vgood from six categorical attributes
+        such as buying price, safety and luggage-boot size. The data was derived from a hierarchical decision
+        model and has 1728 rows, one per combination of attribute values.
+      training_notes: 'Full dataset: 1728 rows, 6 input features. Split: 80/20 stratified on the target,
+        random_state=0: 1382 training rows, 346 held-out rows. Held-out test accuracy: 0.8526 (training
+        accuracy 0.8792). Majority-class baseline on the same held-out rows: 0.6994 (always predicting
+        ''unacc''). model.pkl is fitted on the training split only, so the held-out accuracy applies to
+        the saved model. training.csv: 1382 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. All six attributes are categorical;
+        their values are kept as strings (for example doors ''5more'' and persons ''more''). No missing
+        values. No columns were dropped.'
+      n_classes: 4
+      classes:
+      - acc
+      - good
+      - unacc
+      - vgood
+      framework: sklearn
+      feature_count: 6
+      features:
+      - name: buying
+        dtype: category
+      - name: maint
+        dtype: category
+      - name: doors
+        dtype: category
+      - name: persons
+        dtype: category
+      - name: lug_boot
+        dtype: category
+      - name: safety
+        dtype: category
+      model_id: '{model:car-evaluation}'
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s a rundown of the car evaluation model based on its metadata:
+
+
+      **What it is:** A multinomial naive Bayes classifier (scikit-learn, default smoothing) on one-hot
+      encoded categorical features. It predicts acceptability (unacc, acc, good, vgood) from six categorical
+      attributes: buying, maint, doors, persons, lug_boot, and safety.
+
+
+      **Strengths**
+
+      - **Well-covered input space:** The dataset was derived from a hierarchical decision model with
+      1,728 rows — one per combination of attribute values — so there are no unseen combinations and no
+      missing values.
+
+      - **Meaningful accuracy:** It achieved a held-out test accuracy of 0.8526 (on a stratified 20% split
+      of 346 rows), compared with a majority-class baseline of 0.6994 (always predicting "unacc"). So
+      it''s clearly learning the structure, not just the most common class.
+
+      - **Simple and fast:** Naive Bayes is lightweight, interpretable, and trains quickly on this small
+      dataset.
+
+
+      **Limitations**
+
+      - **Independence assumption:** Naive Bayes assumes the features are conditionally independent given
+      the class. Since the data comes from a hierarchical decision model, interactions between attributes
+      may not be captured as well as by tree-based or explicit rule-based models — the 0.8526 test accuracy
+      leaves some combinations misclassified.
+
+      - **Class imbalance:** The "unacc" class dominates (~70% of the held-out rows), so overall accuracy
+      can understate errors on the rarer classes (good, vgood). If you care about a specific class, per-class
+      metrics would tell you more.
+
+      - **Small model, small data:** It was fitted on only 1,382 training rows, and training accuracy
+      (0.8792) sits modestly above test accuracy (0.8526).
+
+      - **Strict input format:** All six attributes are categorical strings (e.g., doors as ''5more''),
+      so you must use the allowed category values — free-form or numeric inputs aren''t meaningful here.
+
+
+      If you''d like, I can pull the full performance metrics (precision, recall, F1 per class) to see
+      where it''s weakest across the four labels.'
+  - role: user
+    text: How often is the car evaluation model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:car-evaluation}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.8792
+      n_samples: 1382
+      metric: accuracy
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The car evaluation model''s accuracy on its training data is **0.8792** (87.92%, measured on
+      the 1,382 training rows).
+
+
+      One note: this figure is computed on the data the model was trained on (in-sample), so it tends
+      to be optimistic. The model''s metadata also lists a held-out test accuracy of **0.8526** on the
+      separate 346-row evaluation split, which is a closer estimate of how often it''s right on new, unseen
+      inputs.'
+  - role: user
+    text: Where does the car evaluation model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:car-evaluation}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Car Evaluation, UCI ID 19 (CC BY 4.0)
+      description: ''
+      n_samples: 1382
+      features:
+      - name: buying
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: maint
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: doors
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: persons
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: lug_boot
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: safety
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - unacc
+      - acc
+      - good
+      - vgood
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:car-evaluation}'
+        name: car-evaluation
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The car evaluation model is trained on the **Car Evaluation dataset (UCI ID 19)**, licensed
+      under CC BY 4.0. This dataset was derived from a hierarchical decision model — rather than being
+      collected from real cars, each row represents one possible combination of attribute values (1,728
+      combinations in total), and the model was fitted on the 1,382-row training split of it.
+
+
+      **What it looks at** — six categorical features:
+
+
+      | Feature | Type |
+
+      |---|---|
+
+      | buying | categorical (buying price) |
+
+      | maint | categorical (maintenance cost) |
+
+      | doors | categorical (e.g., ''5more'') |
+
+      | persons | categorical (e.g., ''more'') |
+
+      | lug_boot | categorical (luggage-boot size) |
+
+      | safety | categorical (safety rating) |
+
+
+      All inputs are categorical strings with no missing values. Based on these, the model assigns one
+      of four acceptability grades: unacc, acc, good, or vgood.'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: car-evaluation
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): persons (+0.102), safety (+0.0353), buying (+0.0232),
+        maint (+0.0217). States no other feature ranking.'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (car-evaluation) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-global-explanation-car-evaluation-305: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

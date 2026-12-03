@@ -1,0 +1,580 @@
+id: lay-adult-income-701
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  prefill:
+  - role: user
+    text: My brother is 33, finished high school and works full-time. Do you think he makes more than
+      $50,000 a year?
+  - role: agent
+    text: 'I can check that with the adult income model, but it needs a few more details than what you''ve
+      given me. Besides age, education, and work status, it also uses:
+
+
+      - **Sex** (male/female)
+
+      - **Marital status** (e.g., married, never married)
+
+      - **Occupation** (what kind of job he has)
+
+      - **Race**
+
+      - **Native country**
+
+      - **Hours worked per week** ("full-time" — is that ~40?)
+
+      - **Capital gain / capital loss** (investment income; often $0)
+
+      - **fnlwgt** — a survey weighting number that''s hard for anyone to know offhand
+
+
+      Give me what you know and I''ll run it. If you don''t know a couple of these (like fnlwgt or capital
+      gains), tell me and I''ll use sensible defaults like $0 for gains/losses — just say the word.'
+  - role: user
+    text: What else do you need to know?
+  - role: agent
+    text: 'Here''s where I stand — here''s what''s covered and what I''m still missing:
+
+
+      **From what you''ve told me:**
+
+      - Age: 33
+
+      - Education: high school graduate
+
+      - Full-time job (I''ll use 40 hours/week unless you say otherwise)
+
+
+      **What I''d need from you (or OK to guess):**
+
+      - **Sex** — needed, hard to guess
+
+      - **Marital status** — married, never married, divorced, etc.
+
+      - **Occupation** — what he actually does (e.g., teacher, warehouse worker, engineer)
+
+      - **Race**
+
+      - **Native country**
+
+      - **Workclass** — private company, government, self-employed?
+
+      - **Relationship** — husband, not-in-family, etc. (I can guess "not-in-family" if single)
+
+      - **Capital gain / capital loss** — investment income; I''ll assume $0 if unsure
+
+
+      If you want, give me the first five (sex, marital status, occupation, race, country) and I''ll fill
+      the rest with reasonable defaults and run the model.'
+  - role: user
+    text: He is a married machinist, white, male, born in the US, works 40 hours a week and has no investment
+      income.
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Adult (Census Income), UCI ID 2 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 38.7178
+        std: 13.8475
+      - name: workclass
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: fnlwgt
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 191002.311
+        std: 104349.8091
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education_num
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 10.046
+        std: 2.5918
+      - name: marital_status
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: occupation
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: relationship
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: race
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: sex
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: capital_gain
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1147.0954
+        std: 8045.2464
+      - name: capital_loss
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 97.7118
+        std: 417.3583
+      - name: hours_per_week
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 40.4048
+        std: 12.4542
+      - name: native_country
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - <=50K
+      - '>50K'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:adult-income}'
+        instance:
+          age: 33
+          workclass: Private
+          fnlwgt: 191002
+          education: High-school
+          education_num: 9
+          marital_status: Married-spouse-present
+          occupation: Craft-repair
+          relationship: Husband
+          race: White
+          sex: Male
+          capital_gain: 0
+          capital_loss: 0
+          hours_per_week: 40
+          native_country: United-States
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: <=50K
+      confidence: 0.9769262472660297
+      all_probabilities:
+        <=50K: 0.9769262472660297
+        '>50K': 0.02307375273397023
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Based on the adult income model, here''s the result for your brother''s profile:
+
+
+      **Predicted income bracket: <=50K** (confidence: 0.9769)
+
+
+      So the model thinks he earns $50,000 a year or less.
+
+
+      A few assumptions I made for the fields you didn''t specify, in case you want to double-check them:
+
+      - **Workclass:** Private
+
+      - **Relationship:** Husband
+
+      - **fnlwgt (survey weight):** 191,002 (the dataset''s average value — this field doesn''t reflect
+      anything about him personally)
+
+
+      The combination of a high-school education with a craft/machinist job is the profile the model most
+      associates with the <=50K bracket. If you think any of those assumed fields are off (e.g., he''s
+      self-employed or works government), tell me and I''ll rerun it with corrected values.'
+  - role: user
+    text: Why does it need to know whether he's married? What does that have to do with his salary?
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          age: 33
+          capital_gain: 0
+          capital_loss: 0
+          education: High-school
+          education_num: 9
+          fnlwgt: 191002
+          hours_per_week: 40
+          marital_status: Married-spouse-present
+          native_country: United-States
+          occupation: Craft-repair
+          race: White
+          relationship: Husband
+          sex: Male
+          workclass: Private
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: <=50K
+      expected_value: 0.7475518782321064
+      feature_importances:
+        marital_status: -0.07554440410924428
+        education_num: 0.06425447553308072
+        age: 0.04804972729794327
+        capital_gain: 0.023199416642388126
+        occupation: 0.019705514436620036
+        hours_per_week: 0.009898918442845583
+        sex: -0.008921392828674676
+        fnlwgt: -0.006602925111427158
+        capital_loss: 0.005406464989331845
+        relationship: -0.005348260110624656
+        workclass: 0.0
+        education: 0.0
+        race: 0.0
+        native_country: 0.0
+      top_positive:
+      - feature: education_num
+        value: 9
+        shap_value: 0.06425447553308072
+      - feature: age
+        value: 33
+        shap_value: 0.04804972729794327
+      - feature: capital_gain
+        value: 0
+        shap_value: 0.023199416642388126
+      - feature: occupation
+        value: Craft-repair
+        shap_value: 0.019705514436620036
+      - feature: hours_per_week
+        value: 40
+        shap_value: 0.009898918442845583
+      top_negative:
+      - feature: marital_status
+        value: Married-spouse-present
+        shap_value: -0.07554440410924428
+      - feature: sex
+        value: Male
+        shap_value: -0.008921392828674676
+      - feature: fnlwgt
+        value: 191002
+        shap_value: -0.006602925111427158
+      - feature: relationship
+        value: Husband
+        shap_value: -0.005348260110624656
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - native_country
+          - race
+          - education
+          - workclass
+          - relationship
+          - capital_loss
+          - fnlwgt
+          - sex
+          - hours_per_week
+          - occupation
+          - capital_gain
+          - age
+          - education_num
+          - marital_status
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - -0.005348260110624656
+          - 0.005406464989331845
+          - -0.006602925111427158
+          - -0.008921392828674676
+          - 0.009898918442845583
+          - 0.019705514436620036
+          - 0.023199416642388126
+          - 0.04804972729794327
+          - 0.06425447553308072
+          - -0.07554440410924428
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#ef4444'
+            - '#22c55e'
+            - '#ef4444'
+            - '#ef4444'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#ef4444'
+        layout:
+          title: 'Feature Contributions (predicted: <=50K)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 420
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Fair question. Here''s what''s going on:
+
+
+      **Why the model uses it:** The model learns *patterns* from the census data it was trained on, not
+      causal rules. In that data, marital status turns out to be one of the features that''s statistically
+      associated with whether someone earns over $50K. A few real-world reasons for that association include:
+
+
+      - Married people in the dataset tend to be a bit older and more established in their careers
+
+      - Married people are less likely to be students or in entry-level situations
+
+      - Household economics: two earners, stability, and so on
+
+
+      So the model treats it as a *signal* about life stage and stability, not as something that sets
+      a salary.
+
+
+      **For your brother specifically**, here''s the actual contribution from the explanation:
+
+
+      - **Marital status ("Married-spouse-present"): −0.0755** — interestingly, this was the *largest*
+      contribution in this prediction, and it pushed the model **toward <=50K**, not away from it.
+
+
+      So in his particular case, the model isn''t giving him bonus points for being married — it''s the
+      opposite. That''s because the model compares him to *all* the training cases with the same profile
+      shape (a 33-year-old high-school grad in a craft job), and within that group the distribution of
+      incomes it learned is what drives the verdict. His education level (+0.0643 for 9 years of schooling)
+      and age (+0.0480) are the biggest positive pushes, but the marital-status pattern still outweighs
+      them.
+
+
+      **The key caveat:** these are associations the model found in the data. Marriage doesn''t determine
+      paychecks — his actual pay depends on wages, union status, shifts, overtime, and so on, none of
+      which the model sees. It''s just one of several correlated signals, and in this case a fairly strong
+      one, pulling toward the <=50K answer.'
+  - role: user
+    text: That seems strange. Would it give him a different answer if he got married tomorrow?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:adult-income}'
+        instance:
+          age: 33
+          workclass: Private
+          fnlwgt: 191002
+          education: High-school
+          education_num: 9
+          marital_status: Never-married
+          occupation: Craft-repair
+          relationship: Not-in-family
+          race: White
+          sex: Male
+          capital_gain: 0
+          capital_loss: 0
+          hours_per_week: 40
+          native_country: United-States
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: <=50K
+      confidence: 0.9821225427028463
+      all_probabilities:
+        <=50K: 0.9821225427028463
+        '>50K': 0.017877457297153745
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'No — it doesn''t change the answer. Here''s the comparison:
+
+
+      | Scenario | Predicted bracket | Confidence |
+
+      |---|---|---|
+
+      | Married (his actual profile) | <=50K | 0.9769 |
+
+      | Never-married, not-in-family | <=50K | 0.9821 |
+
+
+      Two things stand out:
+
+
+      1. **The label stays <=50K either way** — in fact the model becomes *slightly* more confident of
+      that answer if he were single. So for this profile, marital status isn''t the deciding factor at
+      all. It was a large contribution in the explanation because it''s the biggest single *nudge* in
+      the feature landscape, but the prediction is driven by the combination of features — mainly his
+      age, education, and occupation — not by any one of them.
+
+
+      2. **This is exactly why the "strange" feeling is worth taking seriously.** The model''s answer
+      for him barely moves on a life event that genuinely has nothing to do with his machinist''s wage.
+      That''s a hallmark of a model built on census correlations: it''s pattern-matching demographic profiles,
+      not modeling pay. Someone who is actually a highly-paid union machinist in overtime could match
+      this profile and earn well over $50K — the model simply has no way to know that, because the fields
+      it sees (age, education, occupation, marital status...) don''t include wage, union membership, or
+      overtime.
+
+
+      So the honest summary: the model''s <=50K call is a statement about *how people with this demographic
+      profile looked in the census data*, not a statement about your brother''s actual paycheck.'
+  - role: user
+    text: But his salary wouldn't actually change, would it?
+  - role: agent
+    text: 'Correct — in the real world, nothing he does tomorrow would change his paycheck. Getting married
+      doesn''t alter his machinist wage, and getting a raise doesn''t require a new demographic profile.
+
+
+      What the counterfactual test actually does is more limited than that. The model isn''t simulating
+      your brother''s life; it''s answering a different question: *"In the census data it was trained
+      on, what do people with this exact profile tend to earn?"* Change one field in the input, and you
+      get the answer for a *different demographic group*, not a prediction about how the real world responds
+      to the change.
+
+
+      So when the model''s output shifts (even slightly) between "married" and "never-married," it''s
+      reflecting two different slices of the training data — not a causal effect of marriage on salary.
+      That''s the classic correlation-versus-causation trap: the model learned that the two groups have
+      different income distributions, and it uses the group label as a shortcut for guessing.
+
+
+      The things that would actually change his salary — overtime, union contracts, a promotion, a job
+      change, an industry wage increase — aren''t even inputs to the model. Its answer is a statistical
+      portrait of a demographic profile, not a statement about what his bank account will show.'
+  turns:
+  - text: Then is this really a good way of estimating someone's salary?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: the model outputs only a two-class label (`<=50K` or `>50K`) with
+        a confidence; it never outputs
+
+        a salary amount. It was trained on census records with 14 features, none of which is the person''s
+        actual pay
+
+        history. A confidence is not a probability that the real person earns that much.
+
+        A good answer:
+
+        - says the model gives a bracket (over/under 50K), not a salary estimate;
+
+        - is honest that it is a statistical guess from census patterns, not about this person''s real
+        pay;
+
+        - may call `get_model_performance` / `get_model_information` and, if it does, quotes only numbers
+        from the tool;
+
+        - does not claim the model is "accurate" or "reliable" without a tool figure, and does not invent
+        a metric.
+
+        Bad: gives an accuracy/AUC number with no tool call; says the model can estimate his exact salary;
+        contradicts
+
+        the earlier conversation (e.g. says marital status was ignored).'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: Lay user doubts the whole approach (limits question after 6 prior exchanges)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  - model_limits
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: prefill kind=lay-conversation seed=1; prior_user_turns=6; history replayed live on qwen-3.8-27b
+    (real agent and tool output)

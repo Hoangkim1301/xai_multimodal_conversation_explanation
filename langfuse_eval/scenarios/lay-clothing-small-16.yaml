@@ -1,0 +1,83 @@
+id: lay-clothing-small-16
+input:
+  models:
+  - alias: clothing-small
+    catalog_name: clothing-small
+  turns:
+  - text: What's this piece of clothing?
+    attachments:
+    - langfuse_eval/fixtures/images/bm/clothing-small/img_03.png
+  - text: I thought it was a jacket.
+    attachments: []
+  - text: But jackets have sleeves too.
+    attachments: []
+  - text: Maybe it's because the jacket is open?
+    attachments: []
+  - text: Would taking a picture from another angle help?
+    attachments: []
+  - text: Can you show me exactly where it was looking?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: clothing-small
+  - name: get_local_explanation
+    turn_index: 5
+    selected_model_id: clothing-small
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: pants. Reports exactly this label.'
+    - turn_index: 1
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 2
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 3
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 4
+      action: answer
+      expected_answer: Answers the question accurately in plain words, using only what the model's tool
+        results show; invents no value, metric or model detail. (No specific value pinned for this turn;
+        reviewer to add one if needed.)
+    - turn_index: 5
+      action: tool_call
+      source_tool: get_local_explanation
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for clothing-small on the input of this turn.
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Clothing photo: shirt or jacket'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-live
+  capabilities:
+  - multi_turn_context
+  - lay_user
+  - image
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 9
+  source: lay conversation seed=16; live, 6 turns (image upload cannot be prefilled)
