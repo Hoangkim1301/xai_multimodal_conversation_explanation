@@ -94,6 +94,7 @@ def _linked_to_prompt(prompt: Any | None, call: Callable[[], Any]) -> Runnable:
     Langfuse prompt it adds no metadata and the call behaves as before. A coroutine
     `call` returns an awaitable when used with ``ainvoke``.
     """
+
     async def acall(_: Any) -> Any:
         return await call()
 

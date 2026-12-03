@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pytest
 from src.config.prompts import SYSTEM_PROMPT, build_system_prompt, render_model_catalog
 
 
@@ -119,13 +120,15 @@ def test_langfuse_prompt_is_used_and_catalog_substituted(monkeypatch):
 def test_langfuse_template_without_variable_gets_catalog_appended(monkeypatch):
     from src.config import prompts
 
-    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", lambda: SimpleNamespace(prompt="MANAGED"))
+    monkeypatch.setattr(
+        prompts, "_fetch_langfuse_prompt", lambda: SimpleNamespace(prompt="MANAGED")
+    )
     result = prompts.build_system_prompt([])
     assert result.startswith("MANAGED") and "Model catalog:" in result
 
 
 def test_fetch_failure_falls_back_to_local_prompt(monkeypatch):
-    import langfuse
+    langfuse = pytest.importorskip("langfuse")  # optional "tracing" extra, not in CI
     from src.config import prompts
 
     for name, value in (
@@ -145,7 +148,12 @@ def test_fetch_failure_falls_back_to_local_prompt(monkeypatch):
 def test_langfuse_off_without_keys_uses_local_prompt(monkeypatch):
     from src.config import prompts
 
-    for name in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST", "LANGFUSE_BASE_URL"):
+    for name in (
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "LANGFUSE_BASE_URL",
+    ):
         monkeypatch.delenv(name, raising=False)
     assert prompts._fetch_langfuse_prompt() is None
 
@@ -160,12 +168,14 @@ class _Recorder:
         self.runs = {}
 
         class Handler(BaseCallbackHandler):
-            def on_chain_start(self, serialized, inputs, *, run_id, parent_run_id=None,
-                               metadata=None, **kwargs):
+            def on_chain_start(
+                self, serialized, inputs, *, run_id, parent_run_id=None, metadata=None, **kwargs
+            ):
                 outer.runs[run_id] = ("chain", parent_run_id, metadata or {})
 
-            def on_chat_model_start(self, serialized, messages, *, run_id, parent_run_id=None,
-                                    metadata=None, **kwargs):
+            def on_chat_model_start(
+                self, serialized, messages, *, run_id, parent_run_id=None, metadata=None, **kwargs
+            ):
                 outer.runs[run_id] = ("llm", parent_run_id, metadata or {})
 
         self.handler = Handler()
@@ -188,11 +198,14 @@ def _fake_handler(is_async):
 
     model = FakeListChatModel(responses=["ok"])
     if is_async:
+
         async def handler(request):
             return AIMessage(content=(await model.ainvoke("hi")).content)
     else:
+
         def handler(request):
             return AIMessage(content=model.invoke("hi").content)
+
     return handler
 
 
