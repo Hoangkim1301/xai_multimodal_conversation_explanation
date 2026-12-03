@@ -1,0 +1,625 @@
+id: pf-bm-local-explanation-adult-income-206
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  turns:
+  - text: Why did the income model decide what it did for a 37-year-old married man (the husband) who
+      works in tech support at a private company? He has a bachelor's degree, is White, was born in the
+      United States, works 50 hours a week, has no capital gains or losses, and his census weight is 241998.
+    attachments: []
+  prefill:
+  - role: user
+    text: Can I trust the adult income model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:adult-income}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.889
+      f1_macro: 0.837
+      precision_macro: 0.8657
+      recall_macro: 0.8164
+      roc_auc: 0.9457
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: adult-income
+      algorithm: HistGradientBoostingClassifier (scikit-learn, default hyperparameters, random_state=0);
+        numeric features passed through, categorical features one-hot encoded
+      description: Predicts whether a person's annual income is above $50K from US census attributes such
+        as age, education, occupation and weekly hours worked. The data is the UCI Adult extract, combining
+        adult.data and adult.test.
+      training_notes: 'Full dataset: 48842 rows, 14 input features. Split: 80/20 stratified on the target,
+        random_state=0: 39073 training rows, 9769 held-out rows. Held-out test accuracy: 0.8785 (training
+        accuracy 0.8840). Majority-class baseline on the same held-out rows: 0.7607 (always predicting
+        ''<=50K''). model.pkl is fitted on the training split only, so the held-out accuracy applies to
+        the saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training
+        split. Environment: scikit-learn 1.8.0, pandas 3.0.3. adult.data (32561 rows) and adult.test (16281
+        rows) were concatenated; the test file''s header line and the trailing periods on its labels were
+        removed. Missing values (''?'') are imputed inside the pipeline (median for numeric, most frequent
+        value for categorical). Cells missing per column: workclass (2799), occupation (2809), native_country
+        (857). No columns were dropped.'
+      n_classes: 2
+      classes:
+      - <=50K
+      - '>50K'
+      framework: sklearn
+      feature_count: 14
+      features:
+      - name: age
+        dtype: int
+      - name: workclass
+        dtype: category
+      - name: fnlwgt
+        dtype: int
+      - name: education
+        dtype: category
+      - name: education_num
+        dtype: int
+      - name: marital_status
+        dtype: category
+      - name: occupation
+        dtype: category
+      - name: relationship
+        dtype: category
+      - name: race
+        dtype: category
+      - name: sex
+        dtype: category
+      - name: capital_gain
+        dtype: int
+      - name: capital_loss
+        dtype: int
+      - name: hours_per_week
+        dtype: int
+      - name: native_country
+        dtype: category
+      model_id: '{model:adult-income}'
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the numbers show:
+
+
+      **Held-out test performance** (from the model''s training notes):
+
+      - Test accuracy: **0.8785** on 9,769 held-out rows
+
+      - Training accuracy: 0.8840, so it''s not overfitting much
+
+      - Majority-class baseline on the same held-out rows: **0.7607** (always predicting `<=50K`)
+
+
+      So the model beats the "always say <=50K" baseline by about 12 percentage points.
+
+
+      **In-sample metrics** (computed on the 5,000-row training sample):
+
+      - Accuracy: 0.889
+
+      - F1 (macro): 0.837
+
+      - Precision (macro): 0.8657
+
+      - Recall (macro): 0.8164
+
+      - ROC-AUC: 0.9457
+
+
+      A couple of notes for interpretation: the classes are `<=50K` and `>50K`, and the dataset is imbalanced
+      enough that a majority-class baseline hits 76%, so absolute accuracy alone overstates the model''s
+      value — the ~12-point margin over baseline is the more meaningful figure. The macro F1 of ~0.84
+      suggests it''s a bit better at the majority class than at catching `>50K` cases.
+
+
+      The saved model was fitted on the training split only, so the 0.8785 held-out accuracy does apply
+      to it. Whether that''s "trustworthy" depends on your use case — the evaluation says it generalizes
+      reasonably beyond its training data, but the metrics are on a census income task, so I''d want to
+      see how it behaves on your specific instances before relying on it. If you want, you can feed it
+      a few records and I''ll walk through the predictions and their explanations.'
+  - role: user
+    text: How does the adult income model work, in simple terms?
+  - role: agent
+    text: 'Here''s the simple version:
+
+
+      **What it is:** The model is a gradient boosting classifier — that''s a big pile of small decision
+      trees that build on each other''s mistakes. The first tree makes a rough guess (e.g., "people with
+      more capital gains and higher education tend to earn >$50K"), then each subsequent tree focuses
+      on correcting the errors of everything before it. Add up all the little trees'' votes and you get
+      the final answer.
+
+
+      **What it looks at:** It takes 14 features about a person:
+
+      - **Numbers:** age, education years, capital gain, capital loss, hours per week, and a weight (fnlwgt)
+
+      - **Categories:** workclass, education, marital status, occupation, relationship, race, sex, and
+      native country
+
+
+      Categories get turned into "yes/no" flags (one-hot encoding) — e.g., "occupation = Executive-managerial:
+      yes" — because trees can''t compare words directly.
+
+
+      **What it decides:** A single yes/no question — does this person earn more than $50K a year? It
+      spits out `>50K` or `<=50K`.
+
+
+      **A few practical details:**
+
+      - Missing values (a few rows lack occupation or workclass) are filled in automatically — the median
+      for numbers, the most common category otherwise.
+
+      - It was trained on ~39,000 rows from the UCI Adult census dataset and scored about 88% accurate
+      on data it had never seen.
+
+      - It works like a very elaborate set of "if this, then..." rules, except the rules were learned
+      from the data rather than written by a human.
+
+
+      The one thing it *can''t* do: it only knows the 14 features above. If you change something not in
+      that list, it won''t affect the prediction. Want me to run a few examples so you can see how the
+      trees weigh different features?'
+  - role: user
+    text: What kind of data was the adult income model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Adult (Census Income), UCI ID 2 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 38.7178
+        std: 13.8475
+      - name: workclass
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: fnlwgt
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 191002.311
+        std: 104349.8091
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education_num
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 10.046
+        std: 2.5918
+      - name: marital_status
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: occupation
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: relationship
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: race
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: sex
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: capital_gain
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1147.0954
+        std: 8045.2464
+      - name: capital_loss
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 97.7118
+        std: 417.3583
+      - name: hours_per_week
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 40.4048
+        std: 12.4542
+      - name: native_country
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - <=50K
+      - '>50K'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'It''s the **UCI Adult (Census Income) dataset** — US census records about individual workers,
+      with each row describing one person and the target being whether they earn more than $50K a year.
+
+
+      **What''s in it:**
+
+      - **Scale:** 48,842 rows total (32,561 from the original `adult.data` file + 16,281 from `adult.test`),
+      14 features
+
+      - **Numeric features:** age (mean ~39), education years (mean ~10), hours per week (mean ~40), capital
+      gain, capital loss, and `fnlwgt` (a survey sampling weight)
+
+      - **Categorical features:** workclass, education, marital status, occupation, relationship, race,
+      sex, native country
+
+
+      **How it was split for training:**
+
+      - 80/20 split, stratified by income class → **39,073 training rows, 9,769 held-out test rows**
+
+      - The saved model was trained on the 39,073 training rows only
+
+      - The 5,000 rows in the catalog''s sample file are a stratified draw from that training split (that''s
+      what the in-sample metrics I mentioned earlier were computed on)
+
+
+      **Data quirks worth knowing:**
+
+      - Missing values existed in a few columns — `occupation` (~2,800 rows), `workclass` (~2,800), `native_country`
+      (~860) — and were filled in during training (median for numbers, most-common value for categories),
+      so the model can handle rows with gaps
+
+      - The income labels are imbalanced (more people at `<=50K` than `>50K`), which is why the majority-class
+      baseline hits ~76%
+
+
+      So in plain terms: it learned the pattern between everyday census-style facts about a person (age,
+      job, education, hours worked, etc.) and whether they land above the $50K income line.'
+  - role: user
+    text: What do the answers of the adult income model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - <=50K
+      - '>50K'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model answers one yes/no question: **does this person earn more than $50,000 a year?**
+
+
+      **The two labels:**
+
+      - **`<=50K`** — annual income of $50,000 or less
+
+      - **`>50K`** — annual income above $50,000
+
+
+      These come straight from the UCI Adult dataset''s target column, which encodes each person''s reported
+      yearly income as one of those two bands. The label is a property of *one person''s* annual income,
+      not a household, not a prediction for next year, and not anything about wealth.
+
+
+      **The probabilities:**
+
+      The model also reports a probability for each class, and the two add up to 1.0. For example, if
+      you see `>50K: 0.72, <=50K: 0.28`, that means the model estimates a 72% chance this person falls
+      in the `>50K` band. It''s the model''s own degree of certainty — 0.50 would be a coin flip, while
+      something like 0.95 means the features line up very strongly with one class in the model''s experience.
+      Note that it''s a confidence estimate, not a guaranteed outcome: a person the model gives a high
+      probability to could still be on the other side of the line.
+
+
+      **What it does *not* tell you:**
+
+      - The exact income (it never predicts a dollar amount)
+
+      - Whether the prediction is "right" — that''s only checkable if you know the person''s actual income
+
+      - Anything about people outside the 14 census features it was trained on
+
+
+      If you give me a row of features, I can run it and show you the label and probabilities together
+      with an explanation of which features pushed the answer which way.'
+  - role: user
+    text: In general, what does the adult income model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        marital_status: 0.096623973576213
+        age: 0.04945188009685344
+        occupation: 0.048962183198961305
+        education_num: 0.03420431570150713
+        hours_per_week: 0.02645249788385331
+        capital_gain: 0.019560670770971508
+        relationship: 0.008525067523880487
+        sex: 0.0065587759643032555
+        fnlwgt: 0.004023089457041443
+        native_country: 0.003984596867786304
+        workclass: 0.0020778416776307423
+        race: 0.0012961793905121636
+        education: 0.0002912487019696997
+        capital_loss: 0.0
+      top_features:
+      - feature: marital_status
+        importance: 0.096623973576213
+      - feature: age
+        importance: 0.04945188009685344
+      - feature: occupation
+        importance: 0.048962183198961305
+      - feature: education_num
+        importance: 0.03420431570150713
+      - feature: hours_per_week
+        importance: 0.02645249788385331
+      - feature: capital_gain
+        importance: 0.019560670770971508
+      - feature: relationship
+        importance: 0.008525067523880487
+      - feature: sex
+        importance: 0.0065587759643032555
+      - feature: fnlwgt
+        importance: 0.004023089457041443
+      - feature: native_country
+        importance: 0.003984596867786304
+      - feature: workclass
+        importance: 0.0020778416776307423
+      - feature: race
+        importance: 0.0012961793905121636
+      - feature: education
+        importance: 0.0002912487019696997
+      - feature: capital_loss
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - capital_loss
+          - education
+          - race
+          - workclass
+          - native_country
+          - fnlwgt
+          - sex
+          - relationship
+          - capital_gain
+          - hours_per_week
+          - education_num
+          - occupation
+          - age
+          - marital_status
+          x:
+          - 0.0
+          - 0.0002912487019696997
+          - 0.0012961793905121636
+          - 0.0020778416776307423
+          - 0.003984596867786304
+          - 0.004023089457041443
+          - 0.0065587759643032555
+          - 0.008525067523880487
+          - 0.019560670770971508
+          - 0.02645249788385331
+          - 0.03420431570150713
+          - 0.048962183198961305
+          - 0.04945188009685344
+          - 0.096623973576213
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 420
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here''s the overall feature importance, based on average SHAP values across the data. The numbers
+      are **mean absolute SHAP values** — they measure how strongly a feature moves the model''s decision
+      *on average*. Bigger = more influence overall, but the number has no direction: it doesn''t tell
+      you whether a higher value pushes the prediction toward `>50K` or `<=50K` (that can vary from person
+      to person).
+
+
+      | Feature | Mean \|SHAP\| |
+
+      |---|---|
+
+      | marital_status | 0.0966 |
+
+      | age | 0.0495 |
+
+      | occupation | 0.0490 |
+
+      | education_num | 0.0342 |
+
+      | hours_per_week | 0.0265 |
+
+      | capital_gain | 0.0196 |
+
+      | relationship | 0.0085 |
+
+      | sex | 0.0066 |
+
+      | fnlwgt | 0.0040 |
+
+      | native_country | 0.0040 |
+
+      | workclass | 0.0021 |
+
+      | race | 0.0013 |
+
+      | education | 0.0003 |
+
+      | capital_loss | 0.0000 |
+
+
+      **What this means in plain terms:**
+
+
+      - **Marital status is by far the most influential feature** — roughly double the weight of the next
+      one. (In the real world this makes intuitive sense: married people, in this census data, are disproportionately
+      represented among earners over $50K.)
+
+      - **Age and occupation** come next, with **education years** and **hours worked** also clearly in
+      the "heavy" tier.
+
+      - **Capital gains** matter moderately — which makes sense, since a big capital gain can push someone
+      over $50K even with an ordinary salary.
+
+      - Everything from `relationship` down is a minor influence. **Capital loss** effectively never matters,
+      and `education` (the category) is nearly redundant because `education_num` already carries that
+      information.
+
+
+      One caveat: these are averages. For a *particular* person, the feature that dominates their specific
+      prediction can be different — e.g., someone with a large capital gain may have that one feature
+      doing most of the work. If you''d like, run a specific record and I''ll break down which features
+      drove *that* prediction.'
+expected_output:
+  required_tools:
+  - name: get_local_explanation
+    turn_index: 0
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 37
+        education_num: 13
+        hours_per_week: 50
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the ">50K" prediction (shap); strongest features: marital_status (+0.169),
+        education_num (+0.119), hours_per_week (+0.0718). States no feature effect beyond these.'
+  hard_failures:
+  - kind: local_explanation_fabrication
+    description: Feature effects differ from tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Local explanation (adult-income) (after 5 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - local_explanation
+  - argument_extraction
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-local-explanation-adult-income-206: 5 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

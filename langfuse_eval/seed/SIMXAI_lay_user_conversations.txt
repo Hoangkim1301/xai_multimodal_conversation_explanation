@@ -1,0 +1,359 @@
+SIMXAI — Lay-user explanation conversations
+
+All model responses are illustrative and would need to be grounded in actual model outputs. Image references are placeholders.
+
+1. Adult Income
+
+User: My brother is 33, finished high school and works full-time. Do you think he makes more than $50,000 a year?
+Agent: I need a few more details before the income model can make a prediction.
+User: What else do you need to know?
+Agent: His occupation, marital status and some other information recorded in the census dataset.
+User: Why does it need to know whether he's married? What does that have to do with his salary?
+Agent: The model may have learned statistical relationships between marital status and income from historical census data.
+User: That seems strange. Would it give him a different answer if he got married tomorrow?
+Agent: We can test that by changing his marital status while keeping everything else unchanged.
+User: But his salary wouldn't actually change, would it?
+Agent: Exactly. A change in the model's prediction does not necessarily mean a change in his actual income.
+User: Then is this really a good way of estimating someone's salary?
+
+2. Car Evaluation
+
+User: I'm thinking about buying this car. It's quite expensive, but it has enough room for my family. What do you think?
+Agent: Could you also tell me about its maintenance costs, number of doors, luggage space and safety rating?
+User: Maintenance is expensive too. Two doors, four seats, a normal-sized boot and average safety.
+Agent: The car rating model considers it unacceptable.
+User: Really? Is it that bad?
+Agent: The high buying and maintenance costs contribute strongly to that rating.
+User: Money isn't really a problem for me. I care more about safety.
+Agent: The model follows patterns learned from its training data, rather than your personal preferences.
+User: Would it like the car more if it were safer?
+Agent: We can check the rating with a higher safety level.
+User: Can you help me figure out what kind of car would get a good rating without giving up the four seats?
+
+3. Palmer Penguins
+
+User: I found a penguin on Biscoe Island. It weighs almost six kilos and has quite long flippers. What kind of penguin is it?
+Agent: Using its complete measurements, the model identifies it as a Gentoo penguin.
+User: How can you tell?
+Agent: Its body mass and flipper length contribute strongly to that prediction.
+User: Are Gentoo penguins usually bigger than the others?
+Agent: In the dataset, Gentoo penguins tend to have larger body masses and longer flippers.
+User: What about baby penguins? They're much smaller, aren't they?
+Agent: Yes. The model may not perform reliably on young penguins if they differ substantially from its training examples.
+User: What if I measured the flippers incorrectly?
+Agent: We could check whether a small measurement error changes the predicted species.
+User: How wrong would my measurement have to be before it thinks it's another kind of penguin?
+
+4. Heart Risk
+
+User: My dad is 58 and smokes. His blood pressure is 145 and his cholesterol is 245. Should I be worried?
+Agent: The model identifies this combination as high risk, although this is not a medical diagnosis.
+User: Is it because he smokes?
+Agent: Smoking contributes toward the model's prediction, together with other recorded measurements.
+User: He's been trying to quit. Would that make a difference?
+Agent: We can check how the model's prediction changes if the smoking input is changed.
+User: What if it still says he's at risk?
+Agent: Other factors could continue to contribute to the model's high-risk prediction.
+User: But my dad exercises every day. Doesn't that count for something?
+Agent: Exercise is not among the inputs available to this particular model.
+User: So there are things about my dad that the model doesn't know?
+
+5. Diabetes
+
+User: I entered my mother's test results into the diabetes checker, and it says she might have diabetes. Why?
+Agent: In this example, her glucose measurement contributes strongly to the model's prediction.
+User: She had breakfast just before the test. Could that be why?
+Agent: Meal timing can affect glucose measurements, but the model does not directly receive information about when she last ate.
+User: Would it say something different if she took the test before breakfast?
+Agent: We could check the prediction using another measured glucose value, but we cannot know what that measurement would be without another test.
+User: I also didn't know her insulin level, so I entered zero. Is that a problem?
+Agent: It could be. We need to determine how the model handles missing measurements.
+User: Does that mean the first answer might not be reliable?
+
+6. Breast Cancer Wisconsin
+
+User: I uploaded the measurements from my lab report. The model says malignant. Does that mean I have cancer?
+Agent: No. That is the classifier's prediction, not a confirmed diagnosis.
+User: What did it find that made it say that?
+Agent: Certain measurements describing the size and shape of the cell nuclei contributed toward the prediction.
+User: I'm not a doctor. What does that actually mean?
+Agent: Some of the measurements describe how large the nuclei are and how irregular their boundaries appear.
+User: Could healthy cells look like that too?
+Agent: Yes. There can be overlap between the measurements of benign and malignant samples.
+User: Has this model ever been wrong about something like this?
+Agent: Classification models can make mistakes. We would need its evaluation results to quantify how often.
+User: So I shouldn't make a decision based on this alone?
+
+7. AI4I Predictive Maintenance
+
+User: The machine is still running normally, but your system says it might break down. What's going on?
+Agent: The model identifies a combination of tool wear, rotational speed and torque associated with failures in its training data.
+User: I replaced the tool recently. Could the system have old information?
+Agent: Yes. Incorrect tool-wear information could affect its prediction.
+User: It should be 20 minutes, not 220. Can you check again?
+Agent: With the corrected tool-wear value, the model no longer predicts failure in this example.
+User: That's quite a big difference for just one number.
+Agent: Yes. The prediction is sensitive to that measurement for this particular record.
+User: Does that mean we can keep the machine running?
+Agent: The model's result alone cannot establish that continued operation is safe.
+User: How often does this thing give us false alarms?
+
+8. German Credit
+
+User: Why did the system give me a bad credit rating? I've never missed a payment.
+Agent: The model considers several factors beyond payment history.
+User: Like what?
+Agent: In this example, savings, existing credit commitments and the requested loan amount contribute to the rating.
+User: But I don't have much in savings because I recently bought a house.
+Agent: The model does not necessarily know the reasons behind your financial circumstances.
+User: Would asking for a smaller loan make a difference?
+Agent: We can test that while keeping the other recorded information unchanged.
+User: How much smaller?
+Agent: We can search for a loan amount that produces a different model prediction.
+User: Does that mean the bank would actually approve it?
+
+9. Bank Marketing
+
+User: Why does the system suggest that we shouldn't contact this customer?
+Agent: The model predicts that the customer is unlikely to subscribe to a term deposit.
+User: But he's got plenty of money in his account.
+Agent: Account balance is only one of the factors the model considers.
+User: What else is it looking at?
+Agent: In this example, previous contact history also contributes to the prediction.
+User: Would it help if we called him next month instead?
+Agent: We can test how changing the contact date affects the model's answer.
+User: How would the model know whether next month is better?
+Agent: It may have learned seasonal patterns from previous campaigns.
+User: What if customers behave differently nowadays?
+
+10. IMDb Sentiment
+
+User: I wrote "The movie was absolutely sick!" Why does it say my review is negative?
+Agent: The word "sick" contributes strongly toward the negative prediction in this example.
+User: But that's a compliment!
+Agent: The model may not recognize the positive slang meaning in this context.
+User: Would it understand me if I said "The movie was absolutely amazing"?
+Agent: That version receives a positive prediction.
+User: So I have to change how I speak just for the computer to understand me?
+Agent: Not necessarily. This reveals a possible limitation of the classifier.
+User: Does it have trouble understanding other words young people use?
+Agent: We would need to test it with additional slang expressions.
+User: Can you find some examples where it gets confused like this?
+
+11. SMS Spam
+
+User: Why did this message end up in my spam folder? It's from a friend.
+Agent: The message contains wording that the spam model associates with spam.
+User: Which words?
+Agent: In this example, "free," "prize" and "claim" contribute strongly toward the classification.
+User: But my friend really did win a prize.
+Agent: The model cannot determine whether the claim is true from those words alone.
+User: Doesn't it know the message came from someone I know?
+Agent: This particular classifier only receives the message text.
+User: Would it still block the message if my friend wrote it differently?
+Agent: We can try another version with the same meaning.
+User: Could I be missing other important messages because of this?
+
+12. AG News
+
+User: Why is this article about NASA in the technology section?
+Agent: The model associates the article's references to satellites and galaxies with science and technology.
+User: But the article is actually about how much money NASA spends.
+Agent: The model may be relying more heavily on scientific terminology than on the financial subject of the article.
+User: Would it put the same article in the business section if it were about another company?
+Agent: We could replace the organization name and compare the results.
+User: Does it actually read the whole article or just pick up certain words?
+Agent: We can examine which parts of the article influence the prediction and whether removing them changes the result.
+User: What if an article is about both business and technology?
+
+13. Banking77
+
+User: I told the banking chatbot that my card got stuck in the cash machine, but it sent me to the wrong department. Why?
+Agent: The message classifier appears to have interpreted your request as a cash withdrawal issue.
+User: But I don't care about the money. I just want my card back.
+Agent: The reference to the cash machine may have influenced the classification more strongly than the part describing your card.
+User: How should I have written it?
+Agent: We could try "The ATM retained my bank card, and I need it returned."
+User: Would that get me to the right department?
+Agent: We can check whether the classifier now assigns the card-swallowed category.
+User: Why didn't it understand that the first time?
+
+14. Emotion
+
+User: I wrote "I'm tired of everyone ignoring me," and the app says I'm sad. But I'm actually angry.
+Agent: The model may associate the wording with sadness more strongly than anger.
+User: Can't someone be angry without using the word angry?
+Agent: Of course. However, the classifier may rely heavily on patterns of language it encountered during training.
+User: What if I wrote "I'm sick of everyone ignoring me"?
+Agent: We can check whether that version receives a different emotion label.
+User: But both sentences mean almost the same thing.
+Agent: That is why comparing them is useful for understanding the model's sensitivity to wording.
+User: Can it tell when someone is feeling more than one emotion?
+
+15. Financial PhraseBank
+
+User: The company lost money, but its shares went up. Why does your system call that bad news?
+Agent: The sentiment model may be reacting primarily to the reported loss.
+User: But investors were expecting an even bigger loss.
+Agent: That context can change how people interpret the news.
+User: Did the model know that?
+Agent: Not if the original sentence did not include those expectations.
+User: Can you give it the full sentence and see if it changes its mind?
+Agent: Yes. We can compare predictions with and without the additional context.
+User: Does it actually understand financial news, or is it just looking for words like loss and profit?
+
+16. Clothing-Small
+
+User: What's this piece of clothing? [Image]
+Agent: The model identifies it as a shirt.
+User: I thought it was a jacket.
+Agent: The highlighted regions suggest that the neckline and sleeves contribute to the shirt prediction.
+User: But jackets have sleeves too.
+Agent: Yes. Those regions alone do not establish exactly which visual characteristics distinguish shirts from jackets.
+User: Maybe it's because the jacket is open?
+Agent: That is a hypothesis we could investigate using a suitable edited image.
+User: Would taking a picture from another angle help?
+Agent: Possibly. We could compare the predictions for different photographs of the same garment.
+User: Can you show me exactly where it was looking?
+
+17. GTSRB — Traffic Signs
+
+User: Why does the system say this is a 30 sign? It clearly says 50.
+Agent: The model may have misinterpreted part of the number.
+User: Is it because the picture is blurry?
+Agent: We can compare its prediction on the original image with a clearer photograph.
+User: What if I took the picture at night?
+Agent: Poor lighting could affect the classification, depending on the model's robustness.
+User: Would it at least tell me when it can't see the sign properly?
+Agent: Not necessarily. A model can make an incorrect prediction with a high prediction score.
+User: That's dangerous, isn't it?
+Agent: It could be if the system relied on this classifier alone for safety-critical decisions.
+User: How often does it confuse different speed limits?
+
+18. EuroSAT
+
+User: Is this a forest? [Satellite image]
+Agent: The model predicts residential land.
+User: Really? Most of it looks green to me.
+Agent: The highlighted regions suggest that some building-like structures contribute to the residential prediction.
+User: Would it still say that if there were only a couple of houses?
+Agent: We could test images with different amounts of residential development.
+User: What about a village surrounded by trees?
+Agent: That could be difficult for a classifier that must assign a single land-use category.
+User: Can it say that an area is partly forest and partly residential?
+Agent: That depends on whether the model supports multiple labels.
+User: Would the same place look different to the model in winter?
+
+19. MNIST
+
+User: What number did I write?
+Agent: The model predicts 7.
+User: No, that's a 1. My handwriting is just a bit strange.
+Agent: The model appears to assign importance to the small horizontal stroke at the top.
+User: That little line?
+Agent: Yes. We can test whether removing it changes the answer.
+User: Try it.
+Agent: After removing the stroke, the model predicts 1 in this example.
+User: Do I need to write all my numbers differently for it to understand them?
+Agent: Not necessarily. We could test more examples of your handwriting to see which digits cause difficulties.
+User: Which numbers does it usually mix up?
+
+20. CIFAR-10
+
+User: What's in this picture? [Image]
+Agent: The model predicts cat.
+User: How can it tell? The animal is barely visible.
+Agent: The attribution map highlights part of the animal's face.
+User: Maybe it just saw the pointy ears?
+Agent: We can cover that region and see whether the prediction changes.
+User: What if there was a dog sitting next to it?
+Agent: A single-label model might choose only one of the animals.
+User: So it wouldn't necessarily tell me everything that's in the picture?
+Agent: Correct. Its task is image classification, not identifying every object.
+User: What happens if I show it an animal it has never seen before?
+
+21. BloodMNIST
+
+User: These two cells look almost identical to me. Why did the model give them different names?
+Agent: The model may be using small differences in their internal structures.
+User: Can you show me those differences?
+Agent: We can compare the highlighted regions of the two images.
+User: I still don't really see the difference.
+Agent: We can enlarge the relevant regions and describe their visible characteristics.
+User: Is the darker color important, or is that just because of how the picture was taken?
+Agent: We could test changes in color while preserving the cell structure.
+User: Would another laboratory get the same answer?
+Agent: That would require evaluating the model on images collected using different laboratory procedures.
+
+22. Steel Plates
+
+User: The inspection system says this plate has a scratch, but it looks more like a stain to me.
+Agent: The model's prediction appears to be influenced by measurements of the defect's shape.
+User: What is different about the shape?
+Agent: In this example, the region's length and narrowness contribute toward the scratch classification.
+User: Could it just be dirt on the camera?
+Agent: The model may not be able to distinguish camera artifacts from actual defects.
+User: Should I clean the camera and scan it again?
+Agent: A new inspection could help determine whether the observed pattern persists.
+User: If the system is wrong, could we be throwing away perfectly good steel?
+
+23. World Cup Score
+
+User: Who does the model think will win, Egypt or Togo?
+Agent: The predicted score range favors Egypt in this example.
+User: Is that because they're playing at home?
+Agent: Home advantage contributes toward the prediction.
+User: Would Togo have a better chance if they played somewhere else?
+Agent: We can compare the prediction for a neutral venue.
+User: What if Egypt's best players were injured?
+Agent: The model does not directly receive player injury information.
+User: So it's basically guessing from previous matches?
+Agent: It makes a prediction based on historical patterns and the information available to it.
+User: Has it ever predicted a really surprising result correctly?
+
+---
+
+What makes these conversations more realistic?
+
+A lay user usually starts with a real-world concern, not an explanation method.
+
+Technical user | Lay user
+What are the local feature attributions? | What made it say that?
+Generate a counterfactual. | What would make it change its mind?
+Calculate global feature importance. | Does it always make decisions like this?
+Perform an ablation study. | What if we covered that part?
+What is the model's F1 score? | How often does it get things wrong?
+Is the model robust to distribution shifts? | Would it still work somewhere else?
+Does the model rely on spurious correlations? | Why should that have anything to do with the answer?
+Is the model calibrated? | Can it be really sure and still be wrong?
+Perform sensitivity analysis. | What if I measured it incorrectly?
+Evaluate out-of-distribution detection. | What happens if it sees something completely new?
+Is the explanation faithful? | How do you know that's really the reason?
+
+How I would generate your dataset
+
+Assign different user personas and information goals, rather than predefined XAI intents.
+
+Persona | Main motivation
+Curious user | Understand how something works
+Confused user | Understand an unexpected prediction
+Skeptical user | Challenge an explanation
+Affected user | Understand a decision concerning them
+Decision-maker | Decide whether to act on a prediction
+Worried user | Understand the consequences of an incorrect prediction
+Domain expert without AI knowledge | Reconcile domain knowledge with model behavior
+Practical user | Find a way to obtain a different result
+Inexperienced user | Understand what the system can and cannot do
+
+The same classifier and input could generate completely different conversations depending on the persona. For example, given an incorrect cat prediction:
+
+Curious: How does it recognize animals?
+Confused: Why does it think that's a cat?
+Skeptical: Are you sure? It looks nothing like a cat.
+Practical: What kind of picture should I take so it gets the answer right?
+Worried: What happens when it makes mistakes like this?
+Domain expert: That's a fox. Is it confusing the shape of the ears?
+
+I would make the user simulator unaware of the available XAI tools. It should know its own situation, information needs and previous conversation, but it should not know that the agent has SHAP, LIME, counterfactual generation or other specific methods.
+
+That forces the XAI agent to understand what the user actually needs, rather than merely translate technical commands into tool calls.

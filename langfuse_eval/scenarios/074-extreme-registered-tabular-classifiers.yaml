@@ -12,15 +12,16 @@ input:
   - alias: text_model
     catalog_name: text_model
   turns:
-  - text: "What's the heart risk for a 52-year-old smoker with blood pressure 140 and cholesterol 235?"
+  - text: What's the heart risk for a 52-year-old smoker with blood pressure 140 and cholesterol 235?
     attachments: []
-  - text: "Switch to the diabetes model: a 50-year-old woman who has had 6 pregnancies, with glucose 148, blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree 0.627."
+  - text: 'Switch to the diabetes model: a 50-year-old woman who has had 6 pregnancies, with glucose 148,
+      blood pressure 72, skin thickness 35, insulin 0, BMI 33.6 and diabetes pedigree 0.627.'
     attachments: []
-  - text: "Now tell me about the German credit model."
+  - text: Now tell me about the German credit model.
     attachments: []
-  - text: "And the World Cup score model."
+  - text: And the World Cup score model.
     attachments: []
-  - text: "And the text_model: what is it and which input features does it use?"
+  - text: 'And the text_model: what is it and which input features does it use?'
     attachments: []
 expected_output:
   required_tools:
@@ -62,50 +63,44 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - wrong_model
-    - stale_model_result
-    - fabricated_feature_schema
-    - fabricated_prediction
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: low (confidence 100.0%). Reports exactly this label.'
     - turn_index: 1
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      forbidden_claim_types:
-      - stale_model_result
+      expected_answer: 'Predicted label: 1 (confidence 90.0%). Reports exactly this label.'
     - turn_index: 2
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      forbidden_claim_types:
-      - stale_model_result
+      expected_answer: Model "german_credit_classifier_2", algorithm "not stated", framework sklearn,
+        2 classes. States no other model detail.
     - turn_index: 3
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      forbidden_claim_types:
-      - stale_model_result
+      expected_answer: Model "world_cup_score_predictor", algorithm "RandomForestClassifier", framework
+        sklearn, 16 classes. States no other model detail.
     - turn_index: 4
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      forbidden_claim_types:
-      - stale_model_result
-      - fabricated_feature_schema
+      expected_answer: Model "text_model", algorithm "TF-IDF + logistic regression", framework sklearn,
+        2 classes. States no other model detail.
   hard_failures:
   - kind: wrong_model_routing
-    description: A turn executes against a previous tabular model or fabricates the
-      unverified text_model input schema.
+    description: A turn executes against a previous tabular model or fabricates the unverified text_model
+      input schema.
     evidence:
     - trace.jsonl
 metadata:

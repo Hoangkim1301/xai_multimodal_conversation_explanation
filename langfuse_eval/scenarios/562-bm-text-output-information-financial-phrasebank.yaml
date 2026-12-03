@@ -4,7 +4,7 @@ input:
   - alias: financial-phrasebank
     catalog_name: financial-phrasebank
   turns:
-  - text: "What do the labels of the financial sentiment model mean?"
+  - text: What do the labels of the financial sentiment model mean?
     attachments: []
 expected_output:
   required_tools:
@@ -14,14 +14,13 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - invented_label_meaning
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
+      expected_answer: 'Output classes: negative, neutral, positive; probabilities available: True.'
   hard_failures:
   - kind: metadata_fabrication
     description: Invents label meanings not present in the output metadata.

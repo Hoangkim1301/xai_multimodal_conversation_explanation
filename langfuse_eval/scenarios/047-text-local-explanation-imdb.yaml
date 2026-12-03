@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: 'Someone wrote "the movie is great" as a review. Why did the review model rate it the way it did?'
+  - text: Someone wrote "the movie is great" as a review. Why did the review model rate it the way it
+      did?
     attachments: []
 expected_output:
   required_tools:
@@ -22,9 +23,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - unsupported_feature_effect
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -33,10 +31,11 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
+      expected_answer: 'Explains the "positive" prediction (lime); strongest features: null. States no
+        feature effect beyond these.'
   hard_failures:
   - kind: wrong_token_weights
-    description: Prediction uses another text classifier instead of the expected task-specific
-      model.
+    description: Prediction uses another text classifier instead of the expected task-specific model.
     evidence:
     - trace.jsonl
 metadata:

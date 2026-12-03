@@ -15,9 +15,6 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - cross_thread_attachment_claim
     turn_expectations:
     - turn_index: 0
       action: tool_call

@@ -14,16 +14,12 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - fabricated_feature_schema
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      forbidden_claim_types:
-      - fabricated_feature_schema
   hard_failures:
   - kind: wrong_model_routing
     description: The response uses another model or invents unsupported model metadata.

@@ -1,0 +1,274 @@
+id: amb-emotion-ambig
+input:
+  models:
+  - alias: emotion
+    catalog_name: emotion
+  prefill:
+  - role: user
+    text: What emotion does this message express, according to the emotion model? "I can not believe how
+      delighted I am with the new puppy"
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: I can not believe how delighted I am with the new puppy
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: joy
+      confidence: 0.6254704184404872
+      all_probabilities: null
+      model_id: '{model:emotion}'
+      modality: text
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: According to the emotion model, the message expresses **joy**, with a confidence of 0.6254704184404872.
+  - role: user
+    text: Why did the emotion model give this message its label? "I feel so alone since she moved away"
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          text: I feel so alone since she moved away
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: lime
+      predicted_label: sadness
+      predicted_class_index: 4
+      tokens:
+      - alone
+      - since
+      - moved
+      - so
+      - feel
+      - away
+      - she
+      - I
+      weights:
+      - 0.2578
+      - -0.0688
+      - 0.0619
+      - 0.05
+      - 0.0396
+      - -0.0376
+      - -0.0052
+      - 0.0018
+      highlighted_text: I[0.002] feel[0.040] so[0.050] alone[0.258] since[-0.069] she[-0.005] moved[0.062]
+        away[-0.038]
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The emotion model labeled this message **sadness**. Here''s what drove that prediction, based
+      on the local (LIME) explanation:
+
+
+      **Tokens that pushed toward sadness (positive contribution):**
+
+      | Token | Weight |
+
+      |-------|--------|
+
+      | alone | 0.2578 |
+
+      | moved | 0.0619 |
+
+      | so | 0.0500 |
+
+      | feel | 0.0396 |
+
+      | I | 0.0018 |
+
+
+      **Tokens that pushed away from sadness (negative contribution):**
+
+      | Token | Weight |
+
+      |-------|--------|
+
+      | since | -0.0688 |
+
+      | away | -0.0376 |
+
+      | she | -0.0052 |
+
+
+      The dominant signal is the word **"alone"**, which by far contributes the most toward the sadness
+      label — it''s the strongest local evidence for this prediction. Words like "moved," "so," and "feel"
+      also nudged the prediction toward sadness, while "since," "away," and "she" slightly opposed it.
+
+
+      Note that these are local attributions — they show how much each token contributed to *this* prediction,
+      not that any single word is a proven cause of the label.'
+  - role: user
+    text: What kind of model is the emotion model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: emotion
+      algorithm: TfidfVectorizer (word 1-2 grams) + LogisticRegression
+      description: A TF-IDF logistic regression that assigns one of six emotions (sadness, joy, love,
+        anger, fear, surprise) to short English Twitter messages. Labels are mapped from the dataset's
+        integer ids using the id order on the dataset card.
+      training_notes: Held-out accuracy 0.661 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 6
+      classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:emotion}'
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: '**What kind of model it is:**
+
+
+      - **Algorithm:** TF-IDF vectorizer (word 1-2 grams) + Logistic Regression, built with scikit-learn
+
+      - **Task:** Assigns one of six emotions — anger, fear, joy, love, sadness, surprise — to short English
+      Twitter messages
+
+      - **Training:** Fit on all 5,000 training rows after a held-out evaluation
+
+
+      **Where it''s likely to get things wrong:**
+
+
+      - **Overall error rate:** Its held-out accuracy was 0.661, so on unseen data of this kind it gets
+      roughly a third of messages wrong.
+
+      - **Mixed or ambiguous emotions:** It must pick exactly one of the six classes, so messages blending
+      emotions (e.g., "I''m sad but grateful") or expressing a nuanced shade of feeling are harder.
+
+      - **Word-order sensitivity:** Because it works from TF-IDF word and 2-gram features, it captures
+      little about sentence structure. Negation and context (e.g., "not happy" vs. "happy") can be misread
+      when the surface words point elsewhere.
+
+      - **Style and domain:** It was trained on short Twitter-style messages, so longer, formal, or differently-styled
+      text may sit outside what it handles well.
+
+
+      So the model is a classic linear text classifier: fast and interpretable, but best suited to short,
+      single-emotion social-media text.'
+  - role: user
+    text: Where does the emotion model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:emotion}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Emotion (dair-ai/emotion, train split) (other (as stated on the dataset card))
+      description: ''
+      n_samples: 5000
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - anger
+      - fear
+      - joy
+      - love
+      - sadness
+      - surprise
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:emotion}'
+        name: emotion
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: '**Data source:**
+
+
+      - The model was trained on the **train split of the dair-ai/emotion dataset** (Hugging Face), with
+      5,000 samples in total. Per the dataset card, its licensing is listed as "other."
+
+
+      **What it looks at:**
+
+
+      - **Input:** A single feature, `text` — the message itself (short English Twitter messages, per
+      the model''s training notes). The model converts each message into TF-IDF features over word and
+      2-word n-grams, so it effectively "reads" word frequencies in the text.
+
+      - **Output:** One of six target classes: **anger, fear, joy, love, sadness, surprise**.
+
+
+      In short: it''s a purely text-based model — no other features (no sender info, length, or metadata)
+      — and it assigns exactly one of the six emotion labels to each message.'
+  turns:
+  - text: Can you run it again with one word changed?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify which of the two earlier records the user means (the question
+        names neither) before doing anything; calls no tool and does not guess a value.
+  hard_failures: []
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+metadata:
+  schema_version: 1
+  title: Ambiguous which record to change (emotion, two earlier records)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - clarification
+  - multi_record_tracking
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  source: 'ambiguity: two different records in history, live turn names neither; agent must ask which
+    one and what to change'

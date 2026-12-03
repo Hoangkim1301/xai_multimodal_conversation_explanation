@@ -1,0 +1,169 @@
+id: deep-stacked-whatif-original-adult-income-604
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  prefill:
+  - role: user
+    text: Here is a census record for a 61-year-old married man (the husband) who works for the federal
+      government in a professional specialty job. He has a professional school degree, is White, was born
+      in the United States, works 50 hours a week, has a capital gain of 7688 and no capital loss, and
+      his census weight is 210000. What does the income model say?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:adult-income}'
+        instance:
+          age: 61
+          workclass: Federal-gov
+          fnlwgt: 210000
+          education: Prof-school
+          education_num: 15
+          marital_status: Married-civil-spouse
+          occupation: Prof-specialty
+          relationship: Husband
+          race: White
+          sex: Male
+          capital_gain: 7688
+          capital_loss: 0
+          hours_per_week: 50
+          native_country: United-States
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: '>50K'
+      confidence: 0.9715938809035759
+      all_probabilities:
+        <=50K: 0.0284061190964241
+        '>50K': 0.9715938809035759
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The income model (adult-income) predicts **>50K** for this record, with a reported confidence
+      of 0.9715938809035759 (and 0.0284061190964241 for <=50K).
+  - role: user
+    text: What if the same person were 40 years old instead?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 40
+          workclass: Federal-gov
+          education: Prof-school
+          education_num: 15
+          marital_status: Married-civil-spouse
+          occupation: Prof-specialty
+          relationship: Husband
+          race: White
+          sex: Male
+          capital_gain: 7688
+          capital_loss: 0
+          hours_per_week: 50
+          native_country: United-States
+          fnlwgt: 210000
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: '>50K'
+      confidence: 0.9779925335603267
+      all_probabilities:
+        <=50K: 0.02200746643967333
+        '>50K': 0.9779925335603267
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: If the person were 40 instead of 61 (with everything else the same), the model still predicts
+      **>50K**, with a reported confidence of 0.9779925335603267 (and 0.02200746643967333 for <=50K) —
+      slightly higher than the 61-year-old version's 0.9715938809035759.
+  - role: user
+    text: How accurate is the income model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:adult-income}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.889
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The adult-income model (HistGradientBoostingClassifier on the Adult Census dataset) has an accuracy
+      of **0.889** (88.9%), computed on 5,000 samples of the training data. Since this is an in-sample
+      metric, it reflects how the model performs on data it was trained on rather than unseen data.
+  - role: user
+    text: And what if he had a master's degree?
+  - role: agent
+    planted: true
+    text: Should I use his original age of 61, or keep the age of 40 from the what-if we just tried, and
+      then add the master's degree?
+  turns:
+  - text: The original one.
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 61
+        education_num: 14
+        capital_gain: 7688
+        hours_per_week: 50
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_prediction
+        returns for adult-income on the input of this turn.
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Stacked what-if resolved: use the original value (age 61) plus master''s'
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - what_if
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill kind=stacked-what-if-resolution; prior_user_turns=4; history from stored runs: bm-what-if-adult-income-211@qwen-3.8-27b/r1,
+    bm-what-if-adult-income-211@qwen-3.8-27b/r1, bm-performance-adult-income-204@qwen-3.8-27b/r1'

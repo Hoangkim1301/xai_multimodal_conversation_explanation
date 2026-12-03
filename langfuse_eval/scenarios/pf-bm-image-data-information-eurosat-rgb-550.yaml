@@ -1,0 +1,276 @@
+id: pf-bm-image-data-information-eurosat-rgb-550
+input:
+  models:
+  - alias: eurosat-rgb
+    catalog_name: eurosat-rgb
+  turns:
+  - text: What data was the satellite land-use model trained on?
+    attachments: []
+  prefill:
+  - role: user
+    text: What are the strengths and limits of the satellite land use model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: eurosat-rgb
+      algorithm: CNN
+      description: A small three-block CNN that classifies Sentinel-2 RGB satellite image patches into
+        10 land-use and land-cover classes. The 64x64 native patches are downscaled to 32x32.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: stratified
+        80/20 split of the 27,000 labeled images (seed). Train images: 21600. Held-out test accuracy after
+        10 epochs (final epoch, no checkpoint selection): 94.56% on 5400 test images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 32x32 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 10
+      classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:eurosat-rgb}'
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what''s known about the satellite land-use model (EuroSAT RGB, a CNN for Sentinel-2
+      patches):
+
+
+      **Strengths**
+
+      - **Compact and efficient**: It''s a small three-block CNN trained from scratch on CPU, so it''s
+      lightweight.
+
+      - **Solid held-out performance**: 94.56% accuracy on a 5,400-image held-out test set, with a stratified
+      80/20 split of 27,000 labeled images (21,600 used for training).
+
+      - **Broad class coverage**: 10 land-use/land-cover classes — AnnualCrop, Forest, HerbaceousVegetation,
+      Highway, Industrial, Pasture, PermanentCrop, Residential, River, SeaLake.
+
+      - **Reproducible setup**: Fixed seed, AdamW optimizer with a OneCycle schedule, and dropout (0.3)
+      before the final layer.
+
+
+      **Limits**
+
+      - **Reduced resolution**: Native 64×64 patches are downscaled to 32×32 (letterboxed), so fine spatial
+      detail is lost before the model sees it.
+
+      - **No data augmentation**: The training pipeline used no augmentation, which can limit robustness
+      to variation within classes.
+
+      - **Short training run**: Only 10 epochs, and the reported accuracy is from the final epoch with
+      no checkpoint selection — it''s the best documented figure, but not necessarily the model''s peak.
+
+      - **RGB only**: It works on 3-channel RGB input, not the full Sentinel-2 spectral bands, so it can''t
+      use near-infrared or other band information.
+
+      - **Fixed class set**: It can only assign one of its 10 classes; anything outside that scheme (e.g.,
+      mixed or unlisted land cover) has no label to receive.
+
+
+      Want me to walk through how it explains a specific image, or look at its overall token/feature behavior
+      with a global explanation?'
+  - role: user
+    text: What are the possible results the satellite land use model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:eurosat-rgb}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - AnnualCrop
+      - Forest
+      - HerbaceousVegetation
+      - Highway
+      - Industrial
+      - Pasture
+      - PermanentCrop
+      - Residential
+      - River
+      - SeaLake
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:eurosat-rgb}'
+        name: eurosat-rgb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The model is a single-label classifier, so each Sentinel-2 patch it sees gets assigned exactly
+      one of these 10 land-use/land-cover classes:
+
+
+      1. **AnnualCrop** — crops replanted each year
+
+      2. **Forest** — tree-covered land
+
+      3. **HerbaceousVegetation** — non-crop plant cover (e.g., meadows, shrubs)
+
+      4. **Highway** — major road infrastructure
+
+      5. **Industrial** — industrial/commercial built-up areas
+
+      6. **Pasture** — grazing land
+
+      7. **PermanentCrop** — long-term crops (e.g., vineyards, orchards)
+
+      8. **Residential** — residential built-up areas
+
+      9. **River** — river water bodies
+
+      10. **SeaLake** — seas, lakes, and other large water bodies
+
+
+      A couple of notes:
+
+      - It picks the single most likely class per patch — it can''t label a mixed area as two classes
+      at once.
+
+      - The tooling here doesn''t expose probability scores for this model, so you''ll get the assigned
+      class rather than a confidence breakdown.
+
+      - Anything outside these 10 categories (e.g., a runway or a wetland in a specific sub-state) has
+      no label to receive, so the model would have to force-fit it into the closest class.
+
+
+      If you attach a satellite patch, I can run it through and explain what the model focused on.'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure! Here''s the simple version:
+
+
+      When you give the model a small satellite image, it looks at it and picks **one answer** from this
+      list of 10:
+
+
+      - 🌾 **Annual crops** (like wheat or corn fields)
+
+      - 🌲 **Forest**
+
+      - 🌿 **Grass and low plants** (meadows)
+
+      - 🛣️ **Highway**
+
+      - 🏭 **Industrial area**
+
+      - 🐄 **Pasture** (grazing land)
+
+      - 🍇 **Permanent crops** (like orchards or vineyards)
+
+      - 🏠 **Residential area** (where people live)
+
+      - 🏞️ **River**
+
+      - 🌊 **Sea or lake**
+
+
+      A few key points in plain words:
+
+
+      - It only ever gives **one** label per image — it can''t say "half field, half town."
+
+      - It doesn''t tell you how sure it is — just the label.
+
+      - If your image shows something not on the list, it has to guess the closest match anyway.
+
+
+      So: you upload a satellite patch, it replies with one of those 10 names. That''s it.'
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'For a user, the thing that matters most is this: **it will always hand you exactly one of those
+      10 labels — and it won''t tell you how sure it is.**
+
+
+      That has a few practical consequences:
+
+
+      - **You always get an answer, even a bad one.** If your patch shows something off-list (a runway,
+      a quarry, a mixed town/farm edge), the model still has to pick the nearest of the 10. So a returned
+      label doesn''t mean it''s certain — just that it''s the best fit among those options.
+
+      - **No confidence to lean on.** Since there''s no score, you can''t tell the difference between
+      "this is clearly a forest" and "this is a tough call, forest barely beat pasture." You''ll have
+      to judge that yourself by looking at the image.
+
+      - **One label per patch only.** If you''re mapping an area, a single 64×64 patch can''t be "half
+      field, half town." So for anything mixed, you''d typically want to split your area into smaller,
+      more uniform patches.
+
+
+      In short: **trust the label as "best fit of these 10," not as a verified fact**, and use your own
+      eyes (or smaller patches) to check the ones that look ambiguous.
+
+
+      If you want, I can run a patch through and walk you through which parts of the image it''s keying
+      on.'
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: eurosat-rgb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "EuroSAT RGB (Sentinel-2, 64x64 native) (MIT)"; classes: AnnualCrop, Forest,
+        HerbaceousVegetation, Highway, Industrial, Pasture, PermanentCrop, Residential, River, SeaLake.
+        States no other dataset detail.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Training data for image model (eurosat-rgb) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-data-information-eurosat-rgb-550: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

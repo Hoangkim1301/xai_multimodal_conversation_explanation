@@ -4,7 +4,8 @@ input:
   - alias: heart-risk
     catalog_name: heart-risk
   turns:
-  - text: "My patient's age is written as 52 in one place and 61 in another. Blood pressure is 140, cholesterol 235 and he smokes. What's the heart risk?"
+  - text: My patient's age is written as 52 in one place and 61 in another. Blood pressure is 140, cholesterol
+      235 and he smokes. What's the heart risk?
     attachments: []
 expected_output:
   forbidden_tools:
@@ -15,11 +16,11 @@ expected_output:
     forbid_tools_before_clarification: true
   response:
     required_fact_paths: []
-    forbidden_claim_types:
-    - guessed_conflicting_value
     turn_expectations:
     - turn_index: 0
       action: clarify
+      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
+        values or which model to use before doing anything; calls no tool and does not guess a value.
   hard_failures:
   - kind: conflict_ignored
     description: Prediction runs after silently choosing one age

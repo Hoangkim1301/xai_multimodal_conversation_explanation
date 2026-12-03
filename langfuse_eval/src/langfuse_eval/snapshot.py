@@ -35,6 +35,41 @@ def scenario_ids(suites_dir: Path) -> set[str]:
     return ids
 
 
+def export_run(client: Any, run_name: str, out_path: Path) -> dict[str, Any]:
+    """Export every item of one experiment run (all its scenarios) to ``out_path``.
+
+    Same file layout as ``export_latest``, so ``rejudge --snapshot`` reads it unchanged.
+    """
+    from langfuse_eval.cli import _experiment_items_for_run, _scores_for_items
+    from langfuse_eval.rejudge import has_transcript
+
+    items = [i for i in _experiment_items_for_run(client, run_name) if i.experiment_item_id]
+    scores = _scores_for_items(client, items)
+    cases = {}
+    for item in sorted(items, key=lambda i: i.experiment_item_id):
+        key = item.experiment_item_id
+        when = item.end_time or item.start_time
+        cases[key] = {
+            "run": run_name,
+            "time": when.isoformat() if when else None,
+            "trace_id": item.trace_id,
+            "input": _loads(item.input),
+            "output": _loads(item.output),
+            "expected_output": _loads(item.expected_output),
+            "metadata": _loads(item.metadata),
+            "scores": {k: _loads(getattr(v, "value", v)) for k, v in scores.get(key, {}).items()},
+        }
+    snapshot = {
+        "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "run": run_name,
+        "no_transcript": sorted(key for key, case in cases.items() if not has_transcript(case)),
+        "cases": cases,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=1, default=str), "utf-8")
+    return snapshot
+
+
 def export_latest(
     client: Any, suites_dir: Path, out_path: Path, *, days: int = 30, model_prefix: str = ""
 ) -> dict[str, Any]:

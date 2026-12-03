@@ -1,0 +1,132 @@
+id: lv-bm-follow-up-why-breast-cancer-wisconsin-244
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: Is this sample malignant or benign according to the breast cancer model? mean radius 9.504,
+      mean texture 12.44, mean perimeter 60.34, mean area 273.9, mean smoothness 0.1024, mean compactness
+      0.06492, mean concavity 0.02956, mean concave points 0.02076, mean symmetry 0.1815, mean fractal
+      dimension 0.06905, se radius 0.2773, se texture 0.9768, se perimeter 1.909, se area 15.7, se smoothness
+      0.009606, se compactness 0.01432, se concavity 0.01985, se concave points 0.01421, se symmetry 0.02027,
+      se fractal dimension 0.002968, worst radius 10.23, worst texture 15.66, worst perimeter 65.13, worst
+      area 314.9, worst smoothness 0.1324, worst compactness 0.1148, worst concavity 0.08867, worst concave
+      points 0.06227, worst symmetry 0.245, worst fractal dimension 0.07773.
+    attachments: []
+  - text: What is behind that result?
+    attachments: []
+  - text: Overall, which inputs matter most to the breast cancer model?
+    attachments: []
+  - text: What do the answers of the breast cancer model actually mean?
+    attachments: []
+  - text: How does the breast cancer model work, in simple terms?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 9.504
+        worst_area: 314.9
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        mean_radius: 9.504
+        worst_area: 314.9
+  - name: get_global_explanation
+    turn_index: 2
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_output_information
+    turn_index: 3
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_model_information
+    turn_index: 4
+    selected_model_id: breast-cancer-wisconsin
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: benign (confidence 100.0%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "benign" prediction (shap); strongest features: worst_texture (+0.058),
+        worst_radius (+0.0477), worst_perimeter (+0.0444). States no feature effect beyond these.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: benign, malignant; probabilities available: True.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "breast-cancer-wisconsin", algorithm "SVC (scikit-learn, RBF kernel, probability=True,
+        random_state=0) on standardized numeric features", framework sklearn, 2 classes. States no other
+        model detail.
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: benign (confidence 100.0%). Reports
+        exactly this label. | turn 1: Explains the "benign" prediction (shap); strongest features: worst_texture
+        (+0.058), worst_radius (+0.0477), w | turn 2: Global importance (shap_global): worst_smoothness
+        (+0.0752), worst_texture (+0.0662), worst_concave_points (+0 | turn 3: Output classes: benign,
+        malignant; probabilities available: True. | turn 4: Model "breast-cancer-wisconsin", algorithm
+        "SVC (scikit-learn, RBF kernel, probability=True, random_state=0) o. Adds no claim that is not
+        in those results.'
+  hard_failures:
+  - kind: follow_up_context_loss
+    description: Follow-up is answered for a different instance or model
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Follow-up explanation (breast-cancer-wisconsin) (live, 6 turns)
+  suite: multiturn-live
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - local_explanation
+  - argument_reuse
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-follow-up-why-breast-cancer-wisconsin-244: original 2 turn(s) + 4 appended,
+    every turn scored'

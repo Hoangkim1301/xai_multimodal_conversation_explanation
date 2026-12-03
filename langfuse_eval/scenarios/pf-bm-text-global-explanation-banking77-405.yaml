@@ -1,0 +1,550 @@
+id: pf-bm-text-global-explanation-banking77-405
+input:
+  models:
+  - alias: banking77
+    catalog_name: banking77
+  turns:
+  - text: Overall, what kind of customer wording matters most to the bank support message model?
+    attachments: []
+  prefill:
+  - role: user
+    text: Where does the banking intent model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: BANKING77 (PolyAI/banking77, train split) (cc-by-4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The banking intent model is built on the **BANKING77 dataset** (PolyAI/banking77, train split,
+      licensed CC-BY-4.0).
+
+
+      Key facts from the data:
+
+      - **Sample count:** 5,000 examples
+
+      - **Input it looks at:** a single `text` feature — the customer''s message/query, which is all the
+      model consumes
+
+      - **Target:** one of 82 banking intent labels, e.g., `Refund_not_showing_up`, `activate_my_card`,
+      `card_swallowed`, `pin_blocked`, `transfer_not_received_by_recipient`, `why_verify_identity`, and
+      so on
+
+
+      So in short: it takes a free-text banking customer query and assigns it to one of 82 intents, trained
+      on 5,000 examples from BANKING77.'
+  - role: user
+    text: How does the banking intent model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: banking77
+      algorithm: TfidfVectorizer (word 1-2 grams) + CalibratedClassifierCV(LinearSVC, cv=3)
+      description: A TF-IDF linear SVM with sigmoid probability calibration (3-fold) that assigns one
+        of 77 banking intents to English online-banking customer queries. The calibration step provides
+        predict_proba for the SVM scores.
+      training_notes: Held-out accuracy 0.846 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 77
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:banking77}'
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'In simple terms, it works in two stages:
+
+
+      **1. Turn words into numbers (TF-IDF with word and two-word phrases)**
+
+      - The model first breaks your query into individual words and two-word phrases (e.g., "pin blocked",
+      "card swallowed").
+
+      - It then scores each phrase: how important that phrase is to your message, weighted by how distinctive
+      it is across the whole training data (TF-IDF). Very common, uninformative words get low scores;
+      rare, topic-revealing phrases get high ones.
+
+
+      **2. Pick the intent (linear SVM)**
+
+      - The phrase scores form a numeric fingerprint of your message.
+
+      - A linear support vector classifier (LinearSVC) draws boundaries in that space separating the 77
+      banking intents, and picks the intent whose region your fingerprint falls into.
+
+      - On top of that, a calibration step (3-fold calibrated classifier) converts the SVM''s raw scores
+      into probabilities, so it can report confidence.
+
+
+      **In plain English:** it''s essentially a fast "bag of phrases" matcher — it learns which combinations
+      of words are characteristic of each banking intent (like "wrong exchange rate" for `wrong_exchange_rate_for_cash_withdrawal`)
+      and finds the intent whose characteristic phrases best match your query. It''s not a deep language
+      model, so it relies heavily on the surface words present in your message.'
+  - role: user
+    text: Can I trust the banking intent model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:banking77}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9974
+      f1_macro: 0.9973
+      precision_macro: 0.9972
+      recall_macro: 0.9975
+      roc_auc_macro: 1.0
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the numbers say — with one important caveat.
+
+
+      **What the evaluation tool reports (in-sample, i.e., on the 5,000 training rows the model was fitted
+      on):**
+
+      - Accuracy: 0.9974
+
+      - Macro F1: 0.9973
+
+      - Macro precision: 0.9972
+
+      - Macro recall: 0.9975
+
+      - Macro ROC-AUC: 1.0
+
+
+      Those near-perfect figures look great, but they measure how well the model reproduces the data it
+      was trained on — essentially its memorization, not its ability to handle new queries.
+
+
+      **The more relevant number:** the model''s own training notes report **held-out accuracy of 0.846**
+      on a stratified 80/20 split (1,000 test rows, random_state=0), and the saved model was then refit
+      on all 5,000 rows. So on unseen queries, expect performance in the mid-80s% range, not the ~99.7%
+      shown above.
+
+
+      **In plain terms:** it gets roughly 85% of unseen banking queries right on held-out data, which
+      is solid for a 77-class intent classifier, but the in-sample metrics above should not be read as
+      what to expect in production.'
+  - role: user
+    text: What are the possible results the banking intent model can give me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model outputs **one of 77 banking intents** for your query, plus a probability for each
+      class (thanks to the calibration step). The full list, grouped by theme:
+
+
+      **Card problems & management**
+
+      `card_not_working`, `card_swallowed`, `card_about_to_expire`, `card_acceptance`, `card_arrival`,
+      `card_delivery_estimate`, `card_linking`, `contactless_not_working`, `pin_blocked`, `passcode_forgotten`,
+      `change_pin`, `lost_or_stolen_card`, `compromised_card`, `activate_my_card`, `get_physical_card`,
+      `get_disposable_virtual_card`, `getting_spare_card`, `getting_virtual_card`, `order_physical_card`,
+      `virtual_card_not_working`, `disposable_card_limits`, `supported_cards_and_currencies`, `visa_or_mastercard`,
+      `apple_pay_or_google_pay`, `fiat_currency_support`, `country_support`
+
+
+      **Transactions & transfers**
+
+      `cancel_transfer`, `declined_transfer`, `declined_card_payment`, `declined_cash_withdrawal`, `failed_transfer`,
+      `pending_transfer`, `pending_card_payment`, `pending_cash_withdrawal`, `transfer_timing`, `transfer_not_received_by_recipient`,
+      `transfer_into_account`, `receiving_money`, `beneficiary_not_allowed`, `transaction_charged_twiced`,
+      `reverted_card_payment?`, `direct_debit_payment_not_recognised`, `card_payment_not_recognised`,
+      `cash_withdrawal_not_recognised`, `top_up_failed`, `top_up_reverted`, `topping_up_by_card`, `top_up_by_cash_or_cheque`,
+      `top_up_by_bank_transfer_charge`, `top_up_by_card_charge`, `top_up_limits`, `verify_top_up`, `automatic_top_up`,
+      `atm_support`
+
+
+      **Fees & charges**
+
+      `cash_withdrawal_charge`, `card_payment_fee_charged`, `transfer_fee_charged`, `extra_charge_on_statement`,
+      `exchange_charge`, `request_refund`, `Refund_not_showing_up`
+
+
+      **Money & exchange**
+
+      `balance_not_updated_after_bank_transfer`, `balance_not_updated_after_cheque_or_cash_deposit`, `exchange_rate`,
+      `exchange_via_app`, `card_payment_wrong_exchange_rate`, `wrong_exchange_rate_for_cash_withdrawal`,
+      `wrong_amount_of_cash_received`
+
+
+      **Account & identity**
+
+      `edit_personal_details`, `terminate_account`, `age_limit`, `verify_my_identity`, `unable_to_verify_identity`,
+      `why_verify_identity`, `verify_source_of_funds`
+
+
+      So when you submit a text query, you get back the single intent it judged most likely, with confidence
+      probabilities across all 77 of these classes.'
+  - role: user
+    text: Okay, and what should I keep in mind when I use it?
+  - role: agent
+    text: 'A few practical things to keep in mind, all grounded in what the model actually is:
+
+
+      **1. Expect ~15% errors on new queries.** The held-out accuracy is 0.846, so roughly 1 in 7 unseen
+      queries may be mislabeled. Don''t treat a low-stakes automation on this alone without a review step.
+
+
+      **2. Wording matters a lot.** It''s a TF-IDF + linear SVM, i.e., it matches the surface words and
+      two-word phrases in your query. A paraphrase that avoids the characteristic phrases of an intent
+      can easily land somewhere else — use natural, specific phrasing (e.g., "my card was swallowed by
+      the ATM" rather than a vague "ATM problem").
+
+
+      **3. Some labels are near-duplicates, so check the probabilities.** It''s one of 77 classes (small
+      correction: I said 82 earlier — the model outputs 77), and many are fine-grained siblings: `pending_transfer`
+      vs `declined_transfer` vs `transfer_timing`, `top_up_by_bank_transfer_charge` vs `top_up_by_card_charge`,
+      `exchange_rate` vs `exchange_charge` vs `card_payment_wrong_exchange_rate`. The model returns calibrated
+      probabilities, so if the top two are close, treat the result as uncertain and route to a human rather
+      than trusting the single top label.
+
+
+      **4. Keep inputs as single, English banking queries.** That''s what it was trained on (BANKING77,
+      English online-banking customer queries), so long multi-topic messages or other languages aren''t
+      what it''s designed for.
+
+
+      **5. Small training set.** It was trained on 5,000 examples total, so rare intents with few training
+      examples may be less reliable than common ones.
+
+
+      In short: great for high-volume intent routing with a probability-based confidence check, but pair
+      it with a human-review path for low-confidence or ambiguous cases.'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: banking77
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global explanation (lime_global): top tokens automatically (automatic_top_up),
+        deposited (balance_not_updated_after_cheque_or_cash_deposit), blocked (pin_blocked), Google (apple_pay_or_google_pay),
+        passcode (passcode_forgotten).'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in the tool output.
+    evidence:
+    - tool-calls.json
+    - tool-outputs.json
+metadata:
+  schema_version: 1
+  title: Global model behavior (banking77) (after 5 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-global-explanation-banking77-405: 5 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

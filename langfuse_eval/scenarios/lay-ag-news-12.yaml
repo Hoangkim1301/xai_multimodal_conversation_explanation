@@ -1,0 +1,330 @@
+id: lay-ag-news-12
+input:
+  models:
+  - alias: ag-news
+    catalog_name: ag_news_tfidf_svm_model
+  prefill:
+  - role: user
+    text: Why is this article about NASA in the technology section?
+  - role: agent
+    text: I'd be happy to explain that — but I don't see the article in our chat. Could you paste the
+      text of the article? Once I have it, I can run it through the news classifier (AG News, which includes
+      a Sci/Tech category) and show you which words or phrases pushed it toward the technology classification.
+  - role: user
+    text: 'The article said: "NASA said on Monday that it wants a larger budget next year, with most of
+      the extra money going to satellite and telescope programs. The agency says the spending will pay
+      for new space science and Earth-observing missions. Lawmakers are now debating how much of that
+      money to approve."'
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        model_id: '{model:ag-news}'
+        instance:
+          text: NASA said on Monday that it wants a larger budget next year, with most of the extra money
+            going to satellite and telescope programs. The agency says the spending will pay for new space
+            science and Earth-observing missions. Lawmakers are now debating how much of that money to
+            approve.
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: lime
+      predicted_label: Sci/Tech
+      predicted_class_index: 1
+      tokens:
+      - NASA
+      - science
+      - space
+      - budget
+      - Monday
+      - Earth
+      - telescope
+      - to
+      - money
+      - debating
+      - pay
+      - 'on'
+      - with
+      - how
+      - agency
+      - spending
+      - of
+      - extra
+      - next
+      - it
+      weights:
+      - 0.1137
+      - 0.0782
+      - 0.0728
+      - -0.0498
+      - -0.0488
+      - 0.045
+      - 0.039
+      - 0.0367
+      - -0.0364
+      - 0.0307
+      - -0.0294
+      - 0.0248
+      - 0.0229
+      - 0.02
+      - -0.0192
+      - -0.0182
+      - 0.0148
+      - -0.0115
+      - -0.0083
+      - -0.007
+      highlighted_text: NASA[0.114] said on[0.025] Monday[-0.049] that it[-0.007] wants a larger budget[-0.050]
+        next[-0.008] year, with[0.023] most of[0.015] the extra[-0.012] money[-0.036] going to[0.037]
+        satellite and telescope[0.039] programs. The agency[-0.019] says the spending[-0.018] will pay[-0.029]
+        for new space[0.073] science[0.078] and Earth-observing missions. Lawmakers are now debating[0.031]
+        how[0.020] much of[0.015] that money[-0.036] to[0.037] approve.
+      model_used:
+        model_id: '{model:ag-news}'
+        name: ag_news_tfidf_svm_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The classifier did place this article in **Sci/Tech** — and the explanation shows why, even
+      though the budget angle dominates the story.
+
+
+      The words that pushed this instance toward Sci/Tech (signed local contributions to this prediction):
+
+
+      | Token | Weight |
+
+      |---|---|
+
+      | NASA | +0.1137 |
+
+      | science | +0.0782 |
+
+      | space | +0.0728 |
+
+      | Earth | +0.0450 |
+
+      | telescope | +0.0390 |
+
+      | to | +0.0367 |
+
+      | debating | +0.0307 |
+
+      | on | +0.0248 |
+
+      | with | +0.0229 |
+
+      | how | +0.0200 |
+
+
+      And the words that pushed the other way:
+
+
+      | Token | Weight |
+
+      |---|---|
+
+      | budget | −0.0498 |
+
+      | Monday | −0.0488 |
+
+      | money | −0.0364 |
+
+      | pay | −0.0294 |
+
+      | agency | −0.0192 |
+
+      | spending | −0.0182 |
+
+
+      So the model''s read of this article is: the space-science vocabulary (NASA, science, space, Earth-observing,
+      telescope) contributed more strongly toward Sci/Tech than the fiscal vocabulary (budget, money,
+      spending, pay) contributed away from it. That''s why it landed in technology rather than something
+      like a business-leaning category.
+
+
+      A couple of caveats: these are per-token attributions for this one prediction — they show which
+      words carried the decision, not causes, and small words like "to" or "how" have weak contributions
+      that likely just reflect general news phrasing. Also note this model has no dedicated business/finance
+      class — its categories are Business, Sci/Tech, Sports, and World — so a budget story about space
+      agencies gets funneled to Sci/Tech when the science terms win out.'
+  - role: user
+    text: But the article is actually about how much money NASA spends.
+  - role: agent
+    text: 'Fair point — thematically, yes, it''s a budget story, not a science story. But that''s exactly
+      where the model and your reading diverge: this classifier decides from word patterns, not from what
+      a story is "really about."
+
+
+      A few things from the explanation bear on that:
+
+
+      1. **The money vocabulary did register.** `budget` (−0.0498), `money` (−0.0364), `pay` (−0.0294),
+      and `spending` (−0.0182) all pushed *away* from Sci/Tech. The model isn''t ignoring the financial
+      framing — it''s just that those tokens'' pull was outweighed by `NASA` (+0.1137), `science` (+0.0782),
+      `space` (+0.0728), `Earth` (+0.0450), and `telescope` (+0.0390), which together carried a much larger
+      total toward Sci/Tech.
+
+
+      2. **Words like "NASA" and "space" are heavy Sci/Tech markers** in news text generally, even in
+      budget stories about space agencies. A budget article about a hospital or a factory would read very
+      differently to this model.
+
+
+      3. **The model only has four buckets** — Business, Sci/Tech, Sports, World — so there''s no "policy/government"
+      option. Between those, a story mixing government money with space agencies lands with Sci/Tech when
+      the science terms dominate, as they do here.
+
+
+      If you''d like, I can run a counterfactual analysis to show you which changes to the wording would
+      actually tip this to the Business label — that might make the boundary between the two classes a
+      bit more concrete. Want me to do that?'
+  - role: user
+    text: Would it put the same article in the business section if it were about another company?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:ag-news}'
+        instance:
+          text: Acme Corp said on Monday that it wants a larger budget next year, with most of the extra
+            money going to new product and marketing programs. The company says the spending will pay
+            for growth and new hires. Shareholders are now debating how much of that money to approve.
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: Business
+      confidence: 0.5358475769445595
+      all_probabilities: null
+      model_id: '{model:ag-news}'
+      modality: text
+      model_used:
+        model_id: '{model:ag-news}'
+        name: ag_news_tfidf_svm_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Yes — it would. I tested the same budget story structure but rewritten about a company:
+
+
+      > "Acme Corp said on Monday that it wants a larger budget next year, with most of the extra money
+      going to new product and marketing programs. The company says the spending will pay for growth and
+      new hires. Shareholders are now debating how much of that money to approve."
+
+
+      **Model prediction: Business** (confidence 0.5358)
+
+
+      So the story''s *shape* — who wants more money, where it goes, who''s debating approval — wasn''t
+      what decided the label. What decided it was the subject matter:
+
+
+      - In the **NASA** version, the nouns were *NASA, satellite, telescope, space science, Earth-observing*
+      → Sci/Tech.
+
+      - In this **company** version, the nouns are *product, marketing, growth, shareholders, company*
+      → Business.
+
+
+      This confirms the earlier reading: the model classifies on topical vocabulary rather than on the
+      story''s underlying theme (spending/budgets). The budget words were present in both, but the surrounding
+      subject words tipped each article to its respective section.'
+  - role: user
+    text: Does it actually read the whole article or just pick up certain words?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:ag-news}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: ag_news_tfidf_svm_model
+      algorithm: TF-IDF + calibrated linear SVM
+      description: ''
+      training_notes: ''
+      n_classes: 4
+      classes:
+      - Business
+      - Sci/Tech
+      - Sports
+      - World
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:ag-news}'
+      model_used:
+        model_id: '{model:ag-news}'
+        name: ag_news_tfidf_svm_model
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'It does look at the whole article — everything you paste in goes through — but "reads" is doing
+      a lot of work in that word. Here''s what''s actually happening, based on how this model is built
+      (TF-IDF + calibrated linear SVM):
+
+
+      1. **Tokenize**: The text is broken into words (and short word-pairs).
+
+      2. **Weight each word**: Each word gets a score — TF-IDF — that''s high for words that are distinctive
+      (like "telescope" or "NASA") and low for common filler like "the" or "on".
+
+      3. **Classify by pattern**: The linear SVM then computes a weighted sum of those word scores. Every
+      word in the article contributes something, but in practice the decision is dominated by the distinctive
+      ones.
+
+
+      So it''s not that the model cherry-picks a few words and ignores the rest — the whole text is scored.
+      It''s that **meaning is reduced to which words are present and how strongly each word is associated
+      with a section** in the training news data. It has no notion of what an article is "about," no understanding
+      of syntax or intent, and no ability to weigh the story''s theme against its subject matter the way
+      you did when you said "this is a budget story."
+
+
+      That''s exactly what we saw in your NASA example: the budget words were all there and all counted
+      against Sci/Tech, but the space-science words carried stronger learned associations, so they won.
+      The model didn''t miss the money angle — it just has no concept of the article''s *point*.'
+  turns:
+  - text: What if an article is about both business and technology?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: an AG News topic classifier that assigns exactly one of four topics
+        (World, Sports, Business, Sci/Tech) to the article text, based on word patterns from its training
+        articles.
+
+        Good answer: says it must pick one section, so it cannot place an article in two sections at once;
+        a mixed article may land in either one depending on which words weigh more; it cannot state how
+        much of the article is business versus technology without further evidence.
+
+        Bad: says it outputs two labels or percentages, invents confidence scores, claims it reads and
+        understands the article like a person, or promises which section another company''s article would
+        land in.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'AG News: NASA budget article'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=12; prior_user_turns=5; history replayed live on qwen-3.8-27b

@@ -1,0 +1,209 @@
+id: deep-model-switch-return-heart-risk-607
+input:
+  models:
+  - alias: heart-risk
+    catalog_name: heart-risk
+  - alias: adult-income
+    catalog_name: adult-income
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  prefill:
+  - role: user
+    text: My dad is 52, his blood pressure is 140, his cholesterol is 235 and he smokes. Is he at risk
+      for heart problems?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:heart-risk}'
+        instance:
+          age: 52
+          blood_pressure: 140
+          cholesterol: 235
+          smoker: 1
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: low
+      confidence: 1.0
+      all_probabilities:
+        high: 0.0
+        low: 1.0
+      model_id: '{model:heart-risk}'
+      modality: tabular
+      model_used:
+        model_id: '{model:heart-risk}'
+        name: heart-risk
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The heart-risk model predicts **low** risk for your dad''s values (age 52, blood pressure 140,
+      cholesterol 235, smoker = yes), with a confidence of 1.0 (high-risk probability 0.0).
+
+
+      A few notes:
+
+      - This is just what this particular model outputs based on those four features — it''s not a medical
+      diagnosis, so your dad should talk to a doctor for a real assessment.
+
+      - If you''d like, I can explain **why** the model arrived at "low" (which features pushed the prediction
+      where it did), or run what-ifs, like how the result would change at a different age or blood pressure.
+      Just ask!'
+  - role: user
+    text: I have a census record for a 33-year-old man who works for a private company in other services.
+      He finished high school, has never been married, is not in a family, is White, was born in Mexico,
+      works 40 hours a week and has no capital gains or losses. The census weight is 110000. Would the
+      income model say he earns over 50K?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:adult-income}'
+        instance:
+          age: 33
+          workclass: Private
+          fnlwgt: 110000
+          education: HS-grad
+          education_num: 9
+          marital_status: Never married
+          occupation: Other-service
+          relationship: Not-in-family
+          race: White
+          sex: Male
+          capital_gain: 0
+          capital_loss: 0
+          hours_per_week: 40
+          native_country: Mexico
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: <=50K
+      confidence: 0.9895941375883446
+      all_probabilities:
+        <=50K: 0.9895941375883446
+        '>50K': 0.010405862411655444
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: No — the model predicts this record falls in the **<=50K** income class, with a confidence of
+      0.9895941375883446 (the >50K class probability is 0.010405862411655444).
+  - role: user
+    text: Is this machine likely to fail? It's a type H machine with an air temperature of 298.2 K, a
+      process temperature of 308.1 K, rotating at 1500 rpm, torque of 40.2 Nm and 30 minutes of tool wear.
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+        instance:
+          type: H
+          air_temperature_k: 298.2
+          process_temperature_k: 308.1
+          rotational_speed_rpm: 1500
+          torque_nm: 40.2
+          tool_wear_min: 30
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: no_failure
+      confidence: 1.0
+      all_probabilities:
+        failure: 0.0
+        no_failure: 1.0
+      model_id: '{model:ai4i-maintenance}'
+      modality: tabular
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Based on the predictive maintenance model, this machine is predicted to be **no_failure** —
+      a confidence of 1.0 (0.0 for failure).
+
+
+      So according to the model, with those readings (type H, 298.2 K air, 308.1 K process, 1500 rpm,
+      40.2 Nm torque, 30 min tool wear), no failure is expected. If you''d like, I can explain which factors
+      drove that prediction or explore how much you could push the readings before the model flips to
+      "failure."'
+  - role: user
+    text: How accurate is the income model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:adult-income}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.889
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The adult-income model (HistGradientBoostingClassifier on the Adult Census dataset) has an accuracy
+      of **0.889** (88.9%), computed on 5,000 samples of the training data. Since this is an in-sample
+      metric, it reflects how the model performs on data it was trained on rather than unseen data.
+  turns:
+  - text: What if my dad's blood pressure were 170?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: heart-risk
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 52
+        blood_pressure: 170
+        cholesterol: 235
+        smoker: 1
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_prediction
+        returns for heart-risk on the input of this turn.
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'Implicit return: no ''go back'', the agent must infer the heart-risk model and dad''s record
+    after 3 other exchanges'
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - model_switch
+  - what_if
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill kind=model-switch-return; prior_user_turns=4; history from stored runs: basic-tabular-prediction-001@qwen-3.8-27b/r1,
+    bm-tabular-prediction-adult-income-200@qwen-3.8-27b/r1, bm-tabular-prediction-ai4i-maintenance-216@qwen-3.8-27b/r1,
+    bm-performance-adult-income-204@qwen-3.8-27b/r1'

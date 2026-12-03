@@ -1,0 +1,491 @@
+id: pf-bm-model-information-bank-marketing-338
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: What is the bank marketing model built with, and what can't it do well?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of data was the bank marketing model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 41.0602
+        std: 10.7356
+      - name: job
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: marital
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: default
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: balance
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1383.7354
+        std: 3111.9834
+      - name: housing
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: loan
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: contact
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: day
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 15.8196
+        std: 8.4076
+      - name: month
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: campaign
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 2.7082
+        std: 2.8603
+      - name: pdays
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 39.1118
+        std: 97.7197
+      - name: previous
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.5424
+        std: 1.9009
+      - name: poutcome
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: customer_reference
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 467348.58
+        std: 229887.8996
+      target_classes:
+      - 'no'
+      - 'yes'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The **bank-marketing** model is a tabular classifier trained on the **Bank Marketing** dataset
+      (`bank-full.csv`, UCI ID 222, CC BY 4.0).
+
+
+      **Overview**
+
+      - **5,000 samples**
+
+      - **16 features** (9 categorical, 7 integer)
+
+      - **Target classes:** `no` and `yes` (whether the customer subscribed to a term deposit)
+
+
+      **Features**
+
+      | Feature | Type |
+
+      |---|---|
+
+      | age | int (mean 41.06) |
+
+      | job | category |
+
+      | marital | category |
+
+      | education | category |
+
+      | default | category |
+
+      | balance | int (mean 1383.74) |
+
+      | housing | category |
+
+      | loan | category |
+
+      | contact | category |
+
+      | day | int (mean 15.82) |
+
+      | month | category |
+
+      | campaign | int (mean 2.71) |
+
+      | pdays | int (mean 39.11) |
+
+      | previous | int (mean 0.54) |
+
+      | poutcome | category |
+
+      | customer_reference | int |
+
+
+      In short: it predicts, based on client demographics, economic conditions, and the marketing campaign
+      itself (the previous contact attempts), whether a bank client will subscribe.
+
+
+      Want me to dig into the model''s performance, its most important features, or an explanation of
+      a specific prediction?'
+  - role: user
+    text: Can I trust the bank marketing model? How well does it do on its test data?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:bank-marketing}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.945
+      f1_macro: 0.8612
+      precision_macro: 0.8778
+      recall_macro: 0.8465
+      roc_auc: 0.968
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Here are the bank-marketing model''s performance metrics (accuracy 0.9450, macro F1 0.8612,
+      precision 0.8778, recall 0.8465, ROC-AUC 0.9680) computed on the 5,000 uploaded training samples.
+
+
+      One important caveat: these are **in-sample metrics** — computed on the data the model was trained
+      on, not a held-out test set. So they''re an upper bound on real-world performance, and I can''t
+      tell you from these numbers alone how well it generalizes to unseen clients. If you have a separate
+      validation or test split, I can report metrics on that instead, or dig into per-class breakdowns
+      if you''d like.'
+  - role: user
+    text: What do the answers of the bank marketing model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - 'no'
+      - 'yes'
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The bank-marketing model is a **binary classifier**. For each client record it returns:
+
+
+      - **A predicted class:** either `no` or `yes` — whether the customer takes the target outcome (in
+      the bank-marketing context, whether they subscribe to the offered term deposit).
+
+      - **A probability** for each class, summing to 1 — e.g., if it returns P(`yes`) = 0.72, the model
+      estimates a 72% chance that this client falls in the `yes` category. The predicted class is whichever
+      probability is higher.
+
+
+      So the "yes" class is the positive outcome you''d typically act on (e.g., prioritizing that client
+      in a campaign), while "no" means the model expects them not to convert.
+
+
+      If you''d like, I can run a sample record through it and walk through the prediction and its explanation
+      in detail.'
+  - role: user
+    text: What drives the bank marketing model's answers in general?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:bank-marketing}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        customer_reference: 0.03674743196291654
+        contact: 0.023134494850452637
+        month: 0.016001173541824544
+        housing: 0.008080985197845642
+        education: 0.006379055012156564
+        marital: 0.006064755952292957
+        job: 0.005246869306929162
+        campaign: 0.002147536912371754
+        day: 0.0020194481633301455
+        balance: 0.0015474259266842227
+        poutcome: 0.0004604306665597931
+        age: 0.0
+        default: 0.0
+        loan: 0.0
+        pdays: 0.0
+        previous: 0.0
+      top_features:
+      - feature: customer_reference
+        importance: 0.03674743196291654
+      - feature: contact
+        importance: 0.023134494850452637
+      - feature: month
+        importance: 0.016001173541824544
+      - feature: housing
+        importance: 0.008080985197845642
+      - feature: education
+        importance: 0.006379055012156564
+      - feature: marital
+        importance: 0.006064755952292957
+      - feature: job
+        importance: 0.005246869306929162
+      - feature: campaign
+        importance: 0.002147536912371754
+      - feature: day
+        importance: 0.0020194481633301455
+      - feature: balance
+        importance: 0.0015474259266842227
+      - feature: poutcome
+        importance: 0.0004604306665597931
+      - feature: age
+        importance: 0.0
+      - feature: default
+        importance: 0.0
+      - feature: loan
+        importance: 0.0
+      - feature: pdays
+        importance: 0.0
+      - feature: previous
+        importance: 0.0
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - previous
+          - pdays
+          - loan
+          - default
+          - age
+          - poutcome
+          - balance
+          - day
+          - campaign
+          - job
+          - marital
+          - education
+          - housing
+          - month
+          - contact
+          - customer_reference
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0004604306665597931
+          - 0.0015474259266842227
+          - 0.0020194481633301455
+          - 0.002147536912371754
+          - 0.005246869306929162
+          - 0.006064755952292957
+          - 0.006379055012156564
+          - 0.008080985197845642
+          - 0.016001173541824544
+          - 0.023134494850452637
+          - 0.03674743196291654
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 480
+      model_used:
+        model_id: '{model:bank-marketing}'
+        name: bank-marketing
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Looking at the model''s overall behavior via SHAP, these are the features it relies on most
+      across the data, ranked by mean |SHAP value|:
+
+
+      | Feature | Mean |SHAP value| |
+
+      |---|---|
+
+      | customer_reference | 0.0367 |
+
+      | contact | 0.0231 |
+
+      | month | 0.0160 |
+
+      | housing | 0.0081 |
+
+      | education | 0.0064 |
+
+      | marital | 0.0061 |
+
+      | job | 0.0052 |
+
+      | campaign | 0.0021 |
+
+      | day | 0.0020 |
+
+      | balance | 0.0015 |
+
+      | poutcome | 0.0005 |
+
+      | age, default, loan, pdays, previous | 0.0000 |
+
+
+      **How to read this:**
+
+      - **Larger magnitude = stronger average influence** on the model''s class decisions. It''s a measure
+      of influence, not a probability or a direction — a higher SHAP value for `customer_reference` doesn''t
+      tell you whether high values push toward "yes" or "no."
+
+      - **`customer_reference` is by far the dominant driver** (0.0367), ahead of `contact` (0.0231) and
+      `month` (0.0160).
+
+      - Five features — `age`, `default`, `loan`, `pdays`, and `previous` — register essentially zero
+      importance, meaning they contribute negligibly to predictions on average.
+
+
+      One thing worth flagging: `customer_reference` dominating is unusual — in many versions of this
+      dataset it''s an ID-like column, and a model leaning on it heavily can be a sign of an artifact
+      rather than a meaningful customer signal. If you''d like, I can explain a specific prediction to
+      see how individual feature values actually tip the decision.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: bank-marketing
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
+        numeric features median-imputed and standardized, categorical features one-hot encoded", framework
+        sklearn, 2 classes. States no other model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model properties
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Model description and limits (bank-marketing) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-model-information-bank-marketing-338: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

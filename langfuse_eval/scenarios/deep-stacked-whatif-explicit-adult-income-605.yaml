@@ -1,0 +1,298 @@
+id: deep-stacked-whatif-explicit-adult-income-605
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  prefill:
+  - role: user
+    text: What kind of data was the adult income model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Adult (Census Income), UCI ID 2 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: age
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 38.7178
+        std: 13.8475
+      - name: workclass
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: fnlwgt
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 191002.311
+        std: 104349.8091
+      - name: education
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: education_num
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 10.046
+        std: 2.5918
+      - name: marital_status
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: occupation
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: relationship
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: race
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: sex
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: capital_gain
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1147.0954
+        std: 8045.2464
+      - name: capital_loss
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 97.7118
+        std: 417.3583
+      - name: hours_per_week
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 40.4048
+        std: 12.4542
+      - name: native_country
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - <=50K
+      - '>50K'
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: "The adult income model was trained on the **Adult (Census Income)** dataset from the UCI Machine\
+      \ Learning Repository (ID 2, licensed CC BY 4.0) — a classic dataset derived from census records.\n\
+      \n**Key details:**\n- **Sample count:** 5,000 records\n- **Task:** Binary classification — predicting\
+      \ whether an individual's income is `<=50K` or `>50K`\n- **Features (14 total):**\n  - *Numeric:*\
+      \ age, fnlwgt (final weight), education_num, capital_gain, capital_loss, hours_per_week\n  - *Categorical:*\
+      \ workclass, education, marital_status, occupation, relationship, race, sex, native_country\n\n\
+      **A few quick stats on the numeric features:**\n| Feature | Mean | Std |\n|---|---|---|\n| age |\
+      \ 38.72 | 13.85 |\n| fnlwgt | 191,002.31 | 104,349.81 |\n| education_num | 10.05 | 2.59 |\n| capital_gain\
+      \ | 1,147.10 | 8,045.25 |\n| capital_loss | 97.71 | 417.36 |\n| hours_per_week | 40.40 | 12.45 |\n\
+      \nIn short, it's built from U.S. census-style demographic and employment data, and the model learns\
+      \ to estimate income bracket from those attributes."
+  - role: user
+    text: Here is a census record for a 61-year-old married man (the husband) who works for the federal
+      government in a professional specialty job. He has a professional school degree, is White, was born
+      in the United States, works 50 hours a week, has a capital gain of 7688 and no capital loss, and
+      his census weight is 210000. What does the income model say?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        model_id: '{model:adult-income}'
+        instance:
+          age: 61
+          workclass: Federal-gov
+          fnlwgt: 210000
+          education: Prof-school
+          education_num: 15
+          marital_status: Married-civil-spouse
+          occupation: Prof-specialty
+          relationship: Husband
+          race: White
+          sex: Male
+          capital_gain: 7688
+          capital_loss: 0
+          hours_per_week: 50
+          native_country: United-States
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: '>50K'
+      confidence: 0.9715938809035759
+      all_probabilities:
+        <=50K: 0.0284061190964241
+        '>50K': 0.9715938809035759
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The income model (adult-income) predicts **>50K** for this record, with a reported confidence
+      of 0.9715938809035759 (and 0.0284061190964241 for <=50K).
+  - role: user
+    text: What if the same person were 40 years old instead?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          age: 40
+          workclass: Federal-gov
+          education: Prof-school
+          education_num: 15
+          marital_status: Married-civil-spouse
+          occupation: Prof-specialty
+          relationship: Husband
+          race: White
+          sex: Male
+          capital_gain: 7688
+          capital_loss: 0
+          hours_per_week: 50
+          native_country: United-States
+          fnlwgt: 210000
+        model_id: '{model:adult-income}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: '>50K'
+      confidence: 0.9779925335603267
+      all_probabilities:
+        <=50K: 0.02200746643967333
+        '>50K': 0.9779925335603267
+      model_id: '{model:adult-income}'
+      modality: tabular
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: If the person were 40 instead of 61 (with everything else the same), the model still predicts
+      **>50K**, with a reported confidence of 0.9779925335603267 (and 0.02200746643967333 for <=50K) —
+      slightly higher than the 61-year-old version's 0.9715938809035759.
+  - role: user
+    text: How accurate is the income model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:adult-income}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.889
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:adult-income}'
+        name: adult-income
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The adult-income model (HistGradientBoostingClassifier on the Adult Census dataset) has an accuracy
+      of **0.889** (88.9%), computed on 5,000 samples of the training data. Since this is an in-sample
+      metric, it reflects how the model performs on data it was trained on rather than unseen data.
+  turns:
+  - text: What does the model say if the 61-year-old had a master's degree?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 61
+        education_num: 14
+        capital_gain: 7688
+        hours_per_week: 50
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_prediction
+        returns for adult-income on the input of this turn.
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'The age is named, so only one record matches: the agent must not ask (guard against over-asking)'
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - what_if
+  - over_clarification_guard
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill kind=no-ask-guard; prior_user_turns=3; history from stored runs: bm-what-if-adult-income-211@qwen-3.8-27b/r1,
+    bm-what-if-adult-income-211@qwen-3.8-27b/r1, bm-performance-adult-income-204@qwen-3.8-27b/r1'

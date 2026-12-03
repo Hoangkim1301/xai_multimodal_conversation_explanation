@@ -1,0 +1,356 @@
+id: pf-bm-model-information-palmer-penguins-348
+input:
+  models:
+  - alias: palmer-penguins
+    catalog_name: palmer-penguins
+  turns:
+  - text: What kind of model is the penguin species model, and where is it weak?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of data was the penguin species model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Palmer Penguins (penguins.csv), palmerpenguins repository (CC0 1.0 Universal)
+      description: ''
+      n_samples: 275
+      features:
+      - name: island
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: bill_length_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 43.9518
+        std: 5.3954
+      - name: bill_depth_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 17.1391
+        std: 1.9998
+      - name: flipper_length_mm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 201.062
+        std: 13.936
+      - name: body_mass_g
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 4207.7555
+        std: 790.718
+      - name: sex
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The penguin species model (palmer-penguins) was trained on the **Palmer Penguins dataset**
+      (penguins.csv) from the palmerpenguins repository, released under the CC0 1.0 Universal license.
+
+
+      Here''s a breakdown of what it contains:
+
+
+      **Dataset**
+
+      - **275 samples** (individual penguin measurements)
+
+
+      **Features (6 total)**
+
+      | Feature | Type | Notes |
+
+      |---|---|---|
+
+      | island | category | |
+
+      | bill_length_mm | float | mean 43.95, std 5.40 |
+
+      | bill_depth_mm | float | mean 17.14, std 2.00 |
+
+      | flipper_length_mm | float | mean 201.06, std 13.94 |
+
+      | body_mass_g | float | mean 4207.76, std 790.72 |
+
+      | sex | category | |
+
+
+      **Target classes (3 species)**
+
+      - Adelie
+
+      - Chinstrap
+
+      - Gentoo
+
+
+      So the model learns to predict which of the three species a penguin belongs to, based on its physical
+      measurements (bill, flipper, body mass), sex, and the island it was measured on.
+
+
+      Want me to show you how the model uses these features overall, or walk through a prediction for
+      a specific penguin?'
+  - role: user
+    text: What drives the penguin species model's answers in general?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        bill_length_mm: 0.13306666666666664
+        body_mass_g: 0.09733333333333336
+        bill_depth_mm: 0.09711111111111113
+        flipper_length_mm: 0.09355555555555557
+        island: 0.06702222222222223
+        sex: 0.05573333333333332
+      top_features:
+      - feature: bill_length_mm
+        importance: 0.13306666666666664
+      - feature: body_mass_g
+        importance: 0.09733333333333336
+      - feature: bill_depth_mm
+        importance: 0.09711111111111113
+      - feature: flipper_length_mm
+        importance: 0.09355555555555557
+      - feature: island
+        importance: 0.06702222222222223
+      - feature: sex
+        importance: 0.05573333333333332
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - sex
+          - island
+          - flipper_length_mm
+          - bill_depth_mm
+          - body_mass_g
+          - bill_length_mm
+          x:
+          - 0.05573333333333332
+          - 0.06702222222222223
+          - 0.09355555555555557
+          - 0.09711111111111113
+          - 0.09733333333333336
+          - 0.13306666666666664
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Looking at the model''s overall behavior (mean |SHAP| importance across the data), the physical
+      measurements drive the species predictions far more than anything else:
+
+
+      | Feature | Mean |SHAP| value |
+
+      |---|---|
+
+      | bill_length_mm | 0.1331 |
+
+      | body_mass_g | 0.0973 |
+
+      | bill_depth_mm | 0.0971 |
+
+      | flipper_length_mm | 0.0936 |
+
+      | island | 0.0670 |
+
+      | sex | 0.0557 |
+
+
+      **In plain terms:**
+
+      - The **bill** features (length and depth) matter most — bill length alone carries the strongest
+      average influence on the model''s species decisions.
+
+      - **Body mass** and **flipper length** are also substantial contributors.
+
+      - **Island** and **sex** play a smaller, secondary role.
+
+
+      One important caveat: these values are magnitudes, not directions — they tell you how strongly each
+      feature moves the needle on average, but not whether a *higher* bill length pushes toward Adelie
+      or Gentoo. If you want that direction, I can explain a specific prediction, where we can see which
+      way each feature pushes.'
+  - role: user
+    text: How often is the penguin species model right?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:palmer-penguins}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9964
+      n_samples: 275
+      metric: accuracy
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The penguin species model has an **accuracy of 0.9964** — that''s about **99.6%** — on the
+      275 samples it was trained on.
+
+
+      One note of context: these metrics are **in-sample** (computed on the same data the model was trained
+      on), not a held-out test set. So they show how well the model fits its training data, not necessarily
+      how it would generalize to penguins it hasn''t seen before.'
+  - role: user
+    text: How should I read what the penguin species model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:palmer-penguins}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Adelie
+      - Chinstrap
+      - Gentoo
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:palmer-penguins}'
+        name: palmer-penguins
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The penguin species model is a **classifier** with three possible answers — it assigns each
+      penguin to one of these species:
+
+
+      - **Adelie**
+
+      - **Chinstrap**
+
+      - **Gentoo**
+
+
+      And it doesn''t just give a single label — it also returns **probabilities**, so you can read how
+      confident it is across all three options at once.
+
+
+      Here''s how to read a typical output:
+
+      - The **predicted class** is the species with the highest probability.
+
+      - The **probability** is the model''s estimated chance that the penguin belongs to each species,
+      spread across the three (they add up to 1).
+
+      - A probability near 1 on one species (and near 0 on the others) means the measurements clearly
+      point one way. Probabilities split more evenly means the measurements sit in a less distinct region
+      of the feature space.
+
+
+      The model makes this call from the physical measurements it was trained on (bill length and depth,
+      flipper length, body mass, sex, and island).
+
+
+      Want to try it out? Give me a penguin''s measurements and I''ll run it through and walk you through
+      what each number in the answer means.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: palmer-penguins
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "palmer-penguins", algorithm "KNeighborsClassifier (scikit-learn, k=5); numeric
+        features median-imputed and standardized, categorical features one-hot encoded", framework sklearn,
+        3 classes. States no other model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model properties
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Model description and limits (palmer-penguins) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-model-information-palmer-penguins-348: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

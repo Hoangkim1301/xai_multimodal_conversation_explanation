@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "Why didn't the movie review model call this review negative? \"The acting was excellent and the story kept me captivated until the final scene.\""
+  - text: Why didn't the movie review model call this review negative? "The acting was excellent and the
+      story kept me captivated until the final scene."
     attachments: []
 expected_output:
   required_tools:
@@ -18,8 +19,7 @@ expected_output:
     arguments:
     - path: instance.text
       mode: exact
-      expected: The acting was excellent and the story kept me captivated until the
-        final scene.
+      expected: The acting was excellent and the story kept me captivated until the final scene.
     - path: expected_label
       mode: exact
       expected: negative
@@ -28,10 +28,6 @@ expected_output:
   - explain_how_to_be_that
   - explain_how_to_still_be_this
   response:
-    forbidden_claim_types:
-    - unsupported_feature_effect
-    - fabricated_prediction
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
@@ -39,14 +35,15 @@ expected_output:
       required_fact_paths:
       - payload.actual_prediction
       - payload.expected_label
+      expected_answer: 'Model predicted "positive", not "negative"; opposing features: none; supporting:
+        none (contrastive SHAP). Gives no extra reasons.'
   hard_failures:
   - kind: wrong_model_routing
     description: The explanation uses another text model instead of imdb.
     evidence:
     - trace.jsonl
   - kind: contrastive_explanation_fabrication
-    description: The answer invents token effects or contradicts the contrastive tool
-      result.
+    description: The answer invents token effects or contradicts the contrastive tool result.
     evidence:
     - trace.jsonl
 metadata:

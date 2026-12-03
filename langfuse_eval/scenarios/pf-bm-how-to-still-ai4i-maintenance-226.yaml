@@ -1,0 +1,426 @@
+id: pf-bm-how-to-still-ai4i-maintenance-226
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: A type H machine has air 299.0 K, process 308.5 K, 1645 rpm, torque 29.5 Nm and 200 minutes
+      of tool wear. Which changes would keep the failure model's answer the same?
+    attachments: []
+  prefill:
+  - role: user
+    text: What kind of model is the machine maintenance model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: ai4i-maintenance
+      algorithm: RandomForestClassifier (scikit-learn, 100 trees, random_state=0); product type one-hot
+        encoded, numeric features passed through
+      description: Predicts whether an industrial machine fails from its product type and operating readings
+        (air and process temperature, rotational speed, torque and tool wear). The AI4I 2020 dataset is
+        synthetic and has 10000 rows.
+      training_notes: 'Full dataset: 10000 rows, 6 input features. Split: 80/20 stratified on the target,
+        random_state=0: 8000 training rows, 2000 held-out rows. Held-out test accuracy: 0.9790 (training
+        accuracy 1.0000). Majority-class baseline on the same held-out rows: 0.9660 (always predicting
+        ''no_failure''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training
+        split. Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped UDI and Product ID (row number and
+        product identifier). Dropped the failure-mode columns TWF, HDF, PWF, OSF and RNF because they
+        are label leakage for ''Machine failure''. Target ''Machine failure'' (0/1) was mapped to no_failure/failure.
+        No missing values.'
+      n_classes: 2
+      classes:
+      - failure
+      - no_failure
+      framework: sklearn
+      feature_count: 6
+      features:
+      - name: type
+        dtype: category
+      - name: air_temperature_k
+        dtype: float
+      - name: process_temperature_k
+        dtype: float
+      - name: rotational_speed_rpm
+        dtype: int
+      - name: torque_nm
+        dtype: float
+      - name: tool_wear_min
+        dtype: int
+      model_id: '{model:ai4i-maintenance}'
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        metric: all
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 1.0
+      f1_macro: 1.0
+      precision_macro: 1.0
+      recall_macro: 1.0
+      roc_auc: 1.0
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The maintenance model (`ai4i-maintenance`) is a **Random Forest classifier** from scikit-learn
+      — 100 trees, trained on the AI4I 2020 Predictive Maintenance Dataset (10,000 synthetic rows). It
+      predicts **failure vs. no_failure** from 6 features: product `type` (one-hot encoded), `air_temperature_k`,
+      `process_temperature_k`, `rotational_speed_rpm`, `torque_nm`, and `tool_wear_min`. It was fitted
+      on an 8,000-row training split with a 2,000-row held-out split.
+
+
+      Where it''s likely to get things wrong:
+
+
+      - **The rare "failure" class.** On the held-out data it hit 97.90% accuracy, but a baseline that
+      *always* predicts "no_failure" scores 96.60% on the same rows. Since the forest only modestly beats
+      "never say failure," most of its errors almost certainly occur on the minority failure cases — i.e.,
+      it tends to miss actual failures.
+
+      - **Overfitting gap.** In-sample metrics on the training data are a perfect 1.0 (accuracy, F1, precision,
+      recall, ROC-AUC all 1.0), versus 97.90% held-out — a gap typical of deep random forests memorizing
+      their training data.
+
+      - **No leakage-based cues.** The original failure-mode columns (TWF, HDF, PWF, OSF, RNF) were deliberately
+      dropped as label leakage, so the model has to infer failure from operating readings alone — harder
+      on subtle or atypical failure patterns.
+
+      - **Synthetic data limits.** The dataset is generated, not real plant data, so behavior on real-world
+      sensor noise or unseen failure modes may differ.
+
+
+      If you want, I can run a specific failure case through it to see *why* a particular reading set
+      was classified as no_failure.'
+  - role: user
+    text: How should I read what the machine maintenance model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - failure
+      - no_failure
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'When you feed it a machine''s readings (product type plus air/process temperature, rotational
+      speed, torque, and tool wear), it gives you two things:
+
+
+      - **A predicted class:** either `failure` or `no_failure` — the model''s best single guess for whether
+      that machine fails.
+
+      - **Probabilities for each class** (it does output probabilities, typical of a random forest, which
+      averages the vote shares of its 100 trees). These are the model''s estimated likelihood of each
+      class given those readings — they sum to 1.
+
+
+      How to read them in practice:
+
+
+      - The **predicted label is the headline** — the class with the higher probability. The probability
+      tells you how decisive the model is between the two options for that input.
+
+      - Treat the probabilities as the model''s own assessment from the patterns in its (synthetic) training
+      data, not as a physical probability measured on your real production line.
+
+      - Keep the failure class in mind when interpreting: because failures are the minority outcome in
+      this dataset, a `no_failure` prediction is what you''ll see most of the time, and the model''s main
+      weakness is missing the occasional real failure.
+
+      - If you''re unsure about a result, I can explain *why* a specific reading set got its label, or
+      show you which inputs would flip the prediction.
+
+
+      Just give me one machine''s six readings and I''ll show you exactly what the model says for it.'
+  - role: user
+    text: What kind of data was the machine maintenance model trained on?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: AI4I 2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY 4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: type
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      - name: air_temperature_k
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 300.0133
+        std: 1.9816
+      - name: process_temperature_k
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 310.0123
+        std: 1.4686
+      - name: rotational_speed_rpm
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1535.9562
+        std: 175.5867
+      - name: torque_nm
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 40.1255
+        std: 9.8475
+      - name: tool_wear_min
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 109.3978
+        std: 63.914
+      target_classes:
+      - failure
+      - no_failure
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model was trained on the **AI4I 2020 Predictive Maintenance Dataset** (UCI ID 601, CC BY
+      4.0) — a **synthetic** dataset of 10,000 rows from an AI competition for manufacturing maintenance.
+      A few key details:
+
+
+      **Features (6 inputs):**
+
+      - `type` — product type (categorical, one-hot encoded)
+
+      - `air_temperature_k` — ambient temperature (mean ≈ 300.01 K)
+
+      - `process_temperature_k` — machine process temperature (mean ≈ 310.01 K)
+
+      - `rotational_speed_rpm` — mean ≈ 1536 RPM
+
+      - `torque_nm` — mean ≈ 40.13 N·m
+
+      - `tool_wear_min` — tool wear in minutes (mean ≈ 109.4)
+
+
+      **Target:** `Machine failure`, mapped to the labels `no_failure` / `failure`.
+
+
+      **Training setup:**
+
+      - The full 10,000 rows were split 80/20 (stratified, random_state=0), so the model was fitted on
+      the **8,000-row training split** only; the other 2,000 rows were held out for honest evaluation
+      (97.90% accuracy there).
+
+      - The row identifier, Product ID, and the failure-mode columns (TWF, HDF, PWF, OSF, RNF) were **dropped**
+      because the latter are direct label leakage for "Machine failure" — the model must learn failure
+      from the operating readings alone.
+
+      - No missing values in the data.
+
+
+      One practical caveat: because the data is synthetic, the sensor patterns reflect generated fault
+      logic rather than real plant variability, which is part of why the model''s behavior on real-world
+      machines may differ.'
+  - role: user
+    text: In general, what does the machine maintenance model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: shap_global
+      feature_importances:
+        rotational_speed_rpm: 0.018793333333333335
+        tool_wear_min: 0.015246666666666669
+        process_temperature_k: 0.013750000000000002
+        air_temperature_k: 0.009443333333333338
+        type: 0.006650000000000003
+        torque_nm: 0.005056666666666678
+      top_features:
+      - feature: rotational_speed_rpm
+        importance: 0.018793333333333335
+      - feature: tool_wear_min
+        importance: 0.015246666666666669
+      - feature: process_temperature_k
+        importance: 0.013750000000000002
+      - feature: air_temperature_k
+        importance: 0.009443333333333338
+      - feature: type
+        importance: 0.006650000000000003
+      - feature: torque_nm
+        importance: 0.005056666666666678
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - torque_nm
+          - type
+          - air_temperature_k
+          - process_temperature_k
+          - tool_wear_min
+          - rotational_speed_rpm
+          x:
+          - 0.005056666666666678
+          - 0.006650000000000003
+          - 0.009443333333333338
+          - 0.013750000000000002
+          - 0.015246666666666669
+          - 0.018793333333333335
+          marker:
+            color: steelblue
+        layout:
+          title: Global Feature Importance (SHAP)
+          xaxis:
+            title: Mean |SHAP value|
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 300
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Across its training data (measured with global SHAP importance, mean absolute SHAP value),
+      the model relies on features in this order:
+
+
+      | Feature | Mean |SHAP| |
+
+      |---|---|
+
+      | rotational_speed_rpm | 0.0188 |
+
+      | tool_wear_min | 0.0152 |
+
+      | process_temperature_k | 0.0138 |
+
+      | air_temperature_k | 0.0094 |
+
+      | type | 0.0067 |
+
+      | torque_nm | 0.0051 |
+
+
+      How to read this:
+
+
+      - **Rotational speed and tool wear are the two most influential inputs** — roughly a third of the
+      total influence between them. Temperature readings (process, then air) come next, with product type
+      and torque least used on average.
+
+      - These are **average magnitudes, not directions**: a larger value means the feature matters more
+      on average across predictions, but the number doesn''t say whether a higher speed or more wear pushes
+      toward failure or away from it. That depends on the specific value and the other readings.
+
+
+      So in broad strokes, the model thinks in terms of how hard and how long the machine has been running
+      (speed, wear) more than in terms of thermal or torque conditions. If you''d like, I can explain
+      a single prediction to see which direction each reading actually pushed it.'
+expected_output:
+  required_tools:
+  - name: explain_how_to_still_be_this
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        type: H
+        rotational_speed_rpm: 1645
+        tool_wear_min: 200
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_still_be_this
+      required_fact_paths:
+      - payload
+      expected_answer: 'Prediction "no_failure" stays; stable: type, air_temperature_k, process_temperature_k,
+        rotational_speed_rpm, torque_nm, tool_wear_min; sensitive: none.'
+  hard_failures:
+  - kind: unsupported_stability
+    description: Stability claims differ from tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Prediction-preserving changes (ai4i-maintenance) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - stability
+  - argument_extraction
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-how-to-still-ai4i-maintenance-226: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

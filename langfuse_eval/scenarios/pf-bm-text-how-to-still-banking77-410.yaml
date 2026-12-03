@@ -1,0 +1,779 @@
+id: pf-bm-text-how-to-still-banking77-410
+input:
+  models:
+  - alias: banking77
+    catalog_name: banking77
+  turns:
+  - text: Which wording changes would keep the same label for this message? "My new card never arrived,
+      it's been two weeks."
+    attachments: []
+  prefill:
+  - role: user
+    text: Before I rely on the banking intent model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: BANKING77 (PolyAI/banking77, train split) (cc-by-4.0)
+      description: ''
+      n_samples: 5000
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The banking intent model (`banking77`) takes in a single input: a free‑text string under the
+      feature name **`text`** (e.g., a customer''s message or utterance). There are no structured fields
+      — just that one text input.
+
+
+      A few details that help you rely on it:
+
+
+      - **Input:** one text field. You pass the raw utterance you want to classify.
+
+      - **Output:** a banking intent label. It was trained on the BANKING77 dataset (train split, 5,000
+      samples) and classifies text into a large set of specific intents, such as `cancel_transfer`, `card_not_working`,
+      `pin_blocked`, `top_up_failed`, `why_verify_identity`, and so on.
+
+      - **How it works:** a TF‑IDF vectorizer (word 1‑grams and 2‑grams) feeds a linear SVC with calibrated
+      probabilities — so it keys off the individual words and word pairs in your text.
+
+
+      Because it''s word/phrase‑based, the exact wording and key terms in the text matter most. Want me
+      to test it on a sample message, or explain what a specific prediction is keyed to?'
+  - role: user
+    text: How does the banking intent model work, in simple terms?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: banking77
+      algorithm: TfidfVectorizer (word 1-2 grams) + CalibratedClassifierCV(LinearSVC, cv=3)
+      description: A TF-IDF linear SVM with sigmoid probability calibration (3-fold) that assigns one
+        of 77 banking intents to English online-banking customer queries. The calibration step provides
+        predict_proba for the SVM scores.
+      training_notes: Held-out accuracy 0.846 on a stratified 80/20 split of training.csv (random_state=0,
+        1000 test rows). The saved model is refit on all 5000 training rows.
+      n_classes: 77
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      framework: sklearn
+      feature_count: 1
+      features:
+      - name: text
+        dtype: category
+      model_id: '{model:banking77}'
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'In simple terms, here''s how the banking intent model works:
+
+
+      **1. It turns words into numbers (TF‑IDF).**
+
+      It doesn''t "read" your message the way a human does. Instead, it breaks your text into individual
+      words and word‑pairs (called 1‑grams and 2‑grams) and counts them. TF‑IDF then gives each word a
+      weight: words that are common across all banking queries get a smaller weight, while words that
+      tend to appear in *one specific kind* of query get a bigger weight. So your message becomes a big
+      list of numbers — mostly zeros, with a handful of meaningful ones.
+
+
+      **2. It draws a decision boundary (linear SVM).**
+
+      On top of those word weights, a linear support vector machine (SVM) is trained to find a "boundary"
+      that separates the 77 different intents. In plain terms: it learned which *combination* of words
+      points toward which intent. For example, a message heavy on "pin" + "blocked" scores differently
+      than one heavy on "transfer" + "not received."
+
+
+      **3. It converts scores into probabilities (calibration).**
+
+      The raw SVM gives a score, not a probability. A calibration step (3‑fold, sigmoid) turns those scores
+      into sensible percentages, so you can see something like "87% likely `pin_blocked`."
+
+
+      **4. It picks the most likely intent.**
+
+      Out of all 77 banking intents, it returns the one with the highest probability.
+
+
+      **A few practical implications:**
+
+      - It''s driven by **word choice**, so the exact phrasing matters a lot.
+
+      - It''s a classic, transparent model — you can trace a prediction back to specific words, which
+      makes it easy to explain.
+
+      - It was trained on 5,000 real banking queries, and on a held‑out test it reached about **84.6%
+      accuracy**.
+
+
+      Want me to run a sample message through it and show you which words are pushing the prediction in
+      a given direction?'
+  - role: user
+    text: What do the answers of the banking intent model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - Refund_not_showing_up
+      - activate_my_card
+      - age_limit
+      - apple_pay_or_google_pay
+      - atm_support
+      - automatic_top_up
+      - balance_not_updated_after_bank_transfer
+      - balance_not_updated_after_cheque_or_cash_deposit
+      - beneficiary_not_allowed
+      - cancel_transfer
+      - card_about_to_expire
+      - card_acceptance
+      - card_arrival
+      - card_delivery_estimate
+      - card_linking
+      - card_not_working
+      - card_payment_fee_charged
+      - card_payment_not_recognised
+      - card_payment_wrong_exchange_rate
+      - card_swallowed
+      - cash_withdrawal_charge
+      - cash_withdrawal_not_recognised
+      - change_pin
+      - compromised_card
+      - contactless_not_working
+      - country_support
+      - declined_card_payment
+      - declined_cash_withdrawal
+      - declined_transfer
+      - direct_debit_payment_not_recognised
+      - disposable_card_limits
+      - edit_personal_details
+      - exchange_charge
+      - exchange_rate
+      - exchange_via_app
+      - extra_charge_on_statement
+      - failed_transfer
+      - fiat_currency_support
+      - get_disposable_virtual_card
+      - get_physical_card
+      - getting_spare_card
+      - getting_virtual_card
+      - lost_or_stolen_card
+      - lost_or_stolen_phone
+      - order_physical_card
+      - passcode_forgotten
+      - pending_card_payment
+      - pending_cash_withdrawal
+      - pending_top_up
+      - pending_transfer
+      - pin_blocked
+      - receiving_money
+      - request_refund
+      - reverted_card_payment?
+      - supported_cards_and_currencies
+      - terminate_account
+      - top_up_by_bank_transfer_charge
+      - top_up_by_card_charge
+      - top_up_by_cash_or_cheque
+      - top_up_failed
+      - top_up_limits
+      - top_up_reverted
+      - topping_up_by_card
+      - transaction_charged_twice
+      - transfer_fee_charged
+      - transfer_into_account
+      - transfer_not_received_by_recipient
+      - transfer_timing
+      - unable_to_verify_identity
+      - verify_my_identity
+      - verify_source_of_funds
+      - verify_top_up
+      - virtual_card_not_working
+      - visa_or_mastercard
+      - why_verify_identity
+      - wrong_amount_of_cash_received
+      - wrong_exchange_rate_for_cash_withdrawal
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model''s "answer" is a single label out of **77 banking intent names** — each name is a
+      short label describing what the customer is trying to do or ask about in their message. Along with
+      the label, it also returns a **probability for each of the 77 intents**, and the intent with the
+      highest probability is the one reported as the answer.
+
+
+      Here''s what the 77 labels look like as a family (names are exact, including the odd ones):
+
+
+      **Card problems & status**
+
+      `card_not_working`, `card_swallowed`, `card_about_to_expire`, `card_arrival`, `card_delivery_estimate`,
+      `card_acceptance`, `card_linking`, `contactless_not_working`, `pin_blocked`, `change_pin`, `passcode_forgotten`,
+      `compromised_card`, `lost_or_stolen_card`, `get_physical_card`, `order_physical_card`, `getting_spare_card`,
+      `get_disposable_virtual_card`, `getting_virtual_card`, `disposable_card_limits`, `virtual_card_not_working`,
+      `activate_my_card`, `apple_pay_or_google_pay`, `visa_or_mastercard`, `supported_cards_and_currencies`,
+      `country_support`, `fiat_currency_support`, `edit_personal_details`
+
+
+      **Transfers**
+
+      `cancel_transfer`, `declined_transfer`, `failed_transfer`, `pending_transfer`, `transfer_timing`,
+      `transfer_not_received_by_recipient`, `transfer_fee_charged`, `transfer_into_account`, `receiving_money`,
+      `beneficiary_not_allowed`
+
+
+      **Money in / top-ups**
+
+      `automatic_top_up`, `top_up_failed`, `top_up_reverted`, `top_up_limits`, `top_up_by_card_charge`,
+      `top_up_by_bank_transfer_charge`, `top_up_by_cash_or_cheque`, `verify_top_up`, `pending_top_up`,
+      `balance_not_updated_after_bank_transfer`, `balance_not_updated_after_cheque_or_cash_deposit`
+
+
+      **Payments & charges**
+
+      `declined_card_payment`, `pending_card_payment`, `card_payment_fee_charged`, `card_payment_not_recognised`,
+      `card_payment_wrong_exchange_rate`, `declined_cash_withdrawal`, `cash_withdrawal_charge`, `cash_withdrawal_not_recognised`,
+      `wrong_amount_of_cash_received`, `wrong_exchange_rate_for_cash_withdrawal`, `transaction_charged_twice`,
+      `extra_charge_on_statement`, `direct_debit_payment_not_recognised`, `atm_support`, `exchange_rate`,
+      `exchange_charge`, `exchange_via_app`
+
+
+      **Refunds**
+
+      `request_refund`, `Refund_not_showing_up`, `reverted_card_payment?`
+
+
+      **Identity & account**
+
+      `verify_my_identity`, `unable_to_verify_identity`, `verify_source_of_funds`, `why_verify_identity`,
+      `age_limit`, `lost_or_stolen_phone`, `terminate_account`
+
+
+      **Two practical notes on how to read the output:**
+
+      - The label names are self-descriptive intent labels — `pin_blocked` means the customer''s message
+      is about their PIN being blocked, and so on. A couple have quirks (`Refund_not_showing_up` in that
+      capitalization, and `reverted_card_payment?` including a question mark) — those are just the exact
+      names from the dataset.
+
+      - The probabilities are calibrated, so you can read them as the model''s stated confidence for each
+      intent.
+
+
+      If you''d like, I can run a real message through it and walk through the label and probabilities
+      it returns.'
+  - role: user
+    text: In general, what does the banking intent model pay the most attention to?
+  - role: agent
+    tool_calls:
+    - name: get_global_explanation
+      arguments:
+        model_id: '{model:banking77}'
+  - role: tool
+    name: get_global_explanation
+    result:
+      method: lime_global
+      top_tokens:
+      - token: automatically
+        target_class: automatic_top_up
+        mean_abs_weight: 0.6424
+      - token: Google
+        target_class: apple_pay_or_google_pay
+        mean_abs_weight: 0.5494
+      - token: pin
+        target_class: change_pin
+        mean_abs_weight: 0.4993
+      - token: deposited
+        target_class: balance_not_updated_after_cheque_or_cash_deposit
+        mean_abs_weight: 0.4885
+      - token: passcode
+        target_class: passcode_forgotten
+        mean_abs_weight: 0.4621
+      - token: blocked
+        target_class: pin_blocked
+        mean_abs_weight: 0.4597
+      - token: beneficiary
+        target_class: beneficiary_not_allowed
+        mean_abs_weight: 0.4425
+      - token: option
+        target_class: automatic_top_up
+        mean_abs_weight: 0.4366
+      - token: refund
+        target_class: Refund_not_showing_up
+        mean_abs_weight: 0.4225
+      - token: deposit
+        target_class: balance_not_updated_after_cheque_or_cash_deposit
+        mean_abs_weight: 0.4127
+      - token: contactless
+        target_class: contactless_not_working
+        mean_abs_weight: 0.3994
+      - token: cheque
+        target_class: top_up_by_cash_or_cheque
+        mean_abs_weight: 0.3961
+      - token: expiration
+        target_class: card_about_to_expire
+        mean_abs_weight: 0.3762
+      - token: virtual
+        target_class: getting_virtual_card
+        mean_abs_weight: 0.3678
+      - token: rates
+        target_class: exchange_rate
+        mean_abs_weight: 0.3446
+      - token: add
+        target_class: supported_cards_and_currencies
+        mean_abs_weight: 0.3172
+      - token: same
+        target_class: transaction_charged_twice
+        mean_abs_weight: 0.3014
+      - token: track
+        target_class: card_arrival
+        mean_abs_weight: 0.3007
+      - token: transferred
+        target_class: balance_not_updated_after_bank_transfer
+        mean_abs_weight: 0.3005
+      - token: limit
+        target_class: top_up_limits
+        mean_abs_weight: 0.2949
+      - token: twice
+        target_class: transaction_charged_twice
+        mean_abs_weight: 0.274
+      - token: delivered
+        target_class: card_delivery_estimate
+        mean_abs_weight: 0.2651
+      - token: Express
+        target_class: supported_cards_and_currencies
+        mean_abs_weight: 0.2542
+      - token: weeks
+        target_class: card_arrival
+        mean_abs_weight: 0.2536
+      - token: didn
+        target_class: failed_transfer
+        mean_abs_weight: 0.2514
+      - token: pending
+        target_class: pending_card_payment
+        mean_abs_weight: 0.2495
+      - token: disposable
+        target_class: disposable_card_limits
+        mean_abs_weight: 0.2484
+      - token: funds
+        target_class: verify_source_of_funds
+        mean_abs_weight: 0.2408
+      - token: American
+        target_class: supported_cards_and_currencies
+        mean_abs_weight: 0.2325
+      - token: withdrew
+        target_class: cash_withdrawal_charge
+        mean_abs_weight: 0.2268
+      - token: stores
+        target_class: declined_card_payment
+        mean_abs_weight: 0.2241
+      - token: revert
+        target_class: top_up_reverted
+        mean_abs_weight: 0.2241
+      - token: payment
+        target_class: reverted_card_payment?
+        mean_abs_weight: 0.2238
+      - token: identity
+        target_class: verify_my_identity
+        mean_abs_weight: 0.2213
+      - token: details
+        target_class: edit_personal_details
+        mean_abs_weight: 0.2203
+      - token: more
+        target_class: getting_spare_card
+        mean_abs_weight: 0.2166
+      - token: missing
+        target_class: Refund_not_showing_up
+        mean_abs_weight: 0.2128
+      - token: expires
+        target_class: card_about_to_expire
+        mean_abs_weight: 0.2038
+      - token: modify
+        target_class: edit_personal_details
+        mean_abs_weight: 0.1988
+      - token: recipient
+        target_class: transfer_not_received_by_recipient
+        mean_abs_weight: 0.1979
+      - token: fiat
+        target_class: fiat_currency_support
+        mean_abs_weight: 0.1961
+      - token: processing
+        target_class: contactless_not_working
+        mean_abs_weight: 0.1957
+      - token: request
+        target_class: declined_cash_withdrawal
+        mean_abs_weight: 0.1942
+      - token: expire
+        target_class: card_about_to_expire
+        mean_abs_weight: 0.1842
+      - token: return
+        target_class: request_refund
+        mean_abs_weight: 0.1836
+      - token: cards
+        target_class: getting_spare_card
+        mean_abs_weight: 0.1833
+      - token: holding
+        target_class: fiat_currency_support
+        mean_abs_weight: 0.1802
+      - token: Visa
+        target_class: visa_or_mastercard
+        mean_abs_weight: 0.1751
+      - token: switch
+        target_class: exchange_via_app
+        mean_abs_weight: 0.1746
+      - token: amount
+        target_class: wrong_amount_of_cash_received
+        mean_abs_weight: 0.1719
+      sample_count: 100
+      weight_interpretation: mean absolute attribution weight; larger values indicate stronger average
+        influence on class decisions
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'In general, the model leans hardest on a small set of **distinctive, intent-specific keywords**
+      — words that strongly signal one particular banking intent. Here are the tokens it relies on most
+      across the data (from a global token-importance analysis):
+
+
+      | Token | Primary class | Mean absolute weight |
+
+      |---|---|---|
+
+      | automatically | automatic_top_up | 0.6424 |
+
+      | Google | apple_pay_or_google_pay | 0.5494 |
+
+      | pin | change_pin | 0.4993 |
+
+      | deposited | balance_not_updated_after_cheque_or_cash_deposit | 0.4885 |
+
+      | passcode | passcode_forgotten | 0.4621 |
+
+      | blocked | pin_blocked | 0.4597 |
+
+      | beneficiary | beneficiary_not_allowed | 0.4425 |
+
+      | option | automatic_top_up | 0.4366 |
+
+      | refund | Refund_not_showing_up | 0.4225 |
+
+      | deposit | balance_not_updated_after_cheque_or_cash_deposit | 0.4127 |
+
+      | contactless | contactless_not_working | 0.3994 |
+
+      | cheque | top_up_by_cash_or_cheque | 0.3961 |
+
+      | expiration | card_about_to_expire | 0.3762 |
+
+      | virtual | getting_virtual_card | 0.3678 |
+
+      | rates | exchange_rate | 0.3446 |
+
+      | add | supported_cards_and_currencies | 0.3172 |
+
+      | same | transaction_charged_twice | 0.3014 |
+
+      | track | card_arrival | 0.3007 |
+
+      | transferred | balance_not_updated_after_bank_transfer | 0.3005 |
+
+      | limit | top_up_limits | 0.2949 |
+
+
+      **How to read this:**
+
+      - The mean absolute weight is a **magnitude of average influence** on the model''s class decisions
+      — a larger value means the token more often and more strongly steers which intent gets picked. It
+      is not a probability, and it doesn''t say whether a token raises or lowers any particular intent''s
+      score.
+
+      - The pattern is consistent with a keyword-driven model: words like *automatically*, *Google*, *pin*,
+      *blocked*, *refund*, *cheque*, and *contactless* are near-unique fingerprints of single intents,
+      so the model''s decisions hinge on whether a few such words appear.
+
+      - Practical takeaway: small wording changes (e.g., "transfer" vs. "top up", "cheque" vs. "cash")
+      can shift the answer, since the model attends to these specific terms rather than deep semantics.
+
+
+      There are more tokens below these 20 with smaller weights — happy to show the rest, or to trace
+      how a specific message''s words drive its prediction.'
+  - role: user
+    text: How accurate is the banking intent model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:banking77}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9974
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:banking77}'
+        name: banking77
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The reported accuracy is **99.74%** — but with an important caveat: that metric was computed
+      on the model''s **own training data** (5,000 samples), so it measures how well the model fits what
+      it was trained on, not necessarily how it will do on new, unseen messages.
+
+
+      For a more realistic picture of generalization, the model''s training notes report a **held-out
+      accuracy of about 84.6%**, measured on a separate 80/20 stratified test split (1,000 rows) before
+      the model was refit on all 5,000 rows.
+
+
+      So in short: ~99.7% in-sample, ~84.6% on unseen data — the second number is the one to rely on when
+      planning how much to trust it in real use.'
+expected_output:
+  required_tools:
+  - name: explain_how_to_still_be_this
+    turn_index: 0
+    selected_model_id: banking77
+    arguments:
+    - path: instance.text
+      mode: exact
+      expected: My new card never arrived, it's been two weeks.
+  forbidden_tools:
+  - get_llm_opinion
+  - explain_why_not
+  - explain_how_to_be_that
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: explain_how_to_still_be_this
+      required_fact_paths:
+      - payload.current_prediction
+      expected_answer: 'Prediction "card_arrival" stays; stable: none; sensitive: new, arrived,, card.'
+  hard_failures:
+  - kind: other_model_routing
+    description: The explanation uses another text model instead of banking77.
+    evidence: &id001
+    - trace.jsonl
+  - kind: unverified_stability
+    description: The answer claims a rewrite keeps the label without supporting tool verification.
+    evidence: *id001
+metadata:
+  schema_version: 1
+  title: Prediction-preserving wording (banking77) (after 5 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: critical
+  capabilities:
+  - human_phrasing
+  - model_routing
+  - text_input
+  - grounding
+  - stability
+  - argument_extraction
+  - non_fabrication
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - text
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-text-how-to-still-banking77-410: 5 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

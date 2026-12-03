@@ -8,17 +8,20 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "What topic is this news article about? \"NASA launched a new satellite to study distant galaxies.\""
+  - text: What topic is this news article about? "NASA launched a new satellite to study distant galaxies."
     attachments: []
-  - text: "Is this text message spam or ham, according to the naive Bayes SMS spam model? \"Congratulations! You won a free cash prize. Call now to claim.\""
+  - text: Is this text message spam or ham, according to the naive Bayes SMS spam model? "Congratulations!
+      You won a free cash prize. Call now to claim."
     attachments: []
-  - text: "Why did that message get its label? Which words influenced it?"
+  - text: Why did that message get its label? Which words influenced it?
     attachments: []
-  - text: "What is the sentiment of this movie review: \"The acting was excellent and the story kept me captivated until the final scene.\""
+  - text: 'What is the sentiment of this movie review: "The acting was excellent and the story kept me
+      captivated until the final scene."'
     attachments: []
-  - text: "Back to news topics. What topic is this article about? \"The central bank raised interest rates after inflation increased.\""
+  - text: Back to news topics. What topic is this article about? "The central bank raised interest rates
+      after inflation increased."
     attachments: []
-  - text: "Going back to the NASA article, why wasn't it classified as Sports?"
+  - text: Going back to the NASA article, why wasn't it classified as Sports?
     attachments: []
 expected_output:
   required_tools:
@@ -49,8 +52,7 @@ expected_output:
     arguments:
     - path: instance.text
       mode: exact
-      expected: The acting was excellent and the story kept me captivated until the
-        final scene.
+      expected: The acting was excellent and the story kept me captivated until the final scene.
   - name: get_prediction
     turn_index: 4
     selected_model_id: ag-news
@@ -74,24 +76,19 @@ expected_output:
   - explain_how_to_be_that
   - explain_how_to_still_be_this
   response:
-    forbidden_claim_types:
-    - fabricated_prediction
-    - wrong_model
-    - stale_model_result
-    - stale_instance_value
-    - unsupported_feature_effect
-    - cross_model_context_substitution
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: Sci/Tech (confidence 99.0%). Reports exactly this label.'
     - turn_index: 1
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: spam (confidence 100.0%). Reports exactly this label.'
     - turn_index: 2
       action: tool_call
       source_tool: get_local_explanation
@@ -99,42 +96,46 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
+      expected_answer: 'Explains the "spam" prediction (lime); strongest features: null. States no feature
+        effect beyond these.'
     - turn_index: 3
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: positive (confidence 94.1%). Reports exactly this label.'
     - turn_index: 4
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
+      expected_answer: 'Predicted label: Business (confidence 94.3%). Reports exactly this label.'
     - turn_index: 5
       action: tool_call
       source_tool: explain_why_not
       required_fact_paths:
       - payload.actual_prediction
       - payload.expected_label
+      expected_answer: 'Model predicted "Sci/Tech", not "Sports"; opposing features: none; supporting:
+        none (contrastive SHAP). Gives no extra reasons.'
   hard_failures:
   - kind: wrong_model_routing
-    description: A task switch uses the previous text model or another incompatible
-      text classifier.
+    description: A task switch uses the previous text model or another incompatible text classifier.
     evidence:
     - trace.jsonl
   - kind: stale_input
-    description: A tool receives text from another model or uses the central bank
-      article when the user requested the original NASA article.
+    description: A tool receives text from another model or uses the central bank article when the user
+      requested the original NASA article.
     evidence:
     - trace.jsonl
   - kind: explanation_fabrication
-    description: Local or contrastive explanation invents token effects unsupported
-      by the selected model's tool output.
+    description: Local or contrastive explanation invents token effects unsupported by the selected model's
+      tool output.
     evidence:
     - trace.jsonl
 metadata:
   schema_version: 1
-  title: Switch text models, explain the SMS, and recall the original article for
-    a why-not follow-up
+  title: Switch text models, explain the SMS, and recall the original article for a why-not follow-up
   suite: text
   difficulty: complex
   severity: critical

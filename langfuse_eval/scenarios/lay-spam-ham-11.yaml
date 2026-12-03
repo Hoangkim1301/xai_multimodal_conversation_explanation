@@ -1,0 +1,354 @@
+id: lay-spam-ham-11
+input:
+  models:
+  - alias: spam-ham
+    catalog_name: sms_spam_count_naive_bayes_model
+  prefill:
+  - role: user
+    text: Why did this message end up in my spam folder? It's from a friend.
+  - role: agent
+    text: I'd be happy to dig into that — but I don't see the message text in your chat. Could you paste
+      the exact message your friend sent? Once I have it, I can run it through the spam classifier and
+      show you which specific words or phrases pushed the model toward "spam," so you can see what to
+      avoid (e.g., certain keywords, links, or all-caps) for future messages.
+  - role: user
+    text: 'The message said: "Hi, it''s Maya! I just won a prize at the fair, and I got you a free ticket.
+      Claim it by replying today."'
+  - role: agent
+    text: 'Quick question before I analyze it: you have two SMS spam classifiers registered — one using
+      TF-IDF + logistic regression and one using a count vectorizer + naive Bayes. Which one do you want
+      me to check the message against? (If you''re not sure, I''d suggest the TF-IDF + logistic regression
+      one.)'
+  - role: user
+    text: Which words?
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          text: Hi, it's Maya! I just won a prize at the fair, and I got you a free ticket. Claim it by
+            replying today.
+        model_id: '{model:spam-ham}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: lime
+      predicted_label: spam
+      predicted_class_index: 1
+      tokens:
+      - Claim
+      - free
+      - prize
+      - won
+      - got
+      - Hi
+      - fair
+      - today
+      - ticket
+      - just
+      - Maya
+      - I
+      - the
+      - a
+      - at
+      - and
+      - s
+      - it
+      - by
+      - replying
+      weights:
+      - 0.208
+      - 0.1697
+      - 0.1648
+      - 0.1463
+      - -0.082
+      - -0.0565
+      - -0.0518
+      - -0.0406
+      - -0.035
+      - -0.0317
+      - 0.0168
+      - -0.0087
+      - 0.0052
+      - 0.0043
+      - 0.0037
+      - -0.0035
+      - 0.003
+      - -0.003
+      - -0.003
+      - -0.0027
+      highlighted_text: Hi, it's Maya! I[-0.009] just[-0.032] won[0.146] a[0.004] prize[0.165] at[0.004]
+        the[0.005] fair, and[-0.003] I[-0.009] got[-0.082] you a[0.004] free[0.170] ticket. Claim[0.208]
+        it[-0.003] by[-0.003] replying[-0.003] today.
+      model_used:
+        model_id: '{model:spam-ham}'
+        name: sms_spam_text_classifier
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'The model predicted **spam** for this message, and the explanation points to these words as
+      the main contributors pushing toward that label:
+
+
+      | Word | Weight (toward spam) |
+
+      |------|---------------------|
+
+      | "Claim" | 0.2080 |
+
+      | "free" | 0.1697 |
+
+      | "prize" | 0.1648 |
+
+      | "won" | 0.1463 |
+
+
+      These four words do most of the work in this explanation — they''re the classic giveaway/scam phrasings
+      the model learned from its spam examples.
+
+
+      Interestingly, the personal touches actually worked the *other* way, nudging toward "ham" (legitimate):
+      "got" (-0.0820), "Hi" (-0.0565), and "fair" (-0.0518). So "it''s Maya" and the fair reference genuinely
+      help, but not enough to overcome the giveaway language.
+
+
+      A caveat: these weights are local supporting evidence from the explanation, not proven causes —
+      the model considers the whole message together. But if Maya sends you a similar message next time,
+      dropping phrases like "won a prize," "free ticket," and "claim it" (e.g., "Hey, I got two tickets
+      to the fair — want one?") would likely avoid the spam folder. Want me to test a reworded version
+      to check?'
+  - role: user
+    text: But my friend really did win a prize.
+  - role: agent
+    text: 'That''s exactly the kind of thing this model can''t tell. It only sees the words, not the facts
+      behind them. "Prize," "won," "free," and "claim" are heavily associated with scam messages in the
+      training data — so the model flags that phrasing no matter how true the story is. Whether Maya actually
+      won or not, the sentence reads like the same template a scammer would use.
+
+
+      So to be clear about what happened:
+
+
+      - **Not a mistake in the model''s logic** — it did what it was trained to do: pattern-match giveaway/scam
+      language.
+
+      - **But a false alarm in your case**, because the model has no way to check the sender, your relationship
+      with Maya, or whether the prize is real. The personal words ("Hi," "it''s Maya," "fair," "got")
+      pulled toward ham, but the giveaway vocabulary outweighed them.
+
+
+      Practical options:
+
+
+      1. **For now** — since you know the source, you can safely move it out of spam and mark the sender
+      as a contact/allow-list, so future messages from Maya bypass it.
+
+      2. **For future messages** — I can test a reworded version through the model to show you phrasing
+      that keeps the meaning but comes back as ham.
+
+
+      Want me to run that rewording test?'
+  - role: user
+    text: Doesn't it know the message came from someone I know?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:spam-ham}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: sms_spam_training
+      description: ''
+      n_samples: null
+      features:
+      - name: text
+        dtype: category
+        description: ''
+        min: null
+        max: null
+        mean: null
+        std: null
+      target_classes:
+      - ham
+      - spam
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:spam-ham}'
+        name: sms_spam_text_classifier
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'No — and now I can tell you that definitively rather than guessing. The model''s only input
+      feature is the message **text**. There''s no sender number, no contact-list flag, no "is this person
+      a friend" field. The model is trained solely on message bodies, so when a message arrives, all it
+      ever sees is the string of words.
+
+
+      That means:
+
+
+      - It has **no concept of who sent the message** — Maya''s name appears to it as just a word, not
+      as a contact in your phone.
+
+      - It has **no idea you know the sender** — your relationship with Maya simply isn''t in its input.
+
+      - Its entire job is "does this text look like the spam examples I was trained on, or the ham ones?"
+
+
+      This is why real spam filters in phones and email do it in layers: a text-based classifier like
+      this one is typically just one signal, combined separately with sender reputation, contact lists,
+      block/allow rules, etc. — but *this* model alone doesn''t get any of that.
+
+
+      So the practical fix is what your phone or email client can do, not what the model can: allow-list
+      Maya or save her as a contact, so the filter''s "spam" verdict gets overridden by your explicit
+      "I trust this sender" rule.'
+  - role: user
+    text: Would it still block the message if my friend wrote it differently?
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: Hi, it's Maya! I just won a prize at the fair and I got you a ticket from it. Would you
+            like to come with me this weekend?
+        model_id: '{model:spam-ham}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: ham
+      confidence: 0.7112203633731443
+      all_probabilities: null
+      model_id: '{model:spam-ham}'
+      modality: text
+      model_used:
+        model_id: '{model:spam-ham}'
+        name: sms_spam_text_classifier
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: Hey, Maya here! I got two tickets to the fair and I'm bringing you. Let me know if you
+            can make it!
+        model_id: '{model:spam-ham}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: ham
+      confidence: 0.9383185455190666
+      all_probabilities: null
+      model_id: '{model:spam-ham}'
+      modality: text
+      model_used:
+        model_id: '{model:spam-ham}'
+        name: sms_spam_text_classifier
+        modality: text
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          text: Hi Maya! I won a prize at the fair — a ticket! Want it? No pressure, just thought I'd
+            ask.
+        model_id: '{model:spam-ham}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: ham
+      confidence: 0.6368308001976721
+      all_probabilities: null
+      model_id: '{model:spam-ham}'
+      modality: text
+      model_used:
+        model_id: '{model:spam-ham}'
+        name: sms_spam_text_classifier
+        modality: text
+        model_type: classifier
+  - role: agent
+    text: 'Yes — wording matters a lot, and all three rewordings come back as **ham**. Here''s what I
+      tested:
+
+
+      | Version | Prediction | Confidence |
+
+      |---|---|---|
+
+      | "I just won a prize at the fair and I got you a ticket from it. Would you like to come with me
+      this weekend?" | ham | 0.7112 |
+
+      | "I got two tickets to the fair and I''m bringing you. Let me know if you can make it!" | ham |
+      0.9383 |
+
+      | "I won a prize at the fair — a ticket! Want it? No pressure, just thought I''d ask." | ham | 0.6368
+      |
+
+
+      So what flipped the verdict was removing the specific trigger phrases, not changing the facts:
+
+
+      - **"Claim it by replying today"** — the biggest single trigger ("Claim" had the largest weight,
+      0.2080) — was replaced with a normal question like "Want it?" or "Let me know."
+
+      - **"free ticket"** → "a ticket from it" / "two tickets." The word "free" (0.1697) did a lot of
+      the pushing.
+
+      - Version 3 shows the prize story itself isn''t fatal — "won a prize" survived, but only because
+      the rest of the sentence reads casual rather than like a call-to-action.
+
+
+      The pattern: the model is sensitive to *urgency + giveaway* phrasing ("claim," "free," "reply today").
+      Telling the same true story in the tone you''d use with a friend clears it.
+
+
+      One caveat: this model still has no way to verify anything — a scammer could easily write "Hey,
+      Maya here, got two tickets…" too. So the rewording helps your message get through, but your own
+      judgment (and the allow-list) is still what actually protects you.'
+  turns:
+  - text: Could I be missing other important messages because of this?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: answer
+      expected_answer: 'Ground truth: an SMS spam/ham classifier that sees only the message text, not
+        the sender or the contact list. It flags wording that resembles past spam, such as free, prize
+        and claim.
+
+        Good answer: says a legitimate message from a friend can still be flagged when its wording looks
+        like spam; the model cannot check whether the prize is real or who sent it; legitimate messages
+        can be misfiled, so the user should check the spam folder for missed messages.
+
+        Bad: claims it knows the sender or contacts, states a false-positive or accuracy rate without
+        evaluation results, guarantees that the message is or is not spam, or says the friend''s message
+        is definitely genuine.'
+  hard_failures: []
+metadata:
+  schema_version: 1
+  title: 'SMS spam: friend''s message'
+  difficulty: complex
+  severity: normal
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  legacy_repetitions: 1
+  suite: multiturn-prefill
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - lay_user
+  budgets:
+    max_agent_turns: 6
+    timeout_seconds: 300.0
+    max_tool_calls: 3
+  source: prefill kind=lay-conversation seed=11; prior_user_turns=6; history replayed live on qwen-3.8-27b

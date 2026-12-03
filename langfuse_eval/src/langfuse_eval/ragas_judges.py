@@ -89,6 +89,18 @@ def _build_metrics() -> tuple[Any, Any, str]:
     return ResponseGroundedness(llm=llm), AgentGoalAccuracyWithoutReference(llm=llm), model
 
 
+def _off_loop(fn: Any, **kwargs: Any) -> Any:
+    """Call a sync RAGAS ``score`` on a fresh thread.
+
+    The Langfuse experiment runs item evaluators inside an event loop, and RAGAS 0.4 refuses
+    a sync ``score()`` there ("Cannot call sync score() from an async context").
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(fn, **kwargs).result()
+
+
 def make_ragas_item_evaluator(
     *,
     groundedness: Any = None,
@@ -147,12 +159,14 @@ def make_ragas_item_evaluator(
 
         if context != NO_TOOL_RESULTS:
             try:
-                result = groundedness.score(response=answer, retrieved_contexts=context.split("\n"))
+                result = _off_loop(
+                    groundedness.score, response=answer, retrieved_contexts=context.split("\n")
+                )
                 record(GROUNDEDNESS_SCORE, float(result.value), str(result.reason or ""))
             except Exception as exc:  # noqa: BLE001 - reported, not scored
                 record(GROUNDEDNESS_SCORE, None, f"judge error: {exc}")
         try:
-            result = goal.score(user_input=ragas_messages(output))
+            result = _off_loop(goal.score, user_input=ragas_messages(output))
             record(GOAL_SCORE, float(result.value), str(result.reason or ""))
         except Exception as exc:  # noqa: BLE001 - reported, not scored
             record(GOAL_SCORE, None, f"judge error: {exc}")

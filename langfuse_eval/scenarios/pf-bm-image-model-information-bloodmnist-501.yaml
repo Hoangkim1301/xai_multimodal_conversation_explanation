@@ -1,0 +1,286 @@
+id: pf-bm-image-model-information-bloodmnist-501
+input:
+  models:
+  - alias: bloodmnist
+    catalog_name: bloodmnist
+  turns:
+  - text: What kind of network is the blood cell model, and what was it built to classify?
+    attachments: []
+  prefill:
+  - role: user
+    text: Before I rely on the blood cell model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY 4.0)
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The blood cell model (bloodmnist) takes **image input** — it''s a CNN classifier, not a tabular
+      model, so there are no structured feature fields to fill in.
+
+
+      **Input details:**
+
+      - **Modality:** RGB images of blood cells, from the BloodMNIST (MedMNIST+) dataset
+
+      - **Preprocessing contract:** images are processed to a **28×28 RGB** input; if your image doesn''t
+      already fit, it''s resized using **letterboxing**, meaning it''s scaled to fit and padded (not cropped)
+      to reach 28×28
+
+      - **No sample count or feature ranges** are available for the training data in the model metadata
+
+
+      **What it outputs:** one of 8 blood cell classes — basophil, eosinophil, erythroblast, immature
+      granulocytes, lymphocyte, monocyte, neutrophil, or platelet.
+
+
+      So to use it, you simply attach a blood cell image to the chat and I can run a prediction or explanation
+      on it.'
+  - role: user
+    text: What do the answers of the blood cell model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The blood cell model is a classifier, and its answer is simply **one of 8 blood cell class
+      labels** — it does not return probabilities, so you get a single predicted class with no score.
+
+
+      The classes correspond to standard blood cell types:
+
+
+      | Class | What it is |
+
+      |---|---|
+
+      | **basophil** | White blood cell involved in allergic responses and parasite defense |
+
+      | **eosinophil** | White blood cell that fights parasites and plays a role in allergies |
+
+      | **erythroblast** | Immature red blood cell (precursor to a mature erythrocyte) |
+
+      | **immature granulocytes** | Early-stage granulocyte white blood cells (not yet fully mature) |
+
+      | **lymphocyte** | White blood cell central to the adaptive immune response |
+
+      | **monocyte** | White blood cell that matures into macrophages in tissue |
+
+      | **neutrophil** | Most abundant white blood cell, first responder to infections |
+
+      | **platelet** | Cell fragment involved in blood clotting |
+
+
+      So the model''s answer means "this image most resembles this blood cell type" — nothing more granular
+      than the label itself. If you attach an image, I can also explain which image regions the model
+      focused on for a given prediction.'
+  - role: user
+    text: Okay, and what should I keep in mind when I use it?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:bloodmnist}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: bloodmnist
+      algorithm: CNN
+      description: A small three-block CNN that classifies 28x28 RGB microscopy images of blood cells
+        into 8 classes from the BloodMNIST benchmark. Trained on the official train split and evaluated
+        on the official test split.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official MedMNIST
+        train/val/test. Train images: 11959. Held-out test accuracy after 15 epochs (final epoch, no checkpoint
+        selection): 96.55% on 3421 test images. Validation accuracy: 96.67% on 1712 images. Optimizer
+        AdamW (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout
+        0.3 before the linear head. Inputs are letterboxed to 28x28 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 8
+      classes:
+      - basophil
+      - eosinophil
+      - erythroblast
+      - immature granulocytes
+      - lymphocyte
+      - monocyte
+      - neutrophil
+      - platelet
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:bloodmnist}'
+      model_used:
+        model_id: '{model:bloodmnist}'
+        name: bloodmnist
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what''s worth keeping in mind, based on the model''s training details:
+
+
+      **What it is**
+
+      - A small three-block CNN, trained from scratch on the official BloodMNIST train split (11,959 images)
+
+      - Performance reported on the official held-out test split: **96.55% accuracy** on 3,421 test images
+      (96.67% on the validation split)
+
+
+      **Input expectations**
+
+      - It expects **RGB microscopy images of blood cells** in the BloodMNIST style, sized **28×28**
+
+      - Larger or differently shaped images get **letterboxed** (resized to fit with padding, no cropping)
+      and normalized before the model sees them — so your original image may be scaled down considerably
+
+      - The model is a TorchScript model that consumes the normalized NCHW tensor directly
+
+
+      **Interpreting its output**
+
+      - It returns a **single class label** out of the 8 blood cell types — **no probabilities or confidence
+      scores**, so you can''t tell how close a decision was from the output alone
+
+
+      **Other training facts**
+
+      - Trained for 15 epochs with no data augmentation, dropout of 0.3, and the final epoch used (no
+      checkpoint selection)
+
+
+      One practical implication of these details: its accuracy figures are from the BloodMNIST benchmark
+      it was trained on, so its numbers come from that specific dataset and evaluation setup. If you''d
+      like, I can run predictions and explanations (e.g., which image regions it focused on) on specific
+      images so you can see its behavior in practice.'
+  - role: user
+    text: Thanks. Is there anything in that I should be careful about?
+  - role: agent
+    text: 'A few things worth flagging — all grounded in what the model''s training notes actually say,
+      so you can weigh them yourself:
+
+
+      **Performance context is limited**
+
+      - The 96.55% test accuracy (96.67% validation) is measured only on the official MedMNIST test/val
+      splits. That''s the only performance context the model metadata provides, so you have no numbers
+      from any other data.
+
+
+      **Training specifics to be aware of**
+
+      - Trained on the **final epoch** (15 epochs) with **no checkpoint selection** — the last state of
+      training is what you get
+
+      - **No data augmentation** was used during training
+
+      - It''s a deliberately **small** three-block CNN, trained on CPU
+
+
+      **Output limitations**
+
+      - It gives a **single class label with no probabilities** — you can''t see how confident it was
+      or how close a decision was
+
+      - It can only output one of the 8 blood cell classes; there''s no "unknown" or "not a cell" option
+
+
+      **Input handling**
+
+      - Everything is **letterboxed to 28×28 RGB** (resized + padded, no cropping) and then normalized.
+      Images that differ from the BloodMNIST style — different source, magnification, or aspect ratio
+      — will be scaled and padded before classification, which changes what the model actually sees
+
+
+      I''m not in a position to judge whether that makes it fit or unfit for your use case — those are
+      just the facts the metadata states. If you want to check behavior concretely, I can run it on a
+      specific image and explain which regions drove the prediction.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: bloodmnist
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bloodmnist", algorithm "CNN", framework torch, 8 classes. States no other
+        model detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe image model (bloodmnist) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-model-information-bloodmnist-501: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

@@ -1,0 +1,257 @@
+id: pf-bm-image-data-information-clothing-small-518
+input:
+  models:
+  - alias: clothing-small
+    catalog_name: clothing-small
+  turns:
+  - text: What data was the clothing model trained on?
+    attachments: []
+  prefill:
+  - role: user
+    text: What are the strengths and limits of the clothing model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: clothing-small
+      algorithm: CNN
+      description: A small three-block CNN that classifies photographs of clothing items into 10 categories
+        (dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt). Images are letterboxed
+        to 48x48.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official train/validation/test
+        folders. Train images: 3068. Held-out test accuracy after 30 epochs (final epoch, no checkpoint
+        selection): 72.04% on 372 test images. Validation accuracy: 80.94% on 341 images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 128, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 48x48 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 10
+      classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:clothing-small}'
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Here''s what the model information tells us about **clothing-small**:
+
+
+      **What it is**
+
+      - A small three-block CNN that classifies clothing photos into 10 categories: dress, hat, longsleeve,
+      outwear, pants, shirt, shoes, shorts, skirt, t-shirt.
+
+      - Trained from scratch (TorchScript, CPU, fixed seed), AdamW optimizer with a OneCycle schedule,
+      batch size 128, dropout 0.3 before the final layer, and no data augmentation.
+
+      - Inputs are letterboxed to 48×48 (zero padding) and normalized with the declared mean/std.
+
+
+      **Strengths**
+
+      - Compact and simple: a lightweight CNN trained from scratch on a small dataset (3,068 training
+      images), which keeps it easy to run and inspect.
+
+      - It reaches a held-out test accuracy of 72.04% (372 test images) and validation accuracy of 80.94%
+      (341 images).
+
+
+      **Limitations**
+
+      - The accuracy is reported for the final epoch (30 epochs) with no checkpoint selection, so it reflects
+      exactly how training ended rather than a best-epoch pick.
+
+      - No data augmentation was used, which can limit how well it generalizes to varied photos (angles,
+      lighting, backgrounds).
+
+      - Inputs are downsampled to just 48×48, so fine details in a photo get compressed — relevant for
+      distinguishing visually similar classes.
+
+      - The test set is modest (372 images), so the accuracy estimate has limited precision.
+
+      - It only recognizes its 10 classes; anything else (e.g., jackets, socks, coats not covered by "outwear")
+      has no label to fall into.
+
+
+      If you''d like, I can run a global explanation to see which image regions the model relies on most,
+      or explain a specific prediction.'
+  - role: user
+    text: How should I read what the clothing model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:clothing-small}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - dress
+      - hat
+      - longsleeve
+      - outwear
+      - pants
+      - shirt
+      - shoes
+      - shorts
+      - skirt
+      - t-shirt
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:clothing-small}'
+        name: clothing-small
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Here''s how to read what the clothing model gives you:
+
+
+      **What it returns**
+
+      - For each image, the model outputs a single class label from its 10 categories: dress, hat, longsleeve,
+      outwear, pants, shirt, shoes, shorts, skirt, t-shirt.
+
+      - It does not expose per-class probabilities in its output — you get the predicted class, not a
+      confidence score. So when I report a prediction for you, it''s the chosen label, and you can''t
+      see how strongly the model favored it over the others.
+
+
+      **How to interpret the label**
+
+      - The label is the model''s best guess of which of the 10 categories the item in the photo belongs
+      to.
+
+      - It only recognizes those 10 classes. If the item in the photo doesn''t fit neatly into any of
+      them (for example, a jacket that isn''t really "outwear," or socks), the model still has to pick
+      the closest of the 10 — so treat out-of-scope items with caution.
+
+      - Because inputs are letterboxed to 48×48 and details get compressed, visually similar categories
+      (e.g., shirt vs. longsleeve vs. t-shirt) can be the ones most easily mixed up.
+
+
+      **A practical way to read it**
+
+      1. Check the predicted label and whether it matches what you see.
+
+      2. If it''s one of the easily-confused pairs, that doesn''t necessarily mean the model is wrong
+      — but it''s the places where it''s most likely to be off.
+
+      3. If you want to know *why* the model chose a label, I can run an explanation for the image (e.g.,
+      which regions it focused on) or a "why not X" check if you expected a different category.
+
+
+      Would you like to explain a specific image with it?'
+  - role: user
+    text: Can you say that again in simpler words?
+  - role: agent
+    text: 'Sure, here''s the short version:
+
+
+      - **What you get:** When you show the model a photo, it picks one of 10 clothing types: dress, hat,
+      longsleeve, outwear, pants, shirt, shoes, shorts, skirt, or t-shirt. That''s it — just one label.
+
+      - **No confidence score:** It doesn''t tell you "90% sure" or anything like that. You just get its
+      best guess.
+
+      - **Only those 10 types:** If your item isn''t one of them, it still has to force-fit it into the
+      closest category.
+
+      - **Easy mix-ups:** Some items look alike (like shirt vs. t-shirt vs. longsleeve), so that''s where
+      mistakes are most likely.
+
+
+      So: take the label as a first guess, and if it''s something close to another category, double-check.
+      If you want to know *why* it picked that label, I can explain it.'
+  - role: user
+    text: Okay, and what should I keep in mind when I use it?
+  - role: agent
+    text: 'A few practical things to remember:
+
+
+      - **One item per photo.** It works best when the photo is of a single clothing item, not a person
+      wearing many things at once.
+
+      - **It always answers.** Even if your item isn''t one of its 10 categories (say, a beanie or a raincoat),
+      it will still pick the closest label instead of saying "I don''t know."
+
+      - **Details get squished.** Your photo is shrunk to a tiny 48×48 image, so close-ups of texture,
+      logos, or small differences don''t help much.
+
+      - **Look-alikes are tricky.** Shirt vs. t-shirt vs. longsleeve, or pants vs. shorts, are the kinds
+      of calls it can get wrong.
+
+      - **No confidence score.** It won''t tell you how sure it is, so you can''t tell a "sure thing"
+      from a "coin flip" — the label just is the label.
+
+      - **Photos matter.** Lighting, angle, and background can all change what the model sees, since it
+      was trained on a fairly small, simple set of photos.
+
+
+      In short: use it for a quick first guess, and don''t lean on it when the item is unusual or the
+      category is close. If it gives an answer you''re unsure about, I can show you what parts of the
+      image it focused on.'
+expected_output:
+  required_tools:
+  - name: get_data_information
+    turn_index: 0
+    selected_model_id: clothing-small
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "Clothing Dataset Small (alexeygrigorev) (CC0 1.0)"; classes: dress, hat,
+        longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt. States no other dataset detail.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Training data for image model (clothing-small) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-data-information-clothing-small-518: 4 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

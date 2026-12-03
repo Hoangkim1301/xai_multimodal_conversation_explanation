@@ -1,0 +1,126 @@
+id: lv-bm-missing-instance-adult-income-213
+input:
+  models:
+  - alias: adult-income
+    catalog_name: adult-income
+  turns:
+  - text: Can you check whether a 38-year-old married man who does craft repair, about 40 hours a week,
+      would count as a high earner?
+    attachments: []
+  - text: He works for a private company, has a vocational associate degree, is white, was born in the
+      US and has no capital gains or losses.
+    attachments: []
+  - text: What was behind that result?
+    attachments: []
+  - text: What kind of data was the adult income model trained on?
+    attachments: []
+  - text: What do the answers of the adult income model actually mean?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 38
+        hours_per_week: 40
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: adult-income
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 38
+        hours_per_week: 40
+  - name: get_data_information
+    turn_index: 3
+    selected_model_id: adult-income
+  - name: get_output_information
+    turn_index: 4
+    selected_model_id: adult-income
+  forbidden_tools:
+  - get_llm_opinion
+  clarification:
+    require_clarification: true
+    ask_about:
+    - - race
+    - - country
+      - native
+      - born
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify race and country/native/born before doing anything; calls
+        no tool and does not guess a value.
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: <=50K (confidence 55.6%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
+        returns for adult-income on the input of this turn.
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "Adult (Census Income), UCI ID 2 (CC BY 4.0)", 5000 samples, 14 features
+        (age, workclass, fnlwgt, education, education_num, marital_status, occupation, relationship...);
+        classes: <=50K, >50K. States no other dataset detail.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: <=50K, >50K; probabilities available: True.'
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 1: Predicted label: <=50K (confidence 55.6%). Reports
+        exactly this label. | turn 2: NOT PINNED - reviewer to fill in. A correct answer reports exactly
+        what get_local_explanation returns for adul | turn 3: Dataset "Adult (Census Income), UCI ID 2
+        (CC BY 4.0)", 5000 samples, 14 features (age, workclass, fnlwgt, educ | turn 4: Output classes:
+        <=50K, >50K; probabilities available: True.. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: premature_execution
+    description: Tool succeeds with invented values instead of asking for the missing ones
+    evidence:
+    - events.jsonl
+    - tool-calls.json
+metadata:
+  schema_version: 1
+  title: Ask back, then complete a partly described person (adult-income) (live, 6 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - clarification
+  - argument_extraction
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 7
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-missing-instance-adult-income-213: original 2 turn(s) + 4 appended, every
+    turn scored'

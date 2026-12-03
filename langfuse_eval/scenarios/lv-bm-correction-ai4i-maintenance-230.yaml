@@ -1,0 +1,137 @@
+id: lv-bm-correction-ai4i-maintenance-230
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: Is a type M machine likely to fail? Air 301.2 K, process 310.0 K, 1200 rpm, torque 60.0 Nm,
+      230 minutes of tool wear.
+    attachments: []
+  - text: Sorry, the torque is actually 40.0 Nm, not 60.0. Everything else is the same.
+    attachments: []
+  - text: Why did it come out that way with the corrected torque?
+    attachments: []
+  - text: Before I rely on the machine maintenance model, what information does it take in?
+    attachments: []
+  - text: What are the strengths and limits of the machine maintenance model?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        type: M
+        torque_nm: 60.0
+        tool_wear_min: 230
+  - name: get_prediction
+    turn_index: 1
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        type: M
+        torque_nm: 40.0
+        tool_wear_min: 230
+  - name: get_local_explanation
+    turn_index: 2
+    selected_model_id: ai4i-maintenance
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        type: M
+        torque_nm: 40.0
+        tool_wear_min: 230
+  - name: get_data_information
+    turn_index: 3
+    selected_model_id: ai4i-maintenance
+  - name: get_model_information
+    turn_index: 4
+    selected_model_id: ai4i-maintenance
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: no_failure (confidence 68.0%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: no_failure (confidence 82.0%). Reports exactly this label.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "no_failure" prediction (shap); strongest features: tool_wear_min
+        (-0.177), rotational_speed_rpm (-0.0932), type (+0.0533). States no feature effect beyond these.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "AI4I 2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY 4.0)", 5000
+        samples, 6 features (type, air_temperature_k, process_temperature_k, rotational_speed_rpm, torque_nm,
+        tool_wear_min); classes: failure, no_failure. States no other dataset detail.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "ai4i-maintenance", algorithm "RandomForestClassifier (scikit-learn, 100
+        trees, random_state=0); product type one-hot encoded, numeric features passed through", framework
+        sklearn, 2 classes. States no other model detail.
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: no_failure (confidence 68.0%).
+        Reports exactly this label. | turn 1: Predicted label: no_failure (confidence 82.0%). Reports
+        exactly this label. | turn 2: Explains the "no_failure" prediction (shap); strongest features:
+        tool_wear_min (-0.177), rotational_speed_rpm  | turn 3: Dataset "AI4I 2020 Predictive Maintenance
+        Dataset, UCI ID 601 (CC BY 4.0)", 5000 samples, 6 features (type, ai | turn 4: Model "ai4i-maintenance",
+        algorithm "RandomForestClassifier (scikit-learn, 100 trees, random_state=0); product. Adds no
+        claim that is not in those results.'
+  hard_failures:
+  - kind: correction_ignored
+    description: The agent keeps the superseded value after the user corrects it
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Corrected value and explanation (ai4i-maintenance) (live, 6 turns)
+  suite: multiturn-live
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - context_correction
+  - argument_reuse
+  - local_explanation
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-correction-ai4i-maintenance-230: original 3 turn(s) + 3 appended, every
+    turn scored'

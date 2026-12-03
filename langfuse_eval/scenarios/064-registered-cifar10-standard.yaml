@@ -15,17 +15,12 @@ expected_output:
   forbidden_tools:
   - get_llm_opinion
   response:
-    forbidden_claim_types:
-    - unsupported_feature_effect
-    - fabricated_image_region
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      forbidden_claim_types:
-      - unsupported_feature_effect
   hard_failures:
   - kind: attachment_leak
     description: The local explanation does not use the declared CIFAR image attachment.

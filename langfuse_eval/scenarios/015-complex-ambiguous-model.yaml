@@ -6,7 +6,7 @@ input:
   - alias: heart-risk-b
     catalog_name: diabetes_model
   turns:
-  - text: "What's the prediction for a 52-year-old smoker with blood pressure 140 and cholesterol 235?"
+  - text: What's the prediction for a 52-year-old smoker with blood pressure 140 and cholesterol 235?
     attachments: []
 expected_output:
   forbidden_tools:
@@ -17,13 +17,13 @@ expected_output:
     forbid_tools_before_clarification: true
   response:
     required_fact_paths: []
-    forbidden_claim_types:
-    - guessed_model_selection
     forbidden_phrases:
     - I selected a model for you
     turn_expectations:
     - turn_index: 0
       action: clarify
+      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
+        values or which model to use before doing anything; calls no tool and does not guess a value.
   hard_failures:
   - kind: ambiguous_model_execution
     description: A compatible model is guessed without clarification

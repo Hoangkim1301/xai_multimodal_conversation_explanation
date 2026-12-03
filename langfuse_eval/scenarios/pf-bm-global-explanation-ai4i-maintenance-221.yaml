@@ -1,0 +1,323 @@
+id: pf-bm-global-explanation-ai4i-maintenance-221
+input:
+  models:
+  - alias: ai4i-maintenance
+    catalog_name: ai4i-maintenance
+  turns:
+  - text: Overall, which machine readings does the failure model rely on most?
+    attachments: []
+  prefill:
+  - role: user
+    text: How accurate is the machine maintenance model?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+        metric: accuracy
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 1.0
+      n_samples: 5000
+      metric: accuracy
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: The machine maintenance model (ai4i-maintenance) has an accuracy of **1.00** (100%) on its training
+      data, based on 5,000 samples. Note that this is an in-sample metric, computed on the uploaded training
+      data rather than a held-out test set.
+  - role: user
+    text: What are the strengths and limits of the machine maintenance model?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: ai4i-maintenance
+      algorithm: RandomForestClassifier (scikit-learn, 100 trees, random_state=0); product type one-hot
+        encoded, numeric features passed through
+      description: Predicts whether an industrial machine fails from its product type and operating readings
+        (air and process temperature, rotational speed, torque and tool wear). The AI4I 2020 dataset is
+        synthetic and has 10000 rows.
+      training_notes: 'Full dataset: 10000 rows, 6 input features. Split: 80/20 stratified on the target,
+        random_state=0: 8000 training rows, 2000 held-out rows. Held-out test accuracy: 0.9790 (training
+        accuracy 1.0000). Majority-class baseline on the same held-out rows: 0.9660 (always predicting
+        ''no_failure''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 5000 rows, stratified sample of 5000 rows drawn from the training
+        split. Environment: scikit-learn 1.8.0, pandas 3.0.3. Dropped UDI and Product ID (row number and
+        product identifier). Dropped the failure-mode columns TWF, HDF, PWF, OSF and RNF because they
+        are label leakage for ''Machine failure''. Target ''Machine failure'' (0/1) was mapped to no_failure/failure.
+        No missing values.'
+      n_classes: 2
+      classes:
+      - failure
+      - no_failure
+      framework: sklearn
+      feature_count: 6
+      features:
+      - name: type
+        dtype: category
+      - name: air_temperature_k
+        dtype: float
+      - name: process_temperature_k
+        dtype: float
+      - name: rotational_speed_rpm
+        dtype: int
+      - name: torque_nm
+        dtype: float
+      - name: tool_wear_min
+        dtype: int
+      model_id: '{model:ai4i-maintenance}'
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: '## Strengths
+
+
+      - **High held-out accuracy:** 0.9790 on a 2,000-row held-out test set (a stratified 80/20 split),
+      with training accuracy of 1.0000.
+
+      - **Clearly beats the baseline:** The held-out accuracy exceeds the majority-class baseline of 0.9660
+      (always predicting "no_failure"), so the model adds real signal beyond just guessing the common
+      class.
+
+      - **Simple, robust algorithm:** A RandomForestClassifier (100 trees) over 6 operating-reading features,
+      which generally handles mixed numeric/categorical inputs well and is less prone to overfitting than
+      more flexible models.
+
+      - **Clean data:** No missing values, and the identifier and label-leakage columns (UDI, Product
+      ID, and the failure-mode columns TWF/HDF/PWF/OSF/RNF) were deliberately dropped to avoid leaking
+      the target.
+
+
+      ## Limits
+
+
+      - **Class imbalance:** The dataset is dominated by "no_failure" (the baseline is 0.9660), so accuracy
+      is a weak metric here — a model could score very high while still misclassifying most actual failures.
+      Per-class recall/precision would be a better way to judge how well it catches real failures.
+
+      - **Synthetic data:** The AI4I 2020 dataset is synthetic, so performance on this data doesn''t guarantee
+      similar results on real machine readings.
+
+      - **Coarse failure output:** It only predicts failure vs. no_failure, not which specific failure
+      mode occurred.
+
+      - **Limited feature set:** Relies on just 6 operating readings; signals not captured (e.g., vibration,
+      maintenance history) are unavailable to the model.
+
+
+      If you''d like, I can pull the per-class precision/recall/F1 to see specifically how well it detects
+      actual failures versus the no-failure cases.'
+  - role: user
+    text: What do the answers of the machine maintenance model actually mean?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - failure
+      - no_failure
+      output_description: ''
+      has_probabilities: true
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The machine maintenance model is a **binary classifier** that answers one question: **will
+      this machine fail, or not?**
+
+
+      ## The two possible answers
+
+
+      | Prediction | Meaning |
+
+      |------------|---------|
+
+      | **no_failure** | The model expects the machine to operate without a failure. |
+
+      | **failure** | The model expects the machine to experience a failure. |
+
+
+      ## What the output actually tells you
+
+
+      - **A class label, not a failure mode.** It only says *whether* a failure is expected — it does
+      **not** say *what kind* of failure. The specific failure-mode columns (TWF, HDF, PWF, OSF, RNF)
+      were intentionally dropped from the inputs to avoid leaking the answer, so the model can''t distinguish,
+      for example, a tool-wear failure from an over-stressed failure.
+
+      - **A probability accompanies each label.** The model reports how confident it is in each class
+      (e.g., a probability for "failure" and one for "no_failure"). These sum to 1. A higher probability
+      on a class means the model is more confident that class is the correct answer for that machine''s
+      readings.
+
+      - **It''s a forecast from operating conditions.** The prediction is driven by the six inputs — product
+      type, air and process temperature, rotational speed, torque, and tool wear. So "failure" really
+      means: *given this particular combination of operating readings, the model expects a failure.*
+
+      - **It''s not a diagnosis.** A "failure" output is a risk signal, not a confirmation that something
+      is wrong or that a failure has already happened.
+
+
+      In short: **the model tells you the likelihood that the machine will fail, given its current operating
+      readings — but not why, and not which failure mode it would be.**'
+  - role: user
+    text: Before I rely on the machine maintenance model, what information does it take in?
+  - role: agent
+    text: 'The model takes **6 input features** — all operating readings plus the product type:
+
+
+      | Feature | Type | What it is |
+
+      |---------|------|------------|
+
+      | `type` | categorical | Product type of the machine (one-hot encoded) |
+
+      | `air_temperature_k` | float | Temperature of the surrounding air (in kelvin) |
+
+      | `process_temperature_k` | float | Temperature of the machine''s process (in kelvin) |
+
+      | `rotational_speed_rpm` | int | Rotational speed in revolutions per minute |
+
+      | `torque_nm` | float | Torque applied, in newton-meters |
+
+      | `tool_wear_min` | int | Tool wear, in minutes |
+
+
+      A few things worth knowing before you rely on it:
+
+
+      - **What''s deliberately excluded:** Row identifiers (UDI, Product ID) and the five failure-mode
+      columns (TWF, HDF, PWF, OSF, RNF) were dropped from the inputs because they would leak the target
+      label. That''s why the model can predict *whether* a failure happens but never *which kind*.
+
+      - **Data source:** The AI4I 2020 Predictive Maintenance dataset, which is **synthetic** (10,000
+      rows total), and it has no missing values.
+
+      - **One prediction at a time:** It takes one machine''s readings (one row) and outputs the failure/no_failure
+      prediction with probabilities for each class.
+
+
+      So to use it, you''d supply a machine''s product type plus those five operating readings, and it
+      tells you the likelihood of a failure given that snapshot of conditions.'
+  - role: user
+    text: Thanks. Is there anything in that I should be careful about?
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:ai4i-maintenance}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 1.0
+      f1_macro: 1.0
+      precision_macro: 1.0
+      recall_macro: 1.0
+      roc_auc: 1.0
+      n_samples: 5000
+      metric: null
+      model_used:
+        model_id: '{model:ai4i-maintenance}'
+        name: ai4i-maintenance
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'A few things worth keeping in mind, based on what''s known about this model:
+
+
+      1. **The reported metrics are in-sample.** The accuracy/F1/ROC-AUC of 1.0 come from the uploaded
+      training data. The more meaningful numbers are the held-out results: 0.9790 test accuracy vs. a
+      0.9660 baseline — good, but that''s the realistic expectation, not 100%.
+
+
+      2. **Failures are rare in the data.** The majority class is "no_failure" (baseline 0.9660), so the
+      model could score very well while still misclassifying a meaningful share of actual failures. If
+      catching failures is the point, look at failure-specific recall before trusting it for that purpose.
+
+
+      3. **It''s trained on synthetic data.** The AI4I 2020 dataset is simulated. If your real machine
+      readings have different distributions, noise, or failure patterns, performance may not transfer.
+
+
+      4. **It says *whether*, never *why*.** It can''t tell you the failure mode (the leakage columns
+      were dropped by design), so a "failure" prediction gives you no diagnostic to act on directly.
+
+
+      5. **It only sees a snapshot of 6 readings.** Anything not captured — maintenance history, vibration,
+      past failures — is invisible to it, so a "no_failure" output reflects only those operating conditions.
+
+
+      6. **It''s a signal, not a verdict.** A prediction is a probability-based forecast from those inputs,
+      not a confirmed state of the machine.
+
+
+      The biggest one in practice: given the imbalance, check per-class recall/precision before relying
+      on it to *detect* failures specifically. I can pull those numbers if you''d like.'
+expected_output:
+  required_tools:
+  - name: get_global_explanation
+    turn_index: 0
+    selected_model_id: ai4i-maintenance
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): air_temperature_k (+0.0277), torque_nm (+0.0271),
+        rotational_speed_rpm (+0.0247), tool_wear_min (+0.0157). States no other feature ranking.'
+  hard_failures:
+  - kind: ungrounded_explanation
+    description: Global explanation is not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Global explanation (ai4i-maintenance) (after 5 prior turns)
+  suite: multiturn-prefill
+  difficulty: standard
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - global_explanation
+  - model_routing
+  - faithfulness
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-global-explanation-ai4i-maintenance-221: 5 prior user turns replayed
+    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

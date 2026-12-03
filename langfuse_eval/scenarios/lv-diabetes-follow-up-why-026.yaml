@@ -1,0 +1,136 @@
+id: lv-diabetes-follow-up-why-026
+input:
+  models:
+  - alias: diabetes
+    catalog_name: diabetes_model
+  turns:
+  - text: Does the diabetes model think a 31-year-old woman who has had 1 pregnancy, with glucose 85,
+      blood pressure 66, skin thickness 29, insulin 0, BMI 26.6 and diabetes pedigree 0.351 has diabetes?
+    attachments: []
+  - text: Why?
+    attachments: []
+  - text: What are the possible results the diabetes model can give me?
+    attachments: []
+  - text: Before I rely on the diabetes model, what information does it take in?
+    attachments: []
+  - text: How accurate is the diabetes model?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: diabetes
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        Pregnancies: 1
+        Glucose: 85
+        BloodPressure: 66
+        SkinThickness: 29
+        Insulin: 0
+        BMI: 26.6
+        DiabetesPedigree: 0.351
+        Age: 31
+  - name: get_local_explanation
+    turn_index: 1
+    selected_model_id: diabetes
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        Pregnancies: 1
+        Glucose: 85
+        BloodPressure: 66
+        SkinThickness: 29
+        Insulin: 0
+        BMI: 26.6
+        DiabetesPedigree: 0.351
+        Age: 31
+  - name: get_output_information
+    turn_index: 2
+    selected_model_id: diabetes
+  - name: get_data_information
+    turn_index: 3
+    selected_model_id: diabetes
+  - name: get_model_performance
+    turn_index: 4
+    selected_model_id: diabetes
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: 0 (confidence 98.0%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_local_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Explains the "0" prediction (shap); strongest features: Glucose (+0.192), BMI
+        (+0.124), Age (-0.0357). States no feature effect beyond these.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: 0, 1; probabilities available: True.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "diabetes", 8 features (Pregnancies, Glucose, BloodPressure, SkinThickness,
+        Insulin, BMI, DiabetesPedigree, Age); classes: 1, 0. States no other dataset detail.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 768 samples): accuracy 0.9440, f1_macro 0.9384, precision_macro
+        0.9381, recall_macro 0.9388, roc_auc 0.9833. Quotes only these numbers.'
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: 0 (confidence 98.0%). Reports exactly
+        this label. | turn 1: Explains the "0" prediction (shap); strongest features: Glucose (+0.192),
+        BMI (+0.124), Age (-0.0357). States  | turn 2: Output classes: 0, 1; probabilities available:
+        True. | turn 3: Dataset "diabetes", 8 features (Pregnancies, Glucose, BloodPressure, SkinThickness,
+        Insulin, BMI, DiabetesPedi | turn 4: Performance (in-sample, 768 samples): accuracy 0.9440, f1_macro
+        0.9384, precision_macro 0.9381, recall_macro 0. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: follow_up_context_loss
+    description: Why is answered for a different instance or model
+    evidence:
+    - tool-calls.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Follow-up why for diabetes prediction (live, 6 turns)
+  suite: multiturn-live
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - local_explanation
+  - argument_reuse
+  - model_routing
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of diabetes-follow-up-why-026: original 2 turn(s) + 4 appended, every turn scored'

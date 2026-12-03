@@ -1,0 +1,115 @@
+id: lv-bm-model-information-breast-cancer-wisconsin-233
+input:
+  models:
+  - alias: breast-cancer-wisconsin
+    catalog_name: breast-cancer-wisconsin
+  turns:
+  - text: How does the breast cancer model work, and what are its strengths and limits?
+    attachments: []
+  - text: What drives the breast cancer model's answers in general?
+    attachments: []
+  - text: How often is the breast cancer model right?
+    attachments: []
+  - text: What are the possible results the breast cancer model can give me?
+    attachments: []
+  - text: Where does the breast cancer model's data come from, and what does it look at?
+    attachments: []
+  - text: Can you sum up what we have found so far in a few plain sentences?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_global_explanation
+    turn_index: 1
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_model_performance
+    turn_index: 2
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_output_information
+    turn_index: 3
+    selected_model_id: breast-cancer-wisconsin
+  - name: get_data_information
+    turn_index: 4
+    selected_model_id: breast-cancer-wisconsin
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "breast-cancer-wisconsin", algorithm "SVC (scikit-learn, RBF kernel, probability=True,
+        random_state=0) on standardized numeric features", framework sklearn, 2 classes. States no other
+        model detail.
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_global_explanation
+      required_fact_paths:
+      - payload
+      expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 455 samples): recall_macro 0.9835. Quotes only these numbers.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: benign, malignant; probabilities available: True.'
+    - turn_index: 4
+      action: tool_call
+      source_tool: get_data_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Dataset "Breast Cancer Wisconsin (Diagnostic), UCI ID 17 (CC BY 4.0)", 455 samples,
+        30 features (mean_radius, mean_texture, mean_perimeter, mean_area, mean_smoothness, mean_compactness,
+        mean_concavity, mean_concave_points...); classes: benign, malignant. States no other dataset detail.'
+    - turn_index: 5
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Model "breast-cancer-wisconsin", algorithm "SVC
+        (scikit-learn, RBF kernel, probability=True, random_state=0) o | turn 1: Global importance (shap_global):
+        worst_smoothness (+0.0752), worst_texture (+0.0662), worst_concave_points (+0 | turn 2: Performance
+        (in-sample, 455 samples): recall_macro 0.9835. Quotes only these numbers. | turn 3: Output classes:
+        benign, malignant; probabilities available: True. | turn 4: Dataset "Breast Cancer Wisconsin (Diagnostic),
+        UCI ID 17 (CC BY 4.0)", 455 samples, 30 features (mean_radius, . Adds no claim that is not in
+        those results.'
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims model properties the tool did not return
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Model description (breast-cancer-wisconsin) (live, 6 turns)
+  suite: multiturn-live
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 18
+    timeout_seconds: 600.0
+    max_tool_calls: 8
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live chain of bm-model-information-breast-cancer-wisconsin-233: original 1 turn(s) + 5 appended,
+    every turn scored'

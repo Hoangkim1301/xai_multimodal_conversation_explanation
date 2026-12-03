@@ -1,0 +1,804 @@
+id: amb-steel-plates-ambig
+input:
+  models:
+  - alias: steel-plates
+    catalog_name: steel-plates
+  prefill:
+  - role: user
+    text: 'Can you tell me which fault this steel plate has? Here are its measurements: x_minimum 829,
+      x_maximum 835, y_minimum 1553913, y_maximum 1553931, pixels_areas 71, x_perimeter 8, y_perimeter
+      19, sum_of_luminosity 7972, minimum_of_luminosity 99, maximum_of_luminosity 125, length_of_conveyer
+      1623, type_of_steel_a300 1, type_of_steel_a400 0, steel_plate_thickness 100, edges_index 0.971,
+      empty_index 0.3426, square_index 0.3333, outside_x_index 0.0037, edges_x_index 0.75, edges_y_index
+      0.9474, outside_global_index 1, log_of_areas 1.8513, log_x_index 0.7782, log_y_index 1.2553, orientation_index
+      0.6667, luminosity_index -0.1228, sigmoid_of_areas 0.215.'
+  - role: agent
+    tool_calls:
+    - name: get_prediction
+      arguments:
+        instance:
+          x_minimum: 829
+          x_maximum: 835
+          y_minimum: 1553913
+          y_maximum: 1553931
+          pixels_areas: 71
+          x_perimeter: 8
+          y_perimeter: 19
+          sum_of_luminosity: 7972
+          minimum_of_luminosity: 99
+          maximum_of_luminosity: 125
+          length_of_conveyer: 1623
+          type_of_steel_a300: 1
+          type_of_steel_a400: 0
+          steel_plate_thickness: 100
+          edges_index: 0.971
+          empty_index: 0.3426
+          square_index: 0.3333
+          outside_x_index: 0.0037
+          edges_x_index: 0.75
+          edges_y_index: 0.9474
+          outside_global_index: 1
+          log_of_areas: 1.8513
+          log_x_index: 0.7782
+          log_y_index: 1.2553
+          orientation_index: 0.6667
+          luminosity_index: -0.1228
+          sigmoid_of_areas: 0.215
+        model_id: '{model:steel-plates}'
+  - role: tool
+    name: get_prediction
+    result:
+      predicted_label: Pastry
+      confidence: 0.9998640822276906
+      all_probabilities:
+        Bumps: 2.7301604688697896e-05
+        Dirtiness: 1.7846370006383863e-10
+        K_Scatch: 4.714579011651223e-15
+        Other_Faults: 0.00010861598915234284
+        Pastry: 0.9998640822276906
+        Stains: 7.916033845284877e-17
+        Z_Scratch: 1.1097036801969678e-21
+      model_id: '{model:steel-plates}'
+      modality: tabular
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'Based on those measurements, the steel-plates model predicts a **Pastry** fault, with a confidence
+      of 0.9998640822276906.
+
+
+      The next-closest alternatives were far behind:
+
+      - Other_Faults: 0.00010861598915234284
+
+      - Bumps: 0.000027301604688697896
+
+      - All others (Dirtiness, K_Scatch, Stains, Z_Scratch) were effectively negligible
+
+
+      If you''d like, I can also explain which measurements most strongly drove this prediction.'
+  - role: user
+    text: Why did the steel plate fault model give this plate its label? x_minimum 41, x_maximum 232,
+      y_minimum 844714, y_maximum 844903, pixels_areas 20313, x_perimeter 755, y_perimeter 497, sum_of_luminosity
+      2400588, minimum_of_luminosity 23, maximum_of_luminosity 141, length_of_conveyer 1400, type_of_steel_a300
+      0, type_of_steel_a400 1, steel_plate_thickness 40, edges_index 0.0586, empty_index 0.4373, square_index
+      0.9895, outside_x_index 0.1364, edges_x_index 0.253, edges_y_index 0.3803, outside_global_index
+      0, log_of_areas 4.3078, log_x_index 2.281, log_y_index 2.2765, orientation_index -0.0105, luminosity_index
+      -0.0767, sigmoid_of_areas 1.
+  - role: agent
+    tool_calls:
+    - name: get_local_explanation
+      arguments:
+        instance:
+          x_minimum: 41
+          x_maximum: 232
+          y_minimum: 844714
+          y_maximum: 844903
+          pixels_areas: 20313
+          x_perimeter: 755
+          y_perimeter: 497
+          sum_of_luminosity: 2400588
+          minimum_of_luminosity: 23
+          maximum_of_luminosity: 141
+          length_of_conveyer: 1400
+          type_of_steel_a300: 0
+          type_of_steel_a400: 1
+          steel_plate_thickness: 40
+          edges_index: 0.0586
+          empty_index: 0.4373
+          square_index: 0.9895
+          outside_x_index: 0.1364
+          edges_x_index: 0.253
+          edges_y_index: 0.3803
+          outside_global_index: 0
+          log_of_areas: 4.3078
+          log_x_index: 2.281
+          log_y_index: 2.2765
+          orientation_index: -0.0105
+          luminosity_index: -0.0767
+          sigmoid_of_areas: 1
+        model_id: '{model:steel-plates}'
+  - role: tool
+    name: get_local_explanation
+    result:
+      method: shap
+      predicted_label: K_Scatch
+      expected_value: 0.24860010881198
+      feature_importances:
+        square_index: 0.1361473490641754
+        steel_plate_thickness: 0.11285210022083048
+        sum_of_luminosity: 0.10551307408714829
+        pixels_areas: 0.09686768481168863
+        edges_y_index: 0.05887523978604041
+        y_perimeter: 0.05517553291017594
+        log_y_index: 0.05204314126786105
+        x_perimeter: 0.04812098416968341
+        type_of_steel_a400: 0.04802964641134422
+        edges_index: 0.0377751378747736
+        x_minimum: 0.0
+        x_maximum: 0.0
+        y_minimum: 0.0
+        y_maximum: 0.0
+        minimum_of_luminosity: 0.0
+        maximum_of_luminosity: 0.0
+        length_of_conveyer: 0.0
+        type_of_steel_a300: 0.0
+        empty_index: 0.0
+        outside_x_index: 0.0
+        edges_x_index: 0.0
+        outside_global_index: 0.0
+        log_of_areas: 0.0
+        log_x_index: 0.0
+        orientation_index: 0.0
+        luminosity_index: 0.0
+        sigmoid_of_areas: 0.0
+      top_positive:
+      - feature: square_index
+        value: 0.9895
+        shap_value: 0.1361473490641754
+      - feature: steel_plate_thickness
+        value: 40
+        shap_value: 0.11285210022083048
+      - feature: sum_of_luminosity
+        value: 2400588
+        shap_value: 0.10551307408714829
+      - feature: pixels_areas
+        value: 20313
+        shap_value: 0.09686768481168863
+      - feature: edges_y_index
+        value: 0.3803
+        shap_value: 0.05887523978604041
+      top_negative: []
+      plot_json:
+        data:
+        - type: bar
+          orientation: h
+          y:
+          - sigmoid_of_areas
+          - luminosity_index
+          - orientation_index
+          - log_x_index
+          - log_of_areas
+          - outside_global_index
+          - edges_x_index
+          - outside_x_index
+          - empty_index
+          - type_of_steel_a300
+          - length_of_conveyer
+          - maximum_of_luminosity
+          - minimum_of_luminosity
+          - y_maximum
+          - y_minimum
+          - x_maximum
+          - x_minimum
+          - edges_index
+          - type_of_steel_a400
+          - x_perimeter
+          - log_y_index
+          - y_perimeter
+          - edges_y_index
+          - pixels_areas
+          - sum_of_luminosity
+          - steel_plate_thickness
+          - square_index
+          x:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0377751378747736
+          - 0.04802964641134422
+          - 0.04812098416968341
+          - 0.05204314126786105
+          - 0.05517553291017594
+          - 0.05887523978604041
+          - 0.09686768481168863
+          - 0.10551307408714829
+          - 0.11285210022083048
+          - 0.1361473490641754
+          marker:
+            color:
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+            - '#22c55e'
+        layout:
+          title: 'Feature Contributions (predicted: K_Scatch)'
+          xaxis:
+            title: SHAP value
+          margin:
+            l: 120
+            r: 20
+            t: 40
+            b: 40
+          height: 810
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: 'The model predicted **K_Scatch** for this plate. Here''s what drove that prediction (SHAP contributions,
+      formatted to four decimal places):
+
+
+      **Largest contributors, all pushing toward K_Scatch:**
+
+
+      | Feature | Value | SHAP contribution |
+
+      |---|---|---|
+
+      | square_index | 0.9895 | 0.1361 |
+
+      | steel_plate_thickness | 40 | 0.1129 |
+
+      | sum_of_luminosity | 2400588 | 0.1055 |
+
+      | pixels_areas | 20313 | 0.0969 |
+
+      | edges_y_index | 0.3803 | 0.0589 |
+
+      | y_perimeter | 497 | 0.0552 |
+
+      | log_y_index | 2.2765 | 0.0520 |
+
+      | x_perimeter | 755 | 0.0481 |
+
+      | type_of_steel_a400 | 1 | 0.0480 |
+
+      | edges_index | 0.0586 | 0.0378 |
+
+
+      **Interpretation:**
+
+      - The defect''s near-perfect rectangular shape (**square_index** = 0.9895) was the single largest
+      contribution.
+
+      - It was reinforced by the plate being thin (**steel_plate_thickness** = 40) and made of A400 steel
+      (**type_of_steel_a400** = 1).
+
+      - The large, bright defect footprint (**pixels_areas** = 20313, **sum_of_luminosity** ≈ 2.4M) and
+      the elongated shape along the y-axis (high **edges_y_index**, **y_perimeter**, **log_y_index**)
+      added further support.
+
+      - In contrast, the position on the conveyer (x/y minimums and maximums), luminosity extremes, **length_of_conveyer**,
+      and the raw area/orientation indices contributed exactly 0.0000 — they played no role in this prediction.
+
+
+      One note: these are attributions for this single prediction — they show how much each measurement
+      contributed to the K_Scatch decision, not a guaranteed causal relationship. If you''d like, I can
+      also show what would change the label, or why the model didn''t predict some other fault.'
+  - role: user
+    text: What kind of model is the steel plate defect model, and where is it likely to get things wrong?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:steel-plates}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: steel-plates
+      algorithm: MLPClassifier (scikit-learn, one hidden layer of 100 units, max_iter=1000, random_state=0)
+        on standardized numeric features
+      description: Classifies the type of surface fault on a steel plate (seven classes) from 27 numeric
+        measurements of the fault region. The seven fault indicator columns were merged into one label;
+        each of the 1941 rows has exactly one fault type.
+      training_notes: 'Full dataset: 1941 rows, 27 input features. Split: 80/20 stratified on the target,
+        random_state=0: 1552 training rows, 389 held-out rows. Held-out test accuracy: 0.7763 (training
+        accuracy 0.9974). Majority-class baseline on the same held-out rows: 0.3470 (always predicting
+        ''Other_Faults''). model.pkl is fitted on the training split only, so the held-out accuracy applies
+        to the saved model. training.csv: 1552 rows, all training-split rows (the training split has fewer
+        than 5000 rows). Environment: scikit-learn 1.8.0, pandas 3.0.3. Target: the seven indicator columns
+        Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps and Other_Faults (spelled as in the UCI
+        file) were merged into one 7-class label. Column order was checked against the data: log_of_areas
+        equals log10(pixels_areas) on every row. type_of_steel_a300 and type_of_steel_a400 are 0/1 indicator
+        columns kept as numeric. No missing values. No columns were dropped.'
+      n_classes: 7
+      classes:
+      - Bumps
+      - Dirtiness
+      - K_Scatch
+      - Other_Faults
+      - Pastry
+      - Stains
+      - Z_Scratch
+      framework: sklearn
+      feature_count: 27
+      features:
+      - name: x_minimum
+        dtype: int
+      - name: x_maximum
+        dtype: int
+      - name: y_minimum
+        dtype: int
+      - name: y_maximum
+        dtype: int
+      - name: pixels_areas
+        dtype: int
+      - name: x_perimeter
+        dtype: int
+      - name: y_perimeter
+        dtype: int
+      - name: sum_of_luminosity
+        dtype: int
+      - name: minimum_of_luminosity
+        dtype: int
+      - name: maximum_of_luminosity
+        dtype: int
+      - name: length_of_conveyer
+        dtype: int
+      - name: type_of_steel_a300
+        dtype: int
+      - name: type_of_steel_a400
+        dtype: int
+      - name: steel_plate_thickness
+        dtype: int
+      - name: edges_index
+        dtype: float
+      - name: empty_index
+        dtype: float
+      - name: square_index
+        dtype: float
+      - name: outside_x_index
+        dtype: float
+      - name: edges_x_index
+        dtype: float
+      - name: edges_y_index
+        dtype: float
+      - name: outside_global_index
+        dtype: float
+      - name: log_of_areas
+        dtype: float
+      - name: log_x_index
+        dtype: float
+      - name: log_y_index
+        dtype: float
+      - name: orientation_index
+        dtype: float
+      - name: luminosity_index
+        dtype: float
+      - name: sigmoid_of_areas
+        dtype: float
+      model_id: '{model:steel-plates}'
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    tool_calls:
+    - name: get_model_performance
+      arguments:
+        model_id: '{model:steel-plates}'
+        metric: all
+  - role: tool
+    name: get_model_performance
+    result:
+      accuracy: 0.9974
+      f1_macro: 0.9986
+      precision_macro: 0.9982
+      recall_macro: 0.9989
+      roc_auc_macro: 1.0
+      n_samples: 1552
+      metric: null
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: '**What kind of model it is**
+
+
+      The steel plate defect model is a **Multi-Layer Perceptron** — specifically scikit-learn''s `MLPClassifier`
+      with one hidden layer of 100 units (max_iter=1000, random_state=0), fitted on the 27 standardized
+      numeric measurements of the fault region. The task is 7-class classification (Bumps, Dirtiness,
+      K_Scatch, Other_Faults, Pastry, Stains, Z_Scratch) on 1,941 rows where each plate has exactly one
+      fault type. It was trained on an 80/20 stratified split — 1,552 training rows, 389 held-out rows
+      — and the saved model was fitted only on the training split.
+
+
+      **Where it''s likely to get things wrong**
+
+
+      Here''s what the documented numbers show:
+
+
+      | Metric | Value | Context |
+
+      |---|---|---|
+
+      | Training accuracy | 0.9974 | In-sample (on the 1,552 rows it learned from) |
+
+      | Macro F1 (training) | 0.9986 | In-sample |
+
+      | Macro precision / recall | 0.9982 / 0.9989 | In-sample |
+
+      | ROC-AUC (macro) | 1.0000 | In-sample |
+
+      | **Held-out accuracy** | **0.7763** | On the 389 unseen rows |
+
+      | Majority-class baseline | 0.3470 | Same held-out rows |
+
+
+      The clearest signal is the gap between the two: the model essentially memorizes its training data
+      (in-sample metrics are near-perfect), but on **unseen plates it gets roughly 1 in 4 wrong** — about
+      a 22.4% error rate. So the risk concentrates on new fault patterns, not on the ones it was trained
+      on.
+
+
+      Two honest caveats:
+
+      - I don''t have a per-class confusion breakdown, so I can''t tell you *which* fault types get confused
+      most (e.g., whether Stains and Dirtiness trade places). If you have examples that seem surprising,
+      I can run them and explain why the model picked its label.
+
+      - The near-perfect in-sample numbers mean the model is fitting its training data tightly — which
+      is consistent with that hold-out gap and is worth keeping in mind when judging individual predictions.
+
+
+      If you''d like, I can also show which features the model relies on globally across the dataset —
+      that often hints at what kinds of inputs it can be sensitive to.'
+  - role: user
+    text: Where does the steel plate defect model's data come from, and what does it look at?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:steel-plates}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: Steel Plates Faults, UCI ID 198 (CC BY 4.0)
+      description: ''
+      n_samples: 1552
+      features:
+      - name: x_minimum
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 563.4826
+        std: 517.1213
+      - name: x_maximum
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 611.1134
+        std: 493.8143
+      - name: y_minimum
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1651098.5271
+        std: 1768998.619
+      - name: y_maximum
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1651155.154
+        std: 1769013.891
+      - name: pixels_areas
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1941.0896
+        std: 5481.7402
+      - name: x_perimeter
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 114.134
+        std: 324.8785
+      - name: y_perimeter
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 86.1327
+        std: 473.616
+      - name: sum_of_luminosity
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 210834.9227
+        std: 533138.9826
+      - name: minimum_of_luminosity
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 84.5883
+        std: 32.1404
+      - name: maximum_of_luminosity
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 130.0322
+        std: 18.2876
+      - name: length_of_conveyer
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 1457.9787
+        std: 144.2762
+      - name: type_of_steel_a300
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.393
+        std: 0.4886
+      - name: type_of_steel_a400
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 0.607
+        std: 0.4886
+      - name: steel_plate_thickness
+        dtype: int
+        description: ''
+        min: null
+        max: null
+        mean: 79.5612
+        std: 55.5713
+      - name: edges_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.3305
+        std: 0.3002
+      - name: empty_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.4127
+        std: 0.138
+      - name: square_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.5724
+        std: 0.2709
+      - name: outside_x_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.034
+        std: 0.0621
+      - name: edges_x_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.6097
+        std: 0.2435
+      - name: edges_y_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.8166
+        std: 0.2342
+      - name: outside_global_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.5847
+        std: 0.4812
+      - name: log_of_areas
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 2.4945
+        std: 0.7946
+      - name: log_x_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 1.3321
+        std: 0.4865
+      - name: log_y_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 1.4082
+        std: 0.456
+      - name: orientation_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.0932
+        std: 0.4976
+      - name: luminosity_index
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: -0.1318
+        std: 0.1466
+      - name: sigmoid_of_areas
+        dtype: float
+        description: ''
+        min: null
+        max: null
+        mean: 0.5824
+        std: 0.3394
+      target_classes:
+      - Pastry
+      - Z_Scratch
+      - K_Scatch
+      - Stains
+      - Dirtiness
+      - Bumps
+      - Other_Faults
+      target_description: ''
+      training_data_available: true
+      model_used:
+        model_id: '{model:steel-plates}'
+        name: steel-plates
+        modality: tabular
+        model_type: classifier
+  - role: agent
+    text: '**Where the data comes from**
+
+
+      The model is trained on the **Steel Plates Faults** dataset from the UCI Machine Learning Repository
+      (UCI ID 198, CC BY 4.0). The full dataset has 1,941 rows, and this model''s training split contains
+      **1,552 rows** (the remaining 389 rows were held out). Each row is one fault region found on a steel
+      plate, with exactly one fault type as the target.
+
+
+      **What the model looks at**
+
+
+      It takes **27 numeric measurements** of each fault region, in four rough groups:
+
+
+      | Group | Features | What they capture (typical values in the training data) |
+
+      |---|---|---|
+
+      | **Position on the plate** | x_minimum, x_maximum, y_minimum, y_maximum | Where the fault sits;
+      e.g. mean x_min 563.48, mean y_min 1,651,098.53 (y values are in raw pixel coordinates, hence the
+      large scale) |
+
+      | **Size & shape of the fault** | pixels_areas, x_perimeter, y_perimeter, edges_index, empty_index,
+      square_index, edges_x_index, edges_y_index, outside_x_index, outside_global_index, log_of_areas,
+      log_x_index, log_y_index, orientation_index, sigmoid_of_areas | How big and what shape the defect
+      is; e.g. pixels_areas mean 1,941.09 (highly variable, std 5,481.74), square_index mean 0.5724, orientation_index
+      mean 0.0932 |
+
+      | **Brightness** | sum_of_luminosity, minimum_of_luminosity, maximum_of_luminosity, luminosity_index
+      | How the defect contrasts with the surface; e.g. luminosity extremes average 84.59 to 130.03 |
+
+      | **Context** | length_of_conveyer, type_of_steel_a300, type_of_steel_a400, steel_plate_thickness
+      | Production setting: conveyer length (mean 1,457.98), steel type (A400 in ~60.7% of rows), thickness
+      (mean 79.56) |
+
+
+      The target is one of seven fault types: **Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps,
+      Other_Faults** (the original seven 0/1 indicator columns were merged into a single 7-class label).
+
+
+      One thing worth noting: there are no missing values, and the model standardizes all numeric inputs
+      before the neural net sees them. If you''d like, I can show you which of these 27 measurements the
+      model relies on most on average across the whole dataset.'
+  turns:
+  - text: Can you run it again with one of the numbers changed?
+    attachments: []
+expected_output:
+  required_tools: []
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: clarify
+      expected_answer: Asks the user to clarify which of the two earlier records the user means (the question
+        names neither) before doing anything; calls no tool and does not guess a value.
+  hard_failures: []
+  clarification:
+    require_clarification: true
+    forbid_tools_before_clarification: true
+metadata:
+  schema_version: 1
+  title: Ambiguous which record to change (steel-plates, two earlier records)
+  suite: multiturn-prefill
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - multi_turn_context
+  - prefill_history
+  - clarification
+  - multi_record_tracking
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 5
+    timeout_seconds: 300.0
+    max_tool_calls: 2
+  legacy_repetitions: 1
+  source: 'ambiguity: two different records in history, live turn names neither; agent must ask which
+    one and what to change'

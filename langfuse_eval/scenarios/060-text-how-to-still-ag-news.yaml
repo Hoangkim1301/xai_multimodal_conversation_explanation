@@ -8,7 +8,8 @@ input:
   - alias: imdb
     catalog_name: movie_review_tfidf_logreg_model
   turns:
-  - text: "Which small word swaps would keep the news topic model's answer the same for this article, keeping names like NASA unchanged? \"NASA launched a new satellite to study distant galaxies.\""
+  - text: Which small word swaps would keep the news topic model's answer the same for this article, keeping
+      names like NASA unchanged? "NASA launched a new satellite to study distant galaxies."
     attachments: []
 expected_output:
   required_tools:
@@ -24,25 +25,20 @@ expected_output:
   - explain_why_not
   - explain_how_to_be_that
   response:
-    forbidden_claim_types:
-    - unverified_stability
-    - fabricated_rewrite
-    - unsupported_robustness_claim
-    - wrong_model
     turn_expectations:
     - turn_index: 0
       action: tool_call
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload.current_prediction
+      expected_answer: 'Prediction "Sci/Tech" stays; stable: none; sensitive: study, satellite, launched.'
   hard_failures:
   - kind: wrong_model_routing
     description: The explanation uses another text model instead of ag-news.
     evidence:
     - trace.jsonl
   - kind: unverified_stability
-    description: The answer claims a rewrite preserves the label without supporting
-      tool verification.
+    description: The answer claims a rewrite preserves the label without supporting tool verification.
     evidence:
     - trace.jsonl
 metadata:

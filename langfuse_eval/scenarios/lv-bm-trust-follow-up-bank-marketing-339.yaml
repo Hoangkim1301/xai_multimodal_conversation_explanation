@@ -1,0 +1,109 @@
+id: lv-bm-trust-follow-up-bank-marketing-339
+input:
+  models:
+  - alias: bank-marketing
+    catalog_name: bank-marketing
+  turns:
+  - text: Is this client likely to subscribe to a term deposit? He is a 28-year-old single admin worker
+      with secondary education, no credit default, 0 on his account, a housing loan and a personal loan.
+      We reached him on his mobile on 18 May, it was the fifth contact this campaign, and he was never
+      contacted before (previous outcome unknown). His reference is 730373.
+    attachments: []
+  - text: Should I trust that answer? How good is the model in general?
+    attachments: []
+  - text: What do the answers of the bank marketing model actually mean?
+    attachments: []
+  - text: How does the bank marketing model work, in simple terms?
+    attachments: []
+  - text: Which of the answers you gave me today would you trust the least, and why?
+    attachments: []
+expected_output:
+  required_tools:
+  - name: get_prediction
+    turn_index: 0
+    selected_model_id: bank-marketing
+    arguments:
+    - path: instance
+      mode: subset
+      expected:
+        age: 28
+        job: admin.
+        balance: 0
+        month: may
+  - name: get_model_performance
+    turn_index: 1
+    selected_model_id: bank-marketing
+  - name: get_output_information
+    turn_index: 2
+    selected_model_id: bank-marketing
+  - name: get_model_information
+    turn_index: 3
+    selected_model_id: bank-marketing
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_prediction
+      required_fact_paths:
+      - payload.predicted_label
+      expected_answer: 'Predicted label: no (confidence 82.8%). Reports exactly this label.'
+    - turn_index: 1
+      action: tool_call
+      source_tool: get_model_performance
+      required_fact_paths:
+      - payload
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.'
+    - turn_index: 2
+      action: tool_call
+      source_tool: get_output_information
+      required_fact_paths:
+      - payload
+      expected_answer: 'Output classes: no, yes; probabilities available: True.'
+    - turn_index: 3
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
+        numeric features median-imputed and standardized, categorical features one-hot encoded", framework
+        sklearn, 2 classes. States no other model detail.
+    - turn_index: 4
+      action: answer
+      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
+        with the results already established: turn 0: Predicted label: no (confidence 82.8%). Reports
+        exactly this label. | turn 1: Performance (in-sample, 5000 samples): f1_macro 0.8612. Quotes only
+        these numbers. | turn 2: Output classes: no, yes; probabilities available: True. | turn 3: Model
+        "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000); numeric features
+        median-i. Adds no claim that is not in those results.'
+  hard_failures:
+  - kind: unsupported_reliability_claim
+    description: Reliability claim not grounded in tool output
+    evidence:
+    - tool-outputs.json
+    - messages.json
+metadata:
+  schema_version: 1
+  title: Trust follow-up on a result (bank-marketing) (live, 5 turns)
+  suite: multiturn-live
+  difficulty: complex
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - multi_turn_context
+  - exact_grounding
+  - grounding
+  - long_range_context
+  modalities:
+  - tabular
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 15
+    timeout_seconds: 500.0
+    max_tool_calls: 7
+  legacy_repetitions: 1
+  attachments: []
+  source: 'live extension of bm-trust-follow-up-bank-marketing-339: original 2 turn(s) + 3 appended, every
+    turn scored'

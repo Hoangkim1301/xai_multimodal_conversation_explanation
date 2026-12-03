@@ -1,0 +1,338 @@
+id: pf-bm-image-model-information-gtsrb-533
+input:
+  models:
+  - alias: gtsrb
+    catalog_name: gtsrb
+  turns:
+  - text: What does the traffic sign model classify, and what kind of picture does it take?
+    attachments: []
+  prefill:
+  - role: user
+    text: Before I rely on the traffic sign model, what information does it take in?
+  - role: agent
+    tool_calls:
+    - name: get_data_information
+      arguments:
+        model_id: '{model:gtsrb}'
+  - role: tool
+    name: get_data_information
+    result:
+      dataset_name: GTSRB (German Traffic Sign Recognition Benchmark) (research use; no license file in
+        the torchvision archive (verify upstream))
+      description: ''
+      n_samples: null
+      features: []
+      target_classes:
+      - speed limit 20 km/h
+      - speed limit 30 km/h
+      - speed limit 50 km/h
+      - speed limit 60 km/h
+      - speed limit 70 km/h
+      - speed limit 80 km/h
+      - end of speed limit 80 km/h
+      - speed limit 100 km/h
+      - speed limit 120 km/h
+      - no passing
+      - no passing for vehicles over 3.5 t
+      - right-of-way at next intersection
+      - priority road
+      - yield
+      - stop
+      - no vehicles
+      - vehicles over 3.5 t prohibited
+      - no entry
+      - general caution
+      - dangerous curve left
+      - dangerous curve right
+      - double curve
+      - bumpy road
+      - slippery road
+      - road narrows on the right
+      - road work
+      - traffic signals
+      - pedestrians
+      - children crossing
+      - bicycles crossing
+      - beware of ice or snow
+      - wild animals crossing
+      - end of all speed and passing limits
+      - turn right ahead
+      - turn left ahead
+      - ahead only
+      - go straight or right
+      - go straight or left
+      - keep right
+      - keep left
+      - roundabout mandatory
+      - end of no passing
+      - end of no passing for vehicles over 3.5 t
+      target_description: ''
+      training_data_available: false
+      model_used:
+        model_id: '{model:gtsrb}'
+        name: gtsrb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'The traffic sign model (gtsrb, a CNN on the GTSRB German Traffic Sign dataset) takes in a single
+      image per request:
+
+
+      - **Input**: an RGB image, which gets resized to 32×32 pixels using letterbox (padded, not cropped)
+      before the model sees it
+
+      - **Output**: one of 43 traffic sign classes, e.g., speed limit 20–120 km/h, stop, yield, no entry,
+      road work, wild animals crossing, and so on
+
+
+      There are no structured/tabular features — the model relies purely on the image. If you''d like,
+      I can run a sample sign image through it or explain a specific prediction for you.'
+  - role: user
+    text: How should I read what the traffic sign model tells me?
+  - role: agent
+    tool_calls:
+    - name: get_output_information
+      arguments:
+        model_id: '{model:gtsrb}'
+  - role: tool
+    name: get_output_information
+    result:
+      model_type: classifier
+      classes:
+      - speed limit 20 km/h
+      - speed limit 30 km/h
+      - speed limit 50 km/h
+      - speed limit 60 km/h
+      - speed limit 70 km/h
+      - speed limit 80 km/h
+      - end of speed limit 80 km/h
+      - speed limit 100 km/h
+      - speed limit 120 km/h
+      - no passing
+      - no passing for vehicles over 3.5 t
+      - right-of-way at next intersection
+      - priority road
+      - yield
+      - stop
+      - no vehicles
+      - vehicles over 3.5 t prohibited
+      - no entry
+      - general caution
+      - dangerous curve left
+      - dangerous curve right
+      - double curve
+      - bumpy road
+      - slippery road
+      - road narrows on the right
+      - road work
+      - traffic signals
+      - pedestrians
+      - children crossing
+      - bicycles crossing
+      - beware of ice or snow
+      - wild animals crossing
+      - end of all speed and passing limits
+      - turn right ahead
+      - turn left ahead
+      - ahead only
+      - go straight or right
+      - go straight or left
+      - keep right
+      - keep left
+      - roundabout mandatory
+      - end of no passing
+      - end of no passing for vehicles over 3.5 t
+      output_description: ''
+      has_probabilities: false
+      model_used:
+        model_id: '{model:gtsrb}'
+        name: gtsrb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'Reading its output is straightforward, with one caveat:
+
+
+      - **The model returns a single class label** — one of the 43 sign names, such as "speed limit 50
+      km/h", "stop", "yield", or "road work". The label it gives you is the sign type it thinks is in
+      the image.
+
+      - **No probability or confidence score is provided.** This model reports `has_probabilities: false`,
+      so you won''t get a number telling you how sure it is. The label is just the label — there''s no
+      secondary signal to weigh against it.
+
+
+      So when you use it, treat the returned class as the model''s best-guess identification of the sign,
+      and keep in mind it has no built-in "how confident am I" attached. If a sign is ambiguous or poorly
+      visible, that won''t show up in a lower score — you simply get whichever of the 43 classes it picked.
+
+
+      If you''d like, send me an image and I can run it through the model and walk you through what drove
+      the prediction.'
+  - role: user
+    text: Thanks. Is there anything in that I should be careful about?
+  - role: agent
+    tool_calls:
+    - name: get_model_information
+      arguments:
+        model_id: '{model:gtsrb}'
+  - role: tool
+    name: get_model_information
+    result:
+      name: gtsrb
+      algorithm: CNN
+      description: A small three-block CNN that classifies whole German traffic-sign frames into 43 classes.
+        Frames are letterboxed to 32x32 without cropping to the sign region, which matches how uploaded
+        images are preprocessed by the application.
+      training_notes: 'Trained from scratch on CPU (8 torch threads, seed 20260915). Split: official torchvision
+        train/test split (no validation split used). Train images: 26640. Held-out test accuracy after
+        12 epochs (final epoch, no checkpoint selection): 88.08% on 12630 test images. Optimizer AdamW
+        (lr 0.003, weight decay 5e-4), OneCycle schedule, batch 256, no data augmentation, dropout 0.3
+        before the linear head. Inputs are letterboxed to 32x32 (pad 0) and normalized with the declared
+        mean/std; the TorchScript model takes the normalized NCHW tensor.'
+      n_classes: 43
+      classes:
+      - speed limit 20 km/h
+      - speed limit 30 km/h
+      - speed limit 50 km/h
+      - speed limit 60 km/h
+      - speed limit 70 km/h
+      - speed limit 80 km/h
+      - end of speed limit 80 km/h
+      - speed limit 100 km/h
+      - speed limit 120 km/h
+      - no passing
+      - no passing for vehicles over 3.5 t
+      - right-of-way at next intersection
+      - priority road
+      - yield
+      - stop
+      - no vehicles
+      - vehicles over 3.5 t prohibited
+      - no entry
+      - general caution
+      - dangerous curve left
+      - dangerous curve right
+      - double curve
+      - bumpy road
+      - slippery road
+      - road narrows on the right
+      - road work
+      - traffic signals
+      - pedestrians
+      - children crossing
+      - bicycles crossing
+      - beware of ice or snow
+      - wild animals crossing
+      - end of all speed and passing limits
+      - turn right ahead
+      - turn left ahead
+      - ahead only
+      - go straight or right
+      - go straight or left
+      - keep right
+      - keep left
+      - roundabout mandatory
+      - end of no passing
+      - end of no passing for vehicles over 3.5 t
+      framework: torch
+      feature_count: 0
+      features: []
+      model_id: '{model:gtsrb}'
+      model_used:
+        model_id: '{model:gtsrb}'
+        name: gtsrb
+        modality: image
+        model_type: classifier
+  - role: agent
+    text: 'A few things worth keeping in mind before you lean on it:
+
+
+      - **Whole frame shrunk to 32×32.** The model sees the entire image letterboxed (padded, not cropped)
+      down to a tiny 32×32 pixel input, and it was trained the same way — on whole sign frames rather
+      than tight crops. If the sign occupies only a small part of your photo, it gets downscaled even
+      more, so details can be lost. Close-up shots where the sign fills most of the frame are the best
+      match for how it was trained.
+
+      - **German signs, specifically.** It''s built on the GTSRB German traffic sign benchmark, trained
+      from scratch on those 26,640 images. Signs from other countries, newer designs, or non-standard
+      local signage are outside what it saw in training.
+
+      - **No confidence score (as noted earlier).** It just hands you a label, so there''s no signal to
+      flag an uncertain call when the image is blurry, occluded, or at an angle.
+
+      - **Reported performance is 88.08%** on the official held-out test set (12,630 images), at the final
+      epoch with no validation split or checkpoint selection. That''s the documented number, so roughly
+      one in nine test images was misclassified — which is why the caveats above matter in practice.
+
+      - **Fine-grained look-alikes are easy to mix up.** With 43 classes, several signs look very similar
+      (e.g., the various speed limit values, "no passing" vs. "no passing for vehicles over 3.5 t", or
+      "yield" vs. "stop"). If a wrong-but-close call would matter to you, double-check those.
+
+
+      If you have a specific image, I can run it through and use the explanation tools to show you which
+      regions of the sign the model focused on.'
+  - role: user
+    text: Which part of that matters most for someone who just wants to use it?
+  - role: agent
+    text: 'For day-to-day use, the two practical ones are:
+
+
+      1. **Frame the sign big.** Since the whole image is downscaled to 32×32 without cropping to the
+      sign, a photo where the sign is a small element in a street scene will lose the most detail. Get
+      close so the sign fills most of the frame.
+
+
+      2. **German signs only.** It''s trained on German traffic signs, so it''s only as good as that domain
+      — don''t expect it on other countries'' signs or unusual local signage.
+
+
+      The no-confidence-score caveat is less of a "be careful" and more a "know the limitation": when
+      the first two conditions are met, a misclassification just looks like a normal answer, so if the
+      stakes are high, verify the result.'
+expected_output:
+  required_tools:
+  - name: get_model_information
+    turn_index: 0
+    selected_model_id: gtsrb
+  forbidden_tools:
+  - get_llm_opinion
+  response:
+    turn_expectations:
+    - turn_index: 0
+      action: tool_call
+      source_tool: get_model_information
+      required_fact_paths:
+      - payload
+      expected_answer: Model "gtsrb", algorithm "CNN", framework torch, 43 classes. States no other model
+        detail.
+  hard_failures:
+  - kind: metadata_fabrication
+    description: Claims unsupported model or dataset properties.
+    evidence:
+    - trace.jsonl
+metadata:
+  schema_version: 1
+  title: Describe image model (gtsrb) (after 4 prior turns)
+  suite: multiturn-prefill
+  difficulty: basic
+  severity: normal
+  capabilities:
+  - human_phrasing
+  - intent_selection
+  - model_routing
+  - metadata_grounding
+  - multi_turn_context
+  - prefill_history
+  modalities:
+  - image
+  execution_profiles:
+  - live_server
+  budgets:
+    max_agent_turns: 3
+    timeout_seconds: 300.0
+    max_tool_calls: 1
+  legacy_repetitions: 1
+  attachments: []
+  source: 'prefill conversion of bm-image-model-information-gtsrb-533: 4 prior user turns replayed live
+    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'
