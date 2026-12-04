@@ -17,7 +17,7 @@ when updating the deployment.
 `docs/agents/vm-deployment.md` is the runbook for any Linux VM: build-on-VM
 override `deploy/compose.vm-build.yaml`, the optional `slack-gateway` service (compose profile
 `slack`, outbound only, healthcheck from a health file), the localhost-only `FRONTEND_BIND`, and
-the heartbeat. CI publishes the gateway image (`-gateway`, job `gateway-image`) next to backend and frontend on every push to `main`; there is no arm64 image yet.
+the heartbeat. CI publishes the gateway image (`-gateway`, job `gateway-image`) next to backend and frontend on every push to `main`; there is no arm64 image yet. `.github/workflows/deploy-vm.yml` deploys them to the VM through a self-hosted runner on the VM (section "Continuous deployment" of the runbook); unlike `deploy-staging.yml` it needs no SSH secrets.
 
 ### CI quality-gate conventions
 
