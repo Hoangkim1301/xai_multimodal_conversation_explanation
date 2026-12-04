@@ -259,10 +259,6 @@ def _is_pipeline_model(model) -> bool:
     return hasattr(model, "steps") and hasattr(model, "named_steps")
 
 
-def _model_classes(record) -> list:
-    return loader.get_classes(record)
-
-
 def _label_from_prediction(record, raw_prediction) -> str:
     return loader.prediction_label(record, raw_prediction)
 

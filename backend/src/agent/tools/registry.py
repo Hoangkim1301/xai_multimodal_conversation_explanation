@@ -21,19 +21,6 @@ logger = logging.getLogger(__name__)
 TOOLS_PACKAGE = "src.agent.tools"
 
 
-def apply_description(tool: BaseTool) -> BaseTool:
-    """Return the tool with its final LLM-facing description.
-
-    This is the single seam for managed prompts: a prompt-management service
-    (for example Langfuse) can return ``tool.model_copy(update={"description": text})``
-    here and fall back to ``tool`` (docstring) when it has no entry. Overriding
-    ``description`` after creation is safe: ``tool_call_schema`` and
-    ``bind_tools`` read it at bind time, and the copy keeps the function and
-    argument schema. The default keeps the docstring unchanged.
-    """
-    return tool
-
-
 def parse_tool_names(raw: str | Iterable[str] | None) -> set[str]:
     """Split a comma-separated name list (as in ``DISABLED_TOOLS``) into a set."""
     if not raw:
@@ -70,7 +57,7 @@ def discover_tools(
     unknown = skip - found.keys()
     if unknown:
         logger.warning("disabled_tools names no discovered tool: %s", sorted(unknown))
-    return [apply_description(found[name]) for name in sorted(found) if name not in skip]
+    return [found[name] for name in sorted(found) if name not in skip]
 
 
 # Used by nodes.py at startup.

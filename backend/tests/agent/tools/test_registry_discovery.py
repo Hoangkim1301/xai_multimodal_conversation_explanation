@@ -5,7 +5,6 @@ import textwrap
 from pathlib import Path
 
 import pytest
-from langchain_core.utils.function_calling import convert_to_openai_tool
 from src.agent.tools import registry
 from src.agent.tools.registry import TOOLS, discover_tools, parse_tool_names
 from src.config.settings import settings
@@ -219,33 +218,3 @@ def test_syntax_errors_propagate(make_package):
 
     with pytest.raises(SyntaxError):
         discover_tools(make_package.package_name, disabled=())
-
-
-# ---------------------------------------------------------------------------
-# Description seam
-# ---------------------------------------------------------------------------
-
-
-def test_default_description_hook_keeps_the_docstring(make_package):
-    make_package("one", _tool_source("one_tool"))
-
-    (tool,) = discover_tools(make_package.package_name, disabled=())
-
-    assert tool.description == "Return one_tool."
-    assert registry.apply_description(tool) is tool
-
-
-def test_description_override_reaches_what_bind_tools_sends(make_package, monkeypatch):
-    make_package("one", _tool_source("one_tool"))
-    monkeypatch.setattr(
-        registry,
-        "apply_description",
-        lambda t: t.model_copy(update={"description": "Managed prompt text."}),
-    )
-
-    (tool,) = discover_tools(make_package.package_name, disabled=())
-
-    assert tool.description == "Managed prompt text."
-    assert tool.tool_call_schema.model_json_schema()["description"] == "Managed prompt text."
-    assert convert_to_openai_tool(tool)["function"]["description"] == "Managed prompt text."
-    assert tool.invoke({}) == "one_tool"
