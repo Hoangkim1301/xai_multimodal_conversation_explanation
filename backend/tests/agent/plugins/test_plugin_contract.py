@@ -5,6 +5,7 @@ import sys
 import textwrap
 
 import pytest
+
 from src.agent.plugins import load_plugins
 
 _counter = itertools.count()
@@ -72,3 +73,34 @@ def test_plugin_without_optional_parts_is_valid(plugin_pkg):
     name = plugin_pkg("from src.agent.plugins import Plugin\nPLUGIN = Plugin(name='bare')\n")
     [plugin] = load_plugins({"bare": (f"{name}.plugin", True)})
     assert plugin.tools == [] and plugin.skill == "" and plugin.routes is None
+
+
+def test_unavailable_plugin_is_skipped_and_contributes_nothing(plugin_pkg):
+    name = plugin_pkg(
+        """
+        from src.agent.plugins import Plugin, PluginUnavailable
+
+        def _down():
+            raise PluginUnavailable("no database")
+
+        PLUGIN = Plugin(name="down", startup_check=_down)
+        """
+    )
+
+    assert load_plugins({"down": (f"{name}.plugin", True)}) == []
+
+
+def test_other_startup_errors_still_propagate(plugin_pkg):
+    name = plugin_pkg(
+        """
+        from src.agent.plugins import Plugin
+
+        def _broken():
+            raise RuntimeError("bug")
+
+        PLUGIN = Plugin(name="broken", startup_check=_broken)
+        """
+    )
+
+    with pytest.raises(RuntimeError, match="bug"):
+        load_plugins({"broken": (f"{name}.plugin", True)})
