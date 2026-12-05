@@ -1,0 +1,1915 @@
+# Retrieval questions for issue #255 (corpus: rag_retrieval/corpus.yaml).
+# Drafted by an LLM from the VLM-parsed markdown and checked by code (authoring.py): every
+# evidence quote occurs verbatim in its document, and gold spans are derived from the quote.
+# verified: false until a human marks the question in verification_sheet.md and runs
+# `rag-retrieval verify-apply`. Unverified questions are not a benchmark result.
+questions:
+- id: fact-001
+  question: According to Definition 3 in the GEEEX paper, what conditions must hold for one-sample estimators to be classified
+    as neighboring estimators?
+  type: factual
+  gold:
+  - document: gefa.pdf
+    page_start: 17
+    page_end: 17
+    section_prefix: C Complementary Information from Neighbors on the Path
+  evidence:
+  - document: gefa.pdf
+    quote: For an interval $[\underline{\alpha}, \bar{\alpha}]$ on a path $\boldsymbol{x}(\alpha)$ in which $f(\cdot)$ is
+      locally linear, the one-sample estimators $\eta_{n=1}(\boldsymbol{x}(\hat{\alpha}))$ for arbitrary points $\hat{\alpha}
+      \in [\underline{\alpha}, \bar{\alpha}]$ are *neighboring estimators*.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-002
+  question: According to the DiverseCF causal feasibility analysis, what proportion of CFs with an education level change
+    are deemed infeasible?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 10
+    page_end: 10
+    section_prefix: 6 CAUSAL FEASIBILITY OF CF EXAMPLES
+  evidence:
+  - document: dice.pdf
+    quote: over one-third of the obtained counterfactuals that include a change in education level are infeasible and need
+      to be filtered
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-003
+  question: According to the Doshi-Velez and Kim framework, what model preference do domain experts tend to have over smaller
+    models?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.2 Hypothesis: task-related
+      latent dimensions of interpretability'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: For example, domain experts may expect or prefer a somewhat larger and sophisticated model—which confirms facts
+      they know—over a smaller, more opaque one.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-004
+  question: According to the deep Taylor LRP rules, what condition on R_i indicates that an input variable is relevant for
+    a positive prediction?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 6. Recommendations and Tricks for LRP > 6.2. How to Choose the LRP Rules for Explanation
+  evidence:
+  - document: montavon_review.pdf
+    quote: These rules produce for positive predictions a positive heatmp, where input variables are deemed relevant if $R_i
+      > 0$ or irrelevant if $R_i = 0$.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-005
+  question: At which conference and in what year was the SHAP paper by Lundberg and Lee presented?
+  type: factual
+  gold:
+  - document: shap.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 1 Introduction
+  evidence:
+  - document: shap.pdf
+    quote: 31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-006
+  question: How does the Montavon et al. tutorial define the term 'explanation' in the context of deep neural network interpretability?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2. Preliminaries
+  evidence:
+  - document: montavon_review.pdf
+    quote: An explanation is the collection of features of the interpretable domain, that have contributed for a given example
+      to produce a decision (e.g. classification or regression).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-007
+  question: How many completed sessions were conducted in the SIMXAI user study?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: D User Study Details > D.3 Results
+  evidence:
+  - document: simxai.pdf
+    quote: Across 30 completed sessions, integrating SIMXAI into TALKTOMODEL improved both objective task performance and
+      subjective user experience.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-008
+  question: How many diffusion steps does V-CECE use for each image processing step?
+  type: factual
+  gold:
+  - document: vcece.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Method > 3.3 Performing the Edits
+  evidence:
+  - document: vcece.pdf
+    quote: Each image is processed for 40 steps with the DPM++ 2M SDE sampler [34] and an automatically selected scheduler.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-009
+  question: How many existing methods are unified by the SHAP framework's class of additive feature importance measures?
+  type: factual
+  gold:
+  - document: shap.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: A Unified Approach to Interpreting Model Predictions > Abstract
+  evidence:
+  - document: shap.pdf
+    quote: The new class unifies six existing methods, notable because several recent methods in the class lack the proposed
+      desirable properties.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-010
+  question: How many features does the COMPAS dataset contain after DiCE's preprocessing, and what are they?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 4 EVALUATING COUNTERFACTUALS > 4.3 Datasets
+  evidence:
+  - document: dice.pdf
+    quote: We pre-process the data based on previous work [14] and obtain 5 features, namely, bail applicants' age, gender,
+      race, prior count of offenses, and degree of criminal charge.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-011
+  question: How many functions does SimXAI implement based on the Liao and Varshney question bank?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 SimXAI > 3.2 Function Set
+  evidence:
+  - document: simxai.pdf
+    quote: 'From this bank, we implement 11 functions: one retrieves the model prediction for a given instance and the other
+      ten address explanatory questions, such as *why* the model made a particular prediction or *how* to modify an instance
+      to change the prediction.'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-012
+  question: How many multi-turn dialogues were created for the CoXQL multi-turn version, and what was their average length?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 11
+    page_end: 11
+    section_prefix: A Parsing > From single-turn to multi-turn.
+  evidence:
+  - document: simxai.pdf
+    quote: In total, we created 10 multi-turn dialogues with averaging 4–6 turns each.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-013
+  question: How many multi-turn dialogues were created for the CoXQL multi-turn version?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 11
+    page_end: 11
+    section_prefix: A Parsing > From single-turn to multi-turn.
+  evidence:
+  - document: simxai.pdf
+    quote: In total, we created 10 multi-turn dialogues with averaging 4–6 turns each.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-014
+  question: How many publications related to interpretability in machine learning did Google Scholar find in the five years
+    prior to Doshi-Velez and Kim's review?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 1 What is Interpretability?
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: Google Scholar finds more than 20,000 publications related to interpretability in ML in the last five years.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-015
+  question: In the Doshi-Velez and Kim framework, what contrast is drawn between time constraints in bedside medical decisions
+    and those in scientific or anti-discrimination applications?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.2 Hypothesis: task-related
+      latent dimensions of interpretability'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: A decision that needs to be made at the bedside or during the operation of a plant must be understood quickly,
+      while in scientific or anti-discrimination applications, the end-user may be willing to spend hours trying to fully
+      understand an explanation.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-016
+  question: In the GEEX paper by Cai and Wunder, what is the kernel size of the convolutional layers in the CNN classifier
+    used for the MNIST and Fashion-MNIST experiments?
+  type: factual
+  gold:
+  - document: gefa.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 4 Experiments > 4.1 Experimental Details
+  evidence:
+  - document: gefa.pdf
+    quote: The model comprises two convolutional layers with a kernel size of 5, concatenated by three dense layers with sizes
+      of 120, 84, and 10, respectively.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-017
+  question: In the LIME formulation, what role does the function π_z(z) play?
+  type: factual
+  gold:
+  - document: lime.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3. LOCAL INTERPRETABLE MODEL-AGNOSTIC EXPLANATIONS > 3.2 Fidelity-Interpretability Trade-off
+  evidence:
+  - document: lime.pdf
+    quote: We further use $\pi_z(z)$ as a proximity measure between an instance $z$ to $x$, so as to define locality around
+      $z$.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-018
+  question: In the LRP framework by Montavon et al., what specific parameter values does the notation LRP-α₂β₁ correspond
+    to?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 5. The LRP Explanation Framework > 5.1. Propagation Rules for DNNs
+  evidence:
+  - document: montavon_review.pdf
+    quote: As a naming convention, we denote, for example, by LRP-$\alpha_2 \beta_1$ the fact of having chosen the parameters
+      $\alpha = 2$ and $\beta = 1$ for this rule.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-019
+  question: In the VQA faithfulness evaluation, what rank correlation does Grad-CAM achieve with occlusion maps compared to
+    Guided Backpropagation?
+  type: factual
+  gold:
+  - document: gradcam.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: 8 Grad-CAM for Image Captioning and VQA > 8.2 Visual Question Answering
+  evidence:
+  - document: gradcam.pdf
+    quote: Grad-CAM achieves a rank correlation (with occlusion maps) of $0.60 \pm 0.038$ whereas Guided Backpropagation achieves
+      $0.42 \pm 0.038$, indicating higher faithfulness of our Grad-CAM visualization.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-020
+  question: In the activation maximization framework of Montavon et al., what does the ℓ₂-norm regularizer in the code space
+    encourage about the generated prototypes?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3. Interpreting a DNN Model > 3.3. Performing AM in Code Space
+  evidence:
+  - document: montavon_review.pdf
+    quote: The effect of the $\ell_2$-norm regularizer in the code space can instead be understood as encouraging codes that
+      have high probability.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-021
+  question: In the interpretability framework by Doshi-Velez, Kim, and colleagues, what term is used to describe the basic
+    units of explanation?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.3 Hypothesis: method-related
+      latent dimensions of interpretability'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: Here, we define *cognitive chunks* to be the basic units of explanation.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-022
+  question: In the linear model analysis of the sanity checks paper, what does the gradient explanation equal for a model
+    defined as the dot product of weights and input?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: 5 Discussion > 5.3 Analysis for simple models
+  evidence:
+  - document: sanity_checks.pdf
+    quote: For gradients we have $E_{\text{grad}}(x) = \frac{\partial (w \cdot x)}{\partial x} = w$.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-023
+  question: In the modified pointing game evaluation described in the Grad-CAM paper, what are the accuracy scores for Grad-CAM
+    and c-MWP on VGG-16?
+  type: factual
+  gold:
+  - document: gradcam.pdf
+    page_start: 20
+    page_end: 20
+    section_prefix: 3. Visual Question Answering (VQA) > (j) Physics Laboratory
+  evidence:
+  - document: gradcam.pdf
+    quote: we find that our approach Grad-CAM outperforms c-MWP by a significant margin (70.58% vs 60.30% on VGG-16).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-024
+  question: On what task domain were the LRP-α1β0 and LRP-α2β1 rules demonstrated to work well, according to reference [34]?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 6. Recommendations and Tricks for LRP > 6.2. How to Choose the LRP Rules for Explanation
+  evidence:
+  - document: montavon_review.pdf
+    quote: The LRP-$\alpha_1\beta_0$ and LRP-$\alpha_2\beta_1$ rules were shown to work well on image classification [34]
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-025
+  question: What GPU hardware is used for V-CECE experiments and what is the average memory usage?
+  type: factual
+  gold:
+  - document: vcece.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 4 Experiments
+  evidence:
+  - document: vcece.pdf
+    quote: All experiments are conducted on an L40S GPU (48GB) with an average memory usage of 70% (33.6GB).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-026
+  question: What are the three categories of evaluation approaches that Doshi-Velez and Kim propose in their taxonomy for
+    interpretability?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 How? A Taxonomy of Interpretability Evaluation
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: 'In this section we lay out an analogous taxonomy of evaluation approaches for interpretability: application-grounded,
+      human-grounded, and functionally-grounded.'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-027
+  question: What are the three open problems that Doshi-Velez and Kim identify for linking the three types of interpretability
+    evaluation?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 4 Open Problems in the Science of Interpretability, Theory and Practice
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: '1. What proxies are best for what real-world applications? (functionally to application-grounded)
+
+      2. What are the important factors to consider when designing simpler tasks that maintain the essence of the real end-task?
+      (human to application-grounded)
+
+      3. What are the important factors to consider when characterizing proxies for explanation quality? (human to functionally-grounded)'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-028
+  question: What classifier-free guidance scale is applied during inpainting in the V-CECE pipeline?
+  type: factual
+  gold:
+  - document: vcece.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: C Generative Component
+  evidence:
+  - document: vcece.pdf
+    quote: For inpainting, the process adheres strictly to the provided guidance, with a classifier-free guidance scale of
+      10, instructing the model to strongly follow the given prompts.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-029
+  question: What confidence threshold does object detection use in the V-CECE generative component?
+  type: factual
+  gold:
+  - document: vcece.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: C Generative Component
+  evidence:
+  - document: vcece.pdf
+    quote: In our configuration, object detection operates with a confidence threshold of 0.3, guiding the inclusion or exclusion
+      of specific object classes via textual prompts.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-030
+  question: What constraints must the parameters α and β satisfy in the LRP α-β propagation rule?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 5. The LRP Explanation Framework > 5.1. Propagation Rules for DNNs
+  evidence:
+  - document: montavon_review.pdf
+    quote: where $()^{+}$ and $()^{-}$ denote the positive and negative parts respectively, and where the parameters $\alpha$
+      and $\beta$ are chosen subject to the constraints $\alpha - \beta = 1$ and $\beta \ge 0$.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-031
+  question: What definition of interpretability do Doshi-Velez and Kim provide for machine learning systems?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 1 What is Interpretability?
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: In the context of ML systems, we define interpretability as *the ability to explain or to present in understandable
+      terms to a human*.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-032
+  question: What empirical effect does a non-zero β parameter have on LRP explanations in the context of image classification
+    according to Montavon et al.?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 5. The LRP Explanation Framework > 5.1. Propagation Rules for DNNs
+  evidence:
+  - document: montavon_review.pdf
+    quote: In the context of image classification, a non-zero value for $\beta$ was shown empirically to have a sparsifying
+      effect on the explanation [5, 34].
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-033
+  question: What examples does the Doshi-Velez and Kim framework give for derived features that carry semantic meaning for
+    domain experts?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.3 Hypothesis: method-related
+      latent dimensions of interpretability'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: Are they raw features? Derived features that have some semantic meaning to the expert (e.g. "neurological disorder"
+      for a collection of diseases or "chair" for a collection of pixels)?
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-034
+  question: What is the CNN architecture used on MNIST and Fashion MNIST?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: B DNN Architecture, Training, Randomization & Metrics
+  evidence:
+  - document: sanity_checks.pdf
+    quote: 'The CNN architecture is as follows: input -> conv (5x5, 32) -> pooling (2x2)-> conv (5x5, 64) -> pooling (2x2)
+      -> fully connected (1024 units) -> softmax (10 units).'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-035
+  question: What is the MLP architecture used for training on MNIST in the sanity checks experiments?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: B DNN Architecture, Training, Randomization & Metrics
+  evidence:
+  - document: sanity_checks.pdf
+    quote: 'The MLP architecture is as follows: input -> fully connected (2500 units) -> fully connected (1500 units) -> fully
+      connected (500 units) -> fully connected (10 units).'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-036
+  question: What is the final test set accuracy of the CNN trained on MNIST and Fashion MNIST?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: B DNN Architecture, Training, Randomization & Metrics
+  evidence:
+  - document: sanity_checks.pdf
+    quote: The final test set accuracy of this model is 99.2 percent.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-037
+  question: What is the mathematical formula used to compute the SmoothGrad explanation for a given input?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: Appendix > A.6 SmoothGrad
+  evidence:
+  - document: sanity_checks.pdf
+    quote: $$E_{sg}(x) = \frac{1}{N}\sum_{i=1}^{N} E(x + g_i),$$
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-038
+  question: What is the open-source implementation URL for the DiverseCF framework?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: A SUPPLEMENTARY MATERIALS
+  evidence:
+  - document: dice.pdf
+    quote: Our open-source implementation is available at https://github.com/microsoft/DiCE which can be used to generate
+      counterfactual examples for any other dataset or ML model.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-039
+  question: What is the premise required for GEEEX to satisfy the Completeness property?
+  type: factual
+  gold:
+  - document: gefa.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: A Proof of Completeness
+  evidence:
+  - document: gefa.pdf
+    quote: The premise for GEEEX satisfying Completeness is that the search distribution for the gradient estimator has a
+      mean at its location parameter determined by the explicand
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-040
+  question: What knowledge graph does V-CECE use to compute the cost of substituting one semantic concept with another?
+  type: factual
+  gold:
+  - document: vcece.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3 Method > 3.1 Guarantees of optimality
+  evidence:
+  - document: vcece.pdf
+    quote: In our work, we utilize WordNet [31], due to its inclusion of multiple semantic meanings and its presence in previous
+      work, such as in [8, 9, 11].
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-041
+  question: What loss function does DiCE use for counterfactual generation, and what is its behavior when the classifier output
+    exceeds a threshold?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 COUNTERFACTUAL GENERATION ENGINE > 3.3 Practical considerations
+  evidence:
+  - document: dice.pdf
+    quote: Therefore, we use a *hinge*-loss function that ensures zero penalty as long as $f(c)$ is above a fixed threshold
+      above $0.5$ when the desired class is $1$ (and below a fixed threshold when the desired class is $0$).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-042
+  question: What minimum training accuracy did the authors require when training models on randomly permuted labels in the
+    data randomization test of the sanity checks paper?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 4 Data Randomization Test
+  evidence:
+  - document: sanity_checks.pdf
+    quote: In our experiments, we permute the training labels for each model and data set pair, and train the model to greater
+      than 95% training set accuracy.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-043
+  question: What number of hidden neurons provided the best generalization for the COMPAS, Adult-Income, and German-Credit
+    datasets in the DiverseCF experiments?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: A SUPPLEMENTARY MATERIALS > A.1 Building ML Models
+  evidence:
+  - document: dice.pdf
+    quote: While 20 hidden neurons worked well for COMPAS, Adult-Income and German-Credit datasets, increasing more than 5
+      neurons worsened the generalization for LendingClub dataset.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-044
+  question: What optimizer and number of iterations were used to train the CNN on MNIST?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: B DNN Architecture, Training, Randomization & Metrics
+  evidence:
+  - document: sanity_checks.pdf
+    quote: We train the model with the ADAM optimizer for 20 thousand iterations.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-045
+  question: What optimizer was used to build the ML models in the DiverseCF framework?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: A SUPPLEMENTARY MATERIALS > A.1 Building ML Models
+  evidence:
+  - document: dice.pdf
+    quote: First, we build a ML model for each dataset that gives accuracy comparable to previously established benchmarks,
+      using the Adam Optimizer [19] in TensorFlow.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-046
+  question: What percentage increase in localization error occurs when the ReLU activation is removed from equation (3) in
+    the Grad-CAM computation?
+  type: factual
+  gold:
+  - document: gradcam.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: 2. Design choices > 2.1. Importance of ReLU in (3)
+  evidence:
+  - document: gradcam.pdf
+    quote: Removing ReLU $(3)$ increases error by 15.3%.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-047
+  question: What principle does the Doshi-Velez and Kim conclusion recommend regarding the relationship between a paper's
+    claims and its evaluation methodology?
+  type: factual
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: '5 Conclusion: Recommendations for Researchers'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: Just as one would be critical of a reliability-oriented paper that only cites accuracy statistics, the choice of
+      evaluation should match the specificity of the claim being made.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-048
+  question: What probabilistic framework does DiCE use to capture diversity among generated counterfactuals?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3 COUNTERFACTUAL GENERATION ENGINE > 3.1 Diversity and Feasibility Constraints
+  evidence:
+  - document: dice.pdf
+    quote: We capture diversity by building on determinantal point processes (DPP), which has been adopted for solving subset
+      selection problems with diversity constraints [21].
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-049
+  question: What rating scale was used to assess the realism of SIMXAI's generated dialogues?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: B Realism Validation
+  evidence:
+  - document: simxai.pdf
+    quote: For each conversation, participants provided a rating on a 5-point Likert scale ranging from 1 (**completely unrealistic**)
+      to 5 (**completely realistic**).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-050
+  question: What technique does the translation trick use to mitigate unaesthetic features in LRP heatmaps?
+  type: factual
+  gold:
+  - document: montavon_review.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 6. Recommendations and Tricks for LRP > 6.4. Translation Trick for Denoising Heatmaps
+  evidence:
+  - document: montavon_review.pdf
+    quote: These effects can be mitigated by considering the explanation not of a single input image but the explanations
+      of multiple slightly translated versions of the image.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-051
+  question: What test set accuracy did the CNN architecture achieve when trained on the MNIST dataset?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: B DNN Architecture, Training, Randomization & Metrics
+  evidence:
+  - document: sanity_checks.pdf
+    quote: The final test set accuracy of this model is 99.2 percent.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-052
+  question: What type of experiment is depicted in Figure 19 of the sanity checks?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 21
+    page_end: 21
+    section_prefix: 'C Additional Figures > Figure 19: Input ⊙ Random gradient experiment.'
+  evidence:
+  - document: sanity_checks.pdf
+    quote: 'Figure 19: Input ⊙ Random gradient experiment.'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-053
+  question: What values are selected for the balancing hyperparameters in DiCE's optimization, and how were they determined?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 COUNTERFACTUAL GENERATION ENGINE > 3.3 Practical considerations
+  evidence:
+  - document: dice.pdf
+    quote: In this work, therefore, we choose $\lambda_1 = 0.5$ and $\lambda_2 = 1$ based on a grid-search with different
+      values and evaluating the diversity and proximity of generated CF examples.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-054
+  question: What values were chosen for the hyperparameters λ₁ and λ₂ in the DiCE optimization, and how were they determined?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 COUNTERFACTUAL GENERATION ENGINE > 3.3 Practical considerations
+  evidence:
+  - document: dice.pdf
+    quote: In this work, therefore, we choose $\lambda_1 = 0.5$ and $\lambda_2 = 1$ based on a grid-search with different
+      values and evaluating the diversity and proximity of generated CF examples.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-055
+  question: What visualization scheme is applied to the corn example in Figure 16 of the sanity checks?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 19
+    page_end: 19
+    section_prefix: C Additional Figures
+  evidence:
+  - document: sanity_checks.pdf
+    quote: 'Figure 16: Cascading Randomization on Inception V3 for corn example in Grayscale.'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-056
+  question: What was the average realism score for the synthetically generated explanatory conversations in SIMXAI?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: B Realism Validation
+  evidence:
+  - document: simxai.pdf
+    quote: The average score across all conversations was 3.75, suggesting that the generated dialogues achieved a reasonable
+      level of perceived realism.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-057
+  question: What was the average realism score given by participants for the synthetically generated explanatory conversations
+    in the CoXQL dataset?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: B Realism Validation
+  evidence:
+  - document: simxai.pdf
+    quote: The average score across all conversations was 3.75, suggesting that the generated dialogues achieved a reasonable
+      level of perceived realism.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-058
+  question: What was the turns-per-correct-answer measure for SIMXAI compared to TALKToModel in the user study?
+  type: factual
+  gold:
+  - document: simxai.pdf
+    page_start: 13
+    page_end: 13
+    section_prefix: 'Figure 6: Comparison between single‑turn and multi‑turn parsing.'
+  evidence:
+  - document: simxai.pdf
+    quote: This pattern is also reflected in the turns‑per‑correct‑answer measure reported in Table 10, which was notably
+      lower for SimXAI (1.32) than for TALKToMODEL (2.70).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-059
+  question: What weight initialization scheme was used for the CNN on MNIST randomization tests?
+  type: factual
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: B DNN Architecture, Training, Randomization & Metrics
+  evidence:
+  - document: sanity_checks.pdf
+    quote: 'The weight initialization scheme followed was a truncated normal distribution (mean: 0, std: 0.01).'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-060
+  question: Which optimization algorithm did the authors use in TensorFlow to train the neural network models for the DiverseCF
+    experiments?
+  type: factual
+  gold:
+  - document: dice.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: A SUPPLEMENTARY MATERIALS > A.1 Building ML Models
+  evidence:
+  - document: dice.pdf
+    quote: First, we build a ML model for each dataset that gives accuracy comparable to previously established benchmarks,
+      using the Adam Optimizer [19] in TensorFlow.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: fact-061
+  question: Which specific diffusion model variant does the V-CECE framework employ for performing image edits?
+  type: factual
+  gold:
+  - document: vcece.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Method > 3.3 Performing the Edits
+  evidence:
+  - document: vcece.pdf
+    quote: We leverage the Stable Diffusion v 1.5 Inpainting model¹ to edit images while closely following the prompts and
+      fully repainting the masked regions.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-001
+  question: How many semantic edits on average does V-CECE with the Local method require to flip the ResNet18 classifier's
+    label on Visual Genome?
+  type: table
+  gold:
+  - document: vcece.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: 4 Experiments > 4.2 Results on Visual Genome
+  evidence:
+  - document: vcece.pdf
+    quote: '| V.CECE$_{\text{Local}}$ | **2.53** | 96.41 | **2.06** | 96.59 | **2.68** | 93.36 | ✓ |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-002
+  question: In the Grad-CAM ablation study on ILSVRC-15 val, what is the top-1 localization error when using absolute gradients
+    instead of standard gradients?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: 2. Design choices
+  evidence:
+  - document: gradcam.pdf
+    quote: '| Grad-CAM with Absolute gradients | 58.19 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-003
+  question: In the Husky vs Wolf experiment, how many of the 27 subjects trusted the bad model before seeing the explanations?
+  type: table
+  gold:
+  - document: lime.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: 6. EVALUATION WITH HUMAN SUBJECTS > 6.4 Do explanations lead to insights?
+  evidence:
+  - document: lime.pdf
+    quote: '| Trusted the bad model | 10 out of 27 | 3 out of 27 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-004
+  question: In the Husky vs Wolf experiment, how many subjects identified snow as a potential feature after seeing the LIME
+    explanations?
+  type: table
+  gold:
+  - document: lime.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: 6. EVALUATION WITH HUMAN SUBJECTS > 6.4 Do explanations lead to insights?
+  evidence:
+  - document: lime.pdf
+    quote: '| Show as a potential feature | 12 out of 27 | 25 out of 27 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-005
+  question: In the Runway class textual explanation table from the Grad-CAM paper, what negative concept corresponds to neuron
+    ID 404?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 20
+    page_end: 20
+    section_prefix: 3. Visual Question Answering (VQA) > (b) Runway
+  evidence:
+  - document: gradcam.pdf
+    quote: '| 225 | Airplane | 404 | Swimming Pool |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-006
+  question: In the comparison table of saliency methods in the sanity checks paper, which method is listed in the column immediately
+    before Edge Detector?
+  type: table
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 1 Introduction
+  evidence:
+  - document: sanity_checks.pdf
+    quote: '| | Original Image | Gradient | SmoothGrad | Guided BackProp | Guided GradCAM | Integrated Gradients | Integrated
+      Gradients SmoothGrad | Gradient Input | Edge Detector |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-007
+  question: What BUS-11 rating did SIMXAI receive on the context awareness item in the user study?
+  type: table
+  gold:
+  - document: simxai.pdf
+    page_start: 16
+    page_end: 16
+    section_prefix: 'Figure 6: Comparison between single‑turn and multi‑turn parsing. > Pairwise comparison.'
+  evidence:
+  - document: simxai.pdf
+    quote: '| Q4 Chatbot kept track of conversation context | Context Awareness | 3.13 ± 1.31 | 4.37 ± 0.93 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-008
+  question: What are the test set accuracies of the nonlinear models on each dataset in the DiverseCF experiments?
+  type: table
+  gold:
+  - document: dice.pdf
+    page_start: 13
+    page_end: 13
+    section_prefix: 'A SUPPLEMENTARY MATERIALS > A.2 Explaining linear ML models: German-Credit'
+  evidence:
+  - document: dice.pdf
+    quote: '| Test set accuracy | 67% | 82% | 77% | 66% |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-009
+  question: What attributions does LRP assign to x1 and x2 for the network f(x1, x2) at input x1=3, x2=1?
+  type: table
+  gold:
+  - document: integrated_gradients.pdf
+    page_start: 10
+    page_end: 10
+    section_prefix: 8. Conclusion > B. Attribution Counter-Examples
+  evidence:
+  - document: integrated_gradients.pdf
+    quote: '| LRP | $x_1 = 1.5,\ x_2 = -0.5$ |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-010
+  question: What is the average number of semantic edits and success rate for V-CECE Local on Visual Genome with ResNet18?
+  type: table
+  gold:
+  - document: vcece.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: 4 Experiments > 4.2 Results on Visual Genome
+  evidence:
+  - document: vcece.pdf
+    quote: '| V.CECE$_{\text{Local}}$ | **2.53** | 96.41 | **2.06** | 96.59 | **2.68** | 93.36 | ✓ |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-011
+  question: What is the deep Taylor LRP propagation rule for pixel intensities bounded in the interval [l_i, h_i] where l_i
+    ≤ 0 ≤ h_i?
+  type: table
+  gold:
+  - document: montavon_review.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 5. The LRP Explanation Framework > 5.2. LRP and Deep Taylor Decomposition
+  evidence:
+  - document: montavon_review.pdf
+    quote: '| Pixel intensities ($x_i \in [l_i, h_i]$, $l_i \leq 0 \leq h_i$) | $R_i = \sum_j \frac{x_i w^+_{ij} - l_i w^+_{ij}
+      - h_i w^-_{ij}}{\sum_j x_i w^+_{ij} - l_i w^+_{ij} - h_i w^-_{ij}} R_j$ |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-012
+  question: What is the importance value and number of concepts with non-zero importance for the DenseNet classifier in V-CECE's
+    global edits analysis?
+  type: table
+  gold:
+  - document: vcece.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 4 Experiments > Discovering biases
+  evidence:
+  - document: vcece.pdf
+    quote: '| DenseNet | 0.23 ± 0.04 | 35 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-013
+  question: What is the top-1 localization error for the Grad-CAM variant that uses Deconv ReLU in the backward pass?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: 2. Design choices
+  evidence:
+  - document: gradcam.pdf
+    quote: '| Grad-CAM with Deconv ReLU | 83.95 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-014
+  question: What is the top-1 localization error for the Grad-CAM variant that uses Guided ReLU?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: 2. Design choices
+  evidence:
+  - document: gradcam.pdf
+    quote: '| Grad-CAM with Guided ReLU | 59.14 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-015
+  question: What is the top-1 localization error for the Grad-CAM variant that uses absolute gradients on the ILSVRC-15 validation
+    set?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: 2. Design choices
+  evidence:
+  - document: gradcam.pdf
+    quote: '| Grad-CAM with Absolute gradients | 58.19 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-016
+  question: What percentage of participants preferred SIMXAI overall in the pairwise comparison of the user study?
+  type: table
+  gold:
+  - document: simxai.pdf
+    page_start: 15
+    page_end: 15
+    section_prefix: 'Figure 6: Comparison between single‑turn and multi‑turn parsing. > Pairwise comparison.'
+  evidence:
+  - document: simxai.pdf
+    quote: '| Overall preference | 5 (16.7%) | 24 (80.0%) |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-017
+  question: What propagation rule does the deep Taylor LRP framework specify for real-valued inputs in the first layer, as
+    shown in the table by Montavon et al.?
+  type: table
+  gold:
+  - document: montavon_review.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 5. The LRP Explanation Framework > 5.2. LRP and Deep Taylor Decomposition
+  evidence:
+  - document: montavon_review.pdf
+    quote: '| Real values ($x_i \in \mathbb{R}$) | $R_i = \frac{w^+_{ij}}{\sum_j w^+_{ij}} R_j$ |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-018
+  question: What top-1 localization error does Grad-CAM achieve on the ILSVRC-15 validation set using VGG-16?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 4 Evaluating Localization Ability of Grad-CAM > 4.1 Weakly-supervised Localization
+  evidence:
+  - document: gradcam.pdf
+    quote: '| VGG-16 | Grad-CAM (ours) | 50.38 | 10.89 | 56.51 | 46.41 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-019
+  question: What were the BUS-11 context awareness ratings for both TALKToModel and SIMXAI?
+  type: table
+  gold:
+  - document: simxai.pdf
+    page_start: 16
+    page_end: 16
+    section_prefix: 'Figure 6: Comparison between single‑turn and multi‑turn parsing. > Pairwise comparison.'
+  evidence:
+  - document: simxai.pdf
+    quote: '| Q4 Chatbot kept track of conversation context | Context Awareness | 3.13 ± 1.31 | 4.37 ± 0.93 |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: table-020
+  question: Which positive neuron concepts were identified by Grad-CAM for the 'Book-store' class in the Places365 textual
+    explanation experiment?
+  type: table
+  gold:
+  - document: gradcam.pdf
+    page_start: 11
+    page_end: 11
+    section_prefix: 8 Grad-CAM for Image Captioning and VQA > 8.1 Image Captioning
+  evidence:
+  - document: gradcam.pdf
+    quote: '| 78 | Book |
+
+      | 518 | Shelf |
+
+      | 517 | Shelf |
+
+      | 158 | Shelf |'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-001
+  question: How do LIME and DeepLIFT each relate to the class of additive feature attribution methods in the SHAP framework?
+  type: multi_section
+  gold:
+  - document: shap.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2 Additive Feature Attribution Methods > 2.1 LIME
+  - document: shap.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 2 Additive Feature Attribution Methods > 2.2 DeepLIFT
+  evidence:
+  - document: shap.pdf
+    quote: The local linear explanation model that LIME uses adheres to Equation 1 exactly and is thus an additive feature
+      attribution method.
+  - document: shap.pdf
+    quote: If we let $\phi_i = C_{\Delta x_i,\Delta o}$ and $\phi_\emptyset = f(r)$, then DeepLIFT's *explanation model* matches
+      Equation 1 and is thus another additive feature attribution method.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-002
+  question: How does DiCE's optimization objective extend the original single-counterfactual formulation proposed by Wachter
+    et al.?
+  type: multi_section
+  gold:
+  - document: dice.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2 BACKGROUND AND RELATED WORK > 2.3 Explanation through Examples
+  - document: dice.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3 COUNTERFACTUAL GENERATION ENGINE > 3.2 Optimization
+  evidence:
+  - document: dice.pdf
+    quote: 'Wachter et al. [39] propose the following formulation:
+
+
+      $$c = \arg\min_{c} \; yloss(f(c), y) + \lambda|X - c|, \tag{1}$$'
+  - document: dice.pdf
+    quote: '$$\mathcal{C}(x) = \underset{c_1 \ldots c_k}{\operatorname{arg}\min} \frac{1}{k}\sum_{i=1}^{k} loss(f(c_i), y)
+      + \frac{\lambda_1}{k}\sum_{i=1}^{k} dist(c_i, x) $$
+
+      $$- \lambda_2 \, \texttt{dpp\_diversity}(c_1, \ldots, c_k). \tag{4}$$'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-003
+  question: How does V-CECE determine the order in which edits are applied, and what effect does the thinking module have
+    on Claude 3.7 Sonnet's performance?
+  type: multi_section
+  gold:
+  - document: vcece.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Method > 3.2 Selection of edits
+  - document: vcece.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 4 Experiments > 4.1 Results on BDD100K
+  evidence:
+  - document: vcece.pdf
+    quote: Lacking human context cues, we delegate this ordering procedure to a Large Vision–Language Model (LVLM).
+  - document: vcece.pdf
+    quote: Activating the module demands more edits to change the label and yields lower FID scores, even though the underlying
+      weights are identical.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-004
+  question: How does the DiverseCF paper characterize the actionability of COMPAS counterfactuals, and what is the general
+    argument about feasibility of counterfactual examples?
+  type: multi_section
+  gold:
+  - document: dice.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 'Figure 2: Comparisons of DiverseCF with MixedIntegerCF on %Valid CFs, diversity, proximity, and sparsity
+      on linear ML models. > 5.2 Qualitative evaluation'
+  - document: dice.pdf
+    page_start: 10
+    page_end: 10
+    section_prefix: 6 CAUSAL FEASIBILITY OF CF EXAMPLES
+  evidence:
+  - document: dice.pdf
+    quote: These features do not really lead to actionable insights because the subject cannot easily change them, but nevertheless
+      provide the user an accurate picture of scenarios where they would have been out on bail (and also raise questions about
+      potential racial bias in the ML model itself).
+  - document: dice.pdf
+    quote: while being valid, diverse and proximal, such a CF example is not feasible and thus not actionable by the person.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-005
+  question: How does the Doshi-Velez and Kim conclusion's recommendation on evaluation levels connect to the task-related
+    factor of time constraints for different application domains?
+  type: multi_section
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 9
+    page_end: 9
+    section_prefix: '5 Conclusion: Recommendations for Researchers'
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.2 Hypothesis: task-related
+      latent dimensions of interpretability'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: A contribution that is focused on a particular application should be expected to be evaluated in the context of
+      that application (application-grounded evaluation), or on a human experiment with a closely-related task (human-grounded
+      evaluation).
+  - document: doshi_velez_kim.pdf
+    quote: A decision that needs to be made at the bedside or during the operation of a plant must be understood quickly,
+      while in scientific or anti-discrimination applications, the end-user may be willing to spend hours trying to fully
+      understand an explanation.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-006
+  question: How does the SHAP framework characterize LIME's explanation model, and what does it reveal about LIME's original
+    parameter choices?
+  type: multi_section
+  gold:
+  - document: shap.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2 Additive Feature Attribution Methods > 2.1 LIME
+  - document: shap.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 4 SHAP (SHapley Additive exPlanation) Values > 4.1 Model-Agnostic Approximations > Kernel SHAP (Linear
+      LIME + Shapley values)
+  evidence:
+  - document: shap.pdf
+    quote: The local linear explanation model that LIME uses adheres to Equation 1 exactly and is thus an additive feature
+      attribution method.
+  - document: shap.pdf
+    quote: The LIME choices for these parameters are made heuristically; using these choices, Equation 2 does not recover
+      the Shapley values.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-007
+  question: How does the SHAP framework relate DeepLIFT to Shapley values, and what assumptions does DeepLIFT make that limit
+    its approximation accuracy?
+  type: multi_section
+  gold:
+  - document: shap.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 2 Additive Feature Attribution Methods > 2.2 DeepLIFT
+  - document: shap.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 4 SHAP (SHapley Additive exPlanation) Values > Deep SHAP (DeepLIFT + Shapley values)
+  evidence:
+  - document: shap.pdf
+    quote: If we let $\phi_i = C_{\Delta x_i,\Delta o}$ and $\phi_\emptyset = f(r)$, then DeepLIFT's *explanation model* matches
+      Equation 1 and is thus another additive feature attribution method.
+  - document: shap.pdf
+    quote: If we interpret the reference value in Equation 3 as representing $E[z]$ in Equation 12, then DeepLIFT approximates
+      SHAP values assuming that the input features are independent of one another and the deep model is linear.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-008
+  question: How were multi-turn conversation sets formed for CoXQL, and which categories of the XAI question taxonomy were
+    covered in the SIMXAI user study?
+  type: multi_section
+  gold:
+  - document: simxai.pdf
+    page_start: 11
+    page_end: 11
+    section_prefix: A Parsing > From single-turn to multi-turn.
+  - document: simxai.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: D User Study Details > D.1 Question Pool
+  evidence:
+  - document: simxai.pdf
+    quote: related consecutive questions that operated on the same input text were grouped together into multi-turn conversation
+      sets
+  - document: simxai.pdf
+    quote: The questions cover several categories of the XAI question taxonomy (Liao et al., 2020), including data understanding,
+      local explanations, and counterfactual inspection.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-009
+  question: In the sanity checks paper, what specific tasks are listed in the Introduction as being affected by saliency methods
+    that fail the proposed tests, and what does the Discussion section say such explanations might still depend on?
+  type: multi_section
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: Sanity Checks for Saliency Maps > Abstract
+  - document: sanity_checks.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 5 Discussion > 5.1 The role of model architecture as a prior
+  evidence:
+  - document: sanity_checks.pdf
+    quote: methods that fail the proposed tests are inadequate for tasks that are sensitive to either data or model, such
+      as, finding outliers in the data, explaining the relationship between inputs and outputs that the model learned, and
+      debugging the model.
+  - document: sanity_checks.pdf
+    quote: Explanations that do not depend on model parameters or training data might still depend on the model architecture
+      and thus provide some useful information about the prior incorporated in the model architecture.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-010
+  question: What advantage does DiverseCF demonstrate over MixedIntegerCF when explaining linear models, and what assumption
+    about model access limits the DiverseCF framework?
+  type: multi_section
+  gold:
+  - document: dice.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 'Figure 2: Comparisons of DiverseCF with MixedIntegerCF on %Valid CFs, diversity, proximity, and sparsity
+      on linear ML models. > 5.1.2 Explaining linear ML models (Figure 2).'
+  - document: dice.pdf
+    page_start: 10
+    page_end: 10
+    section_prefix: 7 CONCLUDING DISCUSSION
+  evidence:
+  - document: dice.pdf
+    quote: DiverseCF outperforms MixedIntegerCF by finding 100% valid counterfactuals and the gap with MixedIntegerCF increases
+      as $k$ increases.
+  - document: dice.pdf
+    quote: First, our method assumes knowledge of the gradient of the ML model. It is useful to construct methods that can
+      work for fully *black-box* ML models.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-011
+  question: What does the GEEEX proof of Completeness suggest about optimizing explanation quality, and how does Appendix
+    C address the apparent contradiction of using one-sample gradient estimators?
+  type: multi_section
+  gold:
+  - document: gefa.pdf
+    page_start: 15
+    page_end: 15
+    section_prefix: A Proof of Completeness
+  - document: gefa.pdf
+    page_start: 17
+    page_end: 17
+    section_prefix: C Complementary Information from Neighbors on the Path
+  evidence:
+  - document: gefa.pdf
+    quote: Optimizing the explainer's performance requires minimization of both errors.
+  - document: gefa.pdf
+    quote: Intuitively, reducing the capacity of the gradient estimator may seem contradictory to the conclusion drawn from
+      the proof of Completeness, which suggests that optimizing explanation quality requires minimization of estimator errors
+      at both levels.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-012
+  question: What happens to Grad-CAM's ability to localize objects in earlier residual blocks of a ResNet, and how does it
+    compare to c-MWP on the pointing game with VGG-16?
+  type: multi_section
+  gold:
+  - document: gradcam.pdf
+    page_start: 21
+    page_end: 21
+    section_prefix: G Analyzing Residual Networks
+  - document: gradcam.pdf
+    page_start: 20
+    page_end: 20
+    section_prefix: 3. Visual Question Answering (VQA) > (j) Physics Laboratory
+  evidence:
+  - document: gradcam.pdf
+    quote: However, as we go towards earlier sets of residual blocks with different spatial resolution, we see that Grad-CAM
+      fails to localize the category of interest (see last row of Fig. 22).
+  - document: gradcam.pdf
+    quote: As mentioned in Section 4.2 of the main paper, we find that our approach Grad-CAM outperforms c-MWP by a significant
+      margin (70.58% vs 60.30% on VGG-16).
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-013
+  question: What is the formal definition of the attribution problem for a deep network function F, and what theorem establishes
+    the uniqueness of integrated gradients among path methods?
+  type: multi_section
+  gold:
+  - document: integrated_gradients.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 1. Motivation and Summary of Results
+  - document: integrated_gradients.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 4. Uniqueness of Integrated Gradients > 4.2. Integrated Gradients is Symmetry-Preserving > Symmetry-Preserving
+  evidence:
+  - document: integrated_gradients.pdf
+    quote: 'Formally, suppose we have a function $F : \mathbb{R}^n \to [0,1]$ that represents a deep network, and an input
+      $x = (x_1, \dots, x_n) \in \mathbb{R}^n$. An attribution of the prediction at input $x$ relative to a baseline input
+      $x''$ is a vector $A_F(x, x'') = (a_1, \dots, a_n) \in \mathbb{R}^n$ where $a_i$ is the contribution of $x_i$ to the
+      prediction $F(x)$.'
+  - document: integrated_gradients.pdf
+    quote: '*Integrated gradients is the unique path method that is symmetry-preserving.*'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-014
+  question: What is the local accuracy property in the SHAP framework, and how do SHAP values satisfy it?
+  type: multi_section
+  gold:
+  - document: shap.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Simple Properties Uniquely Determine Additive Feature Attributions
+  - document: shap.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 4 SHAP (SHapley Additive exPlanation) Values
+  evidence:
+  - document: shap.pdf
+    quote: The first desirable property is *local accuracy*. When approximating the original model $f$ for a specific input
+      $x$, local accuracy requires the explanation model to at least match the output of $f$ for the simplified input $x'$
+      (which corresponds to the original input $x$).
+  - document: shap.pdf
+    quote: SHAP values provide the unique additive feature importance measure that adheres to Properties 1-3 and uses conditional
+      expectations to define simplified inputs.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-015
+  question: What is the pixel-flipping method described in Section 7.2, and what unexpected behavior did Lapuschkin et al.
+    observe in Fisher vector classifiers in Section 8.1?
+  type: multi_section
+  gold:
+  - document: montavon_review.pdf
+    page_start: 10
+    page_end: 10
+    section_prefix: 7. Quantifying Explanation Quality > 7.2. Explanation Selectivity
+  - document: montavon_review.pdf
+    page_start: 11
+    page_end: 11
+    section_prefix: 8. Applications > 8.1. Model Validation
+  evidence:
+  - document: montavon_review.pdf
+    quote: The method was introduced for image data under the name "pixel-flipping" [5, 42], and was also adapted to text
+      data, where words selected for removal have their word embeddings set to zero [3].
+  - document: montavon_review.pdf
+    quote: The deep neural network looks at the contour of the actual horse, whereas the Fisher vector model (of more rudimentary
+      structure and trained with less data) relies mostly on a copyright tag, that happens to be present on many horse images.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-016
+  question: What is the role of the 1-NN classifier in DiCE's evaluation framework, and how does the number of training examples
+    compare to LIME's approach?
+  type: multi_section
+  gold:
+  - document: dice.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 4 EVALUATING COUNTERFACTUALS > 4.2 Approximating the local decision boundary
+  - document: dice.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 4 EVALUATING COUNTERFACTUALS > 4.4 Baselines
+  evidence:
+  - document: dice.pdf
+    quote: we train a 1-nearest neighbor (1-NN) classifier that predicts the output class of any new input
+  - document: dice.pdf
+    quote: Note that our 1-NN classifiers are based on only $k \approx 10$ counterfactuals, while LIME's linear classifiers
+      are based on 5,000 samples.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-017
+  question: What pixel expansion is applied to bounding boxes in the V-CECE generative component, and what is the most common
+    number of steps for label flipping with Claude 3.5 Sonnet?
+  type: multi_section
+  gold:
+  - document: vcece.pdf
+    page_start: 14
+    page_end: 14
+    section_prefix: C Generative Component
+  - document: vcece.pdf
+    page_start: 20
+    page_end: 20
+    section_prefix: E Human survey
+  evidence:
+  - document: vcece.pdf
+    quote: The bounding boxes around detected objects are expanded by 35 pixels, with a soft boundary applied using a mask
+      blur of 10 pixels.
+  - document: vcece.pdf
+    quote: Finally, Claude 3.5 Sonnet presents an outstanding dominance of single-step generations as the most frequent case,
+      as exhibited in Figure 13.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-018
+  question: What time constraint consideration does the Doshi-Velez interpretability paper mention for bedside decisions,
+    and what is the formal definition of cognitive chunks in their framework?
+  type: multi_section
+  gold:
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.2 Hypothesis: task-related
+      latent dimensions of interpretability'
+  - document: doshi_velez_kim.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: '4 Open Problems in the Science of Interpretability, Theory and Practice > 4.3 Hypothesis: method-related
+      latent dimensions of interpretability'
+  evidence:
+  - document: doshi_velez_kim.pdf
+    quote: A decision that needs to be made at the bedside or during the operation of a plant must be understood quickly,
+      while in scientific or anti-discrimination applications, the end-user may be willing to spend hours trying to fully
+      understand an explanation.
+  - document: doshi_velez_kim.pdf
+    quote: Here, we define *cognitive chunks* to be the basic units of explanation.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-019
+  question: What tradeoff does DiCE identify between diversity and proximity in its formulation, and how does this manifest
+    in the experimental results for non-linear models?
+  type: multi_section
+  gold:
+  - document: dice.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3 COUNTERFACTUAL GENERATION ENGINE > 3.1 Diversity and Feasibility Constraints
+  - document: dice.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 5 EXPERIMENT RESULTS > 5.1 Quantitative Evaluation > 5.1.1 Explaining a non-linear ML model (Figure 1)
+  evidence:
+  - document: dice.pdf
+    quote: We thus need a combination of diversity and feasibility, as we formulate below.
+  - document: dice.pdf
+    quote: As a result, Di verseCF returns examples with lower proximity than other methods, indicating an inherent tradeoff
+      between diversity and proximity.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: multi-020
+  question: What was the realism validation approach for SIMXAI's generated dialogues, and how many participants completed
+    the user study sessions?
+  type: multi_section
+  gold:
+  - document: simxai.pdf
+    page_start: 11
+    page_end: 11
+    section_prefix: B Realism Validation
+  - document: simxai.pdf
+    page_start: 12
+    page_end: 12
+    section_prefix: D User Study Details > D.3 Results
+  evidence:
+  - document: simxai.pdf
+    quote: we asked five members of our research group with a background in machine learning to assess the realism of user
+      utterances in the synthetically generated explanatory conversations
+  - document: simxai.pdf
+    quote: Across 30 completed sessions, integrating SIMXAI into TALKTOMODEL improved both objective task performance and
+      subjective user experience.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-001
+  question: Both papers address the problem of gradient saturation. How do they each describe this issue and how does it motivate
+    their respective methods?
+  type: cross_document
+  gold:
+  - document: gefa.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Gradient Estimation for Explanation > 3.1 Gradient Estimation
+  - document: integrated_gradients.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: '2. Two Fundamental Axioms > 2.1. Axiom: Sensitivity(a)'
+  evidence:
+  - document: gefa.pdf
+    quote: Suffering from gradient saturation, the attribution of $x$ converges to $0$ as its value increases, conflicting
+      with the truth that the value of the sigmoid function $f(\cdot)$ relies solely on $x$.
+  - document: integrated_gradients.pdf
+    quote: Intuitively, gradients break Sensitivity because the prediction function may flatten at the input and thus have
+      zero gradient despite the function value at the input being different from that at the baseline.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-002
+  question: Both papers employ human evaluation to assess their explanation methods. What specific aspects of model behavior
+    does each paper's human study aim to evaluate, and how do these goals differ in terms of what they reveal about the model?
+  type: cross_document
+  gold:
+  - document: vcece.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 4 Experiments
+  - document: gradcam.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 'Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization > Abstract'
+  evidence:
+  - document: vcece.pdf
+    quote: we conduct a user study in which volunteers inspect the original image followed by the edited sequence, mark the
+      step where they believe the label should change, and judge whether the final image appears free of noticeable artifacts
+  - document: gradcam.pdf
+    quote: we design and conduct human studies to measure if Grad-CAM explanations help users establish appropriate trust
+      in predictions from deep networks
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-003
+  question: How do GEEX and Integrated Gradients differ in their model access requirements for computing explanations?
+  type: cross_document
+  gold:
+  - document: gefa.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 1 Introduction
+  - document: integrated_gradients.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: Axiomatic Attribution for Deep Networks > Abstract
+  evidence:
+  - document: gefa.pdf
+    quote: GEEX circumvents the necessity for the full access assumption and, in principle, is applicable to arbitrary models.
+  - document: integrated_gradients.pdf
+    quote: Our method requires no modification to the original network and is extremely simple to implement; it just needs
+      a few calls to the standard gradient operator.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-004
+  question: How do the two papers differ in their assessment of whether visual explanations can be trusted to reflect the
+    underlying model's behavior?
+  type: cross_document
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: Sanity Checks for Saliency Maps > Abstract
+  - document: gradcam.pdf
+    page_start: 8
+    page_end: 8
+    section_prefix: 5 Evaluating Visualizations > 5.3 Faithfulness vs. Interpretability
+  evidence:
+  - document: sanity_checks.pdf
+    quote: reliance, solely, on visual assessment can be misleading
+  - document: gradcam.pdf
+    quote: This shows that Grad-CAM is more faithful to the original model compared to prior methods.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-005
+  question: How do the user studies in SimXAI and LIME differ in terms of participant recruitment and the specific tasks participants
+    were asked to perform?
+  type: cross_document
+  gold:
+  - document: simxai.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 6 GUS-based system comparison > 6.2 User study > 6.2.1 Setup
+  - document: lime.pdf
+    page_start: 7
+    page_end: 7
+    section_prefix: 6. EVALUATION WITH HUMAN SUBJECTS > 6.2 Can users select the best classifier?
+  evidence:
+  - document: simxai.pdf
+    quote: We recruited 30 lay participants via Prolific
+  - document: lime.pdf
+    quote: We recruit human subjects on Amazon Mechanical Turk – by no means machine learning experts, but instead people
+      with basic knowledge about religion
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-006
+  question: How does SimXAI define faithfulness in its evaluation suite, and what does Theorem 1 in the SHAP paper establish
+    about the class of additive feature attribution methods?
+  type: cross_document
+  gold:
+  - document: simxai.pdf
+    page_start: 5
+    page_end: 5
+    section_prefix: 5 Results > 4.2 Faithfulness
+  - document: shap.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Simple Properties Uniquely Determine Additive Feature Attributions
+  evidence:
+  - document: simxai.pdf
+    quote: we define faithfulness as the extent to which the agent preserves the information contained in the XAI outputs
+      without introducing unsupported claims
+  - document: shap.pdf
+    quote: Theorem 1 shows that there is only one possible additive feature attribution method
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-007
+  question: How does the SHAP paper classify LIME within its unified theoretical framework, and what was LIME's own stated
+    primary contribution as described in the LIME paper?
+  type: cross_document
+  gold:
+  - document: shap.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2 Additive Feature Attribution Methods > 2.1 LIME
+  - document: lime.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 1. Introduction
+  evidence:
+  - document: shap.pdf
+    quote: The local linear explanation model that LIME uses adheres to Equation 1 exactly and is thus an additive feature
+      attribution method.
+  - document: lime.pdf
+    quote: LIME, an algorithm that can explain the predictions of any classifier or regressor in a faithful way, by approximating
+      it locally with an interpretable model.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-008
+  question: SIMXAI cites SHAP as an example of which category of XAI method, and what does the SHAP paper identify as the
+    core contribution of the SHAP framework?
+  type: cross_document
+  gold:
+  - document: simxai.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 1 Introduction
+  - document: shap.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: A Unified Approach to Interpreting Model Predictions > Abstract
+  evidence:
+  - document: simxai.pdf
+    quote: feature-attribution methods like SHAP (Lundberg and Lee, 2017)
+  - document: shap.pdf
+    quote: we present a unified framework for interpreting predictions, SHAP (SHaPley Additive exPlanations). SHAP assigns
+      each feature an importance value for a particular prediction.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-009
+  question: The Grad-CAM paper introduces both Grad-CAM and Guided Grad-CAM as its main contributions. According to the sanity
+    checks paper, which of these two methods pass the proposed randomization tests and which fail?
+  type: cross_document
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 1 Introduction > Our contributions
+  - document: gradcam.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 'Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization > Abstract'
+  evidence:
+  - document: sanity_checks.pdf
+    quote: Of the methods tested, Gradients & GradCAM pass the sanity checks, while Guided BackProp & Guided GradCAM are invariant
+      to higher layer parameters; hence, fail.
+  - document: gradcam.pdf
+    quote: We combine Grad-CAM with existing fine-grained visualizations to create a high-resolution class-discriminative
+      visualization, Guided Grad-CAM
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-010
+  question: The Grad-CAM paper uses Guided Backpropagation as a component to create Guided Grad-CAM. What does the sanity
+    checks paper find about Guided Backpropagation's sensitivity to model parameters, and what implication does this have
+    for the Guided Grad-CAM method promoted in the Grad-CAM paper?
+  type: cross_document
+  gold:
+  - document: sanity_checks.pdf
+    page_start: 4
+    page_end: 4
+    section_prefix: 3 Model Parameter Randomization Test > 3.1 Cascading Randomization
+  - document: gradcam.pdf
+    page_start: 6
+    page_end: 6
+    section_prefix: 3 Grad-CAM > 3.2 Guided Grad-CAM
+  evidence:
+  - document: sanity_checks.pdf
+    quote: Guided Backprop (along with Guided GradCAM) is invariant to higher layer weights.
+  - document: gradcam.pdf
+    quote: Guided Backpropagation visualizes gradients with respect to the image where negative gradients are suppressed when
+      backpropagating through ReLU layers.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-011
+  question: What are the two different criticisms that Grad-CAM and Integrated Gradients each make about Deconvolution and
+    Guided Backpropagation?
+  type: cross_document
+  gold:
+  - document: gradcam.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 2 Related Work
+  - document: integrated_gradients.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: '2. Two Fundamental Axioms > 2.1. Axiom: Sensitivity(a)'
+  evidence:
+  - document: gradcam.pdf
+    quote: Despite producing fine-grained visualizations, these methods are not class-discriminative. Visualizations with
+      respect to different classes are nearly identical (see Figures 1(b) and 1(h)).
+  - document: integrated_gradients.pdf
+    quote: Unfortunately, Deconvolution networks (DeConvNets), and Guided back-propagation violate Sensitivity(a). This is
+      because these methods back-propagate through a ReLU node only if the ReLU is turned on at the input.
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-012
+  question: What central tradeoff does each paper identify as the key challenge in its explanation method?
+  type: cross_document
+  gold:
+  - document: lime.pdf
+    page_start: 3
+    page_end: 3
+    section_prefix: 3. LOCAL INTERPRETABLE MODEL-AGNOSTIC EXPLANATIONS > 3.2 Fidelity-Interpretability Trade-off
+  - document: dice.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 1 INTRODUCTION
+  evidence:
+  - document: lime.pdf
+    quote: we must minimize $\mathcal{L}(f,g,\pi_z)$ while having $\Omega(g)$ be low enough to be interpretable by humans
+  - document: dice.pdf
+    quote: Ideally, these examples should balance between a wide range of suggested changes (*diversity*), and the relative
+      ease of adopting those changes (*proximity* to the original input)
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-013
+  question: What does the Montavon tutorial define as an "explanation," and what form does the explanation model take in the
+    SHAP framework's additive feature attribution methods?
+  type: cross_document
+  gold:
+  - document: montavon_review.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2. Preliminaries
+  - document: shap.pdf
+    page_start: 2
+    page_end: 2
+    section_prefix: 2 Additive Feature Attribution Methods
+  evidence:
+  - document: montavon_review.pdf
+    quote: An explanation is the collection of features of the interpretable domain, that have contributed for a given example
+      to produce a decision (e.g. classification or regression).
+  - document: shap.pdf
+    quote: 'Additive feature attribution methods have an explanation model that is a linear function of binary variables:'
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: cross-014
+  question: What type of XAI method does SimXAI cite as an example of feature-attribution methods it can access, and what
+    does that method assign to each feature according to its original paper?
+  type: cross_document
+  gold:
+  - document: simxai.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: 1 Introduction
+  - document: shap.pdf
+    page_start: 1
+    page_end: 1
+    section_prefix: A Unified Approach to Interpreting Model Predictions > Abstract
+  evidence:
+  - document: simxai.pdf
+    quote: or feature-attribution methods like SHAP (Lundberg and Lee, 2017) or counterfactual explanations
+  - document: shap.pdf
+    quote: SHAP assigns each feature an importance value for a particular prediction
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-001
+  question: How many Tesla V100 accelerators were used to train the VGG-16 model on the Places365 dataset?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-002
+  question: What is the comparison between SimXAI and DeepMind's Explainable AI toolkit?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
