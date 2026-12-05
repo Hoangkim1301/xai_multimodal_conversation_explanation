@@ -53,6 +53,15 @@ class GoldSpanModel(BaseModel):
         )
 
 
+class EvidenceQuote(BaseModel):
+    """A verbatim passage of a document that answers the question (issue #255 drafts only)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    document: str = Field(min_length=1)
+    quote: str = Field(min_length=1)
+
+
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -60,6 +69,9 @@ class Question(BaseModel):
     question: str = Field(min_length=3)
     type: QuestionType
     gold: list[GoldSpanModel] = Field(default_factory=list)
+    evidence: list[EvidenceQuote] = Field(default_factory=list)
+    drafted_by: str | None = None
+    verified: bool = False
 
     @model_validator(mode="after")
     def _gold_matches_type(self) -> Question:
@@ -110,5 +122,9 @@ def dataset_item(question: Question) -> dict[str, Any]:
             "answerable": question.answerable,
             "gold": [gold.model_dump(mode="json") for gold in question.gold],
         },
-        "metadata": {"question_id": question.id, "type": question.type},
+        "metadata": {
+            "question_id": question.id,
+            "type": question.type,
+            "verified": question.verified,
+        },
     }

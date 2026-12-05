@@ -787,6 +787,60 @@ def build_parser() -> argparse.ArgumentParser:
     rag_report.add_argument("--out", type=Path, default=None, help="Write to a file, not stdout.")
     rag_report.set_defaults(handler=_run_rag_report)
 
+    rag_fetch = rag_commands.add_parser(
+        "fetch-corpus",
+        help="Download the corpus PDFs (arXiv) and copy the local one; check sha256.",
+    )
+    rag_fetch.add_argument("--dir", type=Path, default=None, help="Default: corpus-pdf/ (ignored).")
+    rag_fetch.add_argument(
+        "--local-dir", type=Path, default=None, help="Directory holding the non-public PDF."
+    )
+    rag_fetch.add_argument(
+        "--record", action="store_true", help="Write the sha256 of entries that have none pinned."
+    )
+    rag_fetch.set_defaults(handler=_run_rag_fetch_corpus)
+
+    rag_draft = rag_commands.add_parser(
+        "draft-questions",
+        help="LLM drafts question candidates per page window (raw, unchecked) to a JSON file.",
+    )
+    rag_draft.add_argument("--markdown-dir", type=Path, default=None, help="Exported corpus.")
+    rag_draft.add_argument("--out", type=Path, default=None, help="Default: results dir.")
+    rag_draft.add_argument("--workers", type=int, default=4)
+    rag_draft.add_argument(
+        "--pass-two",
+        action="store_true",
+        help="Targeted second pass: fewer factual and multi_section, more table, unanswerable and "
+        "cross_document. Default output candidates-pass2.json.",
+    )
+    rag_draft.set_defaults(handler=_run_rag_draft_questions)
+
+    rag_build = rag_commands.add_parser(
+        "build-questions",
+        help="Validate drafts (gold from code), select by type share and write questions.yaml.",
+    )
+    rag_build.add_argument("--markdown-dir", type=Path, default=None)
+    rag_build.add_argument(
+        "--drafts", type=Path, nargs="+", default=None, help="Draft files (default: all found)."
+    )
+    rag_build.add_argument("--out", type=Path, default=None, help="Default: questions.yaml.")
+    rag_build.add_argument("--no-closed-book", action="store_true", help="Skip the LLM check.")
+    rag_build.set_defaults(handler=_run_rag_build_questions)
+
+    rag_sheet = rag_commands.add_parser(
+        "verify-sheet", help="Write the human verification sheet (40 questions, seeded)."
+    )
+    rag_sheet.add_argument("--questions", type=Path, default=None)
+    rag_sheet.add_argument("--out", type=Path, default=None)
+    rag_sheet.set_defaults(handler=_run_rag_verify_sheet)
+
+    rag_apply = rag_commands.add_parser(
+        "verify-apply", help="Read a filled verification sheet into verified flags."
+    )
+    rag_apply.add_argument("sheet", type=Path)
+    rag_apply.add_argument("--questions", type=Path, default=None)
+    rag_apply.set_defaults(handler=_run_rag_verify_apply)
+
     return parser
 
 
@@ -909,6 +963,226 @@ def _run_rag_report(args: argparse.Namespace) -> int:
     else:
         print(text)
     return 0
+
+
+def _run_rag_fetch_corpus(args: argparse.Namespace) -> int:
+    from langfuse_eval.rag_retrieval.corpus import (
+        CorpusError,
+        fetch_corpus,
+        load_corpus,
+        pending_hashes,
+        record_hashes,
+    )
+
+    corpus = load_corpus()
+    pdf_dir = args.dir or _corpus_pdf_dir()
+    try:
+        results = fetch_corpus(corpus, pdf_dir, local_dir=args.local_dir)
+    except CorpusError as exc:
+        print(f"fetch-corpus failed: {exc}", file=sys.stderr)
+        return 1
+    for result in results:
+        print(f"{result.id:20s} {result.status:10s} {result.sha256}")
+    if args.record:
+        recorded = record_hashes(_corpus_yaml_path(), pending_hashes(results, corpus))
+        print(f"recorded sha256 for: {', '.join(recorded) or 'none'}")
+    return 0
+
+
+def _rag_results_dir() -> Path:
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT
+
+    return PACKAGE_ROOT / "results" / "rag_retrieval"
+
+
+def _rag_questions_path() -> Path:
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT
+
+    return PACKAGE_ROOT / "rag_retrieval" / "questions.yaml"
+
+
+def _run_rag_draft_questions(args: argparse.Namespace) -> int:
+    import json
+
+    from langfuse_eval.rag_retrieval.corpus import load_corpus
+    from langfuse_eval.rag_retrieval.curation import load_documents
+    from langfuse_eval.rag_retrieval.drafting import (
+        CROSS_PAIRS,
+        PASS_TWO_PAIR_QUOTAS,
+        PASS_TWO_QUOTAS,
+        OpenAIChat,
+        PairQuotas,
+        Quotas,
+        draft_all,
+    )
+
+    markdown_dir = args.markdown_dir or _rag_results_dir() / "corpus-md"
+    documents = load_documents(markdown_dir, load_corpus())
+    chat = OpenAIChat.from_env()
+    quotas, pair_quotas = Quotas(), PairQuotas()
+    default_name = "candidates.json"
+    if args.pass_two:
+        quotas, pair_quotas, default_name = (
+            PASS_TWO_QUOTAS,
+            PASS_TWO_PAIR_QUOTAS,
+            "candidates-pass2.json",
+        )
+    drafts = draft_all(
+        documents,
+        CROSS_PAIRS,
+        chat=chat,
+        quotas=quotas,
+        pair_quotas=pair_quotas,
+        workers=args.workers,
+        log=lambda message: print(message, flush=True),
+    )
+    out = args.out or _rag_results_dir() / default_name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps({"drafted_by": chat.model, "drafts": drafts}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"{len(drafts)} raw drafts from {len(documents)} documents -> {out}")
+    return 0
+
+
+def _run_rag_build_questions(args: argparse.Namespace) -> int:
+    import json
+    from collections import Counter
+
+    from langfuse_eval.rag_retrieval.corpus import load_corpus
+    from langfuse_eval.rag_retrieval.curation import (
+        assign_ids,
+        load_documents,
+        select_questions,
+        validate_drafts,
+        write_questions,
+    )
+    from langfuse_eval.rag_retrieval.drafting import OpenAIChat, closed_book_check
+
+    results = _rag_results_dir()
+    documents = load_documents(args.markdown_dir or results / "corpus-md", load_corpus())
+    paths = args.drafts or sorted(results.glob("candidates*.json"))
+    drafts: list[dict] = []
+    drafted_by = ""
+    for path in paths:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        drafts.extend(data["drafts"])
+        drafted_by = drafted_by or data["drafted_by"]
+    chat = OpenAIChat.from_env()
+    closed = None
+    if not args.no_closed_book:
+        closed = _closed_book_with_cache(
+            closed_book_check(chat),
+            [d["question"] for d in drafts if d.get("type") != "unanswerable"],
+            results / "closed-book-cache.json",
+        )
+    accepted, rejected = validate_drafts(
+        drafts, documents, drafted_by=drafted_by, closed_book=closed
+    )
+    picked, shortfall = select_questions(accepted)
+    questions = assign_ids(picked)
+    out = args.out or _rag_questions_path()
+    write_questions(out, questions)
+    reasons = Counter(
+        " ".join(reason.split()[:4]) for item in rejected for reason in item["reasons"][:1]
+    )
+    report = {
+        "raw_drafts": len(drafts),
+        "draft_files": [str(p) for p in paths],
+        "accepted": len(accepted),
+        "rejected": len(rejected),
+        "reject_reasons_first_four_words": dict(reasons.most_common()),
+        "selected_per_type": dict(Counter(q.type for q in questions)),
+        "shortfall": shortfall,
+    }
+    (results / "validator-report.json").write_text(
+        json.dumps({"summary": report, "rejected": rejected}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(f"questions -> {out}")
+    return 0
+
+
+def _closed_book_with_cache(ask, questions, cache_path: Path):
+    """Closed-book answers, cached per question text and fetched in parallel.
+
+    A failed call is not cached and counts as a refusal (it does not reject the question).
+    """
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    cache: dict[str, str] = {}
+    if cache_path.exists():
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    missing = sorted({q for q in questions if q not in cache})
+
+    def fetch(question: str):
+        try:
+            return question, ask(question)
+        except Exception as exc:  # network or model error: leave uncached
+            print(f"closed-book check failed: {type(exc).__name__}", file=sys.stderr)
+            return question, None
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for question, reply in pool.map(fetch, missing):
+            if reply is not None:
+                cache[question] = reply
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"closed-book answers: {len(missing)} fetched, {len(cache)} cached")
+    return lambda question: cache.get(question, "CANNOT")
+
+
+def _run_rag_verify_sheet(args: argparse.Namespace) -> int:
+    from langfuse_eval.rag_retrieval.curation import verification_sheet
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT, load_questions
+
+    questions = load_questions(args.questions or _rag_questions_path())
+    out = args.out or PACKAGE_ROOT / "rag_retrieval" / "verification_sheet.md"
+    out.write_text(verification_sheet(questions), encoding="utf-8")
+    print(f"verification sheet -> {out}")
+    return 0
+
+
+def _run_rag_verify_apply(args: argparse.Namespace) -> int:
+    import json
+
+    from langfuse_eval.rag_retrieval.curation import (
+        apply_sheet,
+        read_sheet,
+        verified_share,
+        write_questions,
+    )
+    from langfuse_eval.rag_retrieval.questions import load_questions
+
+    path = args.questions or _rag_questions_path()
+    questions = load_questions(path)
+    try:
+        verdicts = read_sheet(args.sheet.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        print(f"verify-apply failed: {exc}", file=sys.stderr)
+        return 1
+    updated, unknown = apply_sheet(questions, verdicts)
+    write_questions(path, updated)
+    print(f"{len(verdicts)} verdicts read from {args.sheet}")
+    if unknown:
+        print(f"warning: ids not in {path.name}: {', '.join(unknown)}", file=sys.stderr)
+    print(json.dumps(verified_share(updated), indent=2))
+    return 0
+
+
+def _corpus_pdf_dir() -> Path:
+    from langfuse_eval.rag_retrieval.corpus import PDF_DIR
+
+    return PDF_DIR
+
+
+def _corpus_yaml_path() -> Path:
+    from langfuse_eval.rag_retrieval.corpus import CORPUS_FILE
+
+    return CORPUS_FILE
 
 
 def main(argv: Sequence[str] | None = None) -> int:

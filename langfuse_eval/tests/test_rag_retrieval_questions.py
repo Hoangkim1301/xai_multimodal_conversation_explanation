@@ -87,7 +87,7 @@ def test_a_dataset_item_carries_the_question_type_and_gold_in_expected_output():
     assert item["expected_output"]["gold"] == [
         {"document": "a.md", "page_start": 2, "page_end": 2, "section_prefix": None}
     ]
-    assert item["metadata"] == {"question_id": "q-1", "type": "factual"}
+    assert item["metadata"] == {"question_id": "q-1", "type": "factual", "verified": False}
 
 
 def test_a_yaml_file_may_be_a_bare_list(tmp_path):

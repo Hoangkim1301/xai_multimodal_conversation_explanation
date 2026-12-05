@@ -271,12 +271,17 @@ def run_experiment(
         )
     dataset.items = [item for item in dataset.items if item.id in wanted]
     name = run_name_for(config, stamp)
+    verified = sum(q.verified for q in questions)
+    description = (
+        f"Retrieval only, no agent: {config.label()} on {config.scope}; "
+        f"{verified} of {len(questions)} questions human-verified"
+    )
     kwargs: dict[str, Any] = {"python": python} if python else {}
     with RetrievalServer(backend_dir=backend_dir, **kwargs) as server:
         result = dataset.run_experiment(
             name=name,
             run_name=name,
-            description=f"Retrieval only, no agent: {config.label()} on {config.scope}",
+            description=description,
             task=make_task(server, config),
             evaluators=[make_item_evaluator()],
             run_evaluators=[make_run_evaluator(manifest)],
