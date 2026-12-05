@@ -48,6 +48,13 @@ xai = [
     "preshed<3.0.14",
 ]
 
+rag = [
+    # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.
+    "langchain-postgres>=0.0.19,<0.1",
+    "langchain-text-splitters>=1.2,<2",
+    "psycopg[binary]>=3.2",
+]
+
 [build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
@@ -70,3 +77,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "PERF"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "rag_integration: needs Docker; builds and runs the rag-postgres image (skipped without Docker)",
+]

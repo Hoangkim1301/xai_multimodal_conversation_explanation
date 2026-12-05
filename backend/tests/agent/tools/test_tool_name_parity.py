@@ -1,14 +1,19 @@
 """The tool registry, the guard's FUNCTION_SPECS and the routing sets must agree."""
 
 import pytest
+
 from src.agent.model_routing import MODEL_SENSITIVE_TOOLS
 from src.agent.thread_context import IMAGE_INSTANCE_TOOL_NAMES
 from src.agent.tools.registry import discover_tools
 from src.conv.function_spec import FUNCTION_SPECS
+from src.rag.plugin import PLUGIN as RAG_PLUGIN
 
 # Parity is checked against every tool on disk, ignoring the `disabled_tools` setting:
 # disabling a tool for a deployment must not require editing the guard's tables.
 TOOLS_BY_NAME = {t.name: t for t in discover_tools(disabled=())}
+# Plugin tools (src/rag/plugin.py) are routed like discovered tools but have no FUNCTION_SPECS
+# entry, so only the routing-set checks below use this wider map.
+ALL_TOOLS_BY_NAME = {**TOOLS_BY_NAME, **{t.name: t for t in RAG_PLUGIN.tools}}
 
 
 def test_function_specs_cover_exactly_the_discovered_tools():
@@ -21,13 +26,13 @@ def test_spec_names_match_their_keys():
     }
 
 
-def test_model_sensitive_tools_are_discovered_tools():
-    assert MODEL_SENSITIVE_TOOLS - set(TOOLS_BY_NAME) == set()
+def test_model_sensitive_tools_are_known_tools():
+    assert set(ALL_TOOLS_BY_NAME) >= MODEL_SENSITIVE_TOOLS
 
 
 def test_every_tool_with_a_model_id_is_model_sensitive():
     # Tools that accept `model_id` get it injected by the guard only when listed here.
-    with_model_id = {name for name, tool in TOOLS_BY_NAME.items() if "model_id" in tool.args}
+    with_model_id = {name for name, tool in ALL_TOOLS_BY_NAME.items() if "model_id" in tool.args}
     assert with_model_id == set(MODEL_SENSITIVE_TOOLS)
 
 

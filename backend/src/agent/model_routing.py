@@ -21,6 +21,8 @@ MODEL_SENSITIVE_TOOLS = {
     "explain_why_not",
     "explain_how_to_be_that",
     "explain_how_to_still_be_this",
+    # Plugin tool (src/rag/plugin.py): its scope is the selected model's documents.
+    "search_documents",
 }
 
 

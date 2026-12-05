@@ -1,0 +1,47 @@
+"""Fakes for the RAG tests: a deterministic embedder and an in-memory chunk store.
+
+The store applies the scope labels it is given, the same way the Postgres store does, so
+scope tests exercise the retriever's filter rather than the fake's behaviour.
+"""
+
+import math
+import zlib
+
+from src.rag.core.types import Chunk
+
+FAKE_DIM = 64
+
+
+class FakeEmbedder:
+    """Bag-of-words hashing into ``FAKE_DIM`` dimensions. Same text, same vector, always."""
+
+    def embed_query(self, text: str) -> list[float]:
+        vector = [0.0] * FAKE_DIM
+        for word in text.lower().split():
+            vector[zlib.crc32(word.encode("utf-8")) % FAKE_DIM] += 1.0
+        norm = math.sqrt(sum(x * x for x in vector)) or 1.0
+        return [x / norm for x in vector]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self.embed_query(text) for text in texts]
+
+
+class InMemoryStore:
+    """Holds chunks and their vectors. Records every label set it was searched with."""
+
+    def __init__(self) -> None:
+        self._rows: list[tuple[Chunk, list[float]]] = []
+        self.searched_labels: list[tuple[str, ...]] = []
+
+    def replace_document(self, document_id, chunks, vectors) -> None:
+        self._rows = [row for row in self._rows if row[0].document_id != document_id]
+        self._rows.extend(zip(chunks, vectors, strict=True))
+
+    def dense_search(self, vector, labels, k) -> list[Chunk]:
+        self.searched_labels.append(tuple(labels))
+        allowed = [(chunk, vec) for chunk, vec in self._rows if chunk.scope in labels]
+        scored = sorted(
+            allowed,
+            key=lambda row: -sum(a * b for a, b in zip(row[1], vector, strict=True)),
+        )
+        return [chunk for chunk, _ in scored[:k]]

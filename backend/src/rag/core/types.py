@@ -1,0 +1,105 @@
+"""Pure types of the document RAG plugin.
+
+Nothing here imports a third-party library. The plugins package supplies the
+store, embedder and chunker implementations that satisfy these protocols.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Protocol
+
+GLOBAL_LABEL = "global"
+"""Scope label of documents visible to every model."""
+
+
+@dataclass(frozen=True)
+class Scope:
+    """Which documents a search or an ingest applies to.
+
+    A model scope sees its own documents plus the global ones. The labels returned by
+    :meth:`labels` are the only values a search may filter on, so the retriever cannot
+    return another model's documents.
+    """
+
+    model_id: str | None = None
+
+    @classmethod
+    def global_only(cls) -> Scope:
+        return cls(None)
+
+    @classmethod
+    def for_model(cls, model_id: str | None) -> Scope:
+        if not model_id:
+            return cls(None)
+        if model_id == GLOBAL_LABEL:
+            raise ValueError(f"'{GLOBAL_LABEL}' is reserved and cannot be a model id")
+        return cls(model_id)
+
+    def labels(self) -> tuple[str, ...]:
+        """Scope labels a search may match: global, plus this model when set."""
+        if self.model_id is None:
+            return (GLOBAL_LABEL,)
+        return (GLOBAL_LABEL, self.model_id)
+
+    @property
+    def storage_label(self) -> str:
+        """The label a document ingested under this scope is stored with."""
+        return GLOBAL_LABEL if self.model_id is None else self.model_id
+
+
+@dataclass(frozen=True)
+class RagConfig:
+    """Query-time retrieval settings for one call."""
+
+    scope: Scope = field(default_factory=Scope.global_only)
+    top_k: int = 5
+    retriever: str = "dense"
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """A passage of a document, with what a citation needs."""
+
+    chunk_id: str
+    document_id: str
+    text: str
+    source: str
+    scope: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class Span:
+    """A piece of text and its character offsets in the source document."""
+
+    text: str
+    start: int
+    end: int
+
+
+class Chunker(Protocol):
+    def split(self, text: str) -> list[Span]: ...
+
+
+class Embedder(Protocol):
+    def embed_query(self, text: str) -> list[float]: ...
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class ChunkStore(Protocol):
+    def replace_document(
+        self, document_id: str, chunks: list[Chunk], vectors: list[list[float]]
+    ) -> None:
+        """Replace every stored chunk of ``document_id`` with ``chunks``."""
+        ...
+
+    def dense_search(self, vector: list[float], labels: tuple[str, ...], k: int) -> list[Chunk]:
+        """Nearest chunks whose scope label is one of ``labels``, best first."""
+        ...
+
+
+class Retriever(Protocol):
+    def retrieve(self, query: str, config: RagConfig) -> list[Chunk]: ...

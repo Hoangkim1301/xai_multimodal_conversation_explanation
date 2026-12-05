@@ -1,0 +1,131 @@
+"""Runtime wiring for document RAG: builds the store, embedder, chunker and retriever once, lazily.
+
+Nothing here runs at import time. The first search, ingest or the startup probe builds the
+runtime; the Postgres engine is created then, not earlier.
+"""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from src.config.settings import settings
+from src.rag.core.format import format_passages
+from src.rag.core.ingest import IngestResult, ingest_bytes
+from src.rag.core.retrieval import DenseRetriever
+from src.rag.core.types import Chunker, RagConfig, Retriever, Scope
+
+
+class RagUnavailable(RuntimeError):
+    """The document store cannot be used: not configured, unreachable, or another profile."""
+
+
+@dataclass(frozen=True)
+class RagRuntime:
+    retriever: Retriever
+    store: Any
+    embedder: Any
+    chunker: Chunker
+
+
+_runtime: RagRuntime | None = None
+_runtime_lock = threading.Lock()
+
+
+def runtime() -> RagRuntime:
+    """The shared runtime, built on first use. Raises ``RagUnavailable`` when it cannot be."""
+    global _runtime
+    with _runtime_lock:
+        if _runtime is None:
+            _runtime = _build_runtime()
+        return _runtime
+
+
+def probe(connect_timeout_s: int = 3) -> None:
+    """Check once that the store answers and has pgvector. Raises ``RagUnavailable``.
+
+    Used by the plugin's startup check. It opens a plain connection and does not create the
+    engine, so a missing store costs one short connect attempt at startup and nothing per turn.
+    """
+    url = settings.rag_database_url.strip()
+    if not url:
+        raise RagUnavailable("RAG_DATABASE_URL is not set.")
+    try:
+        import psycopg
+    except ImportError as exc:
+        raise RagUnavailable("the RAG extra is not installed (pip install .[rag]).") from exc
+
+    try:
+        with psycopg.connect(url, connect_timeout=connect_timeout_s) as conn:
+            # Available, not installed: the store creates the extension on first open.
+            row = conn.execute(
+                "SELECT 1 FROM pg_available_extensions WHERE name = 'vector'"
+            ).fetchone()
+    except psycopg.Error as exc:
+        raise RagUnavailable(f"document store is unreachable: {exc}") from exc
+    if row is None:
+        raise RagUnavailable("the pgvector extension is not available in the RAG database.")
+
+
+def open_store(url: str, *, vector_size: int, embed_model: str, embedder: Any = None) -> Any:
+    """Open the chunk store. An index built for another profile raises ``RagUnavailable``."""
+    from src.rag.plugins.pgstore import IndexProfileMismatch, PgChunkStore
+
+    try:
+        return PgChunkStore.open(
+            url,
+            vector_size=vector_size,
+            embed_model=embed_model,
+            embedding_service=embedder,
+        )
+    except IndexProfileMismatch as exc:
+        raise RagUnavailable(str(exc)) from exc
+
+
+def ingest_file(path: str | Path, scope: Scope) -> IngestResult:
+    """Chunk, embed and store one ``.md`` or ``.txt`` file under ``scope``."""
+    current = runtime()
+    file_path = Path(path)
+    return ingest_bytes(
+        source=file_path.name,
+        content=file_path.read_bytes(),
+        scope=scope,
+        chunker=current.chunker,
+        embedder=current.embedder,
+        store=current.store,
+    )
+
+
+def search_passages(query: str, model_id: str | None) -> str:
+    """Formatted, cited passages for ``query`` in the scope of ``model_id``."""
+    current = runtime()
+    config = RagConfig(scope=Scope.for_model(model_id), top_k=settings.rag_top_k)
+    chunks = current.retriever.retrieve(query, config)
+    return format_passages(chunks, mode=config.retriever, max_chars=settings.rag_tool_max_chars)
+
+
+def _build_runtime() -> RagRuntime:
+    url = settings.rag_database_url.strip()
+    if not url:
+        raise RagUnavailable("RAG_DATABASE_URL is not set.")
+    from src.rag.plugins import embedding
+    from src.rag.plugins.chunking import FixedChunker
+
+    embedder = embedding.build_embedder()
+    store = open_store(
+        url,
+        vector_size=settings.rag_embed_dim,
+        embed_model=settings.rag_embed_model,
+        embedder=embedder,
+    )
+    chunker = FixedChunker(
+        chunk_size=settings.rag_chunk_size, chunk_overlap=settings.rag_chunk_overlap
+    )
+    return RagRuntime(
+        retriever=DenseRetriever(store=store, embedder=embedder),
+        store=store,
+        embedder=embedder,
+        chunker=chunker,
+    )

@@ -54,6 +54,19 @@ class Settings(BaseSettings):
     disabled_tools: str = Field(default="", validation_alias="DISABLED_TOOLS")
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = Field(default=False, validation_alias="RAG_ENABLED")
+    # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.
+    rag_database_url: str = Field(default="", validation_alias="RAG_DATABASE_URL")
+    # Embedding model and endpoint. The endpoint defaults to LLM_BASE_URL (see src/rag/service.py).
+    rag_embed_model: str = Field(default="bge-m3", validation_alias="RAG_EMBED_MODEL")
+    rag_embed_base_url: str = Field(default="", validation_alias="RAG_EMBED_BASE_URL")
+    # Dimension of RAG_EMBED_MODEL. Recorded in the index profile; HNSW needs 2000 or fewer.
+    rag_embed_dim: int = Field(default=1024, validation_alias="RAG_EMBED_DIM")
+    rag_chunk_size: int = Field(default=1000, validation_alias="RAG_CHUNK_SIZE")
+    rag_chunk_overlap: int = Field(default=150, validation_alias="RAG_CHUNK_OVERLAP")
+    rag_top_k: int = Field(default=5, validation_alias="RAG_TOP_K")
+    # Bounds on the search tool: seconds before it gives up, and characters it may return.
+    rag_tool_timeout_s: float = Field(default=10.0, validation_alias="RAG_TOOL_TIMEOUT_S")
+    rag_tool_max_chars: int = Field(default=6000, validation_alias="RAG_TOOL_MAX_CHARS")
 
     @property
     def effective_agent_model(self) -> str:
