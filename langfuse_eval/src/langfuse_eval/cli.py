@@ -807,11 +807,18 @@ def build_parser() -> argparse.ArgumentParser:
     rag_draft.add_argument("--markdown-dir", type=Path, default=None, help="Exported corpus.")
     rag_draft.add_argument("--out", type=Path, default=None, help="Default: results dir.")
     rag_draft.add_argument("--workers", type=int, default=4)
-    rag_draft.add_argument(
+    rag_passes = rag_draft.add_mutually_exclusive_group()
+    rag_passes.add_argument(
         "--pass-two",
         action="store_true",
         help="Targeted second pass: fewer factual and multi_section, more table, unanswerable and "
         "cross_document. Default output candidates-pass2.json.",
+    )
+    rag_passes.add_argument(
+        "--pass-three",
+        action="store_true",
+        help="Unanswerable questions only, no pairs, naming entities the corpus lacks. "
+        "Default output candidates-pass3.json.",
     )
     rag_draft.set_defaults(handler=_run_rag_draft_questions)
 
@@ -1013,13 +1020,15 @@ def _run_rag_draft_questions(args: argparse.Namespace) -> int:
         OpenAIChat,
         PairQuotas,
         Quotas,
+        absent_entities,
         draft_all,
+        pass_three_quotas,
     )
 
     markdown_dir = args.markdown_dir or _rag_results_dir() / "corpus-md"
     documents = load_documents(markdown_dir, load_corpus())
     chat = OpenAIChat.from_env()
-    quotas, pair_quotas = Quotas(), PairQuotas()
+    quotas, pair_quotas, pairs = Quotas(), PairQuotas(), CROSS_PAIRS
     default_name = "candidates.json"
     if args.pass_two:
         quotas, pair_quotas, default_name = (
@@ -1027,9 +1036,18 @@ def _run_rag_draft_questions(args: argparse.Namespace) -> int:
             PASS_TWO_PAIR_QUOTAS,
             "candidates-pass2.json",
         )
+    if args.pass_three:
+        corpus_text = "\n".join(document.text for document in documents.values())
+        absent = absent_entities(corpus_text)
+        print(f"{len(absent)} entity names offered that the corpus does not contain", flush=True)
+        quotas, pairs, default_name = (
+            pass_three_quotas(absent),
+            (),
+            "candidates-pass3.json",
+        )
     drafts = draft_all(
         documents,
-        CROSS_PAIRS,
+        pairs,
         chat=chat,
         quotas=quotas,
         pair_quotas=pair_quotas,
@@ -1059,6 +1077,7 @@ def _run_rag_build_questions(args: argparse.Namespace) -> int:
         write_questions,
     )
     from langfuse_eval.rag_retrieval.drafting import OpenAIChat, closed_book_check
+    from langfuse_eval.rag_retrieval.questions import load_questions
 
     results = _rag_results_dir()
     documents = load_documents(args.markdown_dir or results / "corpus-md", load_corpus())
@@ -1081,8 +1100,10 @@ def _run_rag_build_questions(args: argparse.Namespace) -> int:
         drafts, documents, drafted_by=drafted_by, closed_book=closed
     )
     picked, shortfall = select_questions(accepted)
-    questions = assign_ids(picked)
     out = args.out or _rag_questions_path()
+    # Ids and verified flags of questions already in the file are kept (existing ids are stable).
+    existing = {q.question: q for q in load_questions(out)} if out.exists() else {}
+    questions = assign_ids(picked, existing)
     write_questions(out, questions)
     reasons = Counter(
         " ".join(reason.split()[:4]) for item in rejected for reason in item["reasons"][:1]

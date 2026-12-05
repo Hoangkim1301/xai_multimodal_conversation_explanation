@@ -333,3 +333,19 @@ machine (a permission-denied junction); set
   `results/rag_retrieval/` and caches closed-book answers in `closed-book-cache.json`.
 - Unanswerable questions are the hard type: most are rejected because their key terms already
   occur in the corpus. Expect a shortfall; do not relax the key-term check to fill the quota.
+- `draft-questions --pass-three` drafts unanswerable questions only (no pairs) into
+  `candidates-pass3.json` (`--out` for another file, e.g. `candidates-pass3b.json`). Its prompt
+  offers names from `drafting.ENTITY_POOL` that no corpus document contains (`absent_entities`).
+  Yield is low: pass three gave 8 accepted of 80 drafts, a second run gave 2 of 80. Almost all
+  rejections are "key terms appear in the corpus": the drafter still uses generic words that
+  occur in the papers (SHAP, LIME, score, dataset, explanation, compare).
+- `build-questions` keeps the id and `verified` flag of any question already in `questions.yaml`
+  (matched by text); new questions take the next free number of their type. Ids are stable across
+  rebuilds, so a rebuild cannot silently reset a verified flag.
+- `rag-retrieval sync` defaults to the fixture file. Always pass `--questions
+  rag_retrieval/questions.yaml` for the real dataset; a bare `sync` upserts the six fixture items
+  into `simxai/rag-retrieval` (issue #255 follow-up, 2026-12-05: removed by hand with
+  `client.api.dataset_items.delete`).
+- `results/rag_retrieval/` (git-ignored) does not travel with a git worktree. Copy `corpus-md/`,
+  `candidates*.json` and `closed-book-cache.json` from a checkout that has them; `build-questions`
+  then needs no LLM call for questions already in the cache.

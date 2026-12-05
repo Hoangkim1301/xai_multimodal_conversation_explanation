@@ -223,3 +223,24 @@ def test_an_unknown_id_in_the_sheet_is_reported():
     _, unknown = apply_sheet(questions, {"fact-999": "correct"})
 
     assert unknown == ["fact-999"]
+
+
+def test_a_rebuild_keeps_existing_ids_and_numbers_new_questions_after_them():
+    first = assign_ids([_accepted("unanswerable", 5), _accepted("unanswerable", 6)])
+    first = [q.model_copy(update={"verified": True}) if q.id == "unans-002" else q for q in first]
+    existing = {q.question: q for q in first}
+
+    rebuilt = assign_ids(
+        [_accepted("unanswerable", 3), _accepted("unanswerable", 5), _accepted("unanswerable", 6)],
+        existing,
+    )
+
+    ids = {q.question: q.id for q in rebuilt}
+    assert ids["What does page 5 of the section say?"] == "unans-001"
+    assert ids["What does page 6 of the section say?"] == "unans-002"
+    assert ids["What does page 3 of the section say?"] == "unans-003"
+    assert {q.id: q.verified for q in rebuilt} == {
+        "unans-001": False,
+        "unans-002": True,
+        "unans-003": False,
+    }

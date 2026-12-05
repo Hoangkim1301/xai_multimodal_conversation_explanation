@@ -148,12 +148,25 @@ def select_questions(
     return picked, shortfall
 
 
-def assign_ids(entries: Sequence[dict[str, Any]]) -> list[Question]:
+def assign_ids(
+    entries: Sequence[dict[str, Any]], existing: Mapping[str, Question] | None = None
+) -> list[Question]:
+    """Ids in sorted order. A question already in ``existing`` (by text) keeps its id and its
+    ``verified`` flag; new ones continue after the highest number used for their type."""
+    known = existing or {}
     counters: Counter[str] = Counter()
+    for question in known.values():
+        number = int(question.id.rsplit("-", 1)[1])
+        counters[question.type] = max(counters[question.type], number)
     questions = []
     for entry in sorted(entries, key=lambda e: (TYPE_ORDER.index(e["type"]), e["question"])):
-        counters[entry["type"]] += 1
-        question_id = f"{ID_PREFIX[entry['type']]}-{counters[entry['type']]:03d}"
+        previous = known.get(entry["question"])
+        if previous is not None:
+            question_id, verified = previous.id, previous.verified
+        else:
+            counters[entry["type"]] += 1
+            question_id = f"{ID_PREFIX[entry['type']]}-{counters[entry['type']]:03d}"
+            verified = False
         questions.append(
             Question.model_validate(
                 {
@@ -163,7 +176,7 @@ def assign_ids(entries: Sequence[dict[str, Any]]) -> list[Question]:
                     "gold": entry["gold"],
                     "evidence": entry["evidence"],
                     "drafted_by": entry["drafted_by"],
-                    "verified": False,
+                    "verified": verified,
                 }
             )
         )

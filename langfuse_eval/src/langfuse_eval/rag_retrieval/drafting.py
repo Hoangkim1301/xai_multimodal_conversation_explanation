@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from langfuse_eval.rag_retrieval.authoring import PAGE_MARKER_RE, DocumentText
+from langfuse_eval.rag_retrieval.authoring import PAGE_MARKER_RE, DocumentText, content_words
 
 PAGES_PER_WINDOW = 12
 # Related paper pairs for cross-document questions (first window of each paper).
@@ -67,6 +67,56 @@ Return only a JSON array, no commentary:
 [{{"question": "...", "type": "...", "evidence": [{{"quote": "..."}}]}}]
 For an "unanswerable" question, "evidence" is [].
 """
+
+# Pass three (unanswerable only). The corpus check rejects a question whose distinctive words
+# mostly occur in the corpus, so the drafter must name things the corpus never mentions.
+UNANSWERABLE_STRICT = (
+    '- {n} of type "unanswerable": a specific question a reader of this paper might ask about a '
+    "detail the paper never reports (a dataset, a model, a piece of hardware, a number, an author, "
+    "or a comparison with a method it does not discuss). The question must name at least two "
+    "specific things, and at least one of them must not occur anywhere in this paper. Do not "
+    "build the question from generic words alone (dataset, method, experiment, model, score, GPU). "
+    "{suggest}"
+    'Use "evidence": [].'
+)
+# Well-known names a computer-vision or XAI paper might mention. ``absent_entities`` keeps only the
+# ones that no corpus document contains, so the offered names are never in the corpus.
+ENTITY_POOL: tuple[str, ...] = (
+    "Caltech-101",
+    "Stanford Cars",
+    "Stanford Dogs",
+    "Places365",
+    "CelebA",
+    "Fashion-MNIST",
+    "Tiny ImageNet",
+    "ImageNet-V2",
+    "Oxford Flowers",
+    "Caltech-UCSD Birds",
+    "Wine Quality",
+    "Boston Housing",
+    "Pima Diabetes",
+    "Kaggle Titanic",
+    "UCI Heart Disease",
+    "HELOC credit data",
+    "Yelp reviews",
+    "NVIDIA H100",
+    "EfficientNet-B7",
+    "DenseNet-121",
+    "XGBoost",
+    "LightGBM",
+    "CatBoost",
+    "Vision Transformer",
+    "Caltech-256",
+    "Oxford-IIIT Pets",
+    "Cityscapes",
+    "MIMIC-III",
+    "Breast Cancer Wisconsin",
+    "Bank Marketing",
+    "Covertype",
+    "Spambase",
+    "IMDB reviews",
+    "CIFAR-100",
+)
 
 PAIR_TASK = """Two excerpts from two different papers.
 
@@ -127,17 +177,55 @@ class Quotas:
     table: int = 3
     multi_section: int = 3
     unanswerable: int = 4
+    unanswerable_strict: bool = False  # pass three: name entities the corpus does not contain
+    absent_names: tuple[str, ...] = ()
 
     def plan(self) -> str:
         lines = []
         for kind in ("factual", "table", "multi_section", "unanswerable"):
             count = getattr(self, kind)
-            if count:
+            if not count:
+                continue
+            if kind == "unanswerable" and self.unanswerable_strict:
+                lines.append(self._strict_unanswerable_line())
+            else:
                 lines.append(TYPE_LINES[kind].format(n=count))
         return "\n".join(lines)
 
+    def _strict_unanswerable_line(self) -> str:
+        suggest = ""
+        if self.absent_names:
+            suggest = (
+                "Names that no document of this corpus mentions, for example: "
+                f"{', '.join(self.absent_names)}. "
+            )
+        return UNANSWERABLE_STRICT.format(n=self.unanswerable, suggest=suggest)
+
 
 PASS_TWO_QUOTAS = Quotas(factual=2, table=3, multi_section=2, unanswerable=4)
+
+
+def pass_three_quotas(absent_names: Sequence[str], per_window: int = 4) -> Quotas:
+    """Unanswerable questions only, with the names that the corpus does not contain offered."""
+    return Quotas(
+        factual=0,
+        table=0,
+        multi_section=0,
+        unanswerable=per_window,
+        unanswerable_strict=True,
+        absent_names=tuple(absent_names),
+    )
+
+
+def absent_entities(corpus_text: str, pool: Sequence[str] = ENTITY_POOL) -> tuple[str, ...]:
+    """Pool names with no distinctive word in the corpus (same word rule as the key-term check)."""
+    corpus_words = content_words(corpus_text)
+    absent = []
+    for name in pool:
+        terms = content_words(name)
+        if terms and not terms & corpus_words:
+            absent.append(name)
+    return tuple(absent)
 
 
 @dataclass(frozen=True)
