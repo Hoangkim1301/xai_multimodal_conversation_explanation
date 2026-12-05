@@ -66,6 +66,11 @@ def client_api_key(config: LLMConfig) -> str | None:
     return None
 
 
+def rag_enabled() -> bool:
+    """Whether the document-RAG plugin is on (``RAG_ENABLED``, default false)."""
+    return settings.rag_enabled
+
+
 def normalize_provider(value: str) -> str:
     """Return the canonical provider name or raise ``ValueError``."""
     cleaned = (value or "").strip().lower()

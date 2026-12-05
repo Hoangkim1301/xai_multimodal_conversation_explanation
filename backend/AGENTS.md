@@ -78,6 +78,10 @@ tools/
 - `get_local_explanation(prediction_label=...)` is currently informational: the body never reads it and always explains the model's own prediction. It stays in the schema because it is part of the documented function set (`FUNCTION_SPECS`); its description says so.
 - When a tool's required arguments change, update `FUNCTION_SPECS` (`conv/function_spec.py`) too: `tests/agent/tools/test_tool_name_parity.py` fails if the spec's required arguments, the registry, `MODEL_SENSITIVE_TOOLS` or `IMAGE_INSTANCE_TOOL_NAMES` disagree.
 
+## Plugin Contract
+
+`src/agent/plugins.py` defines the minimal contract. A plugin is a package with a `plugin` module exposing `PLUGIN = Plugin(name=..., tools=[...], skill="...", settings=..., routes=<FastAPI router>, startup_check=<callable>)`; every field is optional. `registry.py` keeps a `PLUGINS` map (name -> module path, enabled flag) and `load_plugins()` imports only enabled entries, runs their `startup_check`, and `TOOLS` appends their tools. An off plugin is never imported: no tool, prompt text, connection or import cost. Import and startup-check errors propagate. `agent/` must not import `api/`, so `routes` is only carried; mounting them in `api/` is the plugin's follow-up work. Settings flags are read through `src/config/runtime_config.py` (`rag_enabled()`, `RAG_ENABLED`, default false). Only the `rag` entry (`src.rag.plugin`, not yet written) exists; other profiles are not built. Tests: `tests/agent/plugins/`.
+
 ## LLM Provider Pattern
 
 `create_llm()` in `llm_factory.py` builds the chat model for two providers. `nodes.py`, `title.py` and `get_llm_opinion` all call it:

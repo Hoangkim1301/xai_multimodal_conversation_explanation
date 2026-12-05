@@ -14,6 +14,8 @@ from types import ModuleType
 
 from langchain_core.tools import BaseTool
 
+from src.agent.plugins import Plugin, load_plugins
+from src.config.runtime_config import rag_enabled
 from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -60,5 +62,9 @@ def discover_tools(
     return [found[name] for name in sorted(found) if name not in skip]
 
 
+# Plugin name -> (module path, enabled). An off plugin is never imported.
+PLUGINS = {"rag": ("src.rag.plugin", rag_enabled())}
+LOADED_PLUGINS: list[Plugin] = load_plugins(PLUGINS)
+
 # Used by nodes.py at startup.
-TOOLS = discover_tools()
+TOOLS = discover_tools() + [tool for plugin in LOADED_PLUGINS for tool in plugin.tools]

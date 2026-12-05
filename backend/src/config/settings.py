@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     simxai_data_dir: str = Field(default="", validation_alias="SIMXAI_DATA_DIR")
     # Comma-separated tool names to leave out of the agent (see agent/tools/registry.py).
     disabled_tools: str = Field(default="", validation_alias="DISABLED_TOOLS")
+    # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
+    rag_enabled: bool = Field(default=False, validation_alias="RAG_ENABLED")
 
     @property
     def effective_agent_model(self) -> str:
