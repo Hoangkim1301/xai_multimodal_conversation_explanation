@@ -249,6 +249,8 @@ def _ingest_main(args: argparse.Namespace) -> int:
     )
     manifest = {**result.as_dict(), **_scope_index_size(settings.rag_database_url, result.scope)}
     manifest["embed_dim"] = settings.rag_embed_dim
+    manifest["chunk_size"] = settings.rag_chunk_size
+    manifest["chunk_overlap"] = settings.rag_chunk_overlap
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest))
