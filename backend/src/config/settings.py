@@ -1,4 +1,5 @@
 import json
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -64,6 +65,13 @@ class Settings(BaseSettings):
     rag_chunk_size: int = Field(default=1000, validation_alias="RAG_CHUNK_SIZE")
     rag_chunk_overlap: int = Field(default=150, validation_alias="RAG_CHUNK_OVERLAP")
     rag_top_k: int = Field(default=5, validation_alias="RAG_TOP_K")
+    # Query-time retriever: dense (vectors), tsvector and bm25 (keyword, BM25 needs pg_textsearch),
+    # or hybrid (dense and BM25 fused by RRF). Without an embedder dense and hybrid run as bm25.
+    rag_retriever: Literal["dense", "tsvector", "bm25", "hybrid"] = Field(
+        default="hybrid", validation_alias="RAG_RETRIEVER"
+    )
+    # The k of reciprocal rank fusion: score = sum of 1 / (k + rank).
+    rag_rrf_k: int = Field(default=60, ge=0, validation_alias="RAG_RRF_K")
     # Bounds on the search tool: seconds before it gives up, and characters it may return.
     rag_tool_timeout_s: float = Field(default=10.0, validation_alias="RAG_TOOL_TIMEOUT_S")
     rag_tool_max_chars: int = Field(default=6000, validation_alias="RAG_TOOL_MAX_CHARS")

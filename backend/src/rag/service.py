@@ -1,7 +1,8 @@
-"""Runtime wiring for document RAG: builds the store, embedder, chunker and retriever once, lazily.
+"""Runtime wiring for document RAG: builds the store, embedder and chunker once, lazily.
 
 Nothing here runs at import time. The first search, ingest or the startup probe builds the
-runtime; the Postgres engine is created then, not earlier.
+runtime; the Postgres engine is created then, not earlier. Retrievers are cheap and are built
+per query from the RagConfig (``retrieve``).
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from typing import Any
 from src.config.settings import settings
 from src.rag.core.format import format_passages
 from src.rag.core.ingest import CancelCheck, IngestResult, PdfParser, ProgressFn, ingest_bytes
-from src.rag.core.retrieval import DenseRetriever
-from src.rag.core.types import Chunker, DocumentSummary, RagConfig, Retriever, Scope
+from src.rag.core.retrieval import build_retriever, plan_retrieval
+from src.rag.core.types import Chunk, Chunker, DocumentSummary, RagConfig, Scope
 
 
 class RagUnavailable(RuntimeError):
@@ -24,9 +25,8 @@ class RagUnavailable(RuntimeError):
 
 @dataclass(frozen=True)
 class RagRuntime:
-    retriever: Retriever
     store: Any
-    embedder: Any
+    embedder: Any  # None when RAG_EMBED_MODEL is empty: keyword search only, no ingest
     chunker: Chunker
 
 
@@ -100,6 +100,8 @@ def ingest_content(
 ) -> IngestResult:
     """The one ingest path: used by the CLI and by the upload job runner (``rag/jobs.py``)."""
     current = runtime()
+    if current.embedder is None:
+        raise RagUnavailable("Ingest needs an embedding model: set RAG_EMBED_MODEL.")
     return ingest_bytes(
         source=source,
         content=content,
@@ -151,12 +153,27 @@ def _build_chunker() -> Chunker:
     )
 
 
+def retrieve(query: str, config: RagConfig) -> tuple[list[Chunk], str]:
+    """Run the retriever named by ``config.retriever``; return the chunks and the mode that ran.
+
+    Without an embedder, dense and hybrid run as BM25 and the mode says so.
+    """
+    current = runtime()
+    plan = plan_retrieval(config.retriever, has_embedder=current.embedder is not None)
+    retriever = build_retriever(plan.arm, store=current.store, embedder=current.embedder)
+    return retriever.retrieve(query, config), plan.mode
+
+
 def search_passages(query: str, model_id: str | None) -> str:
     """Formatted, cited passages for ``query`` in the scope of ``model_id``."""
-    current = runtime()
-    config = RagConfig(scope=Scope.for_model(model_id), top_k=settings.rag_top_k)
-    chunks = current.retriever.retrieve(query, config)
-    return format_passages(chunks, mode=config.retriever, max_chars=settings.rag_tool_max_chars)
+    config = RagConfig(
+        scope=Scope.for_model(model_id),
+        top_k=settings.rag_top_k,
+        retriever=settings.rag_retriever,
+        rrf_k=settings.rag_rrf_k,
+    )
+    chunks, mode = retrieve(query, config)
+    return format_passages(chunks, mode=mode, max_chars=settings.rag_tool_max_chars)
 
 
 def _build_runtime() -> RagRuntime:
@@ -169,13 +186,8 @@ def _build_runtime() -> RagRuntime:
     store = open_store(
         url,
         vector_size=settings.rag_embed_dim,
-        embed_model=settings.rag_embed_model,
-        embedder=embedder,
+        embed_model=settings.rag_embed_model.strip(),
+        embedder=embedder if embedder is not None else embedding.NoEmbedder(),
     )
     chunker = _build_chunker()
-    return RagRuntime(
-        retriever=DenseRetriever(store=store, embedder=embedder),
-        store=store,
-        embedder=embedder,
-        chunker=chunker,
-    )
+    return RagRuntime(store=store, embedder=embedder, chunker=chunker)

@@ -1,4 +1,4 @@
-"""search_documents: cited passages from dense search, scoped, bounded, and never raising."""
+"""search_documents: cited passages from the configured retriever, scoped, bounded, no raising."""
 
 import time
 
@@ -8,7 +8,6 @@ from rag_fakes import FakeEmbedder, InMemoryStore
 from src.config.settings import settings
 from src.rag import service
 from src.rag.core.ingest import ingest_bytes
-from src.rag.core.retrieval import DenseRetriever
 from src.rag.core.types import Scope
 from src.rag.plugin import search_documents
 from src.rag.plugins.chunking import FixedChunker
@@ -36,13 +35,13 @@ def store():
 
 @pytest.fixture
 def runtime_with(monkeypatch, store):
-    def install(retriever=None):
-        embedder = FakeEmbedder()
-        active = retriever or DenseRetriever(store=store, embedder=embedder)
+    """Install a runtime over the in-memory store. The retriever defaults to dense."""
+    monkeypatch.setattr(settings, "rag_retriever", "dense")
+
+    def install(*, with_embedder=True):
         built = service.RagRuntime(
-            retriever=active,
             store=store,
-            embedder=embedder,
+            embedder=FakeEmbedder() if with_embedder else None,
             chunker=FixedChunker(chunk_size=300, chunk_overlap=20),
         )
         monkeypatch.setattr(service, "runtime", lambda: built)
@@ -77,6 +76,20 @@ def test_the_owning_model_sees_its_own_document(runtime_with):
     assert "secret.md" in text
 
 
+def test_the_model_cannot_set_the_scope_through_its_tool_schema():
+    assert "model_id" not in search_documents.args
+
+
+def test_without_an_embedder_the_result_says_keyword_search_ran(runtime_with, monkeypatch):
+    monkeypatch.setattr(settings, "rag_retriever", "hybrid")
+    runtime_with(with_embedder=False)
+
+    text = search_documents.invoke({"query": "attributes prediction feature"})
+
+    assert "mode: bm25 (no embedder)" in text
+    assert "SHAP attributes a prediction" in text
+
+
 def test_an_unavailable_store_returns_an_error_string_and_does_not_raise(monkeypatch):
     def unavailable():
         raise service.RagUnavailable("RAG_DATABASE_URL is not set")
@@ -89,12 +102,13 @@ def test_an_unavailable_store_returns_an_error_string_and_does_not_raise(monkeyp
     assert "RAG_DATABASE_URL" in text
 
 
-def test_a_failing_search_returns_an_error_string_and_does_not_raise(runtime_with):
-    class BrokenRetriever:
-        def retrieve(self, query, config):
-            raise ConnectionError("connection refused")
+def test_a_failing_search_returns_an_error_string_and_does_not_raise(runtime_with, monkeypatch):
+    runtime_with()
 
-    runtime_with(BrokenRetriever())
+    def broken(query, config):
+        raise ConnectionError("connection refused")
+
+    monkeypatch.setattr(service, "retrieve", broken)
 
     text = search_documents.invoke({"query": "anything"})
 
@@ -103,12 +117,13 @@ def test_a_failing_search_returns_an_error_string_and_does_not_raise(runtime_wit
 
 
 def test_a_slow_search_times_out_with_an_error_string(runtime_with, monkeypatch):
-    class SlowRetriever:
-        def retrieve(self, query, config):
-            time.sleep(1.5)
-            return []
+    runtime_with()
 
-    runtime_with(SlowRetriever())
+    def slow(query, config):
+        time.sleep(1.5)
+        return [], "dense"
+
+    monkeypatch.setattr(service, "retrieve", slow)
     monkeypatch.setattr(settings, "rag_tool_timeout_s", 0.2)
 
     started = time.monotonic()

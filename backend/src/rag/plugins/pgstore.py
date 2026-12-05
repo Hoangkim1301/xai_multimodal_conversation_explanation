@@ -1,4 +1,5 @@
-"""Postgres chunk store on ``langchain_postgres`` v2 (``PGVectorStore``): dense search only.
+"""Postgres chunk store: dense search through ``langchain_postgres`` v2 (``PGVectorStore``) and
+keyword search (BM25 from pg_textsearch, tsvector from built-in full-text search) in our own SQL.
 
 Every search applies a scope filter on the ``scope`` column; the retriever always passes
 the labels of the call, so another model's documents cannot match. Heavy imports stay
@@ -8,6 +9,7 @@ inside the functions, so importing this module is cheap.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,6 +18,32 @@ from langchain_postgres.v2.indexes import QueryOptions
 from src.rag.core.types import Chunk, DocumentSummary
 
 TABLE_NAME = "rag_chunks"
+BM25_INDEX = "rag_chunks_bm25"
+TSVECTOR_INDEX = "rag_chunks_tsv"
+TEXT_CONFIG = "english"
+
+# Both keyword engines match any query term and return the best first. `<@>` ranks every row,
+# including rows with no query term (score 0), so the BM25 query first keeps only rows that match
+# at least one word, the same OR tsquery the tsvector arm uses. A bound text parameter resolves to
+# `text <@> text`, which pg_textsearch rejects; the query must be wrapped in `to_bm25query`.
+# The table and text config are written out so the SQL is plain text.
+_BM25_SQL = """
+    SELECT chunk_id, content, scope, document_id, langchain_metadata
+    FROM rag_chunks
+    WHERE scope = ANY(%s)
+      AND to_tsvector('english', content) @@ to_tsquery('english', %s)
+    ORDER BY content <@> to_bm25query(%s, 'rag_chunks_bm25')
+    LIMIT %s
+"""
+_TSVECTOR_SQL = """
+    WITH q AS (SELECT to_tsquery('english', %s) AS query)
+    SELECT c.chunk_id, c.content, c.scope, c.document_id, c.langchain_metadata
+    FROM rag_chunks AS c, q
+    WHERE c.scope = ANY(%s)
+      AND to_tsvector('english', c.content) @@ q.query
+    ORDER BY ts_rank_cd(to_tsvector('english', c.content), q.query) DESC
+    LIMIT %s
+"""
 
 
 @dataclass
@@ -52,6 +80,25 @@ def _profile(embed_model: str, vector_size: int) -> str:
     return f"embed_model={embed_model};dim={vector_size}"
 
 
+def keyword_index_statements() -> list[str]:
+    """DDL for the keyword indexes. ``IF NOT EXISTS`` makes it safe on every open."""
+    return [
+        "CREATE EXTENSION IF NOT EXISTS pg_textsearch",
+        f"CREATE INDEX IF NOT EXISTS {BM25_INDEX} ON {TABLE_NAME} USING bm25 (content) "
+        f"WITH (text_config='{TEXT_CONFIG}')",
+        f"CREATE INDEX IF NOT EXISTS {TSVECTOR_INDEX} ON {TABLE_NAME} "
+        f"USING GIN (to_tsvector('{TEXT_CONFIG}', content))",
+    ]
+
+
+def _or_tsquery(query: str) -> str | None:
+    """``'term' | 'term'``: any word matches, as BM25 does. ``None`` when the query has no words."""
+    terms = list(dict.fromkeys(re.findall(r"\w+", query.lower())))
+    if not terms:
+        return None
+    return " | ".join(f"'{term}'" for term in terms)
+
+
 class PgChunkStore:
     """Chunks and vectors in one table. Implements ``core.types.ChunkStore``."""
 
@@ -70,7 +117,11 @@ class PgChunkStore:
         embed_model: str,
         embedding_service: Any = None,
     ) -> PgChunkStore:
-        """Create the table and HNSW index on first use; refuse an index of another profile."""
+        """Create the table and its indexes on first use; refuse an index of another profile.
+
+        The keyword indexes are (re)checked on every open, so a table created before they existed
+        gets them too. Their creation needs pg_textsearch in ``shared_preload_libraries``.
+        """
         import psycopg
         from langchain_postgres.v2.engine import Column, PGEngine
         from langchain_postgres.v2.indexes import HNSWIndex
@@ -119,6 +170,9 @@ class PgChunkStore:
         )
         if not vector_store.is_valid_index():
             vector_store.apply_vector_index(HNSWIndex())
+        with psycopg.connect(url, autocommit=True, connect_timeout=5) as conn:
+            for statement in keyword_index_statements():
+                conn.execute(statement)
         return cls(vector_store, url)
 
     def replace_document(self, document_id, chunks, vectors) -> None:
@@ -161,6 +215,24 @@ class PgChunkStore:
         )
         return [_to_chunk(document) for document, _distance in results]
 
+    def keyword_search(self, query, labels, k, engine) -> list[Chunk]:
+        if not labels:
+            raise ValueError("A search needs at least one scope label.")
+        if engine not in ("bm25", "tsvector"):
+            raise ValueError(f"Unknown keyword engine: {engine}")
+        import psycopg
+
+        labels_list = list(labels)
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            tsquery = _or_tsquery(query)
+            if tsquery is None:
+                return []
+            if engine == "bm25":
+                rows = conn.execute(_BM25_SQL, (labels_list, tsquery, query, k)).fetchall()
+            else:
+                rows = conn.execute(_TSVECTOR_SQL, (tsquery, labels_list, k)).fetchall()
+        return [_row_to_chunk(row) for row in rows]
+
 
 # Columns from langchain_postgres' init_vectorstore_table: chunk_id (primary key), content,
 # embedding, the metadata columns scope and document_id, and langchain_metadata (JSON) for the
@@ -192,6 +264,21 @@ def _to_chunk(document: Any) -> Chunk:
         text=document.page_content,
         source=str(meta["source"]),
         scope=str(meta["scope"]),
+        start=int(meta["start"]),
+        end=int(meta["end"]),
+    )
+
+
+def _row_to_chunk(row: tuple) -> Chunk:
+    """A row of the keyword queries: chunk_id, content, scope, document_id, langchain_metadata."""
+    chunk_id, content, scope, document_id, metadata = row
+    meta = metadata or {}
+    return Chunk(
+        chunk_id=str(chunk_id),
+        document_id=str(document_id),
+        text=str(content),
+        source=str(meta["source"]),
+        scope=str(scope),
         start=int(meta["start"]),
         end=int(meta["end"]),
     )

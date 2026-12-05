@@ -14,15 +14,20 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import pytest
 from rag_fakes import FakeEmbedder
 
 from src.config.settings import settings
 from src.rag import service
+from src.rag.core.ingest import ingest_bytes
+from src.rag.core.retrieval import build_retriever
 from src.rag.core.types import RagConfig, Scope
 from src.rag.plugin import search_documents
 from src.rag.plugins import embedding
+from src.rag.plugins.chunking import FixedChunker
+from src.rag.plugins.pgstore import BM25_INDEX, TSVECTOR_INDEX, PgChunkStore
 
 BACKEND = Path(__file__).resolve().parents[2]
 IMAGE_CONTEXT = BACKEND.parent / "docker" / "rag-postgres"
@@ -146,7 +151,10 @@ def test_with_the_store_up_the_agent_registers_the_search_tool(rag_database_url)
     assert len(names) == 12
 
 
-def test_ingested_markdown_is_found_by_dense_search_with_a_citation(live_store, tmp_path):
+def test_ingested_markdown_is_found_by_dense_search_with_a_citation(
+    live_store, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(settings, "rag_retriever", "dense")
     marker = f"aurora{uuid.uuid4().hex[:6]}"
     doc = _write_doc(
         tmp_path,
@@ -162,7 +170,12 @@ def test_ingested_markdown_is_found_by_dense_search_with_a_citation(live_store, 
     assert marker in text
 
 
-def test_scope_filter_in_the_real_store_prevents_cross_model_leaks(live_store, tmp_path):
+@pytest.mark.parametrize("arm", ["dense", "tsvector", "bm25", "hybrid"])
+def test_scope_filter_in_the_real_store_prevents_cross_model_leaks(
+    live_store, tmp_path, monkeypatch, arm
+):
+    """Every retriever arm applies the scope filter on the real store."""
+    monkeypatch.setattr(settings, "rag_retriever", arm)
     secret = f"secret{uuid.uuid4().hex[:8]}"
     model_a, model_b = f"model-a-{secret}", f"model-b-{secret}"
     service.ingest_file(
@@ -182,6 +195,72 @@ def test_scope_filter_in_the_real_store_prevents_cross_model_leaks(live_store, t
     assert "a-private.md" in seen_by_a
 
 
+def test_the_search_scope_is_the_turn_model_not_the_llm_argument(live_store, tmp_path, monkeypatch):
+    """Through the guard: an LLM-written model_id for another model is ignored on the real store."""
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+    from langgraph.prebuilt.tool_node import ToolCallRequest
+
+    from src.agent import middleware as mw
+    from src.agent.middleware import XAIToolGuard
+
+    monkeypatch.setattr(settings, "rag_retriever", "bm25")
+    secret = f"guard{uuid.uuid4().hex[:8]}"
+    owner, other = f"owner-{secret}", f"other-{secret}"
+    service.ingest_file(
+        _write_doc(tmp_path, "owner-only.md", f"Owner documents mention {secret}."),
+        Scope.for_model(owner),
+    )
+    monkeypatch.setattr(
+        mw,
+        "resolve_model_for_state",
+        lambda state: {"routing_ok": True, "selected_model_id": owner, "routing_reason": ""},
+    )
+    call = {
+        "id": "c1",
+        "name": "search_documents",
+        "args": {"query": secret, "model_id": other},
+        "type": "tool_call",
+    }
+    messages = [HumanMessage(content="q"), AIMessage(content="", tool_calls=[call])]
+    request = ToolCallRequest(
+        tool_call=call, tool=search_documents, state={"messages": messages}, runtime=None
+    )
+
+    def run_tool(req):
+        return ToolMessage(
+            content=search_documents.invoke(req.tool_call["args"]),
+            tool_call_id="c1",
+            name="search_documents",
+        )
+
+    result = XAIToolGuard().wrap_tool_call(request, run_tool)
+
+    assert "owner-only.md" in result.content
+    assert "mode: bm25" in result.content
+
+
+@pytest.mark.parametrize("arm", ["tsvector", "bm25", "hybrid"])
+def test_keyword_and_hybrid_arms_hide_a_model_scope_from_a_global_search(live_store, tmp_path, arm):
+    """A global-only search returns the global passage and never the model's, for every arm."""
+    tag = uuid.uuid4().hex[:8]
+    service.ingest_file(
+        _write_doc(tmp_path, "g.md", f"Global note {tag} about gauges."), Scope.global_only()
+    )
+    service.ingest_file(
+        _write_doc(tmp_path, "m.md", f"Model note {tag} about gauges."),
+        Scope.for_model(f"m-{tag}"),
+    )
+    store = service.runtime().store
+    retriever = build_retriever(arm, store=store, embedder=FakeEmbedder())
+
+    hits = retriever.retrieve(f"{tag} gauges", RagConfig(scope=Scope.global_only(), top_k=10))
+
+    # The shared test database holds other tests' global documents, so check this test's two only.
+    sources = {c.source for c in hits}
+    assert "g.md" in sources
+    assert "m.md" not in sources
+
+
 def test_reingesting_the_same_file_does_not_duplicate_its_chunks(live_store, tmp_path):
     scope = Scope.for_model(f"model-idem-{uuid.uuid4().hex[:8]}")
     doc = _write_doc(tmp_path, "twice.md", "Counterfactual explanations. " * 40)
@@ -190,7 +269,7 @@ def test_reingesting_the_same_file_does_not_duplicate_its_chunks(live_store, tmp
     second = service.ingest_file(doc, scope)
 
     assert second.document_id == first.document_id
-    hits = service.runtime().retriever.retrieve("counterfactual", _config(scope))
+    hits, _mode = service.retrieve("counterfactual", _config(scope))
     own = [chunk for chunk in hits if chunk.document_id == first.document_id]
     assert len(own) == first.chunks
 
@@ -212,9 +291,7 @@ def test_a_models_own_passages_are_found_when_other_models_fill_the_index(
 
     # The query is closest to the crowd's chunks. top_k is large enough to hold every chunk in
     # scope, so the test checks that the model's own chunks are reachable at all.
-    hits = service.runtime().retriever.retrieve(
-        "alpha beta gamma delta", RagConfig(scope=mine, top_k=50)
-    )
+    hits, _mode = service.retrieve("alpha beta gamma delta", RagConfig(scope=mine, top_k=50))
 
     own_hits = [chunk for chunk in hits if chunk.document_id == own.document_id]
     assert len(own_hits) == own.chunks
@@ -323,3 +400,144 @@ def test_cancel_during_embedding_leaves_no_partial_index_in_the_real_store(live_
         if jobs._manager is not None:
             jobs._manager.shutdown()
         monkeypatch.setattr(jobs, "_manager", None)
+
+
+DIM = 64
+
+
+class TableEmbedder:
+    """Fixed vectors for the texts it knows: a controlled stand-in for a semantic model."""
+
+    def __init__(self, table: dict[str, list[float]]) -> None:
+        self._table = table
+
+    def _vector(self, text: str) -> list[float]:
+        return self._table[text] + [0.0] * (DIM - len(self._table[text]))
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._vector(text)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self._vector(text) for text in texts]
+
+
+def _fresh_database_url(rag_database_url: str) -> str:
+    """A new, empty database on the shared test container, so the test owns every row."""
+    import psycopg
+
+    name = f"rag_{uuid.uuid4().hex[:10]}"
+    with psycopg.connect(rag_database_url, autocommit=True) as conn:
+        conn.execute(f'CREATE DATABASE "{name}"')
+    return urlunsplit(urlsplit(rag_database_url)._replace(path=f"/{name}"))
+
+
+def _open_fresh_store(url: str, embedder) -> PgChunkStore:
+    return PgChunkStore.open(url, vector_size=DIM, embed_model="table", embedding_service=embedder)
+
+
+def _index_names(url: str) -> set[str]:
+    import psycopg
+
+    with psycopg.connect(url) as conn:
+        rows = conn.execute("SELECT indexname FROM pg_indexes WHERE tablename = 'rag_chunks'")
+        return {name for (name,) in rows.fetchall()}
+
+
+# A query whose dense and BM25 rankings disagree, so only the fusion puts the right chunk first.
+# Dense (cosine to the query vector e0): sem 1.0, both 0.8, fillers 0.7 to 0.5, kw 0.0 (rank 6).
+# BM25 for the query word zqxv: kw (short, one hit) first, both second; fillers do not match.
+# RRF with k=60: both = 2/62 = 0.03226 beats kw = 1/66 + 1/61 = 0.03154 and sem = 1/61.
+HYBRID_TEXTS = {
+    "sem.md": ("the instrument reading stays steady over time", [1.0, 0.0]),
+    "both.md": ("zqxv reading taken across many long sensor sessions today", [0.8, 0.6]),
+    "kw.md": ("zqxv calibration", [0.0, 1.0]),
+    "f1.md": ("unrelated filler one", [0.7, 0.714]),
+    "f2.md": ("unrelated filler two", [0.6, 0.8]),
+    "f3.md": ("unrelated filler three", [0.5, 0.866]),
+}
+HYBRID_QUERY = "zqxv"
+
+
+def _hybrid_store(rag_database_url: str) -> tuple[PgChunkStore, TableEmbedder]:
+    table = {text: vector for text, vector in HYBRID_TEXTS.values()}
+    table[HYBRID_QUERY] = [1.0, 0.0]
+    embedder = TableEmbedder(table)
+    store = _open_fresh_store(_fresh_database_url(rag_database_url), embedder)
+    chunker = FixedChunker(chunk_size=1000, chunk_overlap=0)
+    for source, (text, _vector) in HYBRID_TEXTS.items():
+        ingest_bytes(
+            source=source,
+            content=text.encode(),
+            scope=Scope.global_only(),
+            chunker=chunker,
+            embedder=embedder,
+            store=store,
+        )
+    return store, embedder
+
+
+def test_hybrid_finds_the_chunk_that_neither_single_arm_ranks_first(rag_database_url):
+    store, embedder = _hybrid_store(rag_database_url)
+    config = RagConfig(scope=Scope.global_only(), top_k=1)
+
+    def top(arm: str) -> str:
+        retriever = build_retriever(arm, store=store, embedder=embedder)
+        [chunk] = retriever.retrieve(HYBRID_QUERY, config)
+        return chunk.source
+
+    assert top("dense") == "sem.md"
+    assert top("bm25") == "kw.md"
+    assert top("hybrid") == "both.md"
+
+
+def test_tsvector_matches_a_chunk_on_any_query_word(rag_database_url):
+    store, embedder = _hybrid_store(rag_database_url)
+    config = RagConfig(scope=Scope.global_only(), top_k=10)
+
+    hits = build_retriever("tsvector", store=store, embedder=embedder).retrieve(
+        "zqxv unknownword", config
+    )
+
+    assert {chunk.source for chunk in hits} == {"both.md", "kw.md"}
+
+
+def test_without_an_embedder_the_tool_runs_keyword_search_on_the_real_store(
+    live_store, tmp_path, monkeypatch
+):
+    tag = f"fallback{uuid.uuid4().hex[:8]}"
+    service.ingest_file(
+        _write_doc(tmp_path, "keyword-only.md", f"A passage about {tag}."), Scope.global_only()
+    )
+    monkeypatch.setattr(embedding, "build_embedder", lambda: None)
+    monkeypatch.setattr(settings, "rag_retriever", "hybrid")
+    monkeypatch.setattr(service, "_runtime", None)
+
+    text = search_documents.invoke({"query": tag})
+
+    assert "mode: bm25 (no embedder)" in text
+    assert "keyword-only.md" in text
+
+
+def test_the_keyword_indexes_are_created_on_open_and_reopening_is_harmless(rag_database_url):
+    url = _fresh_database_url(rag_database_url)
+
+    _open_fresh_store(url, embedding.NoEmbedder())
+    _open_fresh_store(url, embedding.NoEmbedder())
+
+    assert {BM25_INDEX, TSVECTOR_INDEX} <= _index_names(url)
+
+
+def test_the_keyword_indexes_are_added_to_a_table_that_lacks_them(rag_database_url):
+    """A table made before the keyword indexes existed gets them on the next open."""
+    import psycopg
+
+    url = _fresh_database_url(rag_database_url)
+    _open_fresh_store(url, embedding.NoEmbedder())
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute(f"DROP INDEX {BM25_INDEX}")
+        conn.execute(f"DROP INDEX {TSVECTOR_INDEX}")
+    assert not ({BM25_INDEX, TSVECTOR_INDEX} & _index_names(url))
+
+    _open_fresh_store(url, embedding.NoEmbedder())
+
+    assert {BM25_INDEX, TSVECTOR_INDEX} <= _index_names(url)
