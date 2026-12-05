@@ -185,6 +185,25 @@ def test_markdown_report_renders_both_runs_and_a_paired_comparison():
     assert "| recall_at_5 | +1.000 [+1.000, +1.000] | 0.5000 | 2 |" in text
 
 
+def test_restrict_to_keeps_only_the_subset_and_the_report_names_it():
+    from langfuse_eval.rag_retrieval.report import restrict_to
+
+    runs = {
+        "dense": {"q-1": {"recall_at_5": 1.0}, "q-2": {"recall_at_5": 0.0}},
+        "hybrid": {"q-1": {"recall_at_5": 1.0}, "q-2": {"recall_at_5": 1.0}},
+    }
+    subset = restrict_to(runs, {"q-2"})
+
+    assert subset == {
+        "dense": {"q-2": {"recall_at_5": 0.0}},
+        "hybrid": {"q-2": {"recall_at_5": 1.0}},
+    }
+    text = markdown_report(
+        subset, types={"q-2": "factual"}, subset="Subset: the 1 verified questions only."
+    )
+    assert text.index("Subset: the 1 verified") < text.index("| Metric |")
+
+
 def test_the_rag_retrieval_commands_parse_their_arguments_and_refuse_unknown_retrievers():
     from langfuse_eval.cli import build_parser
 

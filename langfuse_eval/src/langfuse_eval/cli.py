@@ -785,6 +785,11 @@ def build_parser() -> argparse.ArgumentParser:
     rag_report.add_argument("--questions", type=Path, default=FIXTURE_QUESTIONS)
     rag_report.add_argument("--export", choices=["md"], default="md")
     rag_report.add_argument("--out", type=Path, default=None, help="Write to a file, not stdout.")
+    rag_report.add_argument(
+        "--verified-only",
+        action="store_true",
+        help="Sensitivity subset: only questions with verified: true (LLM-checked, not human).",
+    )
     rag_report.set_defaults(handler=_run_rag_report)
 
     rag_fetch = rag_commands.add_parser(
@@ -948,13 +953,16 @@ def _run_rag_report(args: argparse.Namespace) -> int:
         fetch_run_level,
         fetch_run_scores,
         markdown_report,
+        restrict_to,
     )
 
     names = [name.strip() for name in args.runs.split(",") if name.strip()]
     if not names:
         print("rag-retrieval report needs at least one run name", file=sys.stderr)
         return 1
-    types = {question.id: question.type for question in load_questions(args.questions)}
+    questions = load_questions(args.questions)
+    types = {question.id: question.type for question in questions}
+    subset = None
     try:
         client = get_client()
         runs = {name: fetch_run_scores(client, name) for name in names}
@@ -962,7 +970,14 @@ def _run_rag_report(args: argparse.Namespace) -> int:
     except (RuntimeError, ValueError) as exc:
         print(f"rag-retrieval report failed: {exc}", file=sys.stderr)
         return 1
-    text = markdown_report(runs, types=types, run_level=run_level)
+    if args.verified_only:
+        verified = {question.id for question in questions if question.verified}
+        runs = restrict_to(runs, verified)
+        subset = (
+            f"Subset: the {len(verified)} verified questions only (checked against the PDFs by an "
+            "LLM, not by a human). Run-level statistics are for the whole run."
+        )
+    text = markdown_report(runs, types=types, run_level=run_level, subset=subset)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")

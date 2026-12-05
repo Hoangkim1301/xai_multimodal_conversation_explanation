@@ -79,6 +79,14 @@ def fetch_run_level(client: Any, run_name: str) -> dict[str, float]:
             return values
 
 
+def restrict_to(runs: Mapping[str, Scores], question_ids: set[str]) -> dict[str, Scores]:
+    """Each run without the questions outside ``question_ids`` (a sensitivity subset)."""
+    return {
+        name: {q: scores for q, scores in scores_by_question.items() if q in question_ids}
+        for name, scores_by_question in runs.items()
+    }
+
+
 def _values(scores: Scores, metric: str, questions: Sequence[str] | None = None) -> list[float]:
     ids = questions if questions is not None else list(scores)
     return [scores[q][metric] for q in ids if q in scores and metric in scores[q]]
@@ -127,13 +135,17 @@ def markdown_report(
     *,
     types: Mapping[str, str],
     run_level: Mapping[str, Mapping[str, float]] | None = None,
+    subset: str | None = None,
 ) -> str:
     """Markdown for a run set: mean and 95% bootstrap interval per metric, by type, paired tests.
 
     With exactly two runs a comparison section follows (second minus first, paired by question).
+    ``subset`` is a line that says which questions the numbers cover (for example the verified set).
     """
     names = list(runs)
     lines = ["## Retrieval runs", ""]
+    if subset:
+        lines.extend([subset, ""])
     lines.append("| Metric | " + " | ".join(names) + " |")
     lines.append("|---|" + "---|" * len(names))
     for metric in ALL_METRICS:
