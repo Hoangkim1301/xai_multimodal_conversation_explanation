@@ -1,8 +1,15 @@
-"""Dense retrieval through the scope filter: a model never sees another model's documents."""
+"""Retrieval through the scope filter: a model never sees another model's documents."""
 
+import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
 
-from src.rag.core.retrieval import DenseRetriever
+from src.rag.core.retrieval import (
+    DenseRetriever,
+    HybridRetriever,
+    KeywordRetriever,
+    build_retriever,
+    plan_retrieval,
+)
 from src.rag.core.types import Chunk, RagConfig, Scope
 
 
@@ -78,3 +85,80 @@ def test_the_store_is_always_searched_with_the_scope_labels():
     retriever.retrieve("anything", RagConfig(scope=Scope.for_model("model-a")))
 
     assert store.searched_labels == [("global", "model-a")]
+
+
+# --- keyword and hybrid arms: same interface, same scope filter --------------------------------
+
+
+def _seed(store: InMemoryStore) -> None:
+    embedder = FakeEmbedder()
+    _ingest(store, embedder, "a-paper", "model-a", "lime local surrogate for model a")
+    _ingest(store, embedder, "shared", "global", "lime local surrogate background")
+    _ingest(store, embedder, "other", "model-b", "unrelated text about trees")
+
+
+@pytest.mark.parametrize("arm", ["tsvector", "bm25"])
+def test_keyword_arms_apply_the_scope_filter(arm):
+    store = InMemoryStore()
+    _seed(store)
+    retriever = KeywordRetriever(store=store, engine=arm)
+
+    chunks = retriever.retrieve("lime surrogate", RagConfig(scope=Scope.for_model("model-b")))
+
+    assert [c.document_id for c in chunks] == ["shared"]
+    assert store.keyword_calls == [(arm, ("global", "model-b"))]
+
+
+@pytest.mark.parametrize("arm", ["dense", "tsvector", "bm25", "hybrid"])
+def test_no_arm_returns_another_models_document(arm):
+    store = InMemoryStore()
+    _seed(store)
+    retriever = build_retriever(arm, store=store, embedder=FakeEmbedder())
+    config = RagConfig(scope=Scope.for_model("model-b"), top_k=5, retriever=arm)
+
+    chunks = retriever.retrieve("lime local surrogate", config)
+
+    assert "a-paper" not in {c.document_id for c in chunks}
+
+
+def test_hybrid_fuses_both_arms_and_returns_top_k():
+    store = InMemoryStore()
+    _seed(store)
+    retriever = HybridRetriever(
+        dense=DenseRetriever(store=store, embedder=FakeEmbedder()),
+        keyword=KeywordRetriever(store=store, engine="bm25"),
+    )
+
+    chunks = retriever.retrieve("lime local surrogate", RagConfig(top_k=1, retriever="hybrid"))
+
+    assert [c.document_id for c in chunks] == ["shared"]
+
+
+def test_plan_keeps_the_requested_arm_when_an_embedder_is_present():
+    assert plan_retrieval("hybrid", has_embedder=True).mode == "hybrid"
+    assert plan_retrieval("dense", has_embedder=True).mode == "dense"
+    assert plan_retrieval("tsvector", has_embedder=True).mode == "tsvector"
+
+
+@pytest.mark.parametrize("requested", ["dense", "hybrid"])
+def test_without_an_embedder_vector_arms_degrade_to_bm25(requested):
+    plan = plan_retrieval(requested, has_embedder=False)
+
+    assert plan.arm == "bm25"
+    assert plan.mode == "bm25 (no embedder)"
+
+
+def test_keyword_arms_run_without_an_embedder():
+    plan = plan_retrieval("bm25", has_embedder=False)
+
+    assert (plan.arm, plan.mode) == ("bm25", "bm25")
+
+
+def test_an_unknown_retriever_name_is_refused():
+    with pytest.raises(ValueError):
+        plan_retrieval("colbert", has_embedder=True)
+
+
+def test_building_a_vector_arm_without_an_embedder_is_refused():
+    with pytest.raises(ValueError):
+        build_retriever("hybrid", store=InMemoryStore(), embedder=None)

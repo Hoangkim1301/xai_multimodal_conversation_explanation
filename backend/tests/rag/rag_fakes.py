@@ -5,6 +5,7 @@ scope tests exercise the retriever's filter rather than the fake's behaviour.
 """
 
 import math
+import re
 import zlib
 
 from src.rag.core.types import Chunk, DocumentSummary
@@ -32,6 +33,7 @@ class InMemoryStore:
     def __init__(self) -> None:
         self._rows: list[tuple[Chunk, list[float]]] = []
         self.searched_labels: list[tuple[str, ...]] = []
+        self.keyword_calls: list[tuple[str, tuple[str, ...]]] = []
 
     def replace_document(self, document_id, chunks, vectors) -> None:
         self._rows = [row for row in self._rows if row[0].document_id != document_id]
@@ -63,3 +65,18 @@ class InMemoryStore:
         before = len(self._rows)
         self._rows = [row for row in self._rows if row[0].document_id != document_id]
         return len(self._rows) < before
+
+    def keyword_search(self, query, labels, k, engine) -> list[Chunk]:
+        """Counts shared query words, a stand-in for BM25 (the real scoring is tested in Docker)."""
+        self.keyword_calls.append((engine, tuple(labels)))
+        terms = set(re.findall(r"\w+", query.lower()))
+        scored = []
+        for chunk, _ in self._rows:
+            if chunk.scope not in labels:
+                continue
+            words = re.findall(r"\w+", chunk.text.lower())
+            score = sum(1 for term in terms if term in words)
+            if score:
+                scored.append((score, chunk))
+        scored.sort(key=lambda item: -item[0])
+        return [chunk for _, chunk in scored[:k]]

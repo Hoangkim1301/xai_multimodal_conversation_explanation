@@ -48,6 +48,10 @@ class Scope:
         return GLOBAL_LABEL if self.model_id is None else self.model_id
 
 
+RETRIEVER_NAMES = ("dense", "tsvector", "bm25", "hybrid")
+"""Values of ``RagConfig.retriever`` (``RAG_RETRIEVER``)."""
+
+
 @dataclass(frozen=True)
 class RagConfig:
     """Query-time retrieval settings for one call."""
@@ -55,6 +59,7 @@ class RagConfig:
     scope: Scope = field(default_factory=Scope.global_only)
     top_k: int = 5
     retriever: str = "dense"
+    rrf_k: int = 60
 
 
 @dataclass(frozen=True)
@@ -114,6 +119,15 @@ class ChunkStore(Protocol):
 
     def delete_document(self, document_id: str) -> bool:
         """Remove every chunk of ``document_id``. False when nothing was stored under it."""
+        ...
+
+    def keyword_search(
+        self, query: str, labels: tuple[str, ...], k: int, engine: str
+    ) -> list[Chunk]:
+        """Chunks matching any query term, best first. ``engine`` is ``bm25`` or ``tsvector``.
+
+        Only chunks whose scope label is one of ``labels`` may be returned.
+        """
         ...
 
 
