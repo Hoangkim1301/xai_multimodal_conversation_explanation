@@ -89,3 +89,25 @@ class TestGetModelPerformanceMetricIsOptional:
 
     def test_explicit_metric_is_still_valid(self):
         assert validate_args({"metric": "f1"}, "get_model_performance").valid is True
+
+
+class TestInstanceMustBeNonEmptyObject:
+    """An empty or non-object instance cannot be predicted on; refuse it before the tool runs."""
+
+    def test_empty_instance_is_invalid(self):
+        result = validate_args({"instance": {}}, "get_prediction")
+        assert result.valid is False
+        assert any("instance" in err for err in result.type_errors)
+
+    def test_non_object_instance_is_invalid(self):
+        result = validate_args({"instance": "5.1, 3.5"}, "get_local_explanation")
+        assert result.valid is False
+        assert any("instance" in err for err in result.type_errors)
+
+    def test_null_instance_is_invalid(self):
+        result = validate_args({"instance": None, "expected_label": "dog"}, "explain_why_not")
+        assert result.valid is False
+        assert any("instance" in err for err in result.type_errors)
+
+    def test_non_empty_instance_is_valid(self):
+        assert validate_args({"instance": {"a": 1}}, "get_prediction").valid is True

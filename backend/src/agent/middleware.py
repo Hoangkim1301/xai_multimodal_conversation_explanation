@@ -8,6 +8,7 @@ its own reply.
 
 import asyncio
 import json
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -15,6 +16,7 @@ from langchain.agents.middleware import AgentMiddleware, ModelRequest, hook_conf
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import Runnable, RunnableLambda
 from langgraph.config import get_stream_writer
+from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
 from src.agent.context import XAIContext
@@ -41,10 +43,18 @@ from src.config.runtime_config import llm_config
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
 
+logger = logging.getLogger(__name__)
+
 MAX_REJECTED_TOOL_CALLS = 3
 """Refused calls allowed in one user turn before the model is told to stop calling tools."""
 
 NOT_EXECUTED_STATUS = "not_executed"
+
+_MAX_TOOL_ERROR_CHARS = 300
+"""Characters of a tool exception's message that are passed back to the model."""
+
+_warned_unspecified_tools: set[str] = set()
+"""Tool names already logged as lacking a FunctionSpec. Process-wide, so each warns once."""
 
 _STOP_INSTRUCTION = (
     "Do not call tools again for this request. Reply to the user in plain text, "
@@ -234,13 +244,43 @@ def _not_executed(
     )
 
 
-def _attach_model_used(result: Any, model_id: str | None) -> Any:
-    """Add the selected model's public details to JSON tool results."""
-    entry = next(
-        (item for item in build_runtime_model_catalog() if item.get("model_id") == model_id),
-        None,
+def _tool_error(call: dict, exc: Exception) -> ToolMessage:
+    """Turn an exception raised inside a tool into a result the model can relay.
+
+    The tool did run, so this is not a `not_executed` refusal.
+    """
+    logger.exception("Tool %r raised an exception.", call["name"])
+    message = str(exc)[:_MAX_TOOL_ERROR_CHARS]
+    return ToolMessage(
+        content=json.dumps({"error": f"{call['name']} failed: {type(exc).__name__}: {message}"}),
+        tool_call_id=call["id"],
+        name=call["name"],
     )
-    if not isinstance(result, ToolMessage) or entry is None:
+
+
+def _warn_unspecified_tool(name: str) -> None:
+    """Log once per name that a tool has no FunctionSpec, so its arguments are not validated."""
+    if name in _warned_unspecified_tools:
+        return
+    _warned_unspecified_tools.add(name)
+    logger.warning(
+        "Tool %r has no FunctionSpec, so its arguments are not validated. "
+        "Add it to FUNCTION_SPECS, or check for a hallucinated tool name.",
+        name,
+    )
+
+
+def _attach_model_used(result: Any, model_id: str | None, catalog: list[dict] | None = None) -> Any:
+    """Add the selected model's public details to JSON tool results.
+
+    `catalog` is the turn's catalog from the run state. It is read from disk only when absent.
+    """
+    if model_id is None or not isinstance(result, ToolMessage):
+        return result
+    if catalog is None:
+        catalog = build_runtime_model_catalog()
+    entry = next((item for item in catalog if item.get("model_id") == model_id), None)
+    if entry is None:
         return result
     try:
         content = json.loads(str(result.content))
@@ -287,7 +327,7 @@ class XAIToolGuard(AgentMiddleware):
         model_id = routing.get("selected_model_id")
         args = dict(call.get("args") or {})
         if name in MODEL_SENSITIVE_TOOLS and model_id:
-            args = {"model_id": model_id, **args}
+            args = {**args, "model_id": model_id}
 
         if name in IMAGE_INSTANCE_TOOL_NAMES and active_model_is_image(model_id):
             if active_image_id is None:
@@ -312,6 +352,10 @@ class XAIToolGuard(AgentMiddleware):
                     missing=list(result.missing_args),
                     type_errors=list(result.type_errors),
                 )
+        else:
+            # Run the call anyway: refusing would block tools registered without a spec, and
+            # ToolNode already answers hallucinated names with an error message.
+            _warn_unspecified_tool(name)
 
         writer(
             {
@@ -326,7 +370,13 @@ class XAIToolGuard(AgentMiddleware):
         if isinstance(prepared, ToolMessage):
             return prepared
         run_request, model_id = prepared
-        return _attach_model_used(handler(run_request), model_id)
+        try:
+            result = handler(run_request)
+        except GraphBubbleUp:
+            raise
+        except Exception as exc:
+            return _tool_error(run_request.tool_call, exc)
+        return _attach_model_used(result, model_id, request.state.get("model_catalog"))
 
     async def awrap_tool_call(self, request: ToolCallRequest, handler):
         # Async twin of wrap_tool_call. The checks read model files, so they run in a
@@ -335,8 +385,15 @@ class XAIToolGuard(AgentMiddleware):
         if isinstance(prepared, ToolMessage):
             return prepared
         run_request, model_id = prepared
-        result = await handler(run_request)
-        return await asyncio.to_thread(_attach_model_used, result, model_id)
+        try:
+            result = await handler(run_request)
+        except GraphBubbleUp:
+            raise
+        except Exception as exc:
+            return _tool_error(run_request.tool_call, exc)
+        return await asyncio.to_thread(
+            _attach_model_used, result, model_id, request.state.get("model_catalog")
+        )
 
 
 class ToolSelectedEvents(AgentMiddleware):

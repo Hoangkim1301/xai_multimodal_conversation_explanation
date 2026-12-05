@@ -280,3 +280,33 @@ def test_local_explanation_unknown_modality_falls_back_to_tabular(
     assert len(explain_calls) == 1
     assert explain_calls[0][0] == "tabular"
     assert isinstance(result, dict)
+
+
+def _register_two_class_tabular_model(tmp_path, negative_label, positive_label):
+    """Register a tiny real tree whose classes_ are the given labels (x < 5 -> negative)."""
+    X = np.array([[0.0], [1.0], [2.0], [3.0], [10.0], [11.0], [12.0], [13.0]])
+    y = np.array([negative_label] * 4 + [positive_label] * 4)
+    clf = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X, y)
+    path = tmp_path / "two_class.pkl"
+    path.write_bytes(pickle.dumps(clf))
+    record = loader.load_model(path)
+    loader.register(record)
+    return record
+
+
+@pytest.mark.parametrize(
+    ("negative_label", "positive_label"),
+    [
+        (1, 2),
+        (-1, 1),
+        ("bad", "good"),
+    ],
+)
+def test_local_expl_predicted_label_uses_model_classes(tmp_path, negative_label, positive_label):
+    _register_two_class_tabular_model(tmp_path, negative_label, positive_label)
+
+    low = get_local_explanation.invoke({"instance": {"x": 0.5}})
+    high = get_local_explanation.invoke({"instance": {"x": 11.5}})
+
+    assert low["predicted_label"] == str(negative_label)
+    assert high["predicted_label"] == str(positive_label)

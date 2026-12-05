@@ -52,6 +52,19 @@ def resolve_model_for_state(state) -> dict[str, Any]:
             "selected_model_id": None,
             "routing_reason": "No uploaded models are available.",
         }
+    calls = _model_sensitive_calls(state.get("messages", []))
+    requested_ids = _model_ids_in(calls)
+    # Checked before the single-model shortcut: a corrupted ID is refused even when
+    # there is only one model to fall back to. The guard does not fuzzy-match IDs.
+    unknown_ids = sorted(model_id for model_id in requested_ids if model_id not in catalog_by_id)
+    if unknown_ids:
+        return {
+            **base,
+            "routing_ok": False,
+            "selected_model_id": None,
+            "routing_reason": f"Unknown model ID: {unknown_ids[0]}.",
+        }
+
     if len(catalog) == 1:
         only = catalog[0]
         return {
@@ -61,27 +74,9 @@ def resolve_model_for_state(state) -> dict[str, Any]:
             "routing_confidence": "high",
         }
 
-    messages = state.get("messages", [])
-    last_message = messages[-1] if messages else None
-    if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
-        return base
-    calls = [call for call in last_message.tool_calls if call.get("name") in MODEL_SENSITIVE_TOOLS]
     if not calls:
         return base
 
-    requested_ids = {
-        call.get("args", {}).get("model_id")
-        for call in calls
-        if call.get("args", {}).get("model_id")
-    }
-    unknown_ids = sorted(model_id for model_id in requested_ids if model_id not in catalog_by_id)
-    if unknown_ids:
-        return {
-            **base,
-            "routing_ok": False,
-            "selected_model_id": None,
-            "routing_reason": f"Unknown model ID: {unknown_ids[0]}.",
-        }
     if len(requested_ids) > 1:
         return {
             **base,
@@ -111,6 +106,22 @@ def resolve_model_for_state(state) -> dict[str, Any]:
             else f"Using manually active model: {selected.get('name', selected_id)}."
         ),
         "routing_confidence": "high" if explicit else "medium",
+    }
+
+
+def _model_sensitive_calls(messages: list) -> list[dict[str, Any]]:
+    """Model-sensitive tool calls of the last AI message, or an empty list."""
+    last_message = messages[-1] if messages else None
+    if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
+        return []
+    return [call for call in last_message.tool_calls if call.get("name") in MODEL_SENSITIVE_TOOLS]
+
+
+def _model_ids_in(calls: list[dict[str, Any]]) -> set[str]:
+    return {
+        call.get("args", {}).get("model_id")
+        for call in calls
+        if call.get("args", {}).get("model_id")
     }
 
 

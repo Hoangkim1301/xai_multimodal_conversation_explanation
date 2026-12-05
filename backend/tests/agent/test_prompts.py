@@ -248,3 +248,22 @@ def test_model_call_without_langfuse_prompt_adds_no_prompt_metadata():
         None, config={"callbacks": [recorder.handler]}
     )
     assert not any("langfuse_prompt" in meta for _, _, meta in recorder.runs.values())
+
+
+def test_system_prompt_keeps_one_model_per_batch_of_tool_calls():
+    prompt = build_system_prompt([])
+
+    assert "Use one model_id for all tool calls" in prompt
+    assert "same assistant turn" in prompt
+
+
+def test_text_weight_formatting_rules_appear_exactly_once():
+    prompt = build_system_prompt([])
+
+    for phrase in (
+        "preserve the sign and format each weight to four decimal places",
+        "Token, Primary class, and Mean absolute weight columns",
+        "Always include the numeric mean_abs_weight value",
+        "a larger mean absolute weight indicates stronger average influence",
+    ):
+        assert prompt.count(phrase) == 1, phrase

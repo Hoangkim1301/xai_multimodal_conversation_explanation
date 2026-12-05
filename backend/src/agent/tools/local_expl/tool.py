@@ -2,6 +2,7 @@
 
 from langchain_core.tools import tool
 from src.agent.model_context import resolve_model
+from src.models import loader
 from src.models import metadata as meta_module
 from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
@@ -127,18 +128,19 @@ def get_local_explanation(
             record=record,
         )
 
-    # Add prediction info
+    # Add prediction info. The raw prediction is a class value, not an index: resolve it
+    # through the model's classes_ (same helper as get_prediction).
     import pandas as pd
 
+    raw_pred = None
     try:
         df = pd.DataFrame([instance], columns=feature_names)
         raw_pred = record.model.predict(df)[0]
-        if record.classes:
-            result["predicted_label"] = str(record.classes[int(raw_pred)])
-        else:
-            result["predicted_label"] = str(raw_pred)
-    except Exception:  # noqa: S110 — optional predicted-label enrichment must not fail explanation.
-        pass
+    # Optional predicted-label enrichment: a failed predict must not fail the explanation.
+    except Exception:  # noqa: S110
+        raw_pred = None
+    if raw_pred is not None:
+        result["predicted_label"] = loader.prediction_label(record, raw_pred)
 
     return result
 

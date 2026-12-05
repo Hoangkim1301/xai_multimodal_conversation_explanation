@@ -97,3 +97,41 @@ def test_unknown_model_id_is_rejected(monkeypatch):
 
     assert result["routing_ok"] is False
     assert result["selected_model_id"] is None
+
+
+def _single_catalog(monkeypatch):
+    catalog = [{"model_id": "only-1", "name": "Only", "modality": "tabular"}]
+    monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda: catalog)
+    monkeypatch.setattr(loader, "get_active", lambda: None)
+
+
+def test_single_model_omitted_model_id_still_resolves(monkeypatch):
+    _single_catalog(monkeypatch)
+
+    result = model_routing.resolve_model_for_state(_state())
+
+    assert result["routing_ok"] is True
+    assert result["selected_model_id"] == "only-1"
+
+
+def test_single_model_correct_model_id_resolves(monkeypatch):
+    _single_catalog(monkeypatch)
+
+    result = model_routing.resolve_model_for_state(
+        _state(tool_name="get_prediction", model_id="only-1")
+    )
+
+    assert result["routing_ok"] is True
+    assert result["selected_model_id"] == "only-1"
+
+
+def test_single_model_hallucinated_model_id_is_rejected(monkeypatch):
+    _single_catalog(monkeypatch)
+
+    result = model_routing.resolve_model_for_state(
+        _state(tool_name="get_prediction", model_id="only-1-corrupted")
+    )
+
+    assert result["routing_ok"] is False
+    assert result["selected_model_id"] is None
+    assert result["routing_reason"] == "Unknown model ID: only-1-corrupted."

@@ -1,10 +1,7 @@
 import json
-import re
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
-_THINK_PATTERN = re.compile(r"<think>([\s\S]*?)</think>", re.IGNORECASE)
 
 
 def _stringify_reasoning_payload(payload: Any) -> str:
@@ -62,13 +59,13 @@ def add_llm_name_metadata(message: AIMessage, llm_name: str) -> AIMessage:
 
 def message_content_to_text(content: Any) -> str:
     if isinstance(content, str):
-        return _THINK_PATTERN.sub("", content).strip()
+        return content.strip()
 
     if isinstance(content, list):
         text_parts: list[str] = []
         for item in content:
             if isinstance(item, str):
-                text_parts.append(_THINK_PATTERN.sub("", item).strip())
+                text_parts.append(item.strip())
                 continue
 
             if not isinstance(item, dict):
@@ -105,14 +102,7 @@ def normalize_ai_message_content(message: AIMessage) -> AIMessage:
                 text_parts.append(answer_text)
 
     elif isinstance(content, str):
-        think_matches = _THINK_PATTERN.findall(content)
-        if think_matches:
-            reasoning_parts.extend(match.strip() for match in think_matches if match.strip())
-            answer_text = _THINK_PATTERN.sub("", content).strip()
-            if answer_text:
-                text_parts.append(answer_text)
-        else:
-            text_parts.append(content)
+        text_parts.append(content)
 
     metadata_reasoning = _stringify_reasoning_payload(message.additional_kwargs.get("reasoning"))
     if metadata_reasoning:

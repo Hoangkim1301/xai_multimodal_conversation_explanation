@@ -1,6 +1,7 @@
 """LLM opinion tool â€” optional second view for text/tabular instances."""
 
 import json
+import math
 import re
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -74,10 +75,10 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
         response = llm.invoke(_build_messages(record, instance, model_meta, text_input))
         text = message_content_to_text(getattr(response, "content", response))
         payload = _parse_json_payload(text)
+        error = _validate_payload(payload, record)
     except Exception as exc:
         return {"error": f"LLM opinion failed: {exc}"}
 
-    error = _validate_payload(payload, record)
     if error is not None:
         return {"error": error}
 
@@ -163,6 +164,9 @@ def _parse_json_payload(content) -> dict:
 
 
 def _validate_payload(payload: dict, record) -> str | None:
+    if not isinstance(payload, dict):
+        return "LLM response must be a JSON object."
+
     required = ["opinion_label", "confidence_level", "rationale"]
     missing = [key for key in required if key not in payload]
     if missing:
@@ -183,10 +187,13 @@ def _validate_payload(payload: dict, record) -> str | None:
         if "opinion_value" not in payload:
             return "LLM response for a regressor must include a numeric opinion_value."
         try:
-            payload["opinion_value"] = float(payload["opinion_value"])
-        except (TypeError, ValueError):
+            opinion_value = float(payload["opinion_value"])
+        except (TypeError, ValueError, OverflowError):
             return "LLM response opinion_value must be numeric for regressors."
-        payload["opinion_label"] = str(payload["opinion_value"])
+        if not math.isfinite(opinion_value):
+            return "LLM response opinion_value must be a finite number."
+        payload["opinion_value"] = opinion_value
+        payload["opinion_label"] = str(opinion_value)
 
     alternatives = payload.get("alternatives", [])
     if alternatives is not None and not isinstance(alternatives, list):
@@ -194,11 +201,14 @@ def _validate_payload(payload: dict, record) -> str | None:
 
     payload["confidence_level"] = confidence
     payload["alternatives"] = [str(item) for item in alternatives] if alternatives else []
-    if "opinion_value" in payload and payload["opinion_value"] is not None:
+    if payload.get("opinion_value") is not None:
         try:
-            payload["opinion_value"] = float(payload["opinion_value"])
-        except (TypeError, ValueError):
-            payload["opinion_value"] = None
+            opinion_value = float(payload["opinion_value"])
+        except (TypeError, ValueError, OverflowError):
+            opinion_value = None
+        if opinion_value is not None and not math.isfinite(opinion_value):
+            return "LLM response opinion_value must be a finite number."
+        payload["opinion_value"] = opinion_value
     payload["opinion_label"] = str(payload["opinion_label"])
     payload["rationale"] = str(payload["rationale"]).strip()
     return None

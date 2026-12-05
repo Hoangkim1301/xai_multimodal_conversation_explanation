@@ -1,8 +1,10 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
+
 from src.agent import middleware, thread_context
 from src.agent.context import XAIContext
 from src.agent.middleware import XAIToolGuard
@@ -54,21 +56,30 @@ class _ImagePath:
         return b"image-bytes"
 
 
-def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
-    record = InstanceRecord(
+def _chart_record(path) -> InstanceRecord:
+    return InstanceRecord(
         instance_id="image-1",
         instance_type="image",
-        path=_ImagePath(),
+        path=path,
         original_name="chart.png",
         mime_type="image/png",
         thread_id="thread-id",
     )
+
+
+def test_thread_image_is_appended_without_a_capability_flag(monkeypatch, tmp_path):
+    image_path = tmp_path / "chart.png"
+    image_path.write_bytes(b"image-bytes")
     monkeypatch.setattr(
         thread_context,
         "get_active_image_instance_id",
         lambda context: "image-1",
     )
-    monkeypatch.setattr(thread_context.instance_store, "get", lambda instance_id: record)
+    monkeypatch.setattr(
+        thread_context.instance_store,
+        "get",
+        lambda instance_id: _chart_record(image_path),
+    )
     messages = [
         SystemMessage(content="rules"),
         HumanMessage(content="What does this chart show?"),
@@ -83,6 +94,64 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch):
     }
     assert result[-1].content[1]["type"] == "image_url"
     assert result[-1].content[1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_thread_image_is_attached_even_when_the_agent_model_name_looks_text_only(
+    monkeypatch, tmp_path
+):
+    # No model-name allowlist: a text-only provider is handled by the provider-rejection retry.
+    image_path = tmp_path / "chart.png"
+    image_path.write_bytes(b"image-bytes")
+    monkeypatch.setattr(
+        "src.config.runtime_config.llm_config",
+        lambda: SimpleNamespace(agent_model="gpt-oss:120b"),
+    )
+    monkeypatch.setattr(
+        thread_context,
+        "get_active_image_instance_id",
+        lambda context: "image-1",
+    )
+    monkeypatch.setattr(
+        thread_context.instance_store,
+        "get",
+        lambda instance_id: _chart_record(image_path),
+    )
+    messages = [HumanMessage(content="What does this chart show?")]
+
+    result = thread_context.with_thread_image(messages, XAIContext())
+
+    assert isinstance(result[-1].content, list)
+    assert result[-1].content[1]["type"] == "image_url"
+    assert "could not inspect it" not in str(result[-1].content)
+
+
+def _stage_image(monkeypatch, tmp_path):
+    image_path = tmp_path / "chart.png"
+    image_path.write_bytes(b"image-bytes")
+    monkeypatch.setattr(thread_context, "get_active_image_instance_id", lambda context: "image-1")
+    monkeypatch.setattr(
+        thread_context.instance_store, "get", lambda instance_id: _chart_record(image_path)
+    )
+
+
+@pytest.mark.parametrize("llm_vision", [None, True])
+def test_image_is_attached_unless_llm_vision_is_false(monkeypatch, tmp_path, llm_vision):
+    _stage_image(monkeypatch, tmp_path)
+    monkeypatch.setattr(thread_context.settings, "llm_vision", llm_vision)
+
+    result = thread_context.with_thread_image([HumanMessage(content="Look")], XAIContext())
+
+    assert result[-1].content[1]["type"] == "image_url"
+
+
+def test_llm_vision_false_sends_only_a_text_note(monkeypatch, tmp_path):
+    _stage_image(monkeypatch, tmp_path)
+    monkeypatch.setattr(thread_context.settings, "llm_vision", False)
+
+    result = thread_context.with_thread_image([HumanMessage(content="Look")], XAIContext())
+
+    assert isinstance(result[-1].content, str)
+    assert "could not inspect it" in result[-1].content
 
 
 def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkeypatch):
@@ -121,6 +190,21 @@ def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
 )
 def test_explicit_unsupported_multimodal_errors_are_retryable(message):
     assert thread_context.is_unsupported_multimodal_error(RuntimeError(message))
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "This model's maximum context length is 8192 tokens. Your messages used 9000 tokens.",
+        "Input exceeds model's maximum context length",
+        "maximum context length exceeded",
+    ],
+)
+def test_context_overflow_errors_are_not_treated_as_multimodal_unsupported(message):
+    assert not thread_context.is_unsupported_multimodal_error(RuntimeError(message))
+    assert thread_context.is_unsupported_multimodal_error(
+        RuntimeError("This model does not support image input")
+    )
 
 
 @pytest.mark.parametrize(

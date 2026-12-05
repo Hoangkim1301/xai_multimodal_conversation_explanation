@@ -48,17 +48,6 @@ def test_normalize_ai_message_content_keeps_reasoning_and_text_parts():
     ]
 
 
-def test_normalize_ai_message_content_splits_think_tags_from_text():
-    message = AIMessage(content="<think>Compare the top features</think>Prediction stays positive.")
-
-    normalized = normalize_ai_message_content(message)
-
-    assert normalized.content == [
-        {"type": "thinking", "thinking": "Compare the top features"},
-        {"type": "text", "text": "Prediction stays positive."},
-    ]
-
-
 def test_normalize_ai_message_content_ignores_empty_reasoning_payloads():
     message = AIMessage(content="Answer", additional_kwargs={"reasoning": []})
 

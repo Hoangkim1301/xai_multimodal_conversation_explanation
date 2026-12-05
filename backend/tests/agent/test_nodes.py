@@ -2,10 +2,12 @@ import pytest
 from langchain.agents.middleware import ModelRequest
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.runtime import Runtime
-from src.agent import middleware, nodes
+
+from src.agent import llm_factory, middleware, nodes
 from src.agent.context import XAIContext
 from src.agent.middleware import STEP_LIMIT_REPLY, TurnContext
-from src.agent.nodes import prepare_turn
+from src.agent.nodes import build_agent, prepare_turn
+from src.agent.tools.registry import TOOLS
 from src.config.prompts import build_system_prompt
 from src.config.settings import settings
 
@@ -158,3 +160,31 @@ def test_system_prompt_requires_weights_in_global_text_explanations():
     assert "Token, Primary class, and Mean absolute weight columns" in prompt
     assert "Always include the numeric mean_abs_weight value" in prompt
     assert "formatted to four decimal places" in prompt
+
+
+def _unconfigured_llm(**kwargs):
+    raise RuntimeError("LLM endpoint is not configured")
+
+
+def test_build_agent_does_not_need_an_llm_endpoint(monkeypatch):
+    """graph.py calls build_agent() at import; a missing endpoint must not break startup."""
+    monkeypatch.setattr(llm_factory, "llm_config", _unconfigured_llm)
+
+    assert build_agent() is not None
+
+
+def test_built_agent_keeps_the_tools_and_middleware(monkeypatch):
+    monkeypatch.setattr(llm_factory, "llm_config", _unconfigured_llm)
+
+    agent = build_agent()
+
+    assert set(agent.nodes["tools"].bound.tools_by_name) == {tool.name for tool in TOOLS}
+    assert {"model", "tools", "TurnContext.before_model", "ToolSelectedEvents.after_model"} <= set(
+        agent.nodes
+    )
+
+
+def test_placeholder_model_is_never_invoked():
+    """Every model call is replaced per request; reaching the placeholder is a bug."""
+    with pytest.raises(RuntimeError, match="replaced per request"):
+        nodes._UnconfiguredModel().invoke([HumanMessage(content="Hi")])

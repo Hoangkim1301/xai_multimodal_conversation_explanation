@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:11434"
     llm_api_key: str | None = None
     agent_model: str = "qwen-3.5-9b"
+    # Whether the chat LLM accepts images. Unset: send the image and retry without it if the
+    # provider rejects it. False: never send it (text-only LLM). True: always send it.
+    llm_vision: bool | None = Field(default=None, validation_alias="LLM_VISION")
     active_model_file: str | None = Field(default=None, validation_alias="ACTIVE_MODEL_FILE")
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_dir: str = Field(default="../uploads", validation_alias="UPLOAD_DIR")

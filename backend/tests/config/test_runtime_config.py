@@ -126,3 +126,24 @@ def test_corrupt_setup_file_is_ignored(data_dir):
 
     assert saved_config() is None
     assert config_source() == "environment"
+
+
+def test_environment_alias_resolves_to_canonical_provider(data_dir, monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "  OpenAI ")
+
+    config = llm_config()
+
+    assert config.provider == "openai-compatible"
+    assert config.is_openai_compatible
+    assert client_api_key(config) == "not-needed"
+
+
+def test_environment_unknown_provider_does_not_raise(data_dir, monkeypatch, caplog):
+    monkeypatch.setattr(settings, "llm_provider", " Anthropic ")
+
+    with caplog.at_level("WARNING", logger="src.config.runtime_config"):
+        config = llm_config()
+
+    assert config.provider == "anthropic"
+    assert not config.is_openai_compatible
+    assert "Unsupported LLM provider" in caplog.text

@@ -96,8 +96,31 @@ def get_model_performance(
 
     # Determine X and y
     if feature_names:
+        required = feature_names[:1] if record.modality == "text" else feature_names
+        missing = [c for c in required if c not in df.columns]
+        if missing:
+            return {
+                "error": (
+                    "Training data CSV is missing feature column(s) from the model metadata: "
+                    f"{', '.join(missing)}. Upload training data whose headers match the "
+                    "dataset feature names."
+                )
+            }
         target_cols = [c for c in df.columns if c not in feature_names]
+        if not target_cols:
+            return {
+                "error": (
+                    "Training data CSV has no target column besides the feature columns, so "
+                    "performance cannot be computed. Add the label column to the CSV."
+                )
+            }
     else:
+        if len(df.columns) < 2:
+            return {
+                "error": (
+                    "Training data CSV needs at least one feature column and a target column."
+                )
+            }
         target_cols = [df.columns[-1]]  # last column as target
 
     if record.modality == "text":
@@ -106,7 +129,7 @@ def get_model_performance(
     else:
         # Keep a DataFrame: pipelines that select columns by name fail on a bare ndarray.
         X = df[feature_names] if feature_names else df.iloc[:, :-1]
-    y = df[target_cols[0]].values if target_cols else df.iloc[:, -1].values
+    y = df[target_cols[0]].values
 
     try:
         return compute_performance(record.model, X, y, metric=metric, classes=record.classes)

@@ -41,12 +41,18 @@ def explain_why_not(
 
 
 def _resolve_label_index(label: str, record) -> int | None:
-    """Map a string label to its class index using record.classes."""
+    """Map an expected label to its class index.
+
+    When the record knows its classes, only a label that matches a class resolves; an integer
+    string is not a positional index then (``"1"`` with classes ``["good", "bad"]`` is unknown).
+    The index fallback applies only when no classes are known.
+    """
     classes = record.classes
     if classes:
         for i, cls in enumerate(classes):
             if str(cls) == str(label):
                 return i
+        return None
     try:
         return int(label)
     except (ValueError, TypeError):

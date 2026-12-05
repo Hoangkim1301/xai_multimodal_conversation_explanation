@@ -1,19 +1,30 @@
 """Resolve the active per-chat image attachment and visual XAI panels for one graph run."""
 
 import base64
+import hashlib
 import io
 import json
+import threading
+from collections import OrderedDict
 from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.context import XAIContext
 from src.agent.message_utils import message_content_to_text
+from src.config.settings import settings
 from src.models import instance_store, loader
 
 IMAGE_INSTANCE_TOOL_NAMES = frozenset(
     {"get_prediction", "get_local_explanation", "explain_why_not", "explain_how_to_be_that"}
 )
+
+# A turn calls the model several times with the same attachment. Cache the encoded
+# image (and the composite heatmap panel) so those calls do not re-read or re-encode it.
+# Keys include the file's mtime_ns and size, so a replaced upload is never served stale.
+_IMAGE_CACHE_MAX_ENTRIES = 8
+_IMAGE_CACHE: OrderedDict[tuple[Any, ...], str] = OrderedDict()
+_IMAGE_CACHE_LOCK = threading.Lock()
 
 _HEATMAP_FOLLOWUP_KEYWORDS = (
     "heatmap",
@@ -149,18 +160,86 @@ def is_known_text_only_model(model_name: str | None = None) -> bool:
     return "gpt-oss" in lowered
 
 
+def _cache_get(key: tuple[Any, ...]) -> str | None:
+    with _IMAGE_CACHE_LOCK:
+        value = _IMAGE_CACHE.get(key)
+        if value is not None:
+            _IMAGE_CACHE.move_to_end(key)
+        return value
+
+
+def _cache_put(key: tuple[Any, ...], value: str) -> None:
+    with _IMAGE_CACHE_LOCK:
+        _IMAGE_CACHE[key] = value
+        _IMAGE_CACHE.move_to_end(key)
+        while len(_IMAGE_CACHE) > _IMAGE_CACHE_MAX_ENTRIES:
+            _IMAGE_CACHE.popitem(last=False)
+
+
+def _image_signature(path: Any) -> tuple[str, int, int] | None:
+    """Identify the file contents cheaply; `None` when the file cannot be stat'ed."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (str(path), stat.st_mtime_ns, stat.st_size)
+
+
+def _encoded_image(path: Any, signature: tuple[str, int, int]) -> str | None:
+    """Base64 of the raw attachment bytes, cached per file signature."""
+    key = ("raw", *signature)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    encoded = base64.b64encode(raw).decode("ascii")
+    _cache_put(key, encoded)
+    return encoded
+
+
+def _encoded_composite(
+    raw_encoded: str,
+    signature: tuple[str, int, int],
+    overlay_b64: str,
+    right_title: str,
+) -> str:
+    """Base64 of the side-by-side panel, cached per file signature and overlay content."""
+    overlay_sha = hashlib.sha256(overlay_b64.encode("utf-8")).hexdigest()
+    key = ("composite", *signature, overlay_sha, right_title)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+    composite_bytes = compose_original_and_heatmap_image(
+        base64.b64decode(raw_encoded),
+        overlay_b64,
+        left_label="Original Image",
+        right_label=right_title,
+    )
+    encoded = base64.b64encode(composite_bytes).decode("ascii")
+    _cache_put(key, encoded)
+    return encoded
+
+
 def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -> list[BaseMessage]:
-    """Append the current chat image to the latest user message."""
+    """Append the current chat image to the latest user message.
+
+    ``LLM_VISION=false`` (a text-only LLM) sends only a text note about the attachment. Unset
+    or true attaches the image; a provider that rejects it is handled by the retry in
+    `TurnContext.wrap_model_call`.
+    """
     instance_id = get_active_image_instance_id(context)
     if instance_id is None:
         return messages
 
-    if is_known_text_only_model():
-        return with_attachment_unavailable_notice(messages, context)
-
     record = instance_store.get(instance_id)
     if record is None or record.instance_type != "image":
         return messages
+
+    if settings.llm_vision is False:
+        return with_attachment_unavailable_notice(messages, context)
 
     last_human_index = next(
         (
@@ -173,9 +252,11 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
     if last_human_index is None:
         return messages
 
-    try:
-        raw_bytes = record.path.read_bytes()
-    except OSError:
+    signature = _image_signature(record.path)
+    if signature is None:
+        return messages
+    raw_encoded = _encoded_image(record.path, signature)
+    if raw_encoded is None:
         return messages
 
     message = messages[last_human_index]
@@ -188,13 +269,7 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
         explained_cls = payload.get("expected_label") or payload.get("predicted_label") or "Target"
         right_title = f"{method_label} Heatmap ({explained_cls}: Red/Yellow = High)"
         try:
-            composite_bytes = compose_original_and_heatmap_image(
-                raw_bytes,
-                overlay_b64,
-                left_label="Original Image",
-                right_label=right_title,
-            )
-            encoded = base64.b64encode(composite_bytes).decode("ascii")
+            encoded = _encoded_composite(raw_encoded, signature, overlay_b64, right_title)
             mime_type = "image/png"
             visual_note = (
                 f"\n\n[Visual XAI panel attached: LEFT = original image, RIGHT = {method_label} "
@@ -204,11 +279,11 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
                 "when answering the user's question.]"
             )
         except Exception:
-            encoded = base64.b64encode(raw_bytes).decode("ascii")
+            encoded = raw_encoded
             mime_type = record.mime_type
             visual_note = ""
     else:
-        encoded = base64.b64encode(raw_bytes).decode("ascii")
+        encoded = raw_encoded
         mime_type = record.mime_type
         visual_note = ""
 
@@ -269,7 +344,5 @@ def is_unsupported_multimodal_error(exc: Exception) -> bool:
         "does not support multimodal",
         "doesn't support multimodal",
         "model is not multimodal",
-        "exceeds model's maximum context length",
-        "maximum context length",
     )
     return any(phrase in message for phrase in unsupported_phrases)

@@ -1,5 +1,6 @@
 import pickle
 
+import numpy as np
 import pytest
 from sklearn.datasets import load_iris
 from sklearn.tree import DecisionTreeClassifier
@@ -217,3 +218,85 @@ def test_why_not_text_empty_returns_error(iris_record):
     iris_record.modality = "text"
     result = explain_why_not.invoke({"instance": {"text": ""}, "expected_label": "pos"})
     assert "error" in result
+
+
+# ── Label resolution for non-tabular models (_resolve_label_index) ──
+
+
+class _FixedProbaTextExplainer:
+    """Stands in for TextExplainer; records the target class passed to LIME."""
+
+    captured: dict = {}
+
+    def __init__(self, proba):
+        self._proba = proba
+
+    def _build_predict_fn(self, model):
+        proba = self._proba
+        return lambda texts: np.array([proba])
+
+    def explain(self, model, instance, **kwargs):
+        _FixedProbaTextExplainer.captured["target_class"] = kwargs.get("target_class")
+        return {"method": "lime", "tokens": [], "weights": []}
+
+
+def _patch_text_explainer(monkeypatch, proba):
+    _FixedProbaTextExplainer.captured = {}
+    monkeypatch.setattr("src.xai.text.TextExplainer", lambda: _FixedProbaTextExplainer(proba))
+    return _FixedProbaTextExplainer.captured
+
+
+def test_why_not_numeric_label_not_in_string_classes_returns_error(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    iris_record.classes = ["good", "bad"]
+    _patch_text_explainer(monkeypatch, [0.8, 0.2])
+
+    result = explain_why_not.invoke({"instance": {"text": "good"}, "expected_label": "1"})
+
+    assert "error" in result
+    assert "not found" in result["error"]
+
+
+def test_why_not_out_of_range_index_label_returns_error(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    iris_record.classes = ["good", "bad"]
+    _patch_text_explainer(monkeypatch, [0.8, 0.2])
+
+    result = explain_why_not.invoke({"instance": {"text": "good"}, "expected_label": "5"})
+
+    assert "error" in result
+    assert "not found" in result["error"]
+
+
+def test_why_not_valid_string_label_resolves_to_its_class_index(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    iris_record.classes = ["good", "bad"]
+    captured = _patch_text_explainer(monkeypatch, [0.8, 0.2])
+
+    result = explain_why_not.invoke({"instance": {"text": "good"}, "expected_label": "bad"})
+
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert captured["target_class"] == 1
+
+
+def test_why_not_numeric_class_labels_resolve_by_class_value(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    iris_record.classes = ["0", "1", "2"]
+    captured = _patch_text_explainer(monkeypatch, [0.8, 0.1, 0.1])
+
+    result = explain_why_not.invoke({"instance": {"text": "hi"}, "expected_label": "1"})
+
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert captured["target_class"] == 1
+    assert result["expected_label"] == "1"
+
+
+def test_why_not_integer_label_is_index_only_when_no_classes_known(iris_record, monkeypatch):
+    iris_record.modality = "text"
+    iris_record.classes = None
+    captured = _patch_text_explainer(monkeypatch, [0.8, 0.1, 0.1])
+
+    result = explain_why_not.invoke({"instance": {"text": "hi"}, "expected_label": "2"})
+
+    assert "error" not in result, f"Error: {result.get('error')}"
+    assert captured["target_class"] == 2

@@ -44,6 +44,15 @@ def validate_args(
             missing_args=missing,
         )
 
+    # An instance must be a non-empty mapping; the tool cannot predict on anything else.
+    if "instance" in provided_args:
+        instance = provided_args["instance"]
+        if not isinstance(instance, dict) or not instance:
+            return ValidationResult(
+                valid=False,
+                type_errors=["instance must be a non-empty object of feature names to values"],
+            )
+
     # Validate instance params have known feature names
     if "instance" in provided_args and feature_names:
         instance = provided_args["instance"]

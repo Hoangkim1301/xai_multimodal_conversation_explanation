@@ -8,11 +8,15 @@ to receive its token-level messages. The client's `context` run parameter
 (`XAIContext`) reaches the agent's middleware as `runtime.context`.
 """
 
+from typing import Any
+
 from langchain.agents import create_agent
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage
+from langchain_core.outputs import ChatResult
 from langgraph.runtime import Runtime
 
 from src.agent.context import XAIContext
-from src.agent.llm_factory import create_llm
 from src.agent.middleware import ToolSelectedEvents, TurnContext, XAIToolGuard, stream_writer
 from src.agent.model_routing import build_runtime_model_catalog
 from src.agent.state import AgentState
@@ -31,10 +35,33 @@ def prepare_turn(state: AgentState, runtime: Runtime[XAIContext]) -> dict:
     }
 
 
+class _UnconfiguredModel(BaseChatModel):
+    """Import-time stand-in for the agent model. It never reads LLM config or calls an endpoint.
+
+    TurnContext.wrap_model_call replaces it with the real client on every model call, so it
+    must never run. Reaching it means a model call bypassed the middleware.
+    """
+
+    @property
+    def _llm_type(self) -> str:
+        return "unconfigured"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        raise RuntimeError(
+            "The agent model is replaced per request; this placeholder must not run."
+        )
+
+
 def build_agent():
-    """Build the agent graph once. The model here is replaced on every request."""
+    """Build the agent graph once. The model is a placeholder; TurnContext sets the real one."""
     return create_agent(
-        model=create_llm(),
+        model=_UnconfiguredModel(),
         tools=TOOLS,
         middleware=[TurnContext(), XAIToolGuard(), ToolSelectedEvents()],
         state_schema=AgentState,
