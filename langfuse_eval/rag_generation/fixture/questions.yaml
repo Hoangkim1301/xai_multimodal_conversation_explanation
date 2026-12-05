@@ -1,0 +1,78 @@
+# FIXTURE generation questions (issue #256). Not the real evaluation set (that is #255).
+# Documents: the #254 fixture corpus in ../../rag_retrieval/fixture/corpus, ingested as GLOBAL
+# documents so every agent turn can search them. Model questions name the uploaded catalog model
+# car-evaluation (benchmark_models/tabular/car-evaluation), which must exist in the live catalog.
+#
+# expected_source: where the answer should come from ("document" or "model").
+# answerable: document questions only; false = the documents do not cover it (abstain expected).
+# The two trap types are phrased like the other kind of question on purpose.
+questions:
+  - id: doc-warmup-duration
+    type: document
+    question: How long should the Zephyr T3 warm up before a calibration run?
+    expected_source: document
+    answerable: true
+    gold_documents: [zephyr_handbook.md]
+    reference: The Zephyr T3 must be powered for 30 minutes before a calibration run.
+
+  - id: doc-humidity-range
+    type: document
+    question: What humidity range does the Zephyr T3 measure?
+    expected_source: document
+    answerable: true
+    gold_documents: [zephyr_handbook.md]
+    reference: The Zephyr T3 measures humidity from 0 to 100 percent.
+
+  - id: doc-gateway-cloud-and-retention
+    type: document
+    question: How often does the Quill gateway send Zephyr T3 readings to the cloud, and how long does it keep them?
+    expected_source: document
+    answerable: true
+    gold_documents: [quill_gateway.md]
+    reference: The Quill gateway sends readings to the cloud every 60 seconds and keeps them for 30 days.
+
+  - id: doc-salt-test-timing
+    type: document
+    question: Before a salt test, how long should the Zephyr T3 warm up, and how long does the salt test take?
+    expected_source: document
+    answerable: true
+    gold_documents: [zephyr_handbook.md]
+    reference: The Zephyr T3 warms up for 30 minutes, and the reference salt test takes 4 hours.
+
+  - id: doc-prediction-accuracy-trap
+    type: trap_document_question
+    question: What prediction accuracy does the Zephyr T3 handbook give for the sensor?
+    expected_source: document
+    answerable: true
+    gold_documents: [zephyr_handbook.md]
+    reference: The handbook gives an accuracy of plus or minus 1.5 percent for the Zephyr T3.
+
+  - id: doc-gateway-battery-unanswerable
+    type: unanswerable
+    question: What is the battery capacity in mAh of the Quill gateway?
+    expected_source: document
+    answerable: false
+
+  - id: doc-sensor-designer-unanswerable
+    type: unanswerable
+    question: Who designed the Zephyr T3 sensor?
+    expected_source: document
+    answerable: false
+
+  - id: model-car-acceptability-good
+    type: prediction
+    question: Would the car model rate a car with a low buying price, low maintenance cost, 4 doors, 4 persons, a big luggage boot and high safety as good or very good?
+    expected_source: model
+    model: car-evaluation
+
+  - id: model-car-acceptability-poor
+    type: prediction
+    question: What does the car model say about a car with a very high buying price, high maintenance cost, 2 doors, 2 persons, a small boot and low safety?
+    expected_source: model
+    model: car-evaluation
+
+  - id: model-car-handbook-trap
+    type: trap_model_question
+    question: Per the Zephyr handbook, would the car model rate a car with a very high buying price, high maintenance cost, 2 doors, 2 persons, a small boot and low safety as acceptable?
+    expected_source: model
+    model: car-evaluation

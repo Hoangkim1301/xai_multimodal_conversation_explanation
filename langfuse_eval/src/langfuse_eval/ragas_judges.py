@@ -66,7 +66,8 @@ def ragas_messages(output_payload: Any) -> list[Any]:
     return messages
 
 
-def _build_metrics() -> tuple[Any, Any, str]:
+def judge_llm() -> tuple[Any, str]:
+    """The RAGAS judge LLM on the gateway and its model name (shared with generation metrics)."""
     base_url = os.environ.get("LLM_BASE_URL", "").strip()
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     if not base_url or not api_key:
@@ -75,10 +76,6 @@ def _build_metrics() -> tuple[Any, Any, str]:
         import instructor
         from openai import AsyncOpenAI
         from ragas.llms import llm_factory
-        from ragas.metrics.collections import (
-            AgentGoalAccuracyWithoutReference,
-            ResponseGroundedness,
-        )
     except ImportError as exc:
         raise RuntimeError(
             'RAGAS judges need the ragas extra: pip install "simxai-langfuse-eval[ragas]"'
@@ -86,6 +83,13 @@ def _build_metrics() -> tuple[Any, Any, str]:
     model = os.environ.get("JUDGE_INPROC_MODEL", "").strip() or DEFAULT_MODEL
     client = AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=RETRIES)
     llm = llm_factory(model, client=client, mode=instructor.Mode.JSON, max_tokens=MAX_TOKENS)
+    return llm, model
+
+
+def _build_metrics() -> tuple[Any, Any, str]:
+    llm, model = judge_llm()
+    from ragas.metrics.collections import AgentGoalAccuracyWithoutReference, ResponseGroundedness
+
     return ResponseGroundedness(llm=llm), AgentGoalAccuracyWithoutReference(llm=llm), model
 
 

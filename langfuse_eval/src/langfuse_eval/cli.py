@@ -35,13 +35,22 @@ def _run_run(args: argparse.Namespace) -> int:
     from langfuse_eval.run_evaluators import make_item_evaluator, make_run_evaluator
     from langfuse_eval.self_correction import make_self_correction_item_evaluator
 
-    evaluators = [make_item_evaluator()]
-    # Emits nothing for scenarios without a prefill; the judge is built on first use.
-    evaluators.append(
-        make_self_correction_item_evaluator(
-            reasons_path=_reasons_path("selfcorr-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
+    # --generation-only: the dataset holds generation items (rag-generation sync), not SIMXAI
+    # cases, so the case scores (which need a DatasetCase) and the pass rate are left out.
+    generation_only = bool(getattr(args, "generation_only", False))
+    evaluators: list[Any] = []
+    run_evaluators: list[Any] = []
+    if not generation_only:
+        evaluators.append(make_item_evaluator())
+        run_evaluators.append(make_run_evaluator())
+        # Emits nothing for scenarios without a prefill; the judge is built on first use.
+        evaluators.append(
+            make_self_correction_item_evaluator(
+                reasons_path=_reasons_path(
+                    "selfcorr-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+                )
+            )
         )
-    )
     try:
         if args.inprocess_judge:
             from langfuse_eval.judge_inprocess import (
@@ -61,6 +70,26 @@ def _run_run(args: argparse.Namespace) -> int:
             from langfuse_eval.ragas_judges import make_ragas_item_evaluator
 
             evaluators.append(make_ragas_item_evaluator(reasons_path=_ragas_reasons_path()))
+        if getattr(args, "generation", False) or getattr(args, "generation_ragas", False):
+            from langfuse_eval.rag_generation.experiment import (
+                make_generation_item_evaluator,
+                make_generation_run_evaluator,
+            )
+
+            evaluators.append(make_generation_item_evaluator())
+            run_evaluators.append(make_generation_run_evaluator())
+        if getattr(args, "generation_ragas", False):
+            from langfuse_eval.rag_generation.ragas_scores import (
+                make_generation_ragas_item_evaluator,
+            )
+
+            evaluators.append(
+                make_generation_ragas_item_evaluator(
+                    reasons_path=_reasons_path(
+                        "generation-ragas-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+                    )
+                )
+            )
         outcomes = start_run(
             dataset_name=args.dataset,
             dataset_version=args.version,
@@ -68,7 +97,7 @@ def _run_run(args: argparse.Namespace) -> int:
             limit=args.limit,
             ids=args.ids.split(",") if args.ids else None,
             evaluators=evaluators,
-            run_evaluators=[make_run_evaluator()],
+            run_evaluators=run_evaluators,
         )
     except (RuntimeError, ValueError) as exc:
         print(f"run failed: {exc}", file=sys.stderr)
@@ -530,7 +559,51 @@ def build_parser() -> argparse.ArgumentParser:
             "LLM_BASE_URL and LLM_API_KEY; JUDGE_INPROC_MODEL overrides the model."
         ),
     )
+    run.add_argument(
+        "--generation",
+        action="store_true",
+        help=(
+            "Also score document-answer generation (#256) deterministically: citation precision "
+            "and recall, abstention, tool decision, document-vs-model confusion. No judge model."
+        ),
+    )
+    run.add_argument(
+        "--generation-ragas",
+        action="store_true",
+        help=(
+            "Implies --generation. Also run RAGAS on the retrieved passages: groundedness, "
+            "context precision and recall. Needs the ragas extra, LLM_BASE_URL and LLM_API_KEY."
+        ),
+    )
+    run.add_argument(
+        "--generation-only",
+        action="store_true",
+        help=(
+            "For the generation dataset (rag-generation sync): skip the SIMXAI case scores and "
+            "the pass rate, which need a SIMXAI case."
+        ),
+    )
     run.set_defaults(handler=_run_run)
+
+    from langfuse_eval.rag_generation.questions import (
+        FIXTURE_QUESTIONS as FIXTURE_GENERATION_QUESTIONS,
+    )
+
+    rag_gen = subparsers.add_parser(
+        "rag-generation",
+        help="Generation evaluation (#256): sync the question file as a Langfuse dataset.",
+        description=(
+            "Run it with: run --dataset simxai/rag-generation --generation-only --generation "
+            "[--generation-ragas]. The documents must be ingested as global documents first "
+            "(see langfuse_eval/AGENTS.md)."
+        ),
+    )
+    rag_gen_commands = rag_gen.add_subparsers(dest="rag_generation_command", required=True)
+    rag_gen_sync = rag_gen_commands.add_parser(
+        "sync", help="Upsert the generation question file as simxai/rag-generation."
+    )
+    rag_gen_sync.add_argument("--questions", type=Path, default=FIXTURE_GENERATION_QUESTIONS)
+    rag_gen_sync.set_defaults(handler=_run_rag_generation_sync)
 
     report = subparsers.add_parser(
         "report",
@@ -715,6 +788,22 @@ def build_parser() -> argparse.ArgumentParser:
     rag_report.set_defaults(handler=_run_rag_report)
 
     return parser
+
+
+def _run_rag_generation_sync(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_generation.questions import DATASET_NAME, load_questions, sync_dataset
+
+    try:
+        questions = load_questions(args.questions)
+        client = get_client()
+        count = sync_dataset(client, questions)
+        client.flush()
+    except (RuntimeError, ValueError) as exc:
+        print(f"rag-generation sync failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"synced {count} questions from {args.questions} into {DATASET_NAME}")
+    return 0
 
 
 def _rag_manifest_path(scope: str) -> Path:
