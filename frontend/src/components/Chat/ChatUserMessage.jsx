@@ -18,7 +18,7 @@ function UserMessageImage({ image }) {
 export default function ChatUserMessage() {
   return (
     <UserMessage.Root>
-      <UserMessage.Attachments />
+      {/* Images render inline via UserMessageImage; the attachment tile would be empty. */}
       <MessagePrimitive.If hasContent>
         <UserActionBar />
         <UserMessage.Content components={{ Image: UserMessageImage }} />

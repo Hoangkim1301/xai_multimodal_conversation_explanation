@@ -36,7 +36,12 @@ export default function ChatImageComposer() {
   const aui = useAui();
   const threadId = useAuiState((state) => state.threadListItem.remoteId);
   const attachments = useAuiState((state) => state.composer.attachments);
-  const draft = attachments.length > 0 ? attachments[attachments.length - 1] : null;
+  // Only a staged image with a real file counts as a draft. An empty or already-sent
+  // attachment entry must not render the chip (it showed as an empty card during a run).
+  const staged = attachments.filter(
+    (item) => item?.file && item.status?.type !== "complete",
+  );
+  const draft = staged.length > 0 ? staged[staged.length - 1] : null;
   const [previewUrl, setPreviewUrl] = useState(null);
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState(null);
