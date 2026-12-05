@@ -227,3 +227,99 @@ def test_a_different_embedding_dimension_is_refused_for_an_existing_index(live_s
 
 def _config(scope: Scope):
     return RagConfig(scope=scope, top_k=50)
+
+
+def test_a_failed_replace_keeps_the_previous_copy_of_the_document(live_store, tmp_path):
+    """Ticket #247 doubt: delete-then-insert must not lose the old chunks when the insert fails."""
+    from src.rag.core.types import Chunk
+
+    scope = Scope.for_model(f"model-tx-{uuid.uuid4().hex[:8]}")
+    doc = _write_doc(tmp_path, "tx.md", "Counterfactual explanations. " * 40)
+    first = service.ingest_file(doc, scope)
+    store = service.runtime().store
+    before = {d.document_id: d.chunks for d in store.list_documents()}
+
+    broken = [
+        Chunk(
+            chunk_id=f"{first.document_id}-bad",
+            document_id=first.document_id,
+            text="new text",
+            source="tx.md",
+            scope=scope.storage_label,
+            start=0,
+            end=8,
+        )
+    ]
+    import psycopg
+
+    with pytest.raises(psycopg.Error):  # wrong vector dimension: the insert itself fails
+        store.replace_document(first.document_id, broken, [[0.1, 0.2]])
+
+    after = {d.document_id: d.chunks for d in store.list_documents()}
+    assert after == before
+    assert before[first.document_id] == first.chunks
+
+
+def test_list_and_delete_documents_in_the_real_store(live_store, tmp_path):
+    scope = Scope.for_model(f"model-list-{uuid.uuid4().hex[:8]}")
+    doc = _write_doc(tmp_path, "listed.md", "Shapley values. " * 30)
+    result = service.ingest_file(doc, scope)
+
+    listed = [d for d in service.list_documents() if d.document_id == result.document_id]
+    assert [(d.name, d.scope, d.chunks) for d in listed] == [
+        ("listed.md", scope.storage_label, result.chunks)
+    ]
+    assert service.delete_document(result.document_id) is True
+    assert all(d.document_id != result.document_id for d in service.list_documents())
+    assert service.delete_document(result.document_id) is False
+
+
+def test_cancel_during_embedding_leaves_no_partial_index_in_the_real_store(live_store, monkeypatch):
+    """Cancel through the job route while the embedder is busy: nothing reaches the table."""
+    import threading
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from src.rag import jobs
+    from src.rag.api import router
+
+    class BlockingEmbedder(FakeEmbedder):
+        def __init__(self) -> None:
+            self.started = threading.Event()
+            self.release = threading.Event()
+
+        def embed_documents(self, texts):
+            self.started.set()
+            self.release.wait(timeout=30)
+            return super().embed_documents(texts)
+
+    embedder = BlockingEmbedder()
+    monkeypatch.setattr(embedding, "build_embedder", lambda: embedder)
+    monkeypatch.setattr(settings, "rag_ingest_workers", 1)
+    monkeypatch.setattr(jobs, "_manager", None)
+    name = f"cancel-{uuid.uuid4().hex[:8]}.md"
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    try:
+        job = client.post(
+            "/rag/uploads",
+            files={"file": (name, b"Cancel me while the embedder waits. " * 20, "text/markdown")},
+            data={"scope": "global", "confirm": "true"},
+        ).json()
+        assert embedder.started.wait(timeout=60)
+
+        client.post(f"/rag/jobs/{job['job_id']}/cancel")
+        embedder.release.set()
+
+        deadline = time.monotonic() + 60
+        while client.get(f"/rag/jobs/{job['job_id']}").json()["status"] != "cancelled":
+            assert time.monotonic() < deadline, "job did not stop after cancel"
+            time.sleep(0.05)
+        assert all(d.name != name for d in service.list_documents())
+    finally:
+        embedder.release.set()
+        if jobs._manager is not None:
+            jobs._manager.shutdown()
+        monkeypatch.setattr(jobs, "_manager", None)

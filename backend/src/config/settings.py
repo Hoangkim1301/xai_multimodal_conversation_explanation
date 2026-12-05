@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # Bounds on the search tool: seconds before it gives up, and characters it may return.
     rag_tool_timeout_s: float = Field(default=10.0, validation_alias="RAG_TOOL_TIMEOUT_S")
     rag_tool_max_chars: int = Field(default=6000, validation_alias="RAG_TOOL_MAX_CHARS")
+    # Upload routes (src/rag/api.py): largest accepted file, and concurrent ingest jobs.
+    rag_max_upload_mb: int = Field(default=50, validation_alias="RAG_MAX_UPLOAD_MB")
+    rag_ingest_workers: int = Field(default=1, validation_alias="RAG_INGEST_WORKERS")
 
     @property
     def effective_agent_model(self) -> str:

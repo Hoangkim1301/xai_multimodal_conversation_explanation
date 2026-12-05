@@ -7,7 +7,7 @@ scope tests exercise the retriever's filter rather than the fake's behaviour.
 import math
 import zlib
 
-from src.rag.core.types import Chunk
+from src.rag.core.types import Chunk, DocumentSummary
 
 FAKE_DIM = 64
 
@@ -45,3 +45,21 @@ class InMemoryStore:
             key=lambda row: -sum(a * b for a, b in zip(row[1], vector, strict=True)),
         )
         return [chunk for chunk, _ in scored[:k]]
+
+    def list_documents(self) -> list[DocumentSummary]:
+        summaries: dict[str, DocumentSummary] = {}
+        for chunk, _ in self._rows:
+            previous = summaries.get(chunk.document_id)
+            count = previous.chunks + 1 if previous else 1
+            summaries[chunk.document_id] = DocumentSummary(
+                document_id=chunk.document_id,
+                name=chunk.source,
+                scope=chunk.scope,
+                chunks=count,
+            )
+        return list(summaries.values())
+
+    def delete_document(self, document_id) -> bool:
+        before = len(self._rows)
+        self._rows = [row for row in self._rows if row[0].document_id != document_id]
+        return len(self._rows) < before

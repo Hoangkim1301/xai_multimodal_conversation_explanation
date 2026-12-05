@@ -13,9 +13,9 @@ from typing import Any
 
 from src.config.settings import settings
 from src.rag.core.format import format_passages
-from src.rag.core.ingest import IngestResult, ingest_bytes
+from src.rag.core.ingest import CancelCheck, IngestResult, PdfParser, ProgressFn, ingest_bytes
 from src.rag.core.retrieval import DenseRetriever
-from src.rag.core.types import Chunker, RagConfig, Retriever, Scope
+from src.rag.core.types import Chunker, DocumentSummary, RagConfig, Retriever, Scope
 
 
 class RagUnavailable(RuntimeError):
@@ -86,15 +86,68 @@ def open_store(url: str, *, vector_size: int, embed_model: str, embedder: Any = 
 
 def ingest_file(path: str | Path, scope: Scope) -> IngestResult:
     """Chunk, embed and store one ``.md`` or ``.txt`` file under ``scope``."""
-    current = runtime()
     file_path = Path(path)
+    return ingest_content(file_path.name, file_path.read_bytes(), scope)
+
+
+def ingest_content(
+    source: str,
+    content: bytes,
+    scope: Scope,
+    *,
+    progress: ProgressFn | None = None,
+    cancel: CancelCheck | None = None,
+) -> IngestResult:
+    """The one ingest path: used by the CLI and by the upload job runner (``rag/jobs.py``)."""
+    current = runtime()
     return ingest_bytes(
-        source=file_path.name,
-        content=file_path.read_bytes(),
+        source=source,
+        content=content,
         scope=scope,
         chunker=current.chunker,
         embedder=current.embedder,
         store=current.store,
+        pdf_parser=pdf_parser(),
+        progress=progress,
+        cancel=cancel,
+    )
+
+
+def estimate_content(source: str, content: bytes) -> dict[str, Any]:
+    """Pages and VLM calls for a PDF (raises ``ParserUnavailable`` until a parser exists), or the
+    chunk count for md and txt. Needs no store connection."""
+    if source.lower().endswith(".pdf"):
+        pages = pdf_parser().page_count(content)
+        return {"kind": "pdf", "pages": pages, "vlm_calls": pages, "chunks": None}
+    text = content.decode("utf-8")
+    return {
+        "kind": source.lower().rsplit(".", 1)[-1],
+        "pages": None,
+        "vlm_calls": 0,
+        "chunks": len(_build_chunker().split(text)),
+    }
+
+
+def list_documents() -> list[DocumentSummary]:
+    return runtime().store.list_documents()
+
+
+def delete_document(document_id: str) -> bool:
+    return runtime().store.delete_document(document_id)
+
+
+def pdf_parser() -> PdfParser:
+    """The PDF parser hook. Ticket #248 replaces the unavailable stub here."""
+    from src.rag.plugins.pdf import UnavailablePdfParser
+
+    return UnavailablePdfParser()
+
+
+def _build_chunker() -> Chunker:
+    from src.rag.plugins.chunking import FixedChunker
+
+    return FixedChunker(
+        chunk_size=settings.rag_chunk_size, chunk_overlap=settings.rag_chunk_overlap
     )
 
 
@@ -111,7 +164,6 @@ def _build_runtime() -> RagRuntime:
     if not url:
         raise RagUnavailable("RAG_DATABASE_URL is not set.")
     from src.rag.plugins import embedding
-    from src.rag.plugins.chunking import FixedChunker
 
     embedder = embedding.build_embedder()
     store = open_store(
@@ -120,9 +172,7 @@ def _build_runtime() -> RagRuntime:
         embed_model=settings.rag_embed_model,
         embedder=embedder,
     )
-    chunker = FixedChunker(
-        chunk_size=settings.rag_chunk_size, chunk_overlap=settings.rag_chunk_overlap
-    )
+    chunker = _build_chunker()
     return RagRuntime(
         retriever=DenseRetriever(store=store, embedder=embedder),
         store=store,

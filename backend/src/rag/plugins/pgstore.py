@@ -7,12 +7,13 @@ inside the functions, so importing this module is cheap.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Any
 
 from langchain_postgres.v2.indexes import QueryOptions
 
-from src.rag.core.types import Chunk
+from src.rag.core.types import Chunk, DocumentSummary
 
 TABLE_NAME = "rag_chunks"
 
@@ -54,8 +55,11 @@ def _profile(embed_model: str, vector_size: int) -> str:
 class PgChunkStore:
     """Chunks and vectors in one table. Implements ``core.types.ChunkStore``."""
 
-    def __init__(self, vector_store: Any) -> None:
+    def __init__(self, vector_store: Any, url: str) -> None:
         self._store = vector_store
+        # Writes and admin queries use their own psycopg connection, one transaction each.
+        # The PGVectorStore is used for dense search only.
+        self._url = url
 
     @classmethod
     def open(
@@ -115,27 +119,39 @@ class PgChunkStore:
         )
         if not vector_store.is_valid_index():
             vector_store.apply_vector_index(HNSWIndex())
-        return cls(vector_store)
+        return cls(vector_store, url)
 
     def replace_document(self, document_id, chunks, vectors) -> None:
-        self._store.delete(filter={"document_id": {"$eq": document_id}})
-        if not chunks:
-            return
-        self._store.add_embeddings(
-            texts=[chunk.text for chunk in chunks],
-            embeddings=vectors,
-            metadatas=[
-                {
-                    "scope": chunk.scope,
-                    "document_id": chunk.document_id,
-                    "source": chunk.source,
-                    "start": chunk.start,
-                    "end": chunk.end,
-                }
-                for chunk in chunks
-            ],
-            ids=[chunk.chunk_id for chunk in chunks],
-        )
+        """Delete the old chunks of ``document_id`` and insert the new ones in one transaction.
+
+        The psycopg connection context commits on success and rolls back on any exception,
+        so a failed insert keeps the previous copy instead of losing it.
+        """
+        import psycopg
+
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            conn.execute(_DELETE_DOCUMENT_SQL, (document_id,))
+            if chunks:
+                rows = [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=True)]
+                with conn.cursor() as cursor:
+                    cursor.executemany(_INSERT_SQL, rows)
+
+    def list_documents(self) -> list[DocumentSummary]:
+        import psycopg
+
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            rows = conn.execute(_LIST_DOCUMENTS_SQL).fetchall()
+        return [
+            DocumentSummary(document_id=doc, name=name or doc, scope=scope, chunks=int(count))
+            for doc, scope, name, count in rows
+        ]
+
+    def delete_document(self, document_id: str) -> bool:
+        import psycopg
+
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            cursor = conn.execute(_DELETE_DOCUMENT_SQL, (document_id,))
+            return cursor.rowcount > 0
 
     def dense_search(self, vector, labels, k) -> list[Chunk]:
         if not labels:
@@ -144,6 +160,28 @@ class PgChunkStore:
             vector, k=k, filter={"scope": {"$in": list(labels)}}
         )
         return [_to_chunk(document) for document, _distance in results]
+
+
+# Columns from langchain_postgres' init_vectorstore_table: chunk_id (primary key), content,
+# embedding, the metadata columns scope and document_id, and langchain_metadata (JSON) for the
+# remaining fields (source, start, end). TABLE_NAME is a module constant, never user input.
+_DELETE_DOCUMENT_SQL = f"DELETE FROM {TABLE_NAME} WHERE document_id = %s"  # noqa: S608
+_INSERT_SQL = (
+    f"INSERT INTO {TABLE_NAME} "  # noqa: S608
+    "(chunk_id, content, embedding, scope, document_id, langchain_metadata) "
+    "VALUES (%s, %s, %s::vector, %s, %s, %s::json)"
+)
+_LIST_DOCUMENTS_SQL = (
+    "SELECT document_id, scope, MIN(langchain_metadata->>'source'), COUNT(*) "  # noqa: S608
+    f"FROM {TABLE_NAME} GROUP BY document_id, scope "
+    "ORDER BY MIN(langchain_metadata->>'source')"
+)
+
+
+def _row(chunk: Chunk, vector: list[float]) -> tuple[str, str, str, str, str, str]:
+    literal = "[" + ",".join(repr(float(x)) for x in vector) + "]"
+    extra = {"source": chunk.source, "start": chunk.start, "end": chunk.end}
+    return (chunk.chunk_id, chunk.text, literal, chunk.scope, chunk.document_id, json.dumps(extra))
 
 
 def _to_chunk(document: Any) -> Chunk:

@@ -10,6 +10,7 @@ from langchain_core.tools import tool
 
 from src.agent.plugins import Plugin, PluginUnavailable
 from src.config.settings import settings
+from src.rag.api import router as rag_router
 
 _SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="rag-search")
 
@@ -55,5 +56,6 @@ PLUGIN = Plugin(
         "Documents: search_documents returns numbered passages from the uploaded papers and "
         "notes, with file names. Cite them; say when the documents do not cover a question."
     ),
+    routes=rag_router,
     startup_check=_startup_check,
 )

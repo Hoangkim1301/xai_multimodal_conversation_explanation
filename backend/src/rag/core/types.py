@@ -89,15 +89,31 @@ class Embedder(Protocol):
     def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
 
 
+@dataclass(frozen=True)
+class DocumentSummary:
+    """One stored document, as the document list shows it."""
+
+    document_id: str
+    name: str
+    scope: str
+    chunks: int
+
+
 class ChunkStore(Protocol):
     def replace_document(
         self, document_id: str, chunks: list[Chunk], vectors: list[list[float]]
     ) -> None:
-        """Replace every stored chunk of ``document_id`` with ``chunks``."""
+        """Replace every stored chunk of ``document_id`` with ``chunks``, all or nothing."""
         ...
 
     def dense_search(self, vector: list[float], labels: tuple[str, ...], k: int) -> list[Chunk]:
         """Nearest chunks whose scope label is one of ``labels``, best first."""
+        ...
+
+    def list_documents(self) -> list[DocumentSummary]: ...
+
+    def delete_document(self, document_id: str) -> bool:
+        """Remove every chunk of ``document_id``. False when nothing was stored under it."""
         ...
 
 

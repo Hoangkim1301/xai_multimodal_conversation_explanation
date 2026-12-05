@@ -26,10 +26,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # Imported here so that --help and argument errors never load the Postgres libraries.
     from src.rag import service
+    from src.rag.core.ingest import ParserUnavailable
 
     try:
         result = service.ingest_file(args.file, scope)
-    except (ValueError, OSError, service.RagUnavailable) as exc:
+    except (ValueError, OSError, service.RagUnavailable, ParserUnavailable) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(
