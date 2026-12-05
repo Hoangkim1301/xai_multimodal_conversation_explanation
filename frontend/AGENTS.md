@@ -295,3 +295,10 @@ The model upload modal supports optional CSV training-data upload:
   LangGraph thread. Propagate cleanup errors so the chat is retained when the
   attachment cannot be safely removed.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
+
+### Document RAG UI (`components/Rag/`, optional plugin)
+
+- Loaded only when the backend mounts the RAG routes. `App.jsx` calls `checkRagAvailable()` (`services/api.js`: 404 or non-JSON means off) and then `import("./components/Rag/index.js")`. Never import anything from `components/Rag/` statically from `App.jsx`, the runtime hook or the composer. With RAG off, the Rag chunk is never requested (check the network tab).
+- Document attachments use `CompositeAttachmentAdapter` (exported by `@assistant-ui/react` 0.14, not `react-langgraph`) next to the image adapter, passed as `useXAIRuntime({ documentAdapter })`. `add()` uploads with `confirm=false` and fetches the estimate, returning `status: { type: "requires-action", reason: "composer-send" }` (the AssistantUI docs show 0.15 status names). `send()` confirms the job and returns `content: []`: the LangGraph converter flattens attachment `content` into the wire message, so an empty array keeps the file away from the model.
+- 0.14 composer API: there is no `composer().removeAttachment(id)` and no `getAttachmentByIndex`. The composer holds one draft, so `aui.composer().clearAttachments()` is the way to drop it. That call runs the adapter's `remove()`, which cancels an unsent job.
+- Job state is browser-side in `components/Rag/ragJobs.js` (polls `GET /rag/jobs/{id}`; a reload drops the list, not the server jobs). `search_documents` results are plain text; `parseSearchResult.js` is the only parser.
