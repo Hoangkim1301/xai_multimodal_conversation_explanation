@@ -26,14 +26,48 @@ def strip_page_markers(text: str) -> str:
 
 
 def page_range(markdown: str, start: int, end: int) -> tuple[int, int] | None:
-    """First and last page the characters ``[start, end)`` of ``markdown`` touch.
+    """First and last page the text of ``markdown[start:end]`` sits on.
 
-    ``None`` when the markdown has no markers. Text before the first marker counts as its page.
+    Whitespace and marker lines at the edges of the span are not text, so a span that runs into
+    the next page's marker stays on its own page. ``None`` when the markdown has no markers.
+    Text before the first marker counts as its page.
     """
-    markers = [(match.start(), int(match.group(1))) for match in PAGE_MARKER_RE.finditer(markdown)]
-    if not markers:
+    matches = list(PAGE_MARKER_RE.finditer(markdown))
+    if not matches:
         return None
-    return _page_at(markers, start), _page_at(markers, max(start, end - 1))
+    markers = [(match.start(), int(match.group(1))) for match in matches]
+    spans = [(match.start(), match.end()) for match in matches]
+    first, last = _text_edges(markdown, spans, start, end)
+    return _page_at(markers, first), _page_at(markers, last)
+
+
+def _text_edges(
+    markdown: str, marker_spans: list[tuple[int, int]], start: int, end: int
+) -> tuple[int, int]:
+    """Offsets of the first and last text character in ``[start, end)`` (or ``start`` if none)."""
+
+    def marker_at(offset: int) -> tuple[int, int] | None:
+        return next(((s, e) for s, e in marker_spans if s <= offset < e), None)
+
+    first = start
+    while first < end:
+        skipped = marker_at(first)
+        if skipped is not None:
+            first = skipped[1]
+        elif markdown[first].isspace():
+            first += 1
+        else:
+            break
+    last = end - 1
+    while last >= first:
+        skipped = marker_at(last)
+        if skipped is not None:
+            last = skipped[0] - 1
+        elif markdown[last].isspace():
+            last -= 1
+        else:
+            break
+    return (first, last) if last >= first else (start, start)
 
 
 def _page_at(markers: list[tuple[int, int]], offset: int) -> int:

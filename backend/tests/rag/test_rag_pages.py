@@ -47,6 +47,14 @@ def test_a_span_that_ends_at_the_next_marker_stays_on_the_earlier_page():
     assert page_range(MARKED, start, end) == (1, 1)
 
 
+def test_a_span_that_runs_into_the_next_marker_only_counts_its_own_text():
+    # The chunk ends with the page 2 marker and blank lines: its text is on page 1 only.
+    start = MARKED.index("AAA")
+    end = MARKED.index("BBB")
+
+    assert page_range(MARKED, start, end) == (1, 1)
+
+
 def test_markdown_without_markers_has_no_page_range():
     assert page_range("# Title\n\nsome text", 0, 4) is None
 
