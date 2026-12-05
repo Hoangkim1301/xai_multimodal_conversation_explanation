@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from src.config.settings import settings
+from src.rag import availability
 from src.rag.core.format import format_passages
 from src.rag.core.ingest import (
     CancelCheck,
@@ -26,6 +27,7 @@ from src.rag.core.ingest import (
 from src.rag.core.rerank import rerank_mode, retrieve_reranked
 from src.rag.core.retrieval import build_retriever, plan_retrieval
 from src.rag.core.types import Chunk, Chunker, DocumentSummary, RagConfig, Scope
+from src.rag.telemetry import retrieval_span
 
 PDF_OFF_MESSAGE = (
     "PDF parsing is not available with RAG_PARSER=text. Upload a .md or .txt file instead."
@@ -116,17 +118,20 @@ def ingest_content(
     if current.embedder is None:
         raise RagUnavailable("Ingest needs an embedding model: set RAG_EMBED_MODEL.")
     is_pdf = source.lower().endswith(".pdf")
-    return ingest_bytes(
-        source=source,
-        content=content,
-        scope=scope,
-        chunker=current.chunker,
-        embedder=current.embedder,
-        store=current.store,
-        parser=pdf_parser() if is_pdf else None,
-        progress=progress,
-        cancel=cancel,
-    )
+    try:
+        return ingest_bytes(
+            source=source,
+            content=content,
+            scope=scope,
+            chunker=current.chunker,
+            embedder=current.embedder,
+            store=current.store,
+            parser=pdf_parser() if is_pdf else None,
+            progress=progress,
+            cancel=cancel,
+        )
+    finally:
+        availability.invalidate()
 
 
 def rechunk_stored_document(ref: str) -> IngestResult:
@@ -173,7 +178,10 @@ def list_documents() -> list[DocumentSummary]:
 
 
 def delete_document(document_id: str) -> bool:
-    return runtime().store.delete_document(document_id)
+    try:
+        return runtime().store.delete_document(document_id)
+    finally:
+        availability.invalidate()
 
 
 def pdf_parser() -> Parser:
@@ -225,8 +233,12 @@ def retrieve(query: str, config: RagConfig) -> tuple[list[Chunk], str]:
     return outcome.chunks, rerank_mode(plan.mode, config.reranker, outcome)
 
 
-def search_passages(query: str, model_id: str | None) -> str:
-    """Formatted, cited passages for ``query`` in the scope of ``model_id``."""
+def search_passages(query: str, model_id: str | None) -> tuple[str, dict[str, Any]]:
+    """Cited passages for ``query`` in the scope of ``model_id``, within the token budget.
+
+    Returns the text the model reads and the structured result attached to its ToolMessage
+    (``artifact``), which the history summary reads later. Each search is one Langfuse span.
+    """
     config = RagConfig(
         scope=Scope.for_model(model_id),
         top_k=settings.rag_top_k,
@@ -234,8 +246,28 @@ def search_passages(query: str, model_id: str | None) -> str:
         rrf_k=settings.rag_rrf_k,
         reranker=settings.rag_reranker,
     )
-    chunks, mode = retrieve(query, config)
-    return format_passages(chunks, mode=mode, max_chars=settings.rag_tool_max_chars)
+    max_tokens = settings.rag_tool_max_tokens
+    with retrieval_span(query, config, max_tokens) as span:
+        chunks, mode = retrieve(query, config)
+        formatted = format_passages(chunks, mode=mode, max_tokens=max_tokens)
+        shown = chunks[: formatted.included]
+        span.update(
+            output={
+                "mode": mode,
+                "retrieved": len(chunks),
+                "shown": formatted.included,
+                "chunk_ids": [chunk.chunk_id for chunk in shown],
+            }
+        )
+    artifact = {
+        "query": query,
+        "mode": mode,
+        "passages": [
+            {"number": number, "source": chunk.source, "chunk_id": chunk.chunk_id}
+            for number, chunk in enumerate(shown, start=1)
+        ],
+    }
+    return formatted.text, artifact
 
 
 def _build_runtime() -> RagRuntime:

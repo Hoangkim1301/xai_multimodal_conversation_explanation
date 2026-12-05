@@ -49,7 +49,9 @@ def test_chunk_id_is_document_id_and_position():
 
 
 def test_passages_are_numbered_with_source_offsets_and_mode():
-    out = format_passages([_chunk(1, "SHAP is additive.", start=10)], mode="dense", max_chars=6000)
+    out = format_passages(
+        [_chunk(1, "SHAP is additive.", start=10)], mode="dense", max_tokens=1500
+    ).text
 
     assert "mode: dense" in out
     assert "[1] notes.md (chars 10-27)" in out
@@ -57,7 +59,7 @@ def test_passages_are_numbered_with_source_offsets_and_mode():
 
 
 def test_empty_result_says_no_passages_were_found():
-    out = format_passages([], mode="dense", max_chars=6000)
+    out = format_passages([], mode="dense", max_tokens=1500).text
 
     assert "no passages" in out.lower()
 
@@ -65,7 +67,7 @@ def test_empty_result_says_no_passages_were_found():
 def test_output_never_exceeds_the_character_budget():
     chunks = [_chunk(i, "x" * 500, start=i * 500) for i in range(20)]
 
-    out = format_passages(chunks, mode="dense", max_chars=1200)
+    out = format_passages(chunks, mode="dense", max_tokens=300).text
 
     assert len(out) <= 1200
     assert "[1]" in out
@@ -73,7 +75,7 @@ def test_output_never_exceeds_the_character_budget():
 
 
 def test_a_single_oversized_passage_is_cut_to_the_budget():
-    out = format_passages([_chunk(1, "y" * 5000)], mode="dense", max_chars=800)
+    out = format_passages([_chunk(1, "y" * 5000)], mode="dense", max_tokens=200).text
 
     assert len(out) <= 800
     assert "[1]" in out

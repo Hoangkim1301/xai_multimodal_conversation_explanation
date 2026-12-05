@@ -1,19 +1,40 @@
-"""Turn retrieved chunks into the text the agent reads, within a character budget."""
+"""Turn retrieved chunks into the text the agent reads, within a token budget."""
 
+import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from src.rag.core.types import Chunk
 
+CHARS_PER_TOKEN = 4
+"""The token estimate: one token per four characters. A plain estimate, not a tokenizer, so the
+budget is the same for every model. It is a character budget of ``4 * max_tokens``."""
 
-def format_passages(chunks: Sequence[Chunk], *, mode: str, max_chars: int) -> str:
-    """Numbered, citable passages. The result never exceeds ``max_chars``.
 
-    Each passage carries its source file and character offsets so the agent can cite it.
-    The first line names the retrieval mode that ran, so a degraded search is visible.
+def estimate_tokens(text: str) -> int:
+    """Estimated tokens in ``text``, rounded up (``len(text) / CHARS_PER_TOKEN``)."""
+    return math.ceil(len(text) / CHARS_PER_TOKEN)
+
+
+@dataclass(frozen=True)
+class FormattedPassages:
+    text: str
+    included: int
+    """How many leading chunks are shown in ``text``; the first ``included`` numbers."""
+
+
+def format_passages(chunks: Sequence[Chunk], *, mode: str, max_tokens: int) -> FormattedPassages:
+    """Numbered, citable passages whose estimated tokens never exceed ``max_tokens``.
+
+    Each passage carries its source file and character offsets so the agent can cite it. The
+    first line names the retrieval mode that ran, so a degraded search is visible. Passages are
+    kept in rank order and only a prefix is shown: a passage that does not fit is dropped whole,
+    except that a first passage too large for the budget is cut and marked with "...".
     """
+    max_chars = max_tokens * CHARS_PER_TOKEN
     header = f"Document search (mode: {mode})."
     if not chunks:
-        return f"{header} No passages matched the query."
+        return FormattedPassages(f"{header} No passages matched the query."[:max_chars], 0)
 
     body: list[str] = []
     used = len(header)
@@ -37,7 +58,8 @@ def format_passages(chunks: Sequence[Chunk], *, mode: str, max_chars: int) -> st
     omitted = len(chunks) - included
     if omitted:
         body.append(_omitted_note(omitted))
-    return (header + "".join(body))[:max_chars]
+    text = (header + "".join(body))[:max_chars]
+    return FormattedPassages(text, included)
 
 
 def _block(number: int, chunk: Chunk) -> str:

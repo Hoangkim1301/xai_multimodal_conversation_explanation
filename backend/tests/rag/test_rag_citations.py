@@ -27,13 +27,13 @@ def _chunk(section: str = "") -> Chunk:
 
 
 def test_a_citation_names_the_section_path_when_there_is_one():
-    out = format_passages([_chunk("2 Method > 2.1 Explainers")], mode="dense", max_chars=6000)
+    out = format_passages([_chunk("2 Method > 2.1 Explainers")], mode="dense", max_tokens=1500).text
 
     assert "[1] paper.pdf, section 2 Method > 2.1 Explainers (chars 10-40)" in out
 
 
 def test_a_citation_without_a_section_keeps_the_plain_form():
-    out = format_passages([_chunk()], mode="dense", max_chars=6000)
+    out = format_passages([_chunk()], mode="dense", max_tokens=1500).text
 
     assert "[1] paper.pdf (chars 10-40)" in out
     assert "section" not in out

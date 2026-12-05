@@ -7,6 +7,7 @@ from rag_fakes import FakeEmbedder, InMemoryStore
 
 from src.config.settings import settings
 from src.rag import service
+from src.rag.core.format import estimate_tokens
 from src.rag.core.ingest import ingest_bytes
 from src.rag.core.types import Scope
 from src.rag.plugin import search_documents
@@ -133,10 +134,10 @@ def test_a_slow_search_times_out_with_an_error_string(runtime_with, monkeypatch)
     assert time.monotonic() - started < 1.0
 
 
-def test_returned_text_stays_within_the_configured_budget(runtime_with, monkeypatch):
+def test_returned_text_stays_within_the_configured_token_budget(runtime_with, monkeypatch):
     runtime_with()
-    monkeypatch.setattr(settings, "rag_tool_max_chars", 150)
+    monkeypatch.setattr(settings, "rag_tool_max_tokens", 38)
 
     text = search_documents.invoke({"query": "feature"})
 
-    assert len(text) <= 150
+    assert estimate_tokens(text) <= 38

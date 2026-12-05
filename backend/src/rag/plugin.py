@@ -5,23 +5,26 @@ Postgres and embedding libraries) only when a search runs.
 """
 
 import concurrent.futures
-from typing import Annotated
+import contextvars
+from typing import Annotated, Any
 
 from langchain_core.tools import InjectedToolArg, tool
 
 from src.agent.plugins import Plugin, PluginUnavailable
 from src.config.settings import settings
+from src.rag import availability
 from src.rag.api import router as rag_router
+from src.rag.history import summarise_stale_search_results
 
 _SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="rag-search")
 
 
-@tool(parse_docstring=True)
+@tool(parse_docstring=True, response_format="content_and_artifact")
 def search_documents(
     query: str,
     # Injected by XAIToolGuard from the turn's selected model, so the model cannot pick the scope.
     model_id: Annotated[str | None, InjectedToolArg] = None,
-) -> str:
+) -> tuple[str, Any]:
     """Search the uploaded documents (papers, method descriptions, notes) for passages.
 
     Use when the user asks what a document says, or asks for a source or citation.
@@ -34,13 +37,15 @@ def search_documents(
     from src.rag.service import search_passages
 
     timeout = settings.rag_tool_timeout_s
-    future = _SEARCH_POOL.submit(search_passages, query, model_id)
+    # A copied context carries the caller's Langfuse trace into the worker thread.
+    context = contextvars.copy_context()
+    future = _SEARCH_POOL.submit(context.run, search_passages, query, model_id)
     try:
         return future.result(timeout=timeout)
     except concurrent.futures.TimeoutError:
-        return f"ERROR: document search timed out after {timeout:g} seconds."
+        return f"ERROR: document search timed out after {timeout:g} seconds.", None
     except Exception as exc:  # the agent relays the message; a failed search never ends a turn
-        return f"ERROR: document search failed: {exc}"
+        return f"ERROR: document search failed: {exc}", None
 
 
 def _startup_check() -> None:
@@ -62,4 +67,6 @@ PLUGIN = Plugin(
     ),
     routes=rag_router,
     startup_check=_startup_check,
+    active=availability.documents_indexed,
+    history=summarise_stale_search_results,
 )

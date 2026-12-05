@@ -8,7 +8,7 @@ its own reply.
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, hook_config
@@ -30,6 +30,7 @@ from src.agent.model_routing import (
     build_runtime_model_catalog,
     resolve_model_for_state,
 )
+from src.agent.plugins import Plugin, turn_plugins
 from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
@@ -112,6 +113,10 @@ class TurnContext(AgentMiddleware):
     request, from the graph state and the run context (`runtime.context`).
     """
 
+    def __init__(self, plugins: Sequence[Plugin] = ()) -> None:
+        super().__init__()
+        self._plugins = tuple(plugins)
+
     @hook_config(can_jump_to=["end"])
     def before_model(self, state, runtime):
         if _turn_model_calls(list(state.get("messages", []))) >= MAX_MODEL_CALLS:
@@ -121,17 +126,27 @@ class TurnContext(AgentMiddleware):
             return {"messages": [reply], "jump_to": "end"}
         return None
 
-    @staticmethod
-    def _model_request(request, messages):
-        """The request with this turn's model, prompt and messages, plus the Langfuse prompt."""
+    def _model_request(self, request, messages):
+        """The request with this turn's model, prompt, tools and messages, plus the Langfuse
+        prompt. Plugins decide the skills and the tools of this call; their history transforms
+        shorten the messages the model sees."""
         catalog = request.state.get("model_catalog") or build_runtime_model_catalog()
-        prompt_text, langfuse_prompt = resolve_system_prompt(catalog)
-        run_request = request.override(
-            model=create_llm(),
-            system_message=SystemMessage(content=prompt_text),
-            messages=without_image_payloads(messages),
-        )
-        return run_request, langfuse_prompt
+        turn = turn_plugins(self._plugins)
+        prompt_text, langfuse_prompt = resolve_system_prompt(catalog, turn.skills)
+        view = without_image_payloads(messages)
+        for plugin in self._plugins:
+            if plugin.history is not None:
+                view = plugin.history(view)
+        overrides: dict[str, Any] = {
+            "model": create_llm(),
+            "system_message": SystemMessage(content=prompt_text),
+            "messages": view,
+        }
+        if turn.hidden_tools:
+            overrides["tools"] = [
+                tool for tool in request.tools if _tool_name(tool) not in turn.hidden_tools
+            ]
+        return request.override(**overrides), langfuse_prompt
 
     def wrap_model_call(self, request, handler):
         context = _run_context(request)
@@ -173,6 +188,13 @@ class TurnContext(AgentMiddleware):
             normalize_ai_message_content(last), llm_config().agent_model
         )
         return {"messages": [normalized]}
+
+
+def _tool_name(tool: Any) -> str | None:
+    """Name of a bound tool: a BaseTool, or a provider tool dict."""
+    if isinstance(tool, dict):
+        return tool.get("name")
+    return getattr(tool, "name", None)
 
 
 def _turn_messages(messages: list) -> list:

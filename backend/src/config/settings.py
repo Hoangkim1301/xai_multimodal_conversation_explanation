@@ -98,9 +98,10 @@ class Settings(BaseSettings):
     rag_reranker_base_url: str = Field(default="", validation_alias="RAG_RERANKER_BASE_URL")
     # Seconds before a reranker is skipped. Keep it well below RAG_TOOL_TIMEOUT_S.
     rag_reranker_timeout_s: float = Field(default=5.0, validation_alias="RAG_RERANKER_TIMEOUT_S")
-    # Bounds on the search tool: seconds before it gives up, and characters it may return.
+    # Bounds on the search tool: seconds before it gives up, and tokens it may return.
     rag_tool_timeout_s: float = Field(default=10.0, validation_alias="RAG_TOOL_TIMEOUT_S")
-    rag_tool_max_chars: int = Field(default=6000, validation_alias="RAG_TOOL_MAX_CHARS")
+    # Estimated tokens (one per four characters) of passages returned to the model per search.
+    rag_tool_max_tokens: int = Field(default=1500, ge=1, validation_alias="RAG_TOOL_MAX_TOKENS")
     # Upload routes (src/rag/api.py): largest accepted file, and concurrent ingest jobs.
     rag_max_upload_mb: int = Field(default=50, validation_alias="RAG_MAX_UPLOAD_MB")
     rag_ingest_workers: int = Field(default=1, validation_alias="RAG_INGEST_WORKERS")

@@ -49,7 +49,7 @@ def test_a_pdf_ingested_into_postgres_is_cited_with_its_section_path(
     monkeypatch.setattr(settings, "rag_retriever", "dense")
     result = service.ingest_file(_pdf_path(tmp_path), Scope.global_only())
 
-    text = service.search_passages(
+    text, _artifact = service.search_passages(
         "SHAP attributes each prediction to its input features using Shapley values", None
     )
 

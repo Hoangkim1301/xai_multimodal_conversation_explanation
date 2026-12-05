@@ -17,7 +17,7 @@ from src.agent.middleware import ToolSelectedEvents, TurnContext, XAIToolGuard, 
 from src.agent.model_routing import build_runtime_model_catalog
 from src.agent.state import AgentState
 from src.agent.thread_context import get_active_image_instance_id
-from src.agent.tools.registry import TOOLS
+from src.agent.tools.registry import LOADED_PLUGINS, TOOLS
 
 
 def prepare_turn(state: AgentState, runtime: Runtime[XAIContext]) -> dict:
@@ -36,7 +36,7 @@ def build_agent():
     return create_agent(
         model=create_llm(),
         tools=TOOLS,
-        middleware=[TurnContext(), XAIToolGuard(), ToolSelectedEvents()],
+        middleware=[TurnContext(plugins=LOADED_PLUGINS), XAIToolGuard(), ToolSelectedEvents()],
         state_schema=AgentState,
         context_schema=XAIContext,
         name="simxai_agent",

@@ -8,10 +8,11 @@ connection or import cost.
 
 import importlib
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from langchain_core.messages import BaseMessage
 from langchain_core.tools import BaseTool
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,13 @@ class PluginUnavailable(Exception):
 
 @dataclass(frozen=True)
 class Plugin:
-    """What a plugin contributes. ``routes`` is a FastAPI router (mounted by ``api/``)."""
+    """What a plugin contributes. ``routes`` is a FastAPI router (mounted by ``api/``).
+
+    ``active`` and ``history`` are per model call, not per process. ``active`` (cached by the
+    plugin, it may read a store) decides whether the plugin's tools and ``skill`` are offered
+    on that call; None means always. ``history`` rewrites the messages the model sees; the
+    stored messages are not changed.
+    """
 
     name: str
     tools: list[BaseTool] = field(default_factory=list)
@@ -33,6 +40,44 @@ class Plugin:
     settings: Any = None
     routes: Any = None
     startup_check: Callable[[], None] | None = None
+    active: Callable[[], bool] | None = None
+    history: Callable[[list[BaseMessage]], list[BaseMessage]] | None = None
+
+
+@dataclass(frozen=True)
+class TurnPlugins:
+    """What the loaded plugins add to one model call."""
+
+    hidden_tools: frozenset[str] = frozenset()
+    """Tool names of inactive plugins: left out of the call's tool list."""
+    skills: tuple[str, ...] = ()
+    """Skill texts of active plugins, in plugin order."""
+
+
+def turn_plugins(plugins: Iterable[Plugin]) -> TurnPlugins:
+    """Resolve each plugin's ``active`` gate for one model call. A failing gate counts as
+    inactive, so a broken store never breaks a turn."""
+    hidden: set[str] = set()
+    skills: list[str] = []
+    for plugin in plugins:
+        if _is_active(plugin):
+            if plugin.skill:
+                skills.append(plugin.skill)
+        else:
+            hidden.update(tool.name for tool in plugin.tools)
+    return TurnPlugins(frozenset(hidden), tuple(skills))
+
+
+def _is_active(plugin: Plugin) -> bool:
+    if plugin.active is None:
+        return True
+    try:
+        return bool(plugin.active())
+    except Exception:
+        logger.warning(
+            "plugin %s availability check failed; it is left out", plugin.name, exc_info=True
+        )
+        return False
 
 
 def load_plugins(registry: Mapping[str, tuple[str, bool]]) -> list[Plugin]:
