@@ -274,7 +274,7 @@ def run_experiment(
     verified = sum(q.verified for q in questions)
     description = (
         f"Retrieval only, no agent: {config.label()} on {config.scope}; "
-        f"{verified} of {len(questions)} questions human-verified"
+        f"{verified} of {len(questions)} questions verified (checked against the PDFs by an LLM at the user's request, not by a human)"
     )
     kwargs: dict[str, Any] = {"python": python} if python else {}
     with RetrievalServer(backend_dir=backend_dir, **kwargs) as server:

@@ -50,7 +50,7 @@ questions:
     quote: For example, domain experts may expect or prefer a somewhat larger and sophisticated model—which confirms facts
       they know—over a smaller, more opaque one.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-004
   question: According to the deep Taylor LRP rules, what condition on R_i indicates that an input variable is relevant for
     a positive prediction?
@@ -65,7 +65,7 @@ questions:
     quote: These rules produce for positive predictions a positive heatmp, where input variables are deemed relevant if $R_i
       > 0$ or irrelevant if $R_i = 0$.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-005
   question: At which conference and in what year was the SHAP paper by Lundberg and Lee presented?
   type: factual
@@ -308,7 +308,7 @@ questions:
   - document: doshi_velez_kim.pdf
     quote: Here, we define *cognitive chunks* to be the basic units of explanation.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-022
   question: In the linear model analysis of the sanity checks paper, what does the gradient explanation equal for a model
     defined as the dot product of weights and input?
@@ -349,7 +349,7 @@ questions:
   - document: montavon_review.pdf
     quote: The LRP-$\alpha_1\beta_0$ and LRP-$\alpha_2\beta_1$ rules were shown to work well on image classification [34]
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-025
   question: What GPU hardware is used for V-CECE experiments and what is the average memory usage?
   type: factual
@@ -551,7 +551,7 @@ questions:
     quote: Our open-source implementation is available at https://github.com/microsoft/DiCE which can be used to generate
       counterfactual examples for any other dataset or ML model.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-039
   question: What is the premise required for GEEEX to satisfy the Completeness property?
   type: factual
@@ -594,7 +594,7 @@ questions:
     quote: Therefore, we use a *hinge*-loss function that ensures zero penalty as long as $f(c)$ is above a fixed threshold
       above $0.5$ when the desired class is $1$ (and below a fixed threshold when the desired class is $0$).
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-042
   question: What minimum training accuracy did the authors require when training models on randomly permuted labels in the
     data randomization test of the sanity checks paper?
@@ -735,7 +735,7 @@ questions:
   - document: sanity_checks.pdf
     quote: The final test set accuracy of this model is 99.2 percent.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-052
   question: What type of experiment is depicted in Figure 19 of the sanity checks?
   type: factual
@@ -845,7 +845,7 @@ questions:
   - document: sanity_checks.pdf
     quote: 'The weight initialization scheme followed was a truncated normal distribution (mean: 0, std: 0.01).'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: fact-060
   question: Which optimization algorithm did the authors use in TensorFlow to train the neural network models for the DiverseCF
     experiments?
@@ -930,20 +930,6 @@ questions:
     quote: '| Show as a potential feature | 12 out of 27 | 25 out of 27 |'
   drafted_by: qwen-3.8-27b
   verified: false
-- id: table-005
-  question: In the Runway class textual explanation table from the Grad-CAM paper, what negative concept corresponds to neuron
-    ID 404?
-  type: table
-  gold:
-  - document: gradcam.pdf
-    page_start: 20
-    page_end: 20
-    section_prefix: 3. Visual Question Answering (VQA) > (b) Runway
-  evidence:
-  - document: gradcam.pdf
-    quote: '| 225 | Airplane | 404 | Swimming Pool |'
-  drafted_by: qwen-3.8-27b
-  verified: false
 - id: table-006
   question: In the comparison table of saliency methods in the sanity checks paper, which method is listed in the column immediately
     before Edge Detector?
@@ -997,7 +983,7 @@ questions:
   - document: integrated_gradients.pdf
     quote: '| LRP | $x_1 = 1.5,\ x_2 = -0.5$ |'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: table-010
   question: What is the average number of semantic edits and success rate for V-CECE Local on Visual Genome with ResNet18?
   type: table
@@ -1010,7 +996,7 @@ questions:
   - document: vcece.pdf
     quote: '| V.CECE$_{\text{Local}}$ | **2.53** | 96.41 | **2.06** | 96.59 | **2.68** | 93.36 | ✓ |'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: table-011
   question: What is the deep Taylor LRP propagation rule for pixel intensities bounded in the interval [l_i, h_i] where l_i
     ≤ 0 ≤ h_i?
@@ -1052,7 +1038,7 @@ questions:
   - document: gradcam.pdf
     quote: '| Grad-CAM with Deconv ReLU | 83.95 |'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: table-014
   question: What is the top-1 localization error for the Grad-CAM variant that uses Guided ReLU?
   type: table
@@ -1079,7 +1065,7 @@ questions:
   - document: gradcam.pdf
     quote: '| Grad-CAM with Absolute gradients | 58.19 |'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: table-016
   question: What percentage of participants preferred SIMXAI overall in the pairwise comparison of the user study?
   type: table
@@ -1106,7 +1092,7 @@ questions:
   - document: montavon_review.pdf
     quote: '| Real values ($x_i \in \mathbb{R}$) | $R_i = \frac{w^+_{ij}}{\sum_j w^+_{ij}} R_j$ |'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: table-018
   question: What top-1 localization error does Grad-CAM achieve on the ILSVRC-15 validation set using VGG-16?
   type: table
@@ -1132,27 +1118,7 @@ questions:
   - document: simxai.pdf
     quote: '| Q4 Chatbot kept track of conversation context | Context Awareness | 3.13 ± 1.31 | 4.37 ± 0.93 |'
   drafted_by: qwen-3.8-27b
-  verified: false
-- id: table-020
-  question: Which positive neuron concepts were identified by Grad-CAM for the 'Book-store' class in the Places365 textual
-    explanation experiment?
-  type: table
-  gold:
-  - document: gradcam.pdf
-    page_start: 11
-    page_end: 11
-    section_prefix: 8 Grad-CAM for Image Captioning and VQA > 8.1 Image Captioning
-  evidence:
-  - document: gradcam.pdf
-    quote: '| 78 | Book |
-
-      | 518 | Shelf |
-
-      | 517 | Shelf |
-
-      | 158 | Shelf |'
-  drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-001
   question: How do LIME and DeepLIFT each relate to the class of additive feature attribution methods in the SHAP framework?
   type: multi_section
@@ -1199,7 +1165,7 @@ questions:
 
       $$- \lambda_2 \, \texttt{dpp\_diversity}(c_1, \ldots, c_k). \tag{4}$$'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-003
   question: How does V-CECE determine the order in which edits are applied, and what effect does the thinking module have
     on Claude 3.7 Sonnet's performance?
@@ -1291,7 +1257,7 @@ questions:
     quote: The LIME choices for these parameters are made heuristically; using these choices, Equation 2 does not recover
       the Shapley values.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-007
   question: How does the SHAP framework relate DeepLIFT to Shapley values, and what assumptions does DeepLIFT make that limit
     its approximation accuracy?
@@ -1358,7 +1324,7 @@ questions:
     quote: Explanations that do not depend on model parameters or training data might still depend on the model architecture
       and thus provide some useful information about the prior incorporated in the model architecture.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-010
   question: What advantage does DiverseCF demonstrate over MixedIntegerCF when explaining linear models, and what assumption
     about model access limits the DiverseCF framework?
@@ -1381,7 +1347,7 @@ questions:
     quote: First, our method assumes knowledge of the gradient of the ML model. It is useful to construct methods that can
       work for fully *black-box* ML models.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-011
   question: What does the GEEEX proof of Completeness suggest about optimizing explanation quality, and how does Appendix
     C address the apparent contradiction of using one-sample gradient estimators?
@@ -1470,7 +1436,7 @@ questions:
     quote: SHAP values provide the unique additive feature importance measure that adheres to Properties 1-3 and uses conditional
       expectations to define simplified inputs.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-015
   question: What is the pixel-flipping method described in Section 7.2, and what unexpected behavior did Lapuschkin et al.
     observe in Fisher vector classifiers in Section 8.1?
@@ -1492,7 +1458,7 @@ questions:
     quote: The deep neural network looks at the contour of the actual horse, whereas the Fisher vector model (of more rudimentary
       structure and trained with less data) relies mostly on a copyright tag, that happens to be present on many horse images.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-016
   question: What is the role of the 1-NN classifier in DiCE's evaluation framework, and how does the number of training examples
     compare to LIME's approach?
@@ -1513,7 +1479,7 @@ questions:
     quote: Note that our 1-NN classifiers are based on only $k \approx 10$ counterfactuals, while LIME's linear classifiers
       are based on 5,000 samples.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: multi-017
   question: What pixel expansion is applied to bounding boxes in the V-CECE generative component, and what is the most common
     number of steps for label flipping with Claude 3.5 Sonnet?
@@ -1602,7 +1568,7 @@ questions:
     quote: Across 30 completed sessions, integrating SIMXAI into TALKTOMODEL improved both objective task performance and
       subjective user experience.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-001
   question: Both papers address the problem of gradient saturation. How do they each describe this issue and how does it motivate
     their respective methods?
@@ -1666,48 +1632,7 @@ questions:
     quote: Our method requires no modification to the original network and is extremely simple to implement; it just needs
       a few calls to the standard gradient operator.
   drafted_by: qwen-3.8-27b
-  verified: false
-- id: cross-004
-  question: How do the two papers differ in their assessment of whether visual explanations can be trusted to reflect the
-    underlying model's behavior?
-  type: cross_document
-  gold:
-  - document: sanity_checks.pdf
-    page_start: 1
-    page_end: 1
-    section_prefix: Sanity Checks for Saliency Maps > Abstract
-  - document: gradcam.pdf
-    page_start: 8
-    page_end: 8
-    section_prefix: 5 Evaluating Visualizations > 5.3 Faithfulness vs. Interpretability
-  evidence:
-  - document: sanity_checks.pdf
-    quote: reliance, solely, on visual assessment can be misleading
-  - document: gradcam.pdf
-    quote: This shows that Grad-CAM is more faithful to the original model compared to prior methods.
-  drafted_by: qwen-3.8-27b
-  verified: false
-- id: cross-005
-  question: How do the user studies in SimXAI and LIME differ in terms of participant recruitment and the specific tasks participants
-    were asked to perform?
-  type: cross_document
-  gold:
-  - document: simxai.pdf
-    page_start: 7
-    page_end: 7
-    section_prefix: 6 GUS-based system comparison > 6.2 User study > 6.2.1 Setup
-  - document: lime.pdf
-    page_start: 7
-    page_end: 7
-    section_prefix: 6. EVALUATION WITH HUMAN SUBJECTS > 6.2 Can users select the best classifier?
-  evidence:
-  - document: simxai.pdf
-    quote: We recruited 30 lay participants via Prolific
-  - document: lime.pdf
-    quote: We recruit human subjects on Amazon Mechanical Turk – by no means machine learning experts, but instead people
-      with basic knowledge about religion
-  drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-006
   question: How does SimXAI define faithfulness in its evaluation suite, and what does Theorem 1 in the SHAP paper establish
     about the class of additive feature attribution methods?
@@ -1728,7 +1653,7 @@ questions:
   - document: shap.pdf
     quote: Theorem 1 shows that there is only one possible additive feature attribution method
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-007
   question: How does the SHAP paper classify LIME within its unified theoretical framework, and what was LIME's own stated
     primary contribution as described in the LIME paper?
@@ -1771,7 +1696,7 @@ questions:
     quote: we present a unified framework for interpreting predictions, SHAP (SHaPley Additive exPlanations). SHAP assigns
       each feature an importance value for a particular prediction.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-009
   question: The Grad-CAM paper introduces both Grad-CAM and Guided Grad-CAM as its main contributions. According to the sanity
     checks paper, which of these two methods pass the proposed randomization tests and which fail?
@@ -1793,7 +1718,7 @@ questions:
     quote: We combine Grad-CAM with existing fine-grained visualizations to create a high-resolution class-discriminative
       visualization, Guided Grad-CAM
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-010
   question: The Grad-CAM paper uses Guided Backpropagation as a component to create Guided Grad-CAM. What does the sanity
     checks paper find about Guided Backpropagation's sensitivity to model parameters, and what implication does this have
@@ -1837,7 +1762,7 @@ questions:
     quote: Unfortunately, Deconvolution networks (DeConvNets), and Guided back-propagation violate Sensitivity(a). This is
       because these methods back-propagate through a ReLU node only if the ReLU is turned on at the input.
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-012
   question: What central tradeoff does each paper identify as the key challenge in its explanation method?
   type: cross_document
@@ -1878,7 +1803,7 @@ questions:
   - document: shap.pdf
     quote: 'Additive feature attribution methods have an explanation model that is a linear function of binary variables:'
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: cross-014
   question: What type of XAI method does SimXAI cite as an example of feature-attribution methods it can access, and what
     does that method assign to each feature according to its original paper?
@@ -1905,14 +1830,14 @@ questions:
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-004
   question: How long does LIME take to explain a single prediction from a CatBoost model trained on the Cityscapes dataset?
   type: unanswerable
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-001
   question: How many Tesla V100 accelerators were used to train the VGG-16 model on the Places365 dataset?
   type: unanswerable
@@ -1926,14 +1851,14 @@ questions:
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-006
   question: What is the F1 score of LIME for trustworthiness when applied to LightGBM models on the Spambase dataset?
   type: unanswerable
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-007
   question: What is the agreement rate between SHAP values and human explanations when applied to a CatBoost model on the
     Caltech-UCSD Birds dataset?
@@ -1941,7 +1866,7 @@ questions:
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-002
   question: What is the comparison between SimXAI and DeepMind's Explainable AI toolkit?
   type: unanswerable
@@ -1956,7 +1881,7 @@ questions:
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-009
   question: What is the exact number of training epochs used for the MLP model on Caltech-UCSD Birds?
   type: unanswerable
@@ -1978,11 +1903,11 @@ questions:
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
 - id: unans-010
   question: What is the sparsity score achieved by DiCE on the Bank Marketing dataset when k equals 10?
   type: unanswerable
   gold: []
   evidence: []
   drafted_by: qwen-3.8-27b
-  verified: false
+  verified: true
