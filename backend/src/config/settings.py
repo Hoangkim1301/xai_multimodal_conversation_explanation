@@ -64,6 +64,21 @@ class Settings(BaseSettings):
     rag_embed_dim: int = Field(default=1024, validation_alias="RAG_EMBED_DIM")
     rag_chunk_size: int = Field(default=1000, validation_alias="RAG_CHUNK_SIZE")
     rag_chunk_overlap: int = Field(default=150, validation_alias="RAG_CHUNK_OVERLAP")
+    # Ingest-time switches. PDF parser: vlm (page images to a vision model), pdfplumber (text
+    # layer) or text (no PDFs; .md and .txt are always read as text). Chunker: fixed (characters)
+    # or structure (by heading). Each combination is recorded with the document; rechunk
+    # re-applies RAG_CHUNKER to the stored markdown.
+    rag_parser: Literal["vlm", "pdfplumber", "text"] = Field(
+        default="vlm", validation_alias="RAG_PARSER"
+    )
+    rag_chunker: Literal["fixed", "structure"] = Field(
+        default="structure", validation_alias="RAG_CHUNKER"
+    )
+    # Vision model for RAG_PARSER=vlm. Empty model: the agent model. Empty URL: LLM_BASE_URL.
+    rag_parser_model: str = Field(default="", validation_alias="RAG_PARSER_MODEL")
+    rag_parser_base_url: str = Field(default="", validation_alias="RAG_PARSER_BASE_URL")
+    rag_parser_concurrency: int = Field(default=4, validation_alias="RAG_PARSER_CONCURRENCY")
+    rag_parser_dpi: int = Field(default=110, validation_alias="RAG_PARSER_DPI")
     rag_top_k: int = Field(default=5, validation_alias="RAG_TOP_K")
     # Query-time retriever: dense (vectors), tsvector and bm25 (keyword, BM25 needs pg_textsearch),
     # or hybrid (dense and BM25 fused by RRF). Without an embedder dense and hybrid run as bm25.

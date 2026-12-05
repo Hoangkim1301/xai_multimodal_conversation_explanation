@@ -8,7 +8,7 @@ import math
 import re
 import zlib
 
-from src.rag.core.types import Chunk, DocumentSummary
+from src.rag.core.types import Chunk, DocumentRecord, DocumentSummary
 
 FAKE_DIM = 64
 
@@ -34,10 +34,19 @@ class InMemoryStore:
         self._rows: list[tuple[Chunk, list[float]]] = []
         self.searched_labels: list[tuple[str, ...]] = []
         self.keyword_calls: list[tuple[str, tuple[str, ...]]] = []
+        self._records: dict[str, DocumentRecord] = {}
 
-    def replace_document(self, document_id, chunks, vectors) -> None:
+    def replace_document(self, document_id, chunks, vectors, record=None) -> None:
         self._rows = [row for row in self._rows if row[0].document_id != document_id]
         self._rows.extend(zip(chunks, vectors, strict=True))
+        if record is not None:
+            self._records[document_id] = record
+
+    def get(self, document_id) -> DocumentRecord | None:
+        return self._records.get(document_id)
+
+    def find(self, ref) -> list[DocumentRecord]:
+        return [r for r in self._records.values() if ref in (r.document_id, r.source)]
 
     def dense_search(self, vector, labels, k) -> list[Chunk]:
         self.searched_labels.append(tuple(labels))
@@ -64,6 +73,7 @@ class InMemoryStore:
     def delete_document(self, document_id) -> bool:
         before = len(self._rows)
         self._rows = [row for row in self._rows if row[0].document_id != document_id]
+        self._records.pop(document_id, None)
         return len(self._rows) < before
 
     def keyword_search(self, query, labels, k, engine) -> list[Chunk]:

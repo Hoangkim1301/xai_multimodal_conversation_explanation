@@ -109,18 +109,11 @@ class Chunker(Protocol):
     def split(self, text: str) -> list[Span]: ...
 
 
-class Parser(Protocol):
-    """Turns a source file into markdown. ``name`` is recorded with the document."""
-
-    name: str
-
-    def parse(self, source: str, content: bytes) -> str: ...
-
-
 class DocumentStore(Protocol):
-    def put(self, record: DocumentRecord) -> None:
-        """Insert or replace the record with the same ``document_id``."""
-        ...
+    """Document records: the parsed markdown and switches of each stored document.
+
+    Written by ``ChunkStore.replace_document`` in the same transaction as the chunks.
+    """
 
     def get(self, document_id: str) -> DocumentRecord | None: ...
 
@@ -145,11 +138,18 @@ class DocumentSummary:
     chunks: int
 
 
-class ChunkStore(Protocol):
+class ChunkStore(DocumentStore, Protocol):
     def replace_document(
-        self, document_id: str, chunks: list[Chunk], vectors: list[list[float]]
+        self,
+        document_id: str,
+        chunks: list[Chunk],
+        vectors: list[list[float]],
+        record: DocumentRecord | None = None,
     ) -> None:
-        """Replace every stored chunk of ``document_id`` with ``chunks``, all or nothing."""
+        """Replace every stored chunk of ``document_id`` with ``chunks``, all or nothing.
+
+        When ``record`` is given, its document record is written in the same transaction.
+        """
         ...
 
     def dense_search(self, vector: list[float], labels: tuple[str, ...], k: int) -> list[Chunk]:

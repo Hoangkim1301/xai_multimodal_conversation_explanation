@@ -1,6 +1,10 @@
 """Postgres chunk store: dense search through ``langchain_postgres`` v2 (``PGVectorStore``) and
 keyword search (BM25 from pg_textsearch, tsvector from built-in full-text search) in our own SQL.
 
+Document records (the parsed markdown and the parser and chunker names) live in ``rag_documents``.
+They are written in the same transaction as the chunks, so a document is either fully stored
+with its markdown or not at all.
+
 Every search applies a scope filter on the ``scope`` column; the retriever always passes
 the labels of the call, so another model's documents cannot match. Heavy imports stay
 inside the functions, so importing this module is cheap.
@@ -15,7 +19,7 @@ from typing import Any
 
 from langchain_postgres.v2.indexes import QueryOptions
 
-from src.rag.core.types import Chunk, DocumentSummary
+from src.rag.core.types import Chunk, DocumentRecord, DocumentSummary
 
 TABLE_NAME = "rag_chunks"
 BM25_INDEX = "rag_chunks_bm25"
@@ -173,11 +177,13 @@ class PgChunkStore:
         with psycopg.connect(url, autocommit=True, connect_timeout=5) as conn:
             for statement in keyword_index_statements():
                 conn.execute(statement)
+            conn.execute(_DOCUMENTS_DDL)
         return cls(vector_store, url)
 
-    def replace_document(self, document_id, chunks, vectors) -> None:
+    def replace_document(self, document_id, chunks, vectors, record=None) -> None:
         """Delete the old chunks of ``document_id`` and insert the new ones in one transaction.
 
+        The record (parsed markdown and switches) is written in the same transaction when given.
         The psycopg connection context commits on success and rolls back on any exception,
         so a failed insert keeps the previous copy instead of losing it.
         """
@@ -189,6 +195,24 @@ class PgChunkStore:
                 rows = [_row(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=True)]
                 with conn.cursor() as cursor:
                     cursor.executemany(_INSERT_SQL, rows)
+            if record is not None:
+                conn.execute(_UPSERT_RECORD_SQL, _record_values(record))
+
+    def get(self, document_id: str) -> DocumentRecord | None:
+        records = self._records(" WHERE document_id = %s", (document_id,))
+        return records[0] if records else None
+
+    def find(self, ref: str) -> list[DocumentRecord]:
+        return self._records(
+            " WHERE document_id = %s OR source = %s ORDER BY source, scope", (ref, ref)
+        )
+
+    def _records(self, clause: str, params: tuple) -> list[DocumentRecord]:
+        import psycopg
+
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            rows = conn.execute(_SELECT_RECORDS + clause, params).fetchall()
+        return [DocumentRecord(*row) for row in rows]
 
     def list_documents(self) -> list[DocumentSummary]:
         import psycopg
@@ -204,8 +228,9 @@ class PgChunkStore:
         import psycopg
 
         with psycopg.connect(self._url, connect_timeout=5) as conn:
-            cursor = conn.execute(_DELETE_DOCUMENT_SQL, (document_id,))
-            return cursor.rowcount > 0
+            chunks = conn.execute(_DELETE_DOCUMENT_SQL, (document_id,))
+            record = conn.execute(_DELETE_RECORD_SQL, (document_id,))
+            return chunks.rowcount > 0 or record.rowcount > 0
 
     def dense_search(self, vector, labels, k) -> list[Chunk]:
         if not labels:
@@ -238,6 +263,21 @@ class PgChunkStore:
 # embedding, the metadata columns scope and document_id, and langchain_metadata (JSON) for the
 # remaining fields (source, start, end). TABLE_NAME is a module constant, never user input.
 _DELETE_DOCUMENT_SQL = f"DELETE FROM {TABLE_NAME} WHERE document_id = %s"  # noqa: S608
+_DOCUMENTS_DDL = (
+    "CREATE TABLE IF NOT EXISTS rag_documents ("
+    "document_id TEXT PRIMARY KEY, source TEXT NOT NULL, scope TEXT NOT NULL, "
+    "parser TEXT NOT NULL, chunker TEXT NOT NULL, markdown TEXT NOT NULL, "
+    "updated_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+)
+_DELETE_RECORD_SQL = "DELETE FROM rag_documents WHERE document_id = %s"
+_UPSERT_RECORD_SQL = (
+    "INSERT INTO rag_documents (document_id, source, scope, parser, chunker, markdown) "
+    "VALUES (%s, %s, %s, %s, %s, %s) "
+    "ON CONFLICT (document_id) DO UPDATE SET source = EXCLUDED.source, scope = EXCLUDED.scope, "
+    "parser = EXCLUDED.parser, chunker = EXCLUDED.chunker, markdown = EXCLUDED.markdown, "
+    "updated_at = now()"
+)
+_SELECT_RECORDS = "SELECT document_id, source, scope, parser, chunker, markdown FROM rag_documents"
 _INSERT_SQL = (
     f"INSERT INTO {TABLE_NAME} "  # noqa: S608
     "(chunk_id, content, embedding, scope, document_id, langchain_metadata) "
@@ -252,8 +292,24 @@ _LIST_DOCUMENTS_SQL = (
 
 def _row(chunk: Chunk, vector: list[float]) -> tuple[str, str, str, str, str, str]:
     literal = "[" + ",".join(repr(float(x)) for x in vector) + "]"
-    extra = {"source": chunk.source, "start": chunk.start, "end": chunk.end}
+    extra = {
+        "source": chunk.source,
+        "start": chunk.start,
+        "end": chunk.end,
+        "section": chunk.section,
+    }
     return (chunk.chunk_id, chunk.text, literal, chunk.scope, chunk.document_id, json.dumps(extra))
+
+
+def _record_values(record: DocumentRecord) -> tuple[str, str, str, str, str, str]:
+    return (
+        record.document_id,
+        record.source,
+        record.scope,
+        record.parser,
+        record.chunker,
+        record.markdown,
+    )
 
 
 def _to_chunk(document: Any) -> Chunk:
@@ -266,6 +322,7 @@ def _to_chunk(document: Any) -> Chunk:
         scope=str(meta["scope"]),
         start=int(meta["start"]),
         end=int(meta["end"]),
+        section=str(meta.get("section", "")),
     )
 
 
@@ -281,4 +338,5 @@ def _row_to_chunk(row: tuple) -> Chunk:
         scope=str(scope),
         start=int(meta["start"]),
         end=int(meta["end"]),
+        section=str(meta.get("section", "")),
     )

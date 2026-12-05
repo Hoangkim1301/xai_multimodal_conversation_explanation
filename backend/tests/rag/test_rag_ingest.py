@@ -60,9 +60,9 @@ def test_a_model_scoped_ingest_is_stored_under_the_model_id():
     assert _stored(store, labels=("global",)) == []
 
 
-def test_only_markdown_and_text_files_are_accepted():
-    with pytest.raises(ValueError, match=r"\.md or \.txt"):
-        _ingest(InMemoryStore(), name="paper.pdf", content=b"%PDF-1.4")
+def test_only_markdown_text_and_pdf_files_are_accepted():
+    with pytest.raises(ValueError, match=r"\.md, \.txt or \.pdf"):
+        _ingest(InMemoryStore(), name="paper.docx", content=b"PK\x03\x04")
 
 
 def test_a_file_with_no_text_is_refused():

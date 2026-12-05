@@ -45,7 +45,8 @@ def _block(number: int, chunk: Chunk) -> str:
 
 
 def _prefix(number: int, chunk: Chunk) -> str:
-    return f"[{number}] {chunk.source} (chars {chunk.start}-{chunk.end})\n"
+    section = f", section {chunk.section}" if chunk.section else ""
+    return f"[{number}] {chunk.source}{section} (chars {chunk.start}-{chunk.end})\n"
 
 
 def _cut_block(number: int, chunk: Chunk, *, room: int) -> str:

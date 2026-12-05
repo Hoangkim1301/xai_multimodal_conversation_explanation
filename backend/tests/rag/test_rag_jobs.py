@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from rag_fakes import FakeEmbedder, InMemoryStore
+from structure_fakes import FIXTURE_PDF
 
 from src.config.settings import settings
 from src.models import loader
@@ -132,8 +133,9 @@ def test_estimate_for_markdown_counts_chunks_and_makes_no_vlm_calls(client, fake
     assert estimate["chunks"] >= 1
 
 
-def test_estimate_for_a_pdf_needs_the_parser_and_says_so(client):
-    job = _upload(client, name="paper.pdf", content=b"%PDF-1.4 body").json()
+def test_estimate_for_a_pdf_with_pdfs_switched_off_says_so(client, monkeypatch):
+    monkeypatch.setattr(settings, "rag_parser", "text")
+    job = _upload(client, name="paper.pdf", content=FIXTURE_PDF.read_bytes()).json()
 
     response = client.post(f"/rag/uploads/{job['job_id']}/estimate")
 
@@ -141,12 +143,35 @@ def test_estimate_for_a_pdf_needs_the_parser_and_says_so(client):
     assert "not available" in response.json()["detail"]
 
 
-def test_a_pdf_passes_validation_and_its_job_fails_with_a_clear_message(client, fake_runtime):
+@pytest.mark.parametrize(("parser", "vlm_calls"), [("vlm", 4), ("pdfplumber", 0)])
+def test_estimate_for_a_pdf_counts_pages_and_vlm_calls_for_the_configured_parser(
+    client, monkeypatch, parser, vlm_calls
+):
+    monkeypatch.setattr(settings, "rag_parser", parser)
+    job = _upload(client, name="paper.pdf", content=FIXTURE_PDF.read_bytes()).json()
+
+    estimate = client.post(f"/rag/uploads/{job['job_id']}/estimate").json()
+
+    assert estimate["pages"] == 4
+    assert estimate["vlm_calls"] == vlm_calls
+
+
+def test_a_pdf_job_ingests_with_the_configured_parser(client, fake_runtime, monkeypatch):
+    monkeypatch.setattr(settings, "rag_parser", "pdfplumber")
+    job = _upload(client, name="paper.pdf", content=FIXTURE_PDF.read_bytes(), confirm=True).json()
+
+    done = _wait_for(client, job["job_id"], {"done"})
+
+    assert done["chunks"] > 1
+    assert fake_runtime.get(done["document_id"]).parser == "pdfplumber"
+
+
+def test_a_corrupt_pdf_job_fails_with_a_clear_message(client, fake_runtime):
     job = _upload(client, name="paper.pdf", content=b"%PDF-1.4 body", confirm=True).json()
 
     failed = _wait_for(client, job["job_id"], {"failed"})
 
-    assert "not available" in failed["error"]
+    assert "not a readable PDF" in failed["error"]
 
 
 def test_cancel_before_start_writes_nothing_and_drops_the_bytes(client, fake_runtime):

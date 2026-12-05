@@ -14,9 +14,21 @@ from typing import Any
 
 from src.config.settings import settings
 from src.rag.core.format import format_passages
-from src.rag.core.ingest import CancelCheck, IngestResult, PdfParser, ProgressFn, ingest_bytes
+from src.rag.core.ingest import (
+    CancelCheck,
+    IngestResult,
+    Parser,
+    ParserUnavailable,
+    ProgressFn,
+    ingest_bytes,
+    rechunk_document,
+)
 from src.rag.core.retrieval import build_retriever, plan_retrieval
 from src.rag.core.types import Chunk, Chunker, DocumentSummary, RagConfig, Scope
+
+PDF_OFF_MESSAGE = (
+    "PDF parsing is not available with RAG_PARSER=text. Upload a .md or .txt file instead."
+)
 
 
 class RagUnavailable(RuntimeError):
@@ -85,7 +97,7 @@ def open_store(url: str, *, vector_size: int, embed_model: str, embedder: Any = 
 
 
 def ingest_file(path: str | Path, scope: Scope) -> IngestResult:
-    """Chunk, embed and store one ``.md`` or ``.txt`` file under ``scope``."""
+    """Parse (PDF), chunk, embed and store one ``.md``, ``.txt`` or ``.pdf`` file."""
     file_path = Path(path)
     return ingest_content(file_path.name, file_path.read_bytes(), scope)
 
@@ -102,6 +114,7 @@ def ingest_content(
     current = runtime()
     if current.embedder is None:
         raise RagUnavailable("Ingest needs an embedding model: set RAG_EMBED_MODEL.")
+    is_pdf = source.lower().endswith(".pdf")
     return ingest_bytes(
         source=source,
         content=content,
@@ -109,9 +122,32 @@ def ingest_content(
         chunker=current.chunker,
         embedder=current.embedder,
         store=current.store,
-        pdf_parser=pdf_parser(),
+        parser=pdf_parser() if is_pdf else None,
         progress=progress,
         cancel=cancel,
+    )
+
+
+def rechunk_stored_document(ref: str) -> IngestResult:
+    """Chunk a stored document again with the current RAG_CHUNKER, from its parsed markdown.
+
+    ``ref`` is a document id or a source file name. No parser or VLM call is made. Raises
+    ``ValueError`` when nothing or more than one document matches.
+    """
+    current = runtime()
+    if current.embedder is None:
+        raise RagUnavailable("Re-chunking needs an embedding model: set RAG_EMBED_MODEL.")
+    matches = current.store.find(ref)
+    if not matches:
+        raise ValueError(f"No stored document matches '{ref}'.")
+    if len(matches) > 1:
+        ids = "; ".join(f"{m.document_id} (scope {m.scope})" for m in matches)
+        raise ValueError(f"'{ref}' matches {len(matches)} documents: {ids}. Use the document id.")
+    return rechunk_document(
+        matches[0].document_id,
+        chunker=current.chunker,
+        embedder=current.embedder,
+        store=current.store,
     )
 
 
@@ -120,7 +156,8 @@ def estimate_content(source: str, content: bytes) -> dict[str, Any]:
     chunk count for md and txt. Needs no store connection."""
     if source.lower().endswith(".pdf"):
         pages = pdf_parser().page_count(content)
-        return {"kind": "pdf", "pages": pages, "vlm_calls": pages, "chunks": None}
+        vlm_calls = pages if settings.rag_parser == "vlm" else 0
+        return {"kind": "pdf", "pages": pages, "vlm_calls": vlm_calls, "chunks": None}
     text = content.decode("utf-8")
     return {
         "kind": source.lower().rsplit(".", 1)[-1],
@@ -138,18 +175,28 @@ def delete_document(document_id: str) -> bool:
     return runtime().store.delete_document(document_id)
 
 
-def pdf_parser() -> PdfParser:
-    """The PDF parser hook. Ticket #248 replaces the unavailable stub here."""
-    from src.rag.plugins.pdf import UnavailablePdfParser
+def pdf_parser() -> Parser:
+    """The PDF parser named by RAG_PARSER. Raises ``ParserUnavailable`` when PDFs are off."""
+    if settings.rag_parser == "text":
+        raise ParserUnavailable(PDF_OFF_MESSAGE)
+    from src.rag.plugins.parsers import build_parser
 
-    return UnavailablePdfParser()
+    return build_parser(
+        settings.rag_parser,
+        model=settings.rag_parser_model,
+        base_url=settings.rag_parser_base_url,
+        concurrency=settings.rag_parser_concurrency,
+        dpi=settings.rag_parser_dpi,
+    )
 
 
 def _build_chunker() -> Chunker:
-    from src.rag.plugins.chunking import FixedChunker
+    from src.rag.plugins.chunking import build_chunker
 
-    return FixedChunker(
-        chunk_size=settings.rag_chunk_size, chunk_overlap=settings.rag_chunk_overlap
+    return build_chunker(
+        settings.rag_chunker,
+        chunk_size=settings.rag_chunk_size,
+        chunk_overlap=settings.rag_chunk_overlap,
     )
 
 

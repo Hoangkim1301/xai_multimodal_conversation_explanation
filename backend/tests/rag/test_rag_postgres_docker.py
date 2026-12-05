@@ -166,7 +166,8 @@ def test_ingested_markdown_is_found_by_dense_search_with_a_citation(
     text = search_documents.invoke({"query": f"Shapley values features {marker}"})
 
     assert "mode: dense" in text
-    assert "[1] shap-notes.md (chars" in text
+    # The heading "SHAP" is the section of the chunk (RAG_CHUNKER defaults to structure).
+    assert "[1] shap-notes.md, section SHAP (chars" in text
     assert marker in text
 
 
