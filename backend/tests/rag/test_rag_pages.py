@@ -90,7 +90,9 @@ def test_a_stored_chunk_has_no_marker_text_and_a_page_range_from_its_offsets():
 
     assert chunks
     assert all("<!-- page" not in chunk.text for chunk in chunks)
-    ranges = {chunk.chunk_id: page_range(record.markdown, chunk.start, chunk.end) for chunk in chunks}
+    ranges = {
+        chunk.chunk_id: page_range(record.markdown, chunk.start, chunk.end) for chunk in chunks
+    }
     assert all(ranges.values())
     lime = next(chunk for chunk in chunks if "LIME fits" in chunk.text)
     assert ranges[lime.chunk_id][0] <= 2 <= ranges[lime.chunk_id][1]
