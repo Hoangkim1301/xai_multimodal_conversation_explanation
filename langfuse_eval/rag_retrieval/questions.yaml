@@ -1899,6 +1899,20 @@ questions:
     quote: SHAP assigns each feature an importance value for a particular prediction
   drafted_by: qwen-3.8-27b
   verified: false
+- id: unans-003
+  question: How does SIMXAI's explanation quality compare to XGBoost's feature importance rankings?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-004
+  question: How long does LIME take to explain a single prediction from a CatBoost model trained on the Cityscapes dataset?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
 - id: unans-001
   question: How many Tesla V100 accelerators were used to train the VGG-16 model on the Places365 dataset?
   type: unanswerable
@@ -1906,8 +1920,67 @@ questions:
   evidence: []
   drafted_by: qwen-3.8-27b
   verified: false
+- id: unans-005
+  question: What is the F1 score of GEEEX on the Bank Marketing dataset compared to XGBoost?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-006
+  question: What is the F1 score of LIME for trustworthiness when applied to LightGBM models on the Spambase dataset?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-007
+  question: What is the agreement rate between SHAP values and human explanations when applied to a CatBoost model on the
+    Caltech-UCSD Birds dataset?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
 - id: unans-002
   question: What is the comparison between SimXAI and DeepMind's Explainable AI toolkit?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-008
+  question: What is the computational complexity of Deep SHAP when applied to a LightGBM gradient boosting model on the Covertype
+    dataset?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-009
+  question: What is the exact number of training epochs used for the MLP model on Caltech-UCSD Birds?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-011
+  question: What is the runtime in milliseconds of the XGBoost model on the Covertype dataset when compared against the Bayesian
+    rule sets approach by Wang, Rudin, and Doshi-Velez?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-012
+  question: What is the runtime of GEEEX on the Caltech-101 dataset when using an NVIDIA A100 GPU?
+  type: unanswerable
+  gold: []
+  evidence: []
+  drafted_by: qwen-3.8-27b
+  verified: false
+- id: unans-010
+  question: What is the sparsity score achieved by DiCE on the Bank Marketing dataset when k equals 10?
   type: unanswerable
   gold: []
   evidence: []

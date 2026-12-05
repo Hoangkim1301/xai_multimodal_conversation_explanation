@@ -5,7 +5,7 @@ Mark each question once: tick exactly one of correct, wrong or ambiguous. Then r
 against its evidence and the document: correct means the evidence answers it and the
 gold location is the passage (for unanswerable: the document does not answer it).
 
-34 questions (seed 255, 8 per type).
+40 questions (seed 255, 8 per type).
 
 ### 1. `fact-004`
 
@@ -525,11 +525,11 @@ gold location is the passage (for unanswerable: the document does not answer it)
 
 - [ ] correct  [ ] wrong  [ ] ambiguous
 
-### 33. `unans-002`
+### 33. `unans-012`
 
 **Type:** unanswerable
 
-**Question:** What is the comparison between SimXAI and DeepMind's Explainable AI toolkit?
+**Question:** What is the runtime of GEEEX on the Caltech-101 dataset when using an NVIDIA A100 GPU?
 
 **Evidence:** none (unanswerable: check the document does not answer it)
 
@@ -537,11 +537,83 @@ gold location is the passage (for unanswerable: the document does not answer it)
 
 - [ ] correct  [ ] wrong  [ ] ambiguous
 
-### 34. `unans-001`
+### 34. `unans-007`
 
 **Type:** unanswerable
 
-**Question:** How many Tesla V100 accelerators were used to train the VGG-16 model on the Places365 dataset?
+**Question:** What is the agreement rate between SHAP values and human explanations when applied to a CatBoost model on the Caltech-UCSD Birds dataset?
+
+**Evidence:** none (unanswerable: check the document does not answer it)
+
+**Where:** no gold (unanswerable)
+
+- [ ] correct  [ ] wrong  [ ] ambiguous
+
+### 35. `unans-003`
+
+**Type:** unanswerable
+
+**Question:** How does SIMXAI's explanation quality compare to XGBoost's feature importance rankings?
+
+**Evidence:** none (unanswerable: check the document does not answer it)
+
+**Where:** no gold (unanswerable)
+
+- [ ] correct  [ ] wrong  [ ] ambiguous
+
+### 36. `unans-004`
+
+**Type:** unanswerable
+
+**Question:** How long does LIME take to explain a single prediction from a CatBoost model trained on the Cityscapes dataset?
+
+**Evidence:** none (unanswerable: check the document does not answer it)
+
+**Where:** no gold (unanswerable)
+
+- [ ] correct  [ ] wrong  [ ] ambiguous
+
+### 37. `unans-005`
+
+**Type:** unanswerable
+
+**Question:** What is the F1 score of GEEEX on the Bank Marketing dataset compared to XGBoost?
+
+**Evidence:** none (unanswerable: check the document does not answer it)
+
+**Where:** no gold (unanswerable)
+
+- [ ] correct  [ ] wrong  [ ] ambiguous
+
+### 38. `unans-008`
+
+**Type:** unanswerable
+
+**Question:** What is the computational complexity of Deep SHAP when applied to a LightGBM gradient boosting model on the Covertype dataset?
+
+**Evidence:** none (unanswerable: check the document does not answer it)
+
+**Where:** no gold (unanswerable)
+
+- [ ] correct  [ ] wrong  [ ] ambiguous
+
+### 39. `unans-006`
+
+**Type:** unanswerable
+
+**Question:** What is the F1 score of LIME for trustworthiness when applied to LightGBM models on the Spambase dataset?
+
+**Evidence:** none (unanswerable: check the document does not answer it)
+
+**Where:** no gold (unanswerable)
+
+- [ ] correct  [ ] wrong  [ ] ambiguous
+
+### 40. `unans-010`
+
+**Type:** unanswerable
+
+**Question:** What is the sparsity score achieved by DiCE on the Bank Marketing dataset when k equals 10?
 
 **Evidence:** none (unanswerable: check the document does not answer it)
 
