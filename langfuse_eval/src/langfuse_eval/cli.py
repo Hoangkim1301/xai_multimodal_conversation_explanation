@@ -661,7 +661,165 @@ def build_parser() -> argparse.ArgumentParser:
     rejudge.add_argument("--out", type=Path, default=None, help="Output file.")
     rejudge.set_defaults(handler=_run_rejudge)
 
+    rag = subparsers.add_parser(
+        "rag-retrieval",
+        help="Retrieval evaluation without an agent: sync questions, ingest, run, report.",
+        description=(
+            "Gold is page and section spans. sync upserts the question file as the Langfuse "
+            "dataset simxai/rag-retrieval; ingest stores a corpus under one eval scope (a "
+            "configuration); run scores one configuration as a Langfuse experiment; report "
+            "renders runs as Markdown and compares two runs. Needs LANGFUSE_* and RAG_* "
+            "settings in the environment and RAG_DATABASE_URL for ingest and run."
+        ),
+    )
+    rag_commands = rag.add_subparsers(dest="rag_command", required=True)
+
+    from langfuse_eval.rag_retrieval.experiment import RERANKERS, RETRIEVERS
+    from langfuse_eval.rag_retrieval.questions import FIXTURE_QUESTIONS
+
+    rag_sync = rag_commands.add_parser("sync", help="Upsert the question file as a dataset.")
+    rag_sync.add_argument("--questions", type=Path, default=FIXTURE_QUESTIONS)
+    rag_sync.set_defaults(handler=_run_rag_sync)
+
+    rag_ingest = rag_commands.add_parser(
+        "ingest", help="Ingest a corpus directory under one eval scope (reuses stored markdown)."
+    )
+    rag_ingest.add_argument("directory", type=Path)
+    rag_ingest.add_argument("--scope", required=True, help="Eval scope, e.g. eval-text-structure.")
+    rag_ingest.add_argument("--parser", required=True, choices=["vlm", "pdfplumber", "text"])
+    rag_ingest.add_argument("--chunker", required=True, choices=["fixed", "structure"])
+    rag_ingest.add_argument("--manifest", type=Path, default=None, help="Default: results dir.")
+    rag_ingest.set_defaults(handler=_run_rag_ingest)
+
+    rag_run = rag_commands.add_parser(
+        "run", help="Run one retrieval configuration as an experiment."
+    )
+    rag_run.add_argument("--scope", required=True, help="Eval scope the corpus was ingested under.")
+    rag_run.add_argument("--retriever", default="dense", choices=RETRIEVERS)
+    rag_run.add_argument("--reranker", default="none", choices=RERANKERS)
+    rag_run.add_argument("--top-k", type=int, default=10)
+    rag_run.add_argument("--questions", type=Path, default=FIXTURE_QUESTIONS)
+    rag_run.add_argument(
+        "--manifest", type=Path, default=None, help="Ingest manifest of the scope."
+    )
+    rag_run.add_argument("--backend-python", default=None, help="Interpreter for the backend.")
+    rag_run.set_defaults(handler=_run_rag_run)
+
+    rag_report = rag_commands.add_parser(
+        "report", help="Markdown tables for a run set; two runs also get a paired comparison."
+    )
+    rag_report.add_argument("--runs", required=True, help="Comma-separated experiment names.")
+    rag_report.add_argument("--questions", type=Path, default=FIXTURE_QUESTIONS)
+    rag_report.add_argument("--export", choices=["md"], default="md")
+    rag_report.add_argument("--out", type=Path, default=None, help="Write to a file, not stdout.")
+    rag_report.set_defaults(handler=_run_rag_report)
+
     return parser
+
+
+def _rag_manifest_path(scope: str) -> Path:
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT
+
+    return PACKAGE_ROOT / "results" / "rag_retrieval" / f"ingest-{scope}.json"
+
+
+def _run_rag_sync(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_retrieval.experiment import sync_dataset
+    from langfuse_eval.rag_retrieval.questions import DATASET_NAME, load_questions
+
+    try:
+        questions = load_questions(args.questions)
+        client = get_client()
+        count = sync_dataset(client, questions)
+        client.flush()
+    except (RuntimeError, ValueError) as exc:
+        print(f"rag-retrieval sync failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"synced {count} questions from {args.questions} into {DATASET_NAME}")
+    return 0
+
+
+def _run_rag_ingest(args: argparse.Namespace) -> int:
+    from langfuse_eval.rag_retrieval.backend import ingest_corpus
+
+    manifest = args.manifest or _rag_manifest_path(args.scope)
+    code = ingest_corpus(
+        directory=args.directory,
+        scope=args.scope,
+        parser=args.parser,
+        chunker=args.chunker,
+        manifest=manifest,
+    )
+    if code == 0:
+        print(f"ingest manifest -> {manifest}")
+    return code
+
+
+def _run_rag_run(args: argparse.Namespace) -> int:
+    import json
+
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_retrieval.experiment import RunConfig, run_experiment
+
+    manifest_path = args.manifest or _rag_manifest_path(args.scope)
+    manifest = None
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    else:
+        print(f"warning: no ingest manifest at {manifest_path}; ingest statistics skipped")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    try:
+        config = RunConfig(
+            scope=args.scope, retriever=args.retriever, reranker=args.reranker, top_k=args.top_k
+        )
+        name, result = run_experiment(
+            client=get_client(),
+            config=config,
+            questions_path=args.questions,
+            stamp=stamp,
+            manifest=manifest,
+            python=args.backend_python,
+        )
+    except (RuntimeError, ValueError) as exc:
+        print(f"rag-retrieval run failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"experiment {name}: {result.experiment_url}")
+    # The SDK summary has emoji; a cp1252 console would crash on them after the scores are written.
+    encoding = sys.stdout.encoding or "utf-8"
+    print(result.format().encode(encoding, errors="replace").decode(encoding))
+    return 0
+
+
+def _run_rag_report(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_retrieval.questions import load_questions
+    from langfuse_eval.rag_retrieval.report import (
+        fetch_run_level,
+        fetch_run_scores,
+        markdown_report,
+    )
+
+    names = [name.strip() for name in args.runs.split(",") if name.strip()]
+    if not names:
+        print("rag-retrieval report needs at least one run name", file=sys.stderr)
+        return 1
+    types = {question.id: question.type for question in load_questions(args.questions)}
+    try:
+        client = get_client()
+        runs = {name: fetch_run_scores(client, name) for name in names}
+        run_level = {name: fetch_run_level(client, name) for name in names}
+    except (RuntimeError, ValueError) as exc:
+        print(f"rag-retrieval report failed: {exc}", file=sys.stderr)
+        return 1
+    text = markdown_report(runs, types=types, run_level=run_level)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text, encoding="utf-8")
+        print(f"report -> {args.out}")
+    else:
+        print(text)
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
