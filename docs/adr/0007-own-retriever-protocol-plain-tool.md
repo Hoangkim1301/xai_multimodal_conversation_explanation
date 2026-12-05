@@ -1,0 +1,29 @@
+# 0007. Own `Retriever` protocol and a plain `@tool`, not LangChain retrievers
+
+Status: proposed (2026-12-05)
+
+## Context
+
+LangChain v1 moved retriever classes to `langchain-classic` and its retrieval guide wraps
+retrieval in a plain `@tool`. The LangChain retrievers index lists vendor retrievers only: no
+BM25, ensemble/RRF, parent-document or Postgres retriever, and its rerankers call hosted APIs
+with keys. `PGVectorStore` provides dense `similarity_search(query, k, filter)`; hybrid
+configuration and `as_retriever` could not be verified from the documentation.
+
+## Decision
+
+- Reuse LangChain for storage (`PGVectorStore`), splitting (`langchain-text-splitters`) and
+  embeddings (`OllamaEmbeddings`, `OpenAIEmbeddings`).
+- Define `retrieve(query, RagConfig) -> list[Chunk]` as our own small protocol in `rag/core`.
+  Dense, keyword, BM25 and hybrid retrievers, with optional reranking, all implement it.
+- The agent tool is a plain `@tool` function wrapping the protocol, like the existing tools.
+- The reranker protocol is `rerank(query, docs) -> docs`, shaped like LangChain's
+  `compress_documents(documents, query)`, so a LangChain reranker can be wrapped by a user plugin.
+- No dependency on `langchain-classic`.
+
+## Consequences
+
+- We write the keyword query, RRF and the endpoint and LLM rerankers ourselves (short).
+- The tool and the Langfuse eval use the same interface for every retriever arm.
+- If the spike shows `as_retriever` or `HybridSearchConfig` fit, they can be used inside a plugin
+  without changing the protocol.
