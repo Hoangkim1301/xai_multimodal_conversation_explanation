@@ -5,8 +5,9 @@ Postgres and embedding libraries) only when a search runs.
 """
 
 import concurrent.futures
+from typing import Annotated
 
-from langchain_core.tools import tool
+from langchain_core.tools import InjectedToolArg, tool
 
 from src.agent.plugins import Plugin, PluginUnavailable
 from src.config.settings import settings
@@ -16,7 +17,11 @@ _SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_
 
 
 @tool(parse_docstring=True)
-def search_documents(query: str, model_id: str | None = None) -> str:
+def search_documents(
+    query: str,
+    # Injected by XAIToolGuard from the turn's selected model, so the model cannot pick the scope.
+    model_id: Annotated[str | None, InjectedToolArg] = None,
+) -> str:
     """Search the uploaded documents (papers, method descriptions, notes) for passages.
 
     Use when the user asks what a document says, or asks for a source or citation.
@@ -25,7 +30,6 @@ def search_documents(query: str, model_id: str | None = None) -> str:
 
     Args:
         query: The question or the keywords to search for.
-        model_id: model_id from the model catalog; omit when only one model exists.
     """
     from src.rag.service import search_passages
 

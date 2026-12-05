@@ -25,6 +25,10 @@ MODEL_SENSITIVE_TOOLS = {
     "search_documents",
 }
 
+# Sensitive tools whose model_id argument is not a routing request. Their scope is the turn's
+# selected model, which the guard writes over whatever the model put in the call.
+TURN_SCOPED_TOOLS = {"search_documents"}
+
 
 def build_runtime_model_catalog() -> list[dict[str, Any]]:
     return build_model_catalog()
@@ -67,7 +71,11 @@ def resolve_model_for_state(state) -> dict[str, Any]:
     last_message = messages[-1] if messages else None
     if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
         return base
-    calls = [call for call in last_message.tool_calls if call.get("name") in MODEL_SENSITIVE_TOOLS]
+    calls = [
+        call
+        for call in last_message.tool_calls
+        if call.get("name") in MODEL_SENSITIVE_TOOLS and call.get("name") not in TURN_SCOPED_TOOLS
+    ]
     if not calls:
         return base
 

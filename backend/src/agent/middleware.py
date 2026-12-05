@@ -26,6 +26,7 @@ from src.agent.message_utils import (
 )
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
+    TURN_SCOPED_TOOLS,
     build_runtime_model_catalog,
     resolve_model_for_state,
 )
@@ -188,6 +189,8 @@ def _turn_model_id(messages: list) -> str | None:
     for message in reversed(_turn_messages(messages)):
         if isinstance(message, AIMessage):
             for call in reversed(message.tool_calls or []):
+                if call.get("name") in TURN_SCOPED_TOOLS:
+                    continue
                 model_id = (call.get("args") or {}).get("model_id")
                 if model_id:
                     return model_id
@@ -286,7 +289,12 @@ class XAIToolGuard(AgentMiddleware):
 
         model_id = routing.get("selected_model_id")
         args = dict(call.get("args") or {})
-        if name in MODEL_SENSITIVE_TOOLS and model_id:
+        if name in TURN_SCOPED_TOOLS:
+            # The turn's model is the only scope; an LLM-written model_id is dropped.
+            args.pop("model_id", None)
+            if model_id:
+                args["model_id"] = model_id
+        elif name in MODEL_SENSITIVE_TOOLS and model_id:
             args = {"model_id": model_id, **args}
 
         if name in IMAGE_INSTANCE_TOOL_NAMES and active_model_is_image(model_id):

@@ -31,8 +31,13 @@ def test_model_sensitive_tools_are_known_tools():
 
 
 def test_every_tool_with_a_model_id_is_model_sensitive():
-    # Tools that accept `model_id` get it injected by the guard only when listed here.
-    with_model_id = {name for name, tool in ALL_TOOLS_BY_NAME.items() if "model_id" in tool.args}
+    # Tools that accept `model_id` (also as an injected argument, which `args` hides) get it
+    # from the guard only when listed here.
+    with_model_id = {
+        name
+        for name, tool in ALL_TOOLS_BY_NAME.items()
+        if "model_id" in tool.get_input_schema().model_fields
+    }
     assert with_model_id == set(MODEL_SENSITIVE_TOOLS)
 
 
