@@ -64,7 +64,11 @@ class RagConfig:
 
 @dataclass(frozen=True)
 class Chunk:
-    """A passage of a document, with what a citation needs."""
+    """A passage of a document, with what a citation needs.
+
+    ``text`` is what gets embedded and returned; for structured chunks it starts with the
+    section path. ``start``/``end`` are offsets into the stored markdown, without that prefix.
+    """
 
     chunk_id: str
     document_id: str
@@ -73,6 +77,7 @@ class Chunk:
     scope: str
     start: int
     end: int
+    section: str = ""
 
 
 @dataclass(frozen=True)
@@ -82,10 +87,46 @@ class Span:
     text: str
     start: int
     end: int
+    section: str = ""
+    """Section path (``"4 Method > 4.2 DeepLIFT"``) the span sits under; empty when none."""
+
+
+@dataclass(frozen=True)
+class DocumentRecord:
+    """A document as stored: its parsed markdown and the switches it was ingested with."""
+
+    document_id: str
+    source: str
+    scope: str
+    parser: str
+    chunker: str
+    markdown: str
 
 
 class Chunker(Protocol):
+    name: str
+
     def split(self, text: str) -> list[Span]: ...
+
+
+class Parser(Protocol):
+    """Turns a source file into markdown. ``name`` is recorded with the document."""
+
+    name: str
+
+    def parse(self, source: str, content: bytes) -> str: ...
+
+
+class DocumentStore(Protocol):
+    def put(self, record: DocumentRecord) -> None:
+        """Insert or replace the record with the same ``document_id``."""
+        ...
+
+    def get(self, document_id: str) -> DocumentRecord | None: ...
+
+    def find(self, ref: str) -> list[DocumentRecord]:
+        """Records whose document id or source file name equals ``ref``."""
+        ...
 
 
 class Embedder(Protocol):
