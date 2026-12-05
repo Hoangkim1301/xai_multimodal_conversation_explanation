@@ -248,3 +248,50 @@ machine (a permission-denied junction); set
   markers, one decoy scope). The real corpus and questions come in issue #255.
 - The venv resolves `langfuse_eval` to the checkout that installed it. In a git worktree, set
   `PYTHONPATH=<worktree>/langfuse_eval/src` or the worktree's new modules are not found.
+
+## Generation evaluation (`rag_generation/`, issue #256)
+
+- Scores for document answers, added to the existing run (no new judge model except RAGAS, which
+  reuses the groundedness metric's gateway judge). Deterministic, no judge: `citation_precision`
+  (valid `[n]` markers over all markers), `citation_gold_precision`, `citation_recall` and
+  `citation_name_recall` (items with `gold_documents`; the last counts gold files named in the text,
+  because the agent often cites by file name), `abstention_accuracy` (unanswerable),
+  `false_abstention` (answerable),
+  `tool_decision_correct` (`search_documents` attempted iff the expected source is the documents),
+  `document_model_distinction` (false = confusion). RAGAS, opt-in: `groundedness_passages_ragas`
+  (ResponseGroundedness with the passage texts as context), `context_precision_ragas` and
+  `context_recall_ragas` (RAGAS 0.4.4 `ContextPrecisionWithReference` and `ContextRecall`; they need
+  a reference answer). The item `input` is one plain user turn; the item is not a `DatasetCase`.
+- Metric rules live in `rag_generation/metrics.py` and are the place to change them. A `[n]` marker
+  matches only the passages of the latest search in its own turn, because the agent's history
+  keeps only the latest search in full (older ones are one-line stubs). Abstention is a phrase
+  from `ABSTAIN_PHRASES` and no `[n]` marker at all. The phrase list is a closed set: a correct
+  decline worded otherwise ("doesn't say", found live on 2026-12-05) scores as an answer, so check
+  the answer text before trusting an `abstention_accuracy` of 0 and extend the list with a test.
+  The confusion rule uses only executed calls:
+  a model-source answer with citations and no executed `get_prediction` is confused; a
+  document-source answer with an executed `MODEL_TOOLS` call and no valid citation is confused.
+  Refused calls (`error_kind == guard_refusal`) never ran, so they count for the decision score
+  only.
+- Expected output (`rag_generation/questions.py`, strict): `expected_source` (`document`|`model`),
+  `answerable` (document only; `null` for model questions, where abstention is not scored),
+  `gold_documents`, `reference`. A model question names its catalog model (`model`).
+- Fixture: `rag_generation/fixture/questions.yaml` (10 items: 5 answerable, 2 unanswerable, 2
+  plain prediction, 1 document trap, 1 model trap). Documents are the #254 corpus
+  (`rag_retrieval/fixture/corpus`); model items use the benchmark `car-evaluation` model.
+- Commands: `simxai-langfuse-eval rag-generation sync` (dataset `simxai/rag-generation`), then
+  `run --dataset simxai/rag-generation --generation-only --generation [--generation-ragas]`.
+  `--generation-only` is required for this dataset: without it the SIMXAI case scores run and emit
+  `evaluator_error` on every item, and the pass rate is meaningless. Without `--generation-ragas`
+  nothing calls a judge model.
+- Live prerequisites: the corpus is ingested as GLOBAL documents (a model scope would not be seen
+  by a run that selects no model): `python -m src.rag.retrieval_eval ingest <corpus> --scope global
+  --parser text --chunker structure --manifest <file>` from `backend/`. The LangGraph process needs
+  `RAG_ENABLED=true` and a warm store. The catalog needs `car-evaluation`.
+- `run` honours `SIMXAI_API_URL` and `SIMXAI_LANGGRAPH_URL` (it used to hard-code
+  `localhost:8001`/`8123`), so a second stack on spare ports can be targeted.
+- Until #258 lands, `langgraph dev` needs `--allow-blocking`: the pgstore open calls `os.getcwd`,
+  which raises `BlockingError`, and the RAG plugin is then skipped (no `search_documents` tool, so
+  the agent answers without documents). The first search of a LangGraph process also opens the
+  store lazily (about 7 s measured), which can exceed `RAG_TOOL_TIMEOUT_S` (10 s); the model then
+  reads "timed out". Raise the timeout for a live run or warm the store first.

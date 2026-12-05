@@ -130,6 +130,19 @@
 - The committed `rag_retrieval/fixture/` set is a 6-question synthetic fixture; it is not the
   evaluation set (issue #255).
 
+## Generation evaluation (document answers, #256)
+
+- Dataset `simxai/rag-generation` from `rag_generation/fixture/questions.yaml`: `simxai-langfuse-eval
+  rag-generation sync`, then `run --dataset simxai/rag-generation --generation-only --generation`
+  (deterministic scores, no judge model) and optionally `--generation-ragas` (RAGAS groundedness
+  over the retrieved passages, context precision and recall; needs `LLM_BASE_URL`, `LLM_API_KEY`).
+- The documents must be ingested as global documents and the LangGraph server needs
+  `RAG_ENABLED=true`; the full rules, the metric definitions and the #258 blocking-call workaround
+  (`langgraph dev --allow-blocking`) are in `langfuse_eval/AGENTS.md`.
+- Live check (2026-12-05, private stack on spare ports): the warm-up question calls
+  `search_documents` and answers from the handbook, but cites the file by name, so marker-based
+  citation recall is 0 while `citation_name_recall` is 1. Read both before judging a citation.
+
 ## Pipeline location
 
 The benchmark and evaluation pipeline lives in `langfuse_eval/` (scenarios in
