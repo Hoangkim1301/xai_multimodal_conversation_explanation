@@ -122,6 +122,8 @@ paper/*.synctex.gz
 langfuse_eval/judge-reasons/
 langfuse_eval/snapshots/
 langfuse_eval/results/rag_retrieval/
+# Retrieval corpus PDFs (issue #255): fetched by `rag-retrieval fetch-corpus`, never committed.
+langfuse_eval/rag_retrieval/corpus-pdf/
 
 # benchmark model raw downloads
 benchmark_models/**/_raw/
