@@ -12,8 +12,9 @@ configuration and `as_retriever` could not be verified from the documentation.
 
 ## Decision
 
-- Reuse LangChain for storage (`PGVectorStore`), splitting (`langchain-text-splitters`) and
-  embeddings (`OllamaEmbeddings`, `OpenAIEmbeddings`).
+- Reuse LangChain for splitting (`langchain-text-splitters`) and embeddings (`OpenAIEmbeddings`).
+  Storage is not LangChain: it is plain `psycopg` SQL since #258 (ADR 0006 amendment), so
+  `PGVectorStore` is not used.
 - Define `retrieve(query, RagConfig) -> list[Chunk]` as our own small protocol in `rag/core`.
   Dense, keyword, BM25 and hybrid retrievers, with optional reranking, all implement it.
 - The agent tool is a plain `@tool` function wrapping the protocol, like the existing tools.

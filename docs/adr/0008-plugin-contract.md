@@ -1,6 +1,6 @@
 # 0008. Plugin contract; document RAG is the first plugin
 
-Status: proposed (2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 
@@ -28,3 +28,12 @@ Document RAG is the first feature that does not belong in the core.
 - Core latency and prompt size are unaffected when a plugin is off.
 - Skills that load on demand also reduce prompt size.
 - `AGENTS.md` and `backend/AGENTS.md` need a section on the plugin layout once it exists.
+
+What was built (#246, #251, #253): `agent/plugins.py` defines a frozen `Plugin` dataclass with
+`name`, `tools`, `skill`, `settings`, `routes`, `startup_check`, and two per-call hooks added
+during RAG: `active` (a gate read on each model call; `None` means always) and `history` (a
+transform of the messages the model sees; stored messages are unchanged). `TurnPlugins` applies
+them: an inactive plugin's tools are hidden and its skill text is left out, and a failing gate
+counts as inactive. `load_plugins` imports only enabled entries and runs `startup_check`;
+`PluginUnavailable` skips that plugin with a warning. The `rag` plugin is the only entry
+(`src/rag/plugin.py`). Other profiles stay unbuilt, as this ADR says.
