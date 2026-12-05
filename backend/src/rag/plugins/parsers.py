@@ -29,6 +29,7 @@ from src.rag.core.ingest import (
     check_cancel,
     report,
 )
+from src.rag.core.pages import page_marker
 from src.rag.core.structure import PdfLine, markdown_from_pdf_pages
 
 VLM_PROMPT = (
@@ -91,7 +92,11 @@ class VlmParser:
 
         with ThreadPoolExecutor(max_workers=min(self._workers, total)) as pool:
             replies = list(pool.map(ask, enumerate(images)))
-        return "\n\n".join(reply for reply in replies if reply)
+        blocks = [
+            page_marker(number) + ("\n\n" + reply if reply else "")
+            for number, reply in enumerate(replies, start=1)
+        ]
+        return "\n\n".join(blocks)
 
     def _ask(self, index: int, png: bytes, total: int) -> str:
         encoded = base64.b64encode(png).decode("ascii")
@@ -133,7 +138,7 @@ class PdfplumberParser:
                 check_cancel(cancel)
                 pages.append(_text_lines(page))
                 counter.done_one()
-        return markdown_from_pdf_pages(pages)
+        return markdown_from_pdf_pages(pages, page_markers=True)
 
 
 def build_parser(

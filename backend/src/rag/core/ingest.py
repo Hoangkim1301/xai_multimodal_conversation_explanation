@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from src.rag.core.ids import chunk_id, document_id
+from src.rag.core.pages import strip_page_markers
 from src.rag.core.structure import normalize_headings
 from src.rag.core.types import Chunk, Chunker, ChunkStore, DocumentRecord, Embedder, Scope, Span
 
@@ -235,8 +236,12 @@ def _store(
 
 
 def _embedded_text(span: Span) -> str:
-    """The section path leads each structured chunk, so it is embedded and searchable."""
-    return f"{span.section}\n\n{span.text}" if span.section else span.text
+    """The section path leads each structured chunk, so it is embedded and searchable.
+
+    Page markers stay in the stored markdown (offsets need them) but not in the chunk text.
+    """
+    text = strip_page_markers(span.text)
+    return f"{span.section}\n\n{text}" if span.section else text
 
 
 def _suffix(source: str) -> str:

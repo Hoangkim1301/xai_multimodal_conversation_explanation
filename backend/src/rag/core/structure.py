@@ -11,6 +11,8 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from src.rag.core.pages import page_marker
+
 # A leading section number: "4", "4.2", "5.1.2" or an appendix letter with a sub-number ("A.1").
 # The first integer part has at most two digits, so a year such as "2024 Survey" is not numbered.
 _SECTION_NUMBER = re.compile(r"^(\d{1,2}(?:\.\d+)*|[A-Z](?:\.\d+)+)\.?\s+\S")
@@ -66,12 +68,15 @@ class PdfLine:
     """Points from the previous line's bottom to this line's top; None at a page top."""
 
 
-def markdown_from_pdf_pages(pages: Sequence[Sequence[PdfLine]]) -> str:
+def markdown_from_pdf_pages(
+    pages: Sequence[Sequence[PdfLine]], *, page_markers: bool = False
+) -> str:
     """Markdown from text-layer lines: large lines are headings, the rest are paragraphs.
 
     The body size is the font size that covers the most characters. A line at least 15% larger
     (and not too long) is a heading; heading levels are ranked by size, largest first. Lines are
-    joined into one paragraph until a large gap or a page break.
+    joined into one paragraph until a large gap or a page break. With ``page_markers`` each page
+    starts with its ``<!-- page N -->`` marker (see ``core.pages``).
     """
     lines = [line for page in pages for line in page]
     if not lines:
@@ -88,15 +93,19 @@ def markdown_from_pdf_pages(pages: Sequence[Sequence[PdfLine]]) -> str:
             blocks.append(" ".join(paragraph))
             paragraph.clear()
 
-    for line in lines:
-        text = " ".join(line.text.split())
-        if _is_heading(line, body):
+    for number, page in enumerate(pages, start=1):
+        if page_markers:
             flush()
-            blocks.append("#" * levels[_size(line)] + " " + text)
-            continue
-        if line.gap_before is None or line.gap_before > body * _PARAGRAPH_GAP_RATIO:
-            flush()
-        paragraph.append(text)
+            blocks.append(page_marker(number))
+        for line in page:
+            text = " ".join(line.text.split())
+            if _is_heading(line, body):
+                flush()
+                blocks.append("#" * levels[_size(line)] + " " + text)
+                continue
+            if line.gap_before is None or line.gap_before > body * _PARAGRAPH_GAP_RATIO:
+                flush()
+            paragraph.append(text)
     flush()
     return "\n\n".join(blocks)
 
