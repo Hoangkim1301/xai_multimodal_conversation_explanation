@@ -349,3 +349,28 @@ machine (a permission-denied junction); set
 - `results/rag_retrieval/` (git-ignored) does not travel with a git worktree. Copy `corpus-md/`,
   `candidates*.json` and `closed-book-cache.json` from a checkout that has them; `build-questions`
   then needs no LLM call for questions already in the cache.
+
+### Ablation runs (issue #255, 2026-12-05)
+
+- The ablation results are in `rag_retrieval/ablation_results.md` (committed). Its headline:
+  reranking with `qwen3-reranker-0.6b` lowers Recall@10 from 0.919 to 0.806 on the hybrid
+  retriever; structure chunking beats fixed (+0.18 Recall@10) only when reranked.
+- A new chunker arm needs its stored markdown under the new scope before `ingest`. `ingest` only
+  re-chunks a file that is already stored under the same scope and parser; with no stored record
+  it parses the PDF again (VLM calls). The fixed arm was made by copying the `rag_documents` rows of
+  `eval-vlm-structure` to `eval-vlm-fixed` (same parser, new `document_id`) and then running
+  `ingest --chunker fixed`: 11 re-chunked, 0 VLM calls, 22 s (embedding only).
+- `RAG_RERANKER_TIMEOUT_S` defaults to 5 s. A slower reranker call is skipped without an error in
+  the scores; the tool result says `rerank skipped`. Set a larger value for an eval run, and check
+  the modes (`retrieve` replies' `mode`). One reranked config (`bm25` plus endpoint) had a 503 on
+  1 of 123 questions when re-checked; per-item skips are not recorded as a score yet.
+- The backend reads its settings from `.env` in its working directory (`backend/`), which the
+  worktree does not have, so `LLM_*`, `RAG_DATABASE_URL`, `RAG_EMBED_MODEL` (`bge-m3`, the index
+  profile) and the reranker variables must be in the process environment for `rag-retrieval
+  ingest` and `run`. A profile mismatch is refused, so a wrong `RAG_EMBED_MODEL` fails loudly.
+- The `ingest` CLI accepts `--parser text`, but the backend's `build_parser` only knows `vlm` and
+  `pdfplumber`, so `text` fails on any PDF. Use `pdfplumber` for text-parsed PDFs.
+- `report --verified-only` restricts the tables to questions with `verified: true` and labels the
+  subset. Only 28 of the 36 verified questions are answerable (factual 8, table 6, multi_section 8,
+  cross_document 6), so the subset's intervals are wide.
+- Paired p-values from `report` are not corrected for the number of comparisons.
