@@ -29,7 +29,6 @@ def fake_runtime(monkeypatch):
         service,
         "runtime",
         lambda: service.RagRuntime(
-            retriever=None,
             store=store,
             embedder=FakeEmbedder(),
             chunker=FixedChunker(chunk_size=200, chunk_overlap=20),
@@ -177,7 +176,6 @@ def test_cancel_during_embedding_leaves_no_partial_index(client, fake_runtime, m
         service,
         "runtime",
         lambda: service.RagRuntime(
-            retriever=None,
             store=fake_runtime,
             embedder=embedder,
             chunker=FixedChunker(chunk_size=20, chunk_overlap=0),
