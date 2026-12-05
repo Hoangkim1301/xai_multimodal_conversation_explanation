@@ -7,6 +7,7 @@ per query from the RagConfig (``retrieve``).
 
 from __future__ import annotations
 
+import logging
 import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -33,6 +34,8 @@ PDF_OFF_MESSAGE = (
     "PDF parsing is not available with RAG_PARSER=text. Upload a .md or .txt file instead."
 )
 
+logger = logging.getLogger(__name__)
+
 
 class RagUnavailable(RuntimeError):
     """The document store cannot be used: not configured, unreachable, or another profile."""
@@ -56,6 +59,28 @@ def runtime() -> RagRuntime:
         if _runtime is None:
             _runtime = _build_runtime()
         return _runtime
+
+
+def warm_in_background() -> threading.Thread:
+    """Build the runtime on a daemon thread and return at once.
+
+    The first build opens the store (table, indexes, pg_textsearch), about 7 s cold, which is
+    longer than RAG_TOOL_TIMEOUT_S. The plugin's startup check calls this after the probe, so
+    the first user search finds the runtime built or waits on the same lock, not a cold start.
+    A failed build is logged and nothing is cached, so the next search or ingest tries again.
+    """
+    thread = threading.Thread(target=_warm, name="rag-warm", daemon=True)
+    thread.start()
+    return thread
+
+
+def _warm() -> None:
+    try:
+        runtime()
+    except RagUnavailable as exc:
+        logger.warning("RAG store not warmed up, it will be retried on first use: %s", exc)
+    except Exception:
+        logger.exception("RAG store warm-up failed; it will be retried on first use")
 
 
 def probe(connect_timeout_s: int = 3) -> None:
@@ -191,6 +216,7 @@ def pdf_parser() -> Parser:
         base_url=settings.rag_parser_base_url,
         concurrency=settings.rag_parser_concurrency,
         dpi=settings.rag_parser_dpi,
+        timeout_s=settings.rag_parser_timeout_s,
     )
 
 

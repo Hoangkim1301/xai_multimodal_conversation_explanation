@@ -79,6 +79,11 @@ class Settings(BaseSettings):
     rag_parser_base_url: str = Field(default="", validation_alias="RAG_PARSER_BASE_URL")
     rag_parser_concurrency: int = Field(default=4, validation_alias="RAG_PARSER_CONCURRENCY")
     rag_parser_dpi: int = Field(default=110, validation_alias="RAG_PARSER_DPI")
+    # Seconds per HTTP request to the VLM. A page takes 35-70 s on the endpoint; without a bound a
+    # hung request blocked an ingest job for an hour.
+    rag_parser_timeout_s: float = Field(
+        default=120.0, gt=0, validation_alias="RAG_PARSER_TIMEOUT_S"
+    )
     rag_top_k: int = Field(default=5, validation_alias="RAG_TOP_K")
     # Query-time retriever: dense (vectors), tsvector and bm25 (keyword, BM25 needs pg_textsearch),
     # or hybrid (dense and BM25 fused by RRF). Without an embedder dense and hybrid run as bm25.

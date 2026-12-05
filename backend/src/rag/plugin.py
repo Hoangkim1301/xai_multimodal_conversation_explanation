@@ -49,13 +49,18 @@ def search_documents(
 
 
 def _startup_check() -> None:
-    """Register the tool only when the store answers; otherwise the agent runs without it."""
-    from src.rag.service import RagUnavailable, probe
+    """Register the tool only when the store answers; otherwise the agent runs without it.
+
+    Once the store answers, the runtime is built in the background (``warm_in_background``),
+    so the first search does not pay the cold open inside RAG_TOOL_TIMEOUT_S.
+    """
+    from src.rag.service import RagUnavailable, probe, warm_in_background
 
     try:
         probe()
     except RagUnavailable as exc:
         raise PluginUnavailable(str(exc)) from exc
+    warm_in_background()
 
 
 PLUGIN = Plugin(

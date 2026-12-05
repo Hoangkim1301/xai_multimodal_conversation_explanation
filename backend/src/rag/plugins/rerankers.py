@@ -103,12 +103,15 @@ def build_reranker(kind: str) -> Reranker:
     if kind == "llm":
         from src.agent.llm_factory import create_llm
 
+        # The caller already gives up after RAG_RERANKER_TIMEOUT_S; bounding the request too
+        # stops the abandoned call from holding its worker thread.
         llm = create_llm(
             reasoning=False,
             temperature=0,
             max_tokens=LLM_MAX_TOKENS,
             model=model or None,
             base_url=base_url or None,
+            timeout_s=settings.rag_reranker_timeout_s,
         )
         return LlmReranker(llm=llm.with_config({"tags": ["nostream"]}))
     raise ValueError(f"Unknown reranker '{kind}': use none, endpoint or llm.")

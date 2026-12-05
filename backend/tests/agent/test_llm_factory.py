@@ -111,3 +111,43 @@ def test_reasoning_off_for_openai_compatible_uses_lowest_effort(monkeypatch):
     llm_factory.create_llm(reasoning=False)
 
     assert captured["reasoning_effort"] == "low"
+
+
+def test_ollama_timeout_is_bounded_on_the_http_client(monkeypatch):
+    monkeypatch.setattr(llm_factory, "llm_config", _ollama_config())
+
+    llm = llm_factory.create_llm(timeout_s=120)
+
+    assert llm._client._client.timeout.read == 120
+
+
+def test_ollama_timeout_keeps_the_auth_header(monkeypatch):
+    monkeypatch.setattr(llm_factory, "llm_config", _ollama_config("key"))
+
+    llm = llm_factory.create_llm(timeout_s=120)
+
+    assert llm._client._client.headers["Authorization"] == "Bearer key"
+
+
+def test_openai_compatible_timeout_is_passed_to_the_client(monkeypatch):
+    monkeypatch.setattr(
+        llm_factory,
+        "llm_config",
+        lambda: LLMConfig("openai-compatible", "http://gpu-host:8000/v1", None, "served-model"),
+    )
+
+    llm = llm_factory.create_llm(timeout_s=120)
+
+    assert llm.request_timeout == 120
+
+
+def test_chat_clients_get_no_request_timeout_by_default(monkeypatch):
+    monkeypatch.setattr(
+        llm_factory,
+        "llm_config",
+        lambda: LLMConfig("openai-compatible", "http://gpu-host:8000/v1", None, "served-model"),
+    )
+
+    llm = llm_factory.create_llm()
+
+    assert llm.request_timeout is None

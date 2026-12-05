@@ -142,9 +142,16 @@ class PdfplumberParser:
 
 
 def build_parser(
-    name: str, *, model: str = "", base_url: str = "", concurrency: int, dpi: int
+    name: str,
+    *,
+    model: str = "",
+    base_url: str = "",
+    concurrency: int,
+    dpi: int,
+    timeout_s: float,
 ) -> VlmParser | PdfplumberParser:
-    """The parser named by ``RAG_PARSER``. The VLM uses ``RAG_PARSER_MODEL`` and its base URL."""
+    """The parser named by ``RAG_PARSER``. The VLM uses ``RAG_PARSER_MODEL`` and its base URL;
+    each VLM request is bounded by ``timeout_s`` (``RAG_PARSER_TIMEOUT_S``)."""
     if name == "pdfplumber":
         return PdfplumberParser()
     if name == "vlm":
@@ -155,6 +162,7 @@ def build_parser(
             max_tokens=4096,
             model=model or None,
             base_url=base_url or None,
+            timeout_s=timeout_s,
         )
         return VlmParser(llm=llm, concurrency=concurrency, dpi=dpi)
     raise ValueError(f"Unknown PDF parser '{name}': use vlm or pdfplumber.")

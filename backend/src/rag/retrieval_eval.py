@@ -244,6 +244,7 @@ def _ingest_main(args: argparse.Namespace) -> int:
             base_url=settings.rag_parser_base_url,
             concurrency=settings.rag_parser_concurrency,
             dpi=settings.rag_parser_dpi,
+            timeout_s=settings.rag_parser_timeout_s,
         )
 
     def log_progress(event: IngestProgress) -> None:
