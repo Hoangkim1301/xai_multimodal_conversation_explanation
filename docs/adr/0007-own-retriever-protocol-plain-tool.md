@@ -1,6 +1,6 @@
 # 0007. Own `Retriever` protocol and a plain `@tool`, not LangChain retrievers
 
-Status: proposed (2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 
@@ -20,6 +20,11 @@ configuration and `as_retriever` could not be verified from the documentation.
 - The reranker protocol is `rerank(query, docs) -> docs`, shaped like LangChain's
   `compress_documents(documents, query)`, so a LangChain reranker can be wrapped by a user plugin.
 - No dependency on `langchain-classic`.
+
+Spike confirmed (`langchain-postgres` 0.0.19): `HybridSearchConfig`'s keyword side is hard-wired to
+`tsvector`/`ts_rank_cd` and it reuses a shared `fts_query`, so BM25 cannot plug in. BM25 scoring is
+`pg_textsearch` inside Postgres; we write only the SQL query. RRF is our own short pure function.
+`as_retriever` is inherited from `VectorStore` and unused.
 
 ## Consequences
 
