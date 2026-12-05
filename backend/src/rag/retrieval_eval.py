@@ -26,7 +26,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from src.rag.core.ingest import SUPPORTED_SUFFIXES, Parser, ingest_bytes, rechunk_document
+from src.rag.core.ingest import (
+    SUPPORTED_SUFFIXES,
+    IngestProgress,
+    Parser,
+    ProgressFn,
+    ingest_bytes,
+    rechunk_document,
+)
 from src.rag.core.pages import page_range
 from src.rag.core.types import (
     GLOBAL_LABEL,
@@ -142,6 +149,7 @@ def ingest_directory(
     embedder: Embedder,
     chunker: Chunker,
     parser_for: Callable[[str], Parser | None],
+    progress: ProgressFn | None = None,
 ) -> CorpusIngest:
     """Ingest every supported file of ``directory`` under one scope, reusing stored markdown.
 
@@ -181,6 +189,7 @@ def ingest_directory(
                 embedder=embedder,
                 store=store,
                 parser=parser,
+                progress=progress,
             )
             counts["reparsed"] += 1
         counts["chunks"] += result.chunks
@@ -237,6 +246,16 @@ def _ingest_main(args: argparse.Namespace) -> int:
             dpi=settings.rag_parser_dpi,
         )
 
+    def log_progress(event: IngestProgress) -> None:
+        # One stderr line per parsed page (VLM pages take about a minute each) or per stage.
+        stamp = time.strftime("%H:%M:%S")
+        print(
+            f"[{stamp}] {event.stage} pages {event.pages_done}/{event.pages_total} "
+            f"chunks {event.chunks_done}/{event.chunks_total}",
+            file=sys.stderr,
+            flush=True,
+        )
+
     result = ingest_directory(
         args.directory,
         scope_label=args.scope,
@@ -246,6 +265,7 @@ def _ingest_main(args: argparse.Namespace) -> int:
         embedder=current.embedder,
         chunker=chunker,
         parser_for=parser_for,
+        progress=log_progress,
     )
     manifest = {**result.as_dict(), **_scope_index_size(settings.rag_database_url, result.scope)}
     manifest["embed_dim"] = settings.rag_embed_dim
@@ -275,10 +295,45 @@ def _scope_index_size(url: str, scope: str) -> dict[str, int]:
     }
 
 
+def export_documents(url: str, scope_label: str, out_dir: Path) -> list[Path]:
+    """Write the stored markdown of every document of one scope as ``<stem>.md`` in ``out_dir``.
+
+    Used to author retrieval questions from the parse that the index was built from.
+    """
+    import psycopg
+
+    scope = scope_for(scope_label).storage_label
+    with psycopg.connect(url, connect_timeout=5) as conn:
+        rows = conn.execute(
+            "SELECT source, markdown FROM rag_documents WHERE scope = %s ORDER BY source",
+            (scope,),
+        ).fetchall()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for source, markdown in rows:
+        target = out_dir / f"{Path(source).stem}.md"
+        target.write_text(markdown, encoding="utf-8")
+        written.append(target)
+    return written
+
+
+def _export_main(args: argparse.Namespace) -> int:
+    from src.config.settings import settings
+
+    written = export_documents(settings.rag_database_url, args.scope, args.out_dir)
+    print(json.dumps({"documents": len(written), "out_dir": str(args.out_dir)}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.rag.retrieval_eval")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("serve", help="Answer JSON retrieval requests on stdin, one per line.")
+    export = commands.add_parser("export", help="Write the stored markdown of one scope.")
+    export.add_argument(
+        "--scope", required=True, help="Eval scope, for example eval-vlm-structure."
+    )
+    export.add_argument("--out-dir", required=True, type=Path)
     ingest = commands.add_parser("ingest", help="Ingest a corpus directory under one scope.")
     ingest.add_argument("directory", type=Path)
     ingest.add_argument(
@@ -290,6 +345,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "serve":
         return _serve_main()
+    if args.command == "export":
+        return _export_main(args)
     return _ingest_main(args)
 
 
