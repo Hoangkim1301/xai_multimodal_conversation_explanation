@@ -1,9 +1,40 @@
 name: ${COMPOSE_PROJECT_NAME:-simxai}
 
+# Document-RAG settings for both Python services: the backend runs upload routes and ingest jobs,
+# the agent runs the search tool. Defaults repeat backend/src/config/settings.py. Nothing runs
+# unless RAG_ENABLED=true and the rag profile is on.
+x-rag-env: &rag-env
+  RAG_ENABLED: ${RAG_ENABLED:-false}
+  RAG_DATABASE_URL: ${RAG_DATABASE_URL:-}
+  RAG_EMBED_MODEL: ${RAG_EMBED_MODEL:-bge-m3}
+  RAG_EMBED_BASE_URL: ${RAG_EMBED_BASE_URL:-}
+  RAG_EMBED_DIM: ${RAG_EMBED_DIM:-1024}
+  RAG_CHUNK_SIZE: ${RAG_CHUNK_SIZE:-1000}
+  RAG_CHUNK_OVERLAP: ${RAG_CHUNK_OVERLAP:-150}
+  RAG_PARSER: ${RAG_PARSER:-vlm}
+  RAG_PARSER_MODEL: ${RAG_PARSER_MODEL:-}
+  RAG_PARSER_BASE_URL: ${RAG_PARSER_BASE_URL:-}
+  RAG_PARSER_CONCURRENCY: ${RAG_PARSER_CONCURRENCY:-4}
+  RAG_PARSER_DPI: ${RAG_PARSER_DPI:-110}
+  RAG_PARSER_TIMEOUT_S: ${RAG_PARSER_TIMEOUT_S:-120}
+  RAG_CHUNKER: ${RAG_CHUNKER:-structure}
+  RAG_TOP_K: ${RAG_TOP_K:-5}
+  RAG_RETRIEVER: ${RAG_RETRIEVER:-hybrid}
+  RAG_RRF_K: ${RAG_RRF_K:-60}
+  RAG_RERANKER: ${RAG_RERANKER:-none}
+  RAG_RERANKER_MODEL: ${RAG_RERANKER_MODEL:-}
+  RAG_RERANKER_BASE_URL: ${RAG_RERANKER_BASE_URL:-}
+  RAG_RERANKER_TIMEOUT_S: ${RAG_RERANKER_TIMEOUT_S:-5}
+  RAG_TOOL_TIMEOUT_S: ${RAG_TOOL_TIMEOUT_S:-10}
+  RAG_TOOL_MAX_TOKENS: ${RAG_TOOL_MAX_TOKENS:-1500}
+  RAG_MAX_UPLOAD_MB: ${RAG_MAX_UPLOAD_MB:-50}
+  RAG_INGEST_WORKERS: ${RAG_INGEST_WORKERS:-1}
+
 services:
   backend:
     image: ${BACKEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG:-latest}}
     environment:
+      <<: *rag-env
       AGENT_MODEL: ${AGENT_MODEL}
       LLM_PROVIDER: ${LLM_PROVIDER}
       LLM_BASE_URL: ${LLM_BASE_URL}
@@ -50,16 +81,13 @@ services:
       - --runtime-edition
       - inmem
     environment:
+      <<: *rag-env
       AGENT_MODEL: ${AGENT_MODEL}
       LLM_PROVIDER: ${LLM_PROVIDER}
       LLM_BASE_URL: ${LLM_BASE_URL}
       LLM_API_KEY: ${LLM_API_KEY:-}
       UPLOAD_DIR: /app/uploads
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
-      RAG_ENABLED: ${RAG_ENABLED:-false}
-      RAG_DATABASE_URL: ${RAG_DATABASE_URL:-}
-      RAG_EMBED_MODEL: ${RAG_EMBED_MODEL:-bge-m3}
-      RAG_EMBED_BASE_URL: ${RAG_EMBED_BASE_URL:-}
     volumes:
       - simxai_uploads:/app/uploads
       - simxai_langgraph:/app/.langgraph_api
