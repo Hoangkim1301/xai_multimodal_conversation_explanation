@@ -87,6 +87,17 @@ class Settings(BaseSettings):
     )
     # The k of reciprocal rank fusion: score = sum of 1 / (k + rank).
     rag_rrf_k: int = Field(default=60, ge=0, validation_alias="RAG_RRF_K")
+    # Optional reranker over a larger candidate pool (core/rerank.py): none, endpoint (the
+    # Cohere-style /rerank route) or llm (one chat call). Read per query into RagConfig.reranker.
+    rag_reranker: Literal["none", "endpoint", "llm"] = Field(
+        default="none", validation_alias="RAG_RERANKER"
+    )
+    # Endpoint: model (empty: qwen3-reranker-0.6b) and URL (empty: LLM_BASE_URL), same API key.
+    # llm: chat model (empty: AGENT_MODEL) and URL (empty: LLM_BASE_URL).
+    rag_reranker_model: str = Field(default="", validation_alias="RAG_RERANKER_MODEL")
+    rag_reranker_base_url: str = Field(default="", validation_alias="RAG_RERANKER_BASE_URL")
+    # Seconds before a reranker is skipped. Keep it well below RAG_TOOL_TIMEOUT_S.
+    rag_reranker_timeout_s: float = Field(default=5.0, validation_alias="RAG_RERANKER_TIMEOUT_S")
     # Bounds on the search tool: seconds before it gives up, and characters it may return.
     rag_tool_timeout_s: float = Field(default=10.0, validation_alias="RAG_TOOL_TIMEOUT_S")
     rag_tool_max_chars: int = Field(default=6000, validation_alias="RAG_TOOL_MAX_CHARS")

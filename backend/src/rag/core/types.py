@@ -51,6 +51,9 @@ class Scope:
 RETRIEVER_NAMES = ("dense", "tsvector", "bm25", "hybrid")
 """Values of ``RagConfig.retriever`` (``RAG_RETRIEVER``)."""
 
+RERANKER_NAMES = ("none", "endpoint", "llm")
+"""Values of ``RagConfig.reranker`` (``RAG_RERANKER``)."""
+
 
 @dataclass(frozen=True)
 class RagConfig:
@@ -60,6 +63,8 @@ class RagConfig:
     top_k: int = 5
     retriever: str = "dense"
     rrf_k: int = 60
+    reranker: str = "none"
+    """``none`` skips reranking; ``endpoint`` or ``llm`` reorder a larger candidate pool."""
 
 
 @dataclass(frozen=True)
@@ -174,3 +179,10 @@ class ChunkStore(DocumentStore, Protocol):
 
 class Retriever(Protocol):
     def retrieve(self, query: str, config: RagConfig) -> list[Chunk]: ...
+
+
+class Reranker(Protocol):
+    """Reorders candidates by relevance to the query, best first. Shaped like LangChain's
+    ``compress_documents(documents, query)``, with the query first. May return fewer documents."""
+
+    def rerank(self, query: str, docs: list[Chunk]) -> list[Chunk]: ...

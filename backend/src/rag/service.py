@@ -8,7 +8,7 @@ per query from the RagConfig (``retrieve``).
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,7 @@ from src.rag.core.ingest import (
     ingest_bytes,
     rechunk_document,
 )
+from src.rag.core.rerank import rerank_mode, retrieve_reranked
 from src.rag.core.retrieval import build_retriever, plan_retrieval
 from src.rag.core.types import Chunk, Chunker, DocumentSummary, RagConfig, Scope
 
@@ -203,12 +204,25 @@ def _build_chunker() -> Chunker:
 def retrieve(query: str, config: RagConfig) -> tuple[list[Chunk], str]:
     """Run the retriever named by ``config.retriever``; return the chunks and the mode that ran.
 
-    Without an embedder, dense and hybrid run as BM25 and the mode says so.
+    Without an embedder, dense and hybrid run as BM25 and the mode says so. With
+    ``config.reranker`` set, a larger pool is reranked; a skipped reranker is named in the mode.
     """
     current = runtime()
     plan = plan_retrieval(config.retriever, has_embedder=current.embedder is not None)
     retriever = build_retriever(plan.arm, store=current.store, embedder=current.embedder)
-    return retriever.retrieve(query, config), plan.mode
+    if config.reranker == "none":
+        return retriever.retrieve(query, config), plan.mode
+
+    from src.rag.plugins.rerankers import build_reranker
+
+    outcome = retrieve_reranked(
+        fetch=lambda top_k: retriever.retrieve(query, replace(config, top_k=top_k)),
+        build=lambda: build_reranker(config.reranker),
+        query=query,
+        top_k=config.top_k,
+        timeout_s=settings.rag_reranker_timeout_s,
+    )
+    return outcome.chunks, rerank_mode(plan.mode, config.reranker, outcome)
 
 
 def search_passages(query: str, model_id: str | None) -> str:
@@ -218,6 +232,7 @@ def search_passages(query: str, model_id: str | None) -> str:
         top_k=settings.rag_top_k,
         retriever=settings.rag_retriever,
         rrf_k=settings.rag_rrf_k,
+        reranker=settings.rag_reranker,
     )
     chunks, mode = retrieve(query, config)
     return format_passages(chunks, mode=mode, max_chars=settings.rag_tool_max_chars)
