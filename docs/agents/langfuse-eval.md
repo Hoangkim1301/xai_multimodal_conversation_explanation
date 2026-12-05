@@ -128,7 +128,9 @@
   --top-k 10`, then `rag-retrieval report --runs <run1>,<run2> --out <file.md>` for the Markdown
   tables and a paired comparison of the two runs.
 - The committed `rag_retrieval/fixture/` set is a 6-question synthetic fixture; it is not the
-  evaluation set (issue #255).
+  evaluation set. The real corpus (`rag_retrieval/corpus.yaml`, PDFs fetched and git-ignored) and
+  its LLM-drafted, code-validated questions (`questions.yaml`, human-verified subset) are issue
+  #255; see the "Real corpus and questions" section of `langfuse_eval/AGENTS.md`.
 
 ## Generation evaluation (document answers, #256)
 

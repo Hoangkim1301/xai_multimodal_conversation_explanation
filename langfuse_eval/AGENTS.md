@@ -1,4 +1,4 @@
-# langfuse_eval — package conventions
+﻿# langfuse_eval â€” package conventions
 
 The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 3.11+ package (its own `pyproject.toml`, installed editable into the repo
@@ -16,7 +16,7 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   not a hard score. See the 2026-11-23 section of `judges/README.md`.
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
   an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
-  model sometimes degenerates into "Oops … ..." text). `final_answer_present` only checks the last
+  model sometimes degenerates into "Oops â€¦ ..." text). `final_answer_present` only checks the last
   turn. A degenerate answer passed every judge, so judges are not a substitute for this check.
 - `within_budget` is a **soft** score since 2026-11-25: it is still emitted, but it is not in
   `HARD_SCORES` / `HARD_SCORE_NAMES` and the runner no longer stops a case after a budget overrun.
@@ -43,12 +43,12 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   1/0 form Langfuse returns for boolean scores.
 - The `report` command (`simxai-langfuse-eval report --runs <run>...`) joins
   scores per experiment item: the experiment item id equals the scenario id,
-  and scores are fetched with `scores.get_many(trace_id=item.trace_id)` — the
+  and scores are fetched with `scores.get_many(trace_id=item.trace_id)` â€” the
   embedded `list_items` score list does not include judge/trace-level scores
   on 4.77.0. Pass^k is computed **per model** (`group_runs_by_model` splits
   `{model}__{stamp}__r{i}` run names), then `compare_models` prints one row
   per item with one column per model.
-- The task output passed to judges flows through `run.neutralize_media` —
+- The task output passed to judges flows through `run.neutralize_media` â€”
   data URIs and base64-like runs of 200+ chars become `<media omitted>`; no
   image payload reaches a judge.
 - The default hard-score set for the report is `HARD_SCORES` minus
@@ -67,10 +67,10 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 
 ## Layout
 
-- `src/langfuse_eval/scenario.py` — pydantic models for the new dataset-item
+- `src/langfuse_eval/scenario.py` â€” pydantic models for the new dataset-item
   schema (`DatasetCase`, `CaseInput`, `CaseExpectedOutput`, ...). All strict
   (`extra="forbid"`).
-- `schemas/input_schema.json` / `schemas/expected_output_schema.json` — the
+- `schemas/input_schema.json` / `schemas/expected_output_schema.json` â€” the
   two dataset JSON Schemas; `push` always sends exactly this file content, so
   two datasets cannot drift. Plain draft-07-compatible content **without a
   `$schema` declaration**: the Langfuse server (4.77.0) rejects the 2020-12
@@ -78,17 +78,17 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `additionalProperties` in combination with complex properties. Nested
   strictness is enforced by the pydantic models locally, not by the dataset
   schema.
-- `scenarios/` — the case YAML files (289 now: 92 original, then the public-dataset benchmark
-  numbers 101–557; 11 dropped and 12 re-pointed on 2026-11-25 when duplicate-task classifiers left the catalog). Committed. Image fixtures live in `fixtures/images/`.
-- `suites/` — the per-suite manifests (including `benchmark-extra`) (`{schema_version, name,
+- `scenarios/` â€” the case YAML files (289 now: 92 original, then the public-dataset benchmark
+  numbers 101â€“557; 11 dropped and 12 re-pointed on 2026-11-25 when duplicate-task classifiers left the catalog). Committed. Image fixtures live in `fixtures/images/`.
+- `suites/` â€” the per-suite manifests (including `benchmark-extra`) (`{schema_version, name,
   scenario_ids, source, required_difficulty_counts?}`). The aggregate
   manifests `nightly`/`release` are intentionally NOT converted: their
   scenario ids overlap other suites and Langfuse requires item ids to be
   unique across the whole project.
-- `push.py` — validates every case (schema, project-unique ids, prompt-leak
+- `push.py` â€” validates every case (schema, project-unique ids, prompt-leak
   rule, fixture paths, suite-manifest parity) **before any write**, then
   upserts one dataset per suite (`simxai/<suite>`) with complete items.
-- `langfuse_client.py` — thin client factory reading `LANGFUSE_*` env vars.
+- `langfuse_client.py` â€” thin client factory reading `LANGFUSE_*` env vars.
 
 ## Run commands
 
@@ -119,7 +119,7 @@ machine (a permission-denied junction); set
   `arguments`, `hard_failures`). `convert_case` mirrors key presence from the
   raw file so the round-trip stays byte-equal in dict terms.
 - `create_dataset`/`create_dataset_item` in langfuse SDK 5.2.0 are
-  keyword-only; dataset items upsert by `id` (project-unique) — verified live;
+  keyword-only; dataset items upsert by `id` (project-unique) â€” verified live;
   `get_dataset` returns a `DatasetClient` exposing `items`, `input_schema`
   and `expected_output_schema` (used for the drift check).
 - Stored image attachments come back as `LangfuseMediaReference` objects with
@@ -137,7 +137,7 @@ machine (a permission-denied junction); set
   scoring never reads agent-side traces. Adapter A diffs thread state per turn
   (mirroring `extract_trace`'s prefix check); adapter B replays canonical
   `trace.jsonl` events. Recorded turns take `ended` from the recorded
-  `turn_complete` status — in the corpus every error event co-occurs with
+  `turn_complete` status â€” in the corpus every error event co-occurs with
   `status:"error"`, so `ended == "error"` reproduces the old grader's
   `critical_crash` condition exactly. The corpus contains zero `not_executed`
   payloads; refusal shapes (tool-result status and error events) are handled
@@ -150,7 +150,7 @@ machine (a permission-denied junction); set
   conjunction), and `hard_failures_present` derives `missing_required_arguments`,
   `wrong_modality_execution` and `execution_before_required_clarification` with
   the old grader's precise conditions (aligned-call-only), not from the coarse
-  score values. Do not weaken these when new cases appear — extend the mapping
+  score values. Do not weaken these when new cases appear â€” extend the mapping
   decisions in `tests/parity-report/summary.md` instead.
 - The experiment task must be **async**: `dataset.run_experiment` awaits the
   task inside its own event loop, so a sync task calling `asyncio.run` fails
@@ -158,7 +158,7 @@ machine (a permission-denied junction); set
   context would not propagate to child spans.
 - `start_run` slices `dataset.items` in place because
   `DatasetClient.run_experiment` captures `data=self.items` at call time.
-  Dataset item ids are unique per project across datasets — the live smoke
+  Dataset item ids are unique per project across datasets â€” the live smoke
   reuses `simxai/smoke` sliced to one item instead of creating a probe dataset.
 - The runner's LLM config (`run.runner_llm_config`) mirrors the backend's
   precedence (saved `$SIMXAI_DATA_DIR/config/llm.json` first, then
@@ -245,7 +245,7 @@ machine (a permission-denied junction); set
   (`results/rag_retrieval/ingest-<scope>.json`, git-ignored). `report` recomputes intervals and the
   two-run paired comparison (exact sign-flip up to 16 questions) from the Langfuse item scores.
 - The committed question set is a fixture (`rag_retrieval/fixture/`, synthetic Markdown with page
-  markers, one decoy scope). The real corpus and questions come in issue #255.
+  markers, one decoy scope). The real corpus and questions are issue #255 (below).
 - The venv resolves `langfuse_eval` to the checkout that installed it. In a git worktree, set
   `PYTHONPATH=<worktree>/langfuse_eval/src` or the worktree's new modules are not found.
 
@@ -295,3 +295,41 @@ machine (a permission-denied junction); set
   the agent answers without documents). The first search of a LangGraph process also opens the
   store lazily (about 7 s measured), which can exceed `RAG_TOOL_TIMEOUT_S` (10 s); the model then
   reads "timed out". Raise the timeout for a live run or warm the store first.
+
+  `PYTHONPATH=<worktree>/langfuse_eval/src` or the worktree's new modules are not found. Do not
+  add `-I` to those commands: it ignores PYTHONPATH and loads the installed checkout instead.
+
+### Real corpus and questions (issue #255)
+
+- `rag_retrieval/corpus.yaml` pins 11 documents (SIMXAI, the project's paper, from
+  `documents/`, plus 10 arXiv papers). `rag-retrieval fetch-corpus [--local-dir DIR] [--record]`
+  downloads into `rag_retrieval/corpus-pdf/` (git-ignored) and checks sha256. `--record` pins the
+  hash of entries with `sha256: null`; pin only after a human has checked the download.
+- GEFA: the ICML 2025 paper (`cai25a`) has no arXiv entry under its title. The corpus uses the
+  arXiv preprint 2308.09381 by the same first author, which introduces the GEFA method. Keep or
+  replace it is a human decision.
+- The VLM parses at most 25 pages per PDF. The ingest directory is a copy with longer PDFs
+  trimmed (`results/rag_retrieval/corpus-ingest/`, pypdf in a throwaway venv, not a project
+  dependency). Only `sanity_checks.pdf` (30 pages) was trimmed.
+- `python -m src.rag.retrieval_eval ingest` prints one stderr line per parsed page now. Re-ingest
+  of a VLM scope is a skip; never re-parse. `python -m src.rag.retrieval_eval export --scope S
+  --out-dir D` writes the stored markdown of one scope (the parse the index was built from) for
+  question authoring.
+- Questions are drafted by an LLM (`rag-retrieval draft-questions`, OpenAI-compatible endpoint
+  from the repo `.env`, `AGENT_MODEL`), then `rag-retrieval build-questions` decides everything
+  that matters in code (`authoring.py`): the evidence quote must occur verbatim in its document,
+  gold pages come from the page markers and the section path from the heading stack, and the
+  type shape is checked. Candidates the LLM marks `unanswerable` are checked for key terms that
+  the corpus contains. A closed-book LLM answer that overlaps the evidence rejects a question as
+  trivially answerable. The LLM output is never gold.
+- `questions.yaml` items carry `evidence`, `drafted_by` and `verified` (default false). Only
+  `rag-retrieval verify-apply <filled verification_sheet.md>` sets `verified`; nothing else may.
+  The run description reports how many questions are verified.
+- The chat endpoint (qwen-3.8-27b) spends its whole token budget on reasoning unless
+  `reasoning_effort: low` is sent; with the default it returns empty content. The drafting client
+  sends it. One window takes about 2.5 min at 4 workers; a read timeout can still happen.
+- `draft-questions --pass-two` writes `candidates-pass2.json` with per-type quotas skewed to table,
+  unanswerable and cross_document. `build-questions` reads every `candidates*.json` in
+  `results/rag_retrieval/` and caches closed-book answers in `closed-book-cache.json`.
+- Unanswerable questions are the hard type: most are rejected because their key terms already
+  occur in the corpus. Expect a shortfall; do not relax the key-term check to fill the quota.
