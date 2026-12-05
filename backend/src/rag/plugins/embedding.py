@@ -10,18 +10,6 @@ from langchain_openai import OpenAIEmbeddings
 from src.config.runtime_config import client_api_key, llm_config
 from src.config.settings import settings
 
-NO_EMBEDDER_MESSAGE = "No embedding model is configured (RAG_EMBED_MODEL is empty)."
-
-
-class NoEmbedder:
-    """Stands in for the embedder where the store needs one object. It is never asked to embed."""
-
-    def embed_query(self, text: str) -> list[float]:
-        raise RuntimeError(NO_EMBEDDER_MESSAGE)
-
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        raise RuntimeError(NO_EMBEDDER_MESSAGE)
-
 
 def build_embedder() -> OpenAIEmbeddings | None:
     """The embedder, or ``None`` when ``RAG_EMBED_MODEL`` is empty."""

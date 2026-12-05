@@ -12,8 +12,9 @@ BM25. Postgres is already planned for LangGraph persistence (issue #81), and an 
 
 ## Decision
 
-- Store chunks in Postgres with pgvector (HNSW index) through `langchain-postgres`
-  (`PGVectorStore`).
+- Store chunks in Postgres with pgvector (HNSW index). All store access is plain `psycopg` SQL
+  (`plugins/pgstore.py`). The first version used `langchain-postgres` `PGVectorStore`; see the
+  amendment below.
 - Use `pg_textsearch` (Tiger Data, PostgreSQL License; the spike built v1.6.1, pin a tag in the image, v1.6.0 or older) for BM25. Postgres
   built-in `tsvector` is kept only as an ablation arm.
 - Fuse dense and BM25 rankings with RRF, in our own function unless `HybridSearchConfig` is
@@ -32,3 +33,15 @@ BM25. Postgres is already planned for LangGraph persistence (issue #81), and an 
 - Managed Postgres without the extension will not work.
 - pgvector HNSW rejects more than 2000 dimensions, so the embedder is pinned to 2000 or fewer (`bge-m3`, `qwen3-embedding-0.6b`: 1024); the dimension is part of the index profile.
 - Retrieval code sits behind our own `Retriever` protocol (ADR 0007), so the store can change.
+
+## Amendment (2026-12-05, #258): psycopg instead of `langchain-postgres`
+
+`langchain-postgres` v2 runs its asyncpg engine on a background event-loop thread. Under
+`langgraph dev`, blockbuster (LangGraph's blocking-call detector, on unless `--allow-blocking`)
+rejected the `os.getcwd` call inside asyncpg's connect, so `search_documents` failed. The
+production server (`langgraph_api` inmem runtime) enables the same detector. The fix drops the
+library from the store: the table, the HNSW index, the dense query and the writes use `psycopg`.
+The schema is unchanged (`chunk_id`, `content`, `embedding vector(N)`, `scope`, `document_id`,
+`langchain_metadata JSON`, index `rag_chunks_langchainvectorindex`, the profile in the table
+comment), so existing databases open as they are. ADR 0007's note on `PGVectorStore` no longer
+applies to the store; `HybridSearchConfig` is still not used.

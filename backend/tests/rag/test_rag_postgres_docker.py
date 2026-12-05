@@ -432,8 +432,8 @@ def _fresh_database_url(rag_database_url: str) -> str:
     return urlunsplit(urlsplit(rag_database_url)._replace(path=f"/{name}"))
 
 
-def _open_fresh_store(url: str, embedder) -> PgChunkStore:
-    return PgChunkStore.open(url, vector_size=DIM, embed_model="table", embedding_service=embedder)
+def _open_fresh_store(url: str) -> PgChunkStore:
+    return PgChunkStore.open(url, vector_size=DIM, embed_model="table")
 
 
 def _index_names(url: str) -> set[str]:
@@ -463,7 +463,7 @@ def _hybrid_store(rag_database_url: str) -> tuple[PgChunkStore, TableEmbedder]:
     table = {text: vector for text, vector in HYBRID_TEXTS.values()}
     table[HYBRID_QUERY] = [1.0, 0.0]
     embedder = TableEmbedder(table)
-    store = _open_fresh_store(_fresh_database_url(rag_database_url), embedder)
+    store = _open_fresh_store(_fresh_database_url(rag_database_url))
     chunker = FixedChunker(chunk_size=1000, chunk_overlap=0)
     for source, (text, _vector) in HYBRID_TEXTS.items():
         ingest_bytes(
@@ -522,8 +522,8 @@ def test_without_an_embedder_the_tool_runs_keyword_search_on_the_real_store(
 def test_the_keyword_indexes_are_created_on_open_and_reopening_is_harmless(rag_database_url):
     url = _fresh_database_url(rag_database_url)
 
-    _open_fresh_store(url, embedding.NoEmbedder())
-    _open_fresh_store(url, embedding.NoEmbedder())
+    _open_fresh_store(url)
+    _open_fresh_store(url)
 
     assert {BM25_INDEX, TSVECTOR_INDEX} <= _index_names(url)
 
@@ -533,12 +533,93 @@ def test_the_keyword_indexes_are_added_to_a_table_that_lacks_them(rag_database_u
     import psycopg
 
     url = _fresh_database_url(rag_database_url)
-    _open_fresh_store(url, embedding.NoEmbedder())
+    _open_fresh_store(url)
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(f"DROP INDEX {BM25_INDEX}")
         conn.execute(f"DROP INDEX {TSVECTOR_INDEX}")
     assert not ({BM25_INDEX, TSVECTOR_INDEX} & _index_names(url))
 
-    _open_fresh_store(url, embedding.NoEmbedder())
+    _open_fresh_store(url)
 
     assert {BM25_INDEX, TSVECTOR_INDEX} <= _index_names(url)
+
+
+async def test_open_write_and_every_search_arm_run_inside_a_running_loop_with_blockbuster(
+    rag_database_url,
+):
+    """Regression for #258: ``langgraph dev`` runs the agent on an event loop with blockbuster on.
+
+    Any blocking call on that loop (os.getcwd in asyncpg's connect, for example) raises
+    ``BlockingError``. The store must open, write and search there without ``--allow-blocking``.
+    """
+    from blockbuster import blockbuster_ctx
+
+    url = _fresh_database_url(rag_database_url)
+    embedder = TableEmbedder(
+        {text: vector for text, vector in HYBRID_TEXTS.values()} | {HYBRID_QUERY: [1.0, 0.0]}
+    )
+    config = RagConfig(scope=Scope.global_only(), top_k=3)
+    with blockbuster_ctx():
+        store = _open_fresh_store(url)
+        chunker = FixedChunker(chunk_size=1000, chunk_overlap=0)
+        for source, (text, _vector) in HYBRID_TEXTS.items():
+            ingest_bytes(
+                source=source,
+                content=text.encode(),
+                scope=Scope.global_only(),
+                chunker=chunker,
+                embedder=embedder,
+                store=store,
+            )
+        for arm in ("dense", "bm25", "tsvector", "hybrid"):
+            retriever = build_retriever(arm, store=store, embedder=embedder)
+            assert retriever.retrieve(HYBRID_QUERY, config), arm
+
+
+def test_a_table_created_by_the_old_langchain_postgres_store_still_opens_and_searches(
+    rag_database_url,
+):
+    """Databases written before #258 (the langchain_postgres v2 schema) keep working unchanged."""
+    import psycopg
+    from psycopg import sql
+
+    url = _fresh_database_url(rag_database_url)
+    vector = [1.0] + [0.0] * (DIM - 1)
+    with psycopg.connect(url, autocommit=True) as conn:
+        # The statements langchain_postgres' init_vectorstore_table and HNSWIndex ran.
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        conn.execute(
+            'CREATE TABLE "public"."rag_chunks"("chunk_id" TEXT PRIMARY KEY, '
+            '"content" TEXT NOT NULL, "embedding" vector(64) NOT NULL, '
+            '"scope" TEXT NOT NULL, "document_id" TEXT NOT NULL, "langchain_metadata" JSON);'
+        )
+        conn.execute(
+            sql.SQL("COMMENT ON TABLE rag_chunks IS {}").format(
+                sql.Literal("embed_model=table;dim=64")
+            )
+        )
+        conn.execute(
+            'CREATE INDEX "rag_chunks_langchainvectorindex" ON "public"."rag_chunks" '
+            "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);"
+        )
+        conn.execute(
+            "INSERT INTO rag_chunks (chunk_id, content, embedding, scope, document_id, "
+            "langchain_metadata) VALUES (%s, %s, %s::vector, %s, %s, %s::json)",
+            (
+                "old-1",
+                "legacy passage about heaters",
+                "[" + ",".join(str(x) for x in vector) + "]",
+                "global",
+                "doc-old",
+                json.dumps({"source": "old.md", "start": 0, "end": 29, "section": "Heat"}),
+            ),
+        )
+
+    store = PgChunkStore.open(url, vector_size=DIM, embed_model="table")
+
+    [dense] = store.dense_search(vector, ("global",), 5)
+    [keyword] = store.keyword_search("heaters", ("global",), 5, "tsvector")
+    [bm25] = store.keyword_search("heaters", ("global",), 5, "bm25")
+    for chunk in (dense, keyword, bm25):
+        assert (chunk.chunk_id, chunk.source, chunk.section) == ("old-1", "old.md", "Heat")
+    assert {BM25_INDEX, TSVECTOR_INDEX, "rag_chunks_langchainvectorindex"} <= _index_names(url)

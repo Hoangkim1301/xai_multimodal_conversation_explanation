@@ -84,17 +84,12 @@ def probe(connect_timeout_s: int = 3) -> None:
         raise RagUnavailable("the pgvector extension is not available in the RAG database.")
 
 
-def open_store(url: str, *, vector_size: int, embed_model: str, embedder: Any = None) -> Any:
+def open_store(url: str, *, vector_size: int, embed_model: str) -> Any:
     """Open the chunk store. An index built for another profile raises ``RagUnavailable``."""
     from src.rag.plugins.pgstore import IndexProfileMismatch, PgChunkStore
 
     try:
-        return PgChunkStore.open(
-            url,
-            vector_size=vector_size,
-            embed_model=embed_model,
-            embedding_service=embedder,
-        )
+        return PgChunkStore.open(url, vector_size=vector_size, embed_model=embed_model)
     except IndexProfileMismatch as exc:
         raise RagUnavailable(str(exc)) from exc
 
@@ -281,7 +276,6 @@ def _build_runtime() -> RagRuntime:
         url,
         vector_size=settings.rag_embed_dim,
         embed_model=settings.rag_embed_model.strip(),
-        embedder=embedder if embedder is not None else embedding.NoEmbedder(),
     )
     chunker = _build_chunker()
     return RagRuntime(store=store, embedder=embedder, chunker=chunker)

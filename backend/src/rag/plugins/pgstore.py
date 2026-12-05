@@ -1,5 +1,10 @@
-"""Postgres chunk store: dense search through ``langchain_postgres`` v2 (``PGVectorStore``) and
-keyword search (BM25 from pg_textsearch, tsvector from built-in full-text search) in our own SQL.
+"""Postgres chunk store: every read and write is plain psycopg SQL, dense (pgvector HNSW), BM25
+(pg_textsearch) and tsvector (built-in full-text search).
+
+No async engine is used. ``langchain_postgres`` v2 runs asyncpg on a background event-loop thread,
+and LangGraph's blocking-call detector (blockbuster, active under ``langgraph dev``) flags the
+``os.getcwd`` inside asyncpg's connect there (ticket #258). The table keeps the schema that
+``langchain_postgres`` created, so databases written by earlier versions still open.
 
 Document records (the parsed markdown and the parser and chunker names) live in ``rag_documents``.
 They are written in the same transaction as the chunks, so a document is either fully stored
@@ -14,17 +19,19 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
 from typing import Any
-
-from langchain_postgres.v2.indexes import QueryOptions
 
 from src.rag.core.types import Chunk, DocumentRecord, DocumentSummary
 
 TABLE_NAME = "rag_chunks"
+# Same name as the index langchain_postgres created, so an existing table is found as is.
+DENSE_INDEX = "rag_chunks_langchainvectorindex"
 BM25_INDEX = "rag_chunks_bm25"
 TSVECTOR_INDEX = "rag_chunks_tsv"
 TEXT_CONFIG = "english"
+# pgvector HNSW: scan candidates until k rows pass the scope filter (strict_order keeps the
+# distance order). Needs pgvector 0.8 or newer (the rag-postgres image ships 0.8.x).
+HNSW_EF_SEARCH = 40
 
 # Both keyword engines match any query term and return the best first. `<@>` ranks every row,
 # including rows with no query term (score 0), so the BM25 query first keeps only rows that match
@@ -50,34 +57,17 @@ _TSVECTOR_SQL = """
 """
 
 
-@dataclass
-class FilteredHnswQueryOptions(QueryOptions):
-    """HNSW search that keeps scanning until ``k`` rows pass the scope filter.
-
-    Without ``iterative_scan`` pgvector applies the WHERE clause after a single ``ef_search``
-    candidate set, so a model-scoped search can return fewer passages than exist when other
-    scopes fill the table. Needs pgvector 0.8 or newer (the rag-postgres image ships 0.8.x).
-    """
-
-    ef_search: int = 40
-
-    def to_parameter(self) -> list[str]:
-        return [f"hnsw.ef_search = {self.ef_search}", "hnsw.iterative_scan = strict_order"]
-
-    def to_string(self) -> str:
-        return ", ".join(self.to_parameter())
-
-
 class IndexProfileMismatch(RuntimeError):
     """The index was built with another embedding model or dimension. Refuse to mix them."""
 
 
-def _async_url(url: str) -> str:
-    """The async (asyncpg) form of a ``postgresql://`` URL, which the library requires."""
-    for prefix in ("postgresql://", "postgres://"):
-        if url.startswith(prefix):
-            return "postgresql+asyncpg://" + url[len(prefix) :]
-    return url
+# A model-scoped HNSW search without iterative scan can return fewer rows than exist, because
+# pgvector applies the WHERE clause after one ef_search candidate set. These run in the search
+# transaction (SET LOCAL), so they do not leak to other queries on the connection.
+_HNSW_SESSION_SQL = (
+    f"SET LOCAL hnsw.ef_search = {HNSW_EF_SEARCH}",
+    "SET LOCAL hnsw.iterative_scan = strict_order",
+)
 
 
 def _profile(embed_model: str, vector_size: int) -> str:
@@ -106,30 +96,18 @@ def _or_tsquery(query: str) -> str | None:
 class PgChunkStore:
     """Chunks and vectors in one table. Implements ``core.types.ChunkStore``."""
 
-    def __init__(self, vector_store: Any, url: str) -> None:
-        self._store = vector_store
-        # Writes and admin queries use their own psycopg connection, one transaction each.
-        # The PGVectorStore is used for dense search only.
+    def __init__(self, url: str) -> None:
         self._url = url
 
     @classmethod
-    def open(
-        cls,
-        url: str,
-        *,
-        vector_size: int,
-        embed_model: str,
-        embedding_service: Any = None,
-    ) -> PgChunkStore:
+    def open(cls, url: str, *, vector_size: int, embed_model: str) -> PgChunkStore:
         """Create the table and its indexes on first use; refuse an index of another profile.
 
-        The keyword indexes are (re)checked on every open, so a table created before they existed
-        gets them too. Their creation needs pg_textsearch in ``shared_preload_libraries``.
+        The keyword indexes and the documents table are (re)checked on every open, so a table
+        created before they existed gets them too. The keyword indexes need pg_textsearch in
+        ``shared_preload_libraries``.
         """
         import psycopg
-        from langchain_postgres.v2.engine import Column, PGEngine
-        from langchain_postgres.v2.indexes import HNSWIndex
-        from langchain_postgres.v2.vectorstores import PGVectorStore
         from psycopg import sql
 
         profile = _profile(embed_model, vector_size)
@@ -145,40 +123,18 @@ class PgChunkStore:
                         f"The RAG index profile is '{recorded}' but the settings give "
                         f"'{profile}'. Re-create the index or restore the setting."
                     )
-
-        engine = PGEngine.from_connection_string(_async_url(url))
-        if exists is None:
-            engine.init_vectorstore_table(
-                TABLE_NAME,
-                vector_size,
-                metadata_columns=[
-                    Column("scope", "TEXT", nullable=False),
-                    Column("document_id", "TEXT", nullable=False),
-                ],
-                id_column=Column("chunk_id", "TEXT", nullable=False),
-            )
-            with psycopg.connect(url, autocommit=True, connect_timeout=5) as conn:
+            else:
+                conn.execute(_create_table_sql(vector_size))
                 conn.execute(
                     sql.SQL("COMMENT ON TABLE {} IS {}").format(
                         sql.Identifier(TABLE_NAME), sql.Literal(profile)
                     )
                 )
-
-        vector_store = PGVectorStore.create_sync(
-            engine,
-            embedding_service=embedding_service,
-            table_name=TABLE_NAME,
-            metadata_columns=["scope", "document_id"],
-            id_column="chunk_id",
-            index_query_options=FilteredHnswQueryOptions(),
-        )
-        if not vector_store.is_valid_index():
-            vector_store.apply_vector_index(HNSWIndex())
-        with psycopg.connect(url, autocommit=True, connect_timeout=5) as conn:
+            conn.execute(_DENSE_INDEX_SQL)
             for statement in keyword_index_statements():
                 conn.execute(statement)
             conn.execute(_DOCUMENTS_DDL)
-        return cls(vector_store, url)
+        return cls(url)
 
     def replace_document(self, document_id, chunks, vectors, record=None) -> None:
         """Delete the old chunks of ``document_id`` and insert the new ones in one transaction.
@@ -235,10 +191,13 @@ class PgChunkStore:
     def dense_search(self, vector, labels, k) -> list[Chunk]:
         if not labels:
             raise ValueError("A search needs at least one scope label.")
-        results = self._store.similarity_search_with_score_by_vector(
-            vector, k=k, filter={"scope": {"$in": list(labels)}}
-        )
-        return [_to_chunk(document) for document, _distance in results]
+        import psycopg
+
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            for statement in _HNSW_SESSION_SQL:
+                conn.execute(statement)
+            rows = conn.execute(_DENSE_SQL, (list(labels), _vector_literal(vector), k)).fetchall()
+        return [_row_to_chunk(row) for row in rows]
 
     def keyword_search(self, query, labels, k, engine) -> list[Chunk]:
         if not labels:
@@ -259,9 +218,35 @@ class PgChunkStore:
         return [_row_to_chunk(row) for row in rows]
 
 
-# Columns from langchain_postgres' init_vectorstore_table: chunk_id (primary key), content,
-# embedding, the metadata columns scope and document_id, and langchain_metadata (JSON) for the
-# remaining fields (source, start, end). TABLE_NAME is a module constant, never user input.
+# The table has the columns langchain_postgres' init_vectorstore_table created: chunk_id (primary
+# key), content, embedding, the metadata columns scope and document_id, and langchain_metadata
+# (JSON) for the remaining fields (source, start, end). Keep this exact shape: old databases use it.
+# The index name and HNSW options match that library too (cosine distance, m 16, ef 64).
+# TABLE_NAME and the index names are module constants, never user input.
+def _create_table_sql(vector_size: int) -> str:
+    return (
+        f"CREATE TABLE IF NOT EXISTS {TABLE_NAME} ("  # noqa: S608
+        "chunk_id TEXT PRIMARY KEY, "
+        "content TEXT NOT NULL, "
+        f"embedding vector({int(vector_size)}) NOT NULL, "
+        "scope TEXT NOT NULL, "
+        "document_id TEXT NOT NULL, "
+        "langchain_metadata JSON)"
+    )
+
+
+_DENSE_INDEX_SQL = (
+    f"CREATE INDEX IF NOT EXISTS {DENSE_INDEX} ON {TABLE_NAME} "  # noqa: S608
+    "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)"
+)
+# Cosine distance, nearest first. The scope filter is an exact match on the metadata column.
+_DENSE_SQL = (
+    "SELECT chunk_id, content, scope, document_id, langchain_metadata "  # noqa: S608
+    f"FROM {TABLE_NAME} "
+    "WHERE scope = ANY(%s) "
+    "ORDER BY embedding <=> %s::vector "
+    "LIMIT %s"
+)
 _DELETE_DOCUMENT_SQL = f"DELETE FROM {TABLE_NAME} WHERE document_id = %s"  # noqa: S608
 _DOCUMENTS_DDL = (
     "CREATE TABLE IF NOT EXISTS rag_documents ("
@@ -290,8 +275,13 @@ _LIST_DOCUMENTS_SQL = (
 )
 
 
+def _vector_literal(vector: Any) -> str:
+    """pgvector text form, ``[0.1,0.2]``, passed as a bound parameter cast to ``::vector``."""
+    return "[" + ",".join(repr(float(x)) for x in vector) + "]"
+
+
 def _row(chunk: Chunk, vector: list[float]) -> tuple[str, str, str, str, str, str]:
-    literal = "[" + ",".join(repr(float(x)) for x in vector) + "]"
+    literal = _vector_literal(vector)
     extra = {
         "source": chunk.source,
         "start": chunk.start,
@@ -312,22 +302,8 @@ def _record_values(record: DocumentRecord) -> tuple[str, str, str, str, str, str
     )
 
 
-def _to_chunk(document: Any) -> Chunk:
-    meta = document.metadata
-    return Chunk(
-        chunk_id=str(document.id),
-        document_id=str(meta["document_id"]),
-        text=document.page_content,
-        source=str(meta["source"]),
-        scope=str(meta["scope"]),
-        start=int(meta["start"]),
-        end=int(meta["end"]),
-        section=str(meta.get("section", "")),
-    )
-
-
 def _row_to_chunk(row: tuple) -> Chunk:
-    """A row of the keyword queries: chunk_id, content, scope, document_id, langchain_metadata."""
+    """A row of the dense and keyword queries: chunk_id, content, scope, document_id, metadata."""
     chunk_id, content, scope, document_id, metadata = row
     meta = metadata or {}
     return Chunk(
