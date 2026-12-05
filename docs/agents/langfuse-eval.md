@@ -116,6 +116,20 @@
 - Image cases attach files from `langfuse_eval/fixtures/images/`; `push` checks every attachment path exists.
 - The opt-in agent-only LLM proof is `backend/tests/agent/test_agent_only_llm_poc.py`; it needs no uploaded model and is skipped unless `SIMXAI_RUN_AGENT_ONLY_LLM_POC=1` is set.
 
+## Retrieval evaluation (#254)
+
+- Retrieval only, no agent: `simxai-langfuse-eval rag-retrieval sync|ingest|run|report`. Full
+  conventions are in `langfuse_eval/AGENTS.md`; the design is `docs/plans/document-rag.md` section 4.
+- Corpus setup, one eval scope per configuration (the rag-postgres store must be running and
+  `RAG_DATABASE_URL`, `RAG_EMBED_MODEL` and the LLM endpoint must be set):
+  `rag-retrieval ingest <dir> --scope eval-<name> --parser text|pdfplumber --chunker fixed|structure`.
+  `--parser vlm` calls the VLM per page, so re-chunking a stored document is the cheap path.
+- Runs: `rag-retrieval run --scope eval-<name> --retriever dense|tsvector|bm25|hybrid --reranker none
+  --top-k 10`, then `rag-retrieval report --runs <run1>,<run2> --out <file.md>` for the Markdown
+  tables and a paired comparison of the two runs.
+- The committed `rag_retrieval/fixture/` set is a 6-question synthetic fixture; it is not the
+  evaluation set (issue #255).
+
 ## Pipeline location
 
 The benchmark and evaluation pipeline lives in `langfuse_eval/` (scenarios in

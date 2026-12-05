@@ -221,3 +221,30 @@ machine (a permission-denied junction); set
 - Adding fields changes the dataset JSON schemas. `push` refuses to write to a dataset whose
   stored schemas differ, so existing datasets (`simxai/smoke`, ...) need re-creating or the
   new suite must be pushed to its own dataset first.
+
+## Retrieval evaluation (`rag_retrieval/`, issue #254)
+
+- `simxai-langfuse-eval rag-retrieval {sync,ingest,run,report}` runs the retriever with no agent.
+  Dataset `simxai/rag-retrieval` (items `rag-retrieval-<id>`) is synced from a committed question
+  file; `run` refuses to start until every question of that file is in the dataset.
+- Gold is page and section spans (`questions.py`), never chunk ids. A chunk matches a span when
+  the document is equal and its page range overlaps the span's pages OR its section path sits
+  under `section_prefix` (`"2 Calibration"` matches `"2 Calibration > 2.1 Warm-up"`, not
+  `"2 Calibrations overview"`). `unanswerable` has no gold: no IR metrics, but scope leak and
+  latency are still scored. nDCG uses novelty relevance (a second chunk for a covered span is not
+  relevant), so it stays at or below 1.
+- A configuration is an eval scope (`eval-<parser>-<chunker>`, e.g. `eval-text-structure`). `ingest`
+  reuses stored markdown: same scope and parser with the same chunker is a skip, a different
+  chunker is a re-chunk, and no parser or VLM call is made.
+- `langfuse_eval` never imports backend code. `rag_retrieval/backend.py` starts one
+  `python -m src.rag.retrieval_eval serve` process in `backend/` per run and talks JSON lines.
+- Page numbers come from `<!-- page N -->` markers in the stored markdown (`core/pages.py`), so
+  documents ingested before that change have no pages and only section gold can match them.
+- Run-level scores: means with 1000-resample seeded bootstrap intervals, latency p50/p95, by-type
+  means (`recall_at_5__<type>`, `mrr__<type>`) and ingest/index statistics from the manifest
+  (`results/rag_retrieval/ingest-<scope>.json`, git-ignored). `report` recomputes intervals and the
+  two-run paired comparison (exact sign-flip up to 16 questions) from the Langfuse item scores.
+- The committed question set is a fixture (`rag_retrieval/fixture/`, synthetic Markdown with page
+  markers, one decoy scope). The real corpus and questions come in issue #255.
+- The venv resolves `langfuse_eval` to the checkout that installed it. In a git worktree, set
+  `PYTHONPATH=<worktree>/langfuse_eval/src` or the worktree's new modules are not found.
