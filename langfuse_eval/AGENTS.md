@@ -405,3 +405,50 @@ machine (a permission-denied junction); set
 - A long background run can be killed by the host when memory is short
   ("stopped because the system is running low on memory"). The JSONL log survives and `agent-run`
   resumes, so restart it with the same `--out` and do not treat the partial log as a full run.
+
+### Public benchmark: MMDocRAG (`rag_retrieval/mmdocrag.py`, issue #260, phase A)
+
+- Source: `MMDocIR/MMDocRAG` on Hugging Face, Apache-2.0 (Dong et al., 2025, arXiv 2505.16470).
+  Cite the paper in any write-up; the licence text travels with the dataset. Nothing from it is
+  committed except aggregate tables (`rag_retrieval/mmdocrag_results.md`).
+- `simxai-langfuse-eval mmdocrag fetch` downloads `evaluation_15.jsonl` (2,000 rows) and
+  `doc_pdfs.zip` (220 PDFs, 14,763 pages, 6 to 844 pages each) into `rag_retrieval/mmdocrag-data/`
+  (git-ignored) and checks the pinned sha256 and size. `mmdocrag sample` writes `questions.yaml`
+  (git-ignored), extracts only the sampled PDFs into `mmdocrag-data/pdfs/` (the directory is
+  emptied first, because the ingest reads every PDF in it) and `sample.json`.
+- Domains are general (research reports, academic papers, financial reports, guidebooks,
+  brochures, laws, news), not XAI. Sampled documents: 6 of them, 178 pages in all.
+- Format: a row names `doc_name` (the PDF stem, the zip member is `doc_pdfs/<doc_name>.pdf`) and
+  `gold_quotes` (ids into `text_quotes` and `img_quotes`). Every gold quote has a `page_id`.
+  **`page_id` is 0-based.** Checked on the PDFs: 47 of 64 text quotes sit on the page at index
+  `page_id` and none on `page_id - 1`; every gold `page_id` is below its page count. The PDF page
+  is `page_id + 1`, which matches the VLM parse markers (numbered from 1). Quotes of type `table`
+  (1,596 gold quotes) and `image` (1,635) are on pages too, so the gold is page-level for all.
+- Mapping rule (`question_entry`): one page span per distinct gold page (`document` = the PDF
+  file name, `page_start` = `page_end` = PDF page). The chunks are then scored by the existing
+  `span_matches` (page overlap, no section gold). Type: `table` if any gold quote is a table;
+  `multi_section` if the gold spans two or more pages; otherwise `factual` (a text or figure page).
+  No `cross_document` items, since every question names one document. `evidence` holds the
+  benchmark's text of the text-type gold quotes, not checked against the PDF. `verified` stays
+  false and `drafted_by` is `mmdocrag-gold`: the gold is the benchmark's, not this project's check.
+- Sample (`select_sample`): the questions are put in a seeded order (`SAMPLE_SEED` = 260, the
+  issue number, fixed before the dry run); a question is taken when its document is already in or
+  its pages fit the VLM budget; the sample stops at 100. The budget is 60 minutes at
+  `SECONDS_PER_PAGE` = 3538 s / 178 pages = 19.9 s per page (the 11-document corpus ingest of
+  ablation section 4; the 178 pages are 160 arXiv pages after the sanity_checks trim plus the
+  18-page SIMXAI paper, counted from the PDFs). The estimate is printed before the ingest. Other
+  seeds give 22 to 94 questions, because one 112-page document can take most of the budget.
+- Ingest and runs reuse the existing commands: `rag-retrieval ingest <mmdocrag-data/pdfs>
+  --scope eval-mmdocrag-vlm-structure --parser vlm --chunker structure`, then `rag-retrieval sync
+  --questions <questions.yaml> --dataset simxai/rag-retrieval-mmdocrag` and `run --dataset ...`.
+  `sync` and `run` take `--dataset`; the default stays `simxai/rag-retrieval`. Items are
+  `rag-retrieval-mmdoc-<id>`, unique in the project.
+- The run description says "N of M questions verified (checked against the PDFs by an LLM ...)"
+  for every dataset. For MMDocRAG N is 0; read that line as the count only.
+- `fetch` uses the OS trust store (`truststore`, in the project venv) when present: on the
+  project's Windows machines a corporate CA makes httpx's bundled certifi fail with
+  CERTIFICATE_VERIFY_FAILED. Use the same venv for `fetch`.
+- The loader splits lines on `"\n"` only. `str.splitlines` breaks rows on raw U+2028 and form
+  feed characters inside the JSON text (a real row failed on line 1677).
+- Use `evaluation_15.jsonl` (smaller candidate pool). `evaluation_20.jsonl` has the same 2,000
+  questions, documents and gold pages (compared for every row, 2026-12-06), with 20 candidate quotes.
