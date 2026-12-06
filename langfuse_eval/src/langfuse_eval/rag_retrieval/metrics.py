@@ -90,6 +90,20 @@ def recall_at_k(chunks: Sequence[RetrievedChunk], gold: Sequence[GoldSpan], k: i
     return len(covered) / len(gold)
 
 
+def hit_at_k(chunks: Sequence[RetrievedChunk], gold: Sequence[GoldSpan], k: int) -> float | None:
+    """1.0 when at least one of the top ``k`` chunks matches any gold span, else 0.0.
+
+    Unlike recall, a question with several gold spans scores 1.0 on one covered span. None for
+    unanswerable questions.
+    """
+    if not gold:
+        return None
+    for chunk in chunks[:k]:
+        if any(span_matches(chunk, span) for span in gold):
+            return 1.0
+    return 0.0
+
+
 def mean_reciprocal_rank(
     chunks: Sequence[RetrievedChunk], gold: Sequence[GoldSpan]
 ) -> float | None:

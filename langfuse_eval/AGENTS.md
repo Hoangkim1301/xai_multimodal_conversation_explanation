@@ -374,3 +374,34 @@ machine (a permission-denied junction); set
   subset. Only 28 of the 36 verified questions are answerable (factual 8, table 6, multi_section 8,
   cross_document 6), so the subset's intervals are wide.
 - Paired p-values from `report` are not corrected for the number of comparisons.
+
+### Agent-level retrieval (`agent-run`, `agent-report`, issue #259)
+
+- `rag-retrieval agent-run` runs the real agent graph in a backend subprocess
+  (`rag_retrieval/agent_driver.py`, cwd `backend/`). The only eval hook is a wrapper on
+  `src.rag.service.retrieve` inside that process: it forces the search scope to
+  `eval-vlm-structure` and records every ranked chunk. Production code is not changed.
+  `--single-query` writes the baseline (one raw query, hybrid, top 10, no agent) through
+  `RetrievalServer`; it reproduces the #255 hybrid row (R@10 0.919, MRR 0.705).
+- The agent run writes JSONL to `results/rag_retrieval/agent-search-log.jsonl` (git-ignored). It
+  resumes: question ids already in the log are skipped. Each question has its own thread and
+  timeout (300 s); a timeout or failure becomes a record, not a crash.
+- The agent's `search_documents` returns `RAG_TOP_K` chunks (production default 5). The eval run
+  sets 10 to match the single-query budget, so this is not the production top-k. The model is shown
+  only `shown` of the retrieved chunks (the 1500-token tool budget cut 6 to 7 of 10 in the smoke
+  run). Scores use the retrieved list; `shown` is logged for the behaviour table.
+- Tracing is off for the eval subprocess (the `LANGFUSE_*` variables are blanked), and
+  `RAG_TOOL_TIMEOUT_S` is raised to 60 s so a cold store open is not scored as a tool failure.
+- Environment: `RAG_DATABASE_URL` (the `eval-db.env` of the other worktree), `LLM_*` and
+  `AGENT_MODEL` must be in the process environment; the main `.env` holds no `RAG_*` keys. Never
+  print values; `agent-run` names only the missing variables.
+- Scoring is offline (`agent_retrieval.py`): RRF k = 60 over the turn's searches, order of
+  appearance, and the order-free union. `MRR` in the budget table is MRR@10; the full-context
+  table reports uncapped MRR and nDCG. Hit@k (any gold span covered) and Recall@k (share of gold
+  spans covered) differ only on multi-span questions.
+- Behaviour from the 107-question partial run: searches per turn 1 to 29 (mean 3.7); one turn made
+  29 searches. Some turns time out at 300 s with 0 searches. Plan for runs of about an hour, and
+  check the record count before reporting.
+- A long background run can be killed by the host when memory is short
+  ("stopped because the system is running low on memory"). The JSONL log survives and `agent-run`
+  resumes, so restart it with the same `--out` and do not treat the partial log as a full run.

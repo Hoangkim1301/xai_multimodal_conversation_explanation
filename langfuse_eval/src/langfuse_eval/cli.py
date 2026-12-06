@@ -853,6 +853,40 @@ def build_parser() -> argparse.ArgumentParser:
     rag_apply.add_argument("--questions", type=Path, default=None)
     rag_apply.set_defaults(handler=_run_rag_verify_apply)
 
+    from langfuse_eval.rag_retrieval.agent_run import EVAL_SCOPE
+
+    agent_run = rag_commands.add_parser(
+        "agent-run",
+        help="Run the real agent on the answerable questions and log every document search.",
+        description=(
+            "Drives the backend agent graph in a subprocess (cwd backend/, RAG on, scope "
+            "eval-vlm-structure, hybrid, no reranker, top 10). Needs RAG_DATABASE_URL, "
+            "LLM_BASE_URL, "
+            "LLM_API_KEY and AGENT_MODEL in the environment. Resumes from --out. With "
+            "--single-query it writes the baseline log instead (no agent)."
+        ),
+    )
+    agent_run.add_argument("--questions", type=Path, required=True)
+    agent_run.add_argument("--scope", default=EVAL_SCOPE)
+    agent_run.add_argument("--out", type=Path, default=None, help="JSONL log (git-ignored).")
+    agent_run.add_argument("--limit", type=int, default=None, help="First N answerable questions.")
+    agent_run.add_argument("--timeout-s", type=float, default=300.0)
+    agent_run.add_argument(
+        "--single-query", action="store_true", help="Baseline: one query per question, no agent."
+    )
+    agent_run.add_argument("--backend-python", default=None, help="Interpreter for the backend.")
+    agent_run.set_defaults(handler=_run_agent_run)
+
+    agent_report = rag_commands.add_parser(
+        "agent-report",
+        help="Results table of the agent log against the single-query baseline (Markdown).",
+    )
+    agent_report.add_argument("--agent", type=Path, required=True)
+    agent_report.add_argument("--baseline", type=Path, required=True)
+    agent_report.add_argument("--questions", type=Path, required=True)
+    agent_report.add_argument("--out", type=Path, default=None)
+    agent_report.set_defaults(handler=_run_agent_report)
+
     return parser
 
 
@@ -984,6 +1018,81 @@ def _run_rag_report(args: argparse.Namespace) -> int:
         print(f"report -> {args.out}")
     else:
         print(text)
+    return 0
+
+
+def _agent_log_path(name: str) -> Path:
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT
+
+    return PACKAGE_ROOT / "results" / "rag_retrieval" / name
+
+
+def _run_agent_run(args: argparse.Namespace) -> int:
+    import os
+
+    from langfuse_eval.rag_retrieval.agent_run import (
+        iter_questions,
+        missing_env,
+        run_agent,
+        run_single_query,
+    )
+    from langfuse_eval.rag_retrieval.questions import load_questions
+
+    questions = iter_questions(load_questions(args.questions), args.limit)
+    missing = missing_env()
+    if missing:
+        print(f"agent-run needs these environment settings: {', '.join(missing)}")
+        return 1
+    if args.single_query:
+        out = args.out or _agent_log_path("single-query-log.jsonl")
+        counts = run_single_query(questions, out_path=out, base_env=dict(os.environ))
+    else:
+        out = args.out or _agent_log_path("agent-search-log.jsonl")
+        try:
+            counts = run_agent(
+                questions,
+                out_path=out,
+                scope=args.scope,
+                timeout_s=args.timeout_s,
+                python=args.backend_python or sys.executable,
+                base_env=dict(os.environ),
+            )
+        except RuntimeError as exc:
+            print(f"agent-run failed: {exc}", file=sys.stderr)
+            return 1
+    print(f"log {out}: {len(questions)} questions, new records by status {counts}")
+    return 0
+
+
+def _run_agent_report(args: argparse.Namespace) -> int:
+    import os
+
+    from langfuse_eval.rag_retrieval.agent_report import render
+    from langfuse_eval.rag_retrieval.agent_retrieval import summarise_rows
+    from langfuse_eval.rag_retrieval.agent_run import EVAL_RAG_ENV, load_log
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT, load_questions
+
+    questions = load_questions(args.questions)
+    gold = {q.id: [g.to_span() for g in q.gold] for q in questions}
+    types = {q.id: q.type for q in questions}
+    verified = {q.id for q in questions if q.answerable and q.verified}
+    runs = {"baseline": load_log(args.baseline), "agent": load_log(args.agent)}
+    full = summarise_rows(runs, gold=gold, types=types)
+    subset = summarise_rows(runs, gold=gold, types=types, only=verified)
+    settings = {
+        "Agent model": os.environ.get("AGENT_MODEL", "(AGENT_MODEL unset)"),
+        "Document scope": "eval-vlm-structure (VLM parse, structure chunker, 11 papers)",
+        "Retriever and reranker": (
+            f"{EVAL_RAG_ENV['RAG_RETRIEVER']} / {EVAL_RAG_ENV['RAG_RERANKER']}"
+        ),
+        "Chunks per search (RAG_TOP_K)": EVAL_RAG_ENV["RAG_TOP_K"],
+        "Tool token budget": "production default (RAG_TOOL_MAX_TOKENS, 1500)",
+    }
+    text = render(full=full, verified=subset, settings=settings)
+    out = args.out or PACKAGE_ROOT / "rag_retrieval" / "agent_retrieval_results.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(f"report -> {out}")
     return 0
 
 
