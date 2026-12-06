@@ -553,6 +553,26 @@ def test_wait_polls_until_both_server_scores_exist_or_the_timeout_passes():
     assert api.calls == 2
 
 
+def test_an_unknown_verdict_counts_as_run_so_the_wait_ends_at_once():
+    from langfuse_eval.rag_generation import mmdocrag_run
+
+    api = _ScriptedApi(
+        [[_Score("Check Answer Groundedness", "true"), _Score("Answer Relevance", "unknown")]]
+    )
+
+    found = mmdocrag_run.wait_for_server_scores(
+        SimpleNamespace(api=api),
+        ["trace-7"],
+        poll_s=0,
+        timeout_s=1000,
+        now=lambda: 0.0,
+        sleep=lambda s: None,
+    )
+
+    assert found["trace-7"] == {"Check Answer Groundedness": 1.0, "Answer Relevance": None}
+    assert api.calls == 1
+
+
 def test_cli_run_refuses_to_start_without_the_judge_model(monkeypatch, tmp_path):
     from langfuse_eval import cli
 

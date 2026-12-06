@@ -122,8 +122,11 @@ def check_records(questions: Sequence[Question], records: Mapping[str, Any]) -> 
     return [question.id for question in questions if question.id not in records]
 
 
-def trace_scores(client: Any, trace_id: str) -> dict[str, float]:
-    """The latest numeric value of every score on one trace (categorical verdicts mapped)."""
+def trace_scores(client: Any, trace_id: str) -> dict[str, float | None]:
+    """The latest value of every score on one trace: a number, or None for an ``unknown`` verdict.
+
+    A name with None is present (the judge ran), so the wait can finish; the row keeps no value.
+    """
     values: dict[str, tuple[Any, Any]] = {}
     cursor: str | None = None
     while True:
@@ -135,12 +138,7 @@ def trace_scores(client: Any, trace_id: str) -> dict[str, float]:
         cursor = page.meta.cursor if page.meta else None
         if not cursor:
             break
-    result: dict[str, float] = {}
-    for name, (value, _) in values.items():
-        number = numeric_score(value)
-        if number is not None:
-            result[name] = number
-    return result
+    return {name: numeric_score(value) for name, (value, _) in values.items()}
 
 
 def wait_for_server_scores(
@@ -152,10 +150,13 @@ def wait_for_server_scores(
     poll_s: float = POLL_S,
     now: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
-) -> dict[str, dict[str, float]]:
-    """Poll until every trace has every server score, or the timeout passes. Returns what exists."""
+) -> dict[str, dict[str, float | None]]:
+    """Poll until every trace carries every server score name (a value or an ``unknown``).
+
+    Returns what exists per trace; a name with None is an ``unknown`` verdict, not a missing one.
+    """
     deadline = now() + timeout_s
-    found: dict[str, dict[str, float]] = {}
+    found: dict[str, dict[str, float | None]] = {}
     while True:
         for trace_id in trace_ids:
             if not set(names) <= set(found.get(trace_id, {})):
@@ -168,9 +169,13 @@ def wait_for_server_scores(
 
 def item_row(
     result: Any,
-    server: Mapping[str, float],
+    server: Mapping[str, float | None],
 ) -> dict[str, Any]:
-    """One JSONL row: question, type, trace id, output costs and every score of the item."""
+    """One JSONL row: question, type, trace id, output costs and every score of the item.
+
+    ``verdicts`` keeps the server judges as read (None = ``unknown``), so a judge that ran and
+    answered unknown is not counted as one that did not run.
+    """
     item = result.item
     metadata = (
         item.get("metadata") if isinstance(item, Mapping) else getattr(item, "metadata", {})
@@ -178,8 +183,9 @@ def item_row(
     output = result.output if isinstance(result.output, Mapping) else {}
     scores = {e.name: numeric_score(e.value) for e in result.evaluations or []}
     scores = {name: value for name, value in scores.items() if value is not None}
-    scores.update(server)
+    scores.update({name: value for name, value in server.items() if value is not None})
     return {
+        "verdicts": {name: server[name] for name in EVALUATOR_NAMES if name in server},
         "question_id": str(metadata.get("question_id", "")),
         "type": str(metadata.get("type", "")),
         "trace_id": result.trace_id,
@@ -259,7 +265,7 @@ def run_generation(
     out_path.write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
     )
-    missing_server = sum(1 for row in rows if not set(EVALUATOR_NAMES) <= set(row["scores"]))
+    missing_server = sum(1 for row in rows if not set(EVALUATOR_NAMES) <= set(row["verdicts"]))
     return {
         "run": run_name,
         "items": len(rows),
