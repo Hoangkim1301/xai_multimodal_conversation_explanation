@@ -3,6 +3,7 @@
 No network: the download is tested with an injected stream, the archive with a tiny local zip.
 """
 
+import dataclasses
 import hashlib
 import io
 import json
@@ -169,6 +170,33 @@ def test_question_entry_has_one_span_per_gold_page_on_the_pdf_file():
     assert entry["type"] == "factual"
     assert entry["verified"] is False
     assert entry["drafted_by"] == "mmdocrag-gold"
+
+
+def test_question_entry_carries_the_benchmark_short_answer_as_reference():
+    record = dataclasses.replace(
+        _record(gold=(_gold("text1", "text", 1),)), answer_short="['46', '27', '64']"
+    )
+
+    entry = question_entry(record)
+
+    assert entry["reference"] == "['46', '27', '64']"
+
+
+def test_reference_is_none_when_the_benchmark_has_no_short_answer():
+    record = dataclasses.replace(_record(gold=(_gold("text1", "text", 1),)), answer_short="  ")
+
+    entry = question_entry(record)
+
+    assert entry["reference"] is None
+
+
+def test_written_questions_keep_the_reference_when_they_are_loaded(tmp_path):
+    record = dataclasses.replace(_record(gold=(_gold("text1", "text", 1),)), answer_short="Alpha")
+    path = write_questions([question_entry(record)], tmp_path / "questions.yaml")
+
+    (question,) = load_questions(path)
+
+    assert question.reference == "Alpha"
 
 
 def test_evidence_quotes_come_only_from_text_gold_quotes():

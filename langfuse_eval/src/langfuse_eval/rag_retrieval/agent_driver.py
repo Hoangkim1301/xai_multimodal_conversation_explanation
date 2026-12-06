@@ -49,7 +49,9 @@ def install_retrieval_capture(scope_label: str) -> None:
 
     def capturing_retrieve(query: str, config: Any) -> tuple[list, str]:
         scoped = replace(config, scope=Scope.for_model(scope_label))
+        started = time.perf_counter()
         chunks, mode = original(query, scoped)
+        retrieval_ms = round((time.perf_counter() - started) * 1000, 2)
         sink = _CAPTURE.get()
         if sink is not None:
             store = service.runtime().store
@@ -60,7 +62,9 @@ def install_retrieval_capture(scope_label: str) -> None:
                     record = store.get(chunk.document_id)
                     markdown[chunk.document_id] = record.markdown if record else None
                 payload.append(chunk_payload(chunk, markdown[chunk.document_id]))
-            sink.append({"query": query, "mode": mode, "chunks": payload})
+            sink.append(
+                {"query": query, "mode": mode, "chunks": payload, "retrieval_ms": retrieval_ms}
+            )
         return chunks, mode
 
     service.retrieve = capturing_retrieve
@@ -76,9 +80,37 @@ def captured_only(captured: list[dict]) -> list[dict]:
             "shown": None,
             "shown_is_prefix": None,
             "error": None,
+            "retrieval_ms": c.get("retrieval_ms"),
+            "result_text": None,
         }
         for c in captured
     ]
+
+
+def usage_totals(messages: list) -> dict[str, Any]:
+    """Provider-reported tokens summed over the turn's model calls.
+
+    ``reported`` is false when no model call carried ``usage_metadata``; the counts are then None.
+    """
+    from langchain_core.messages import AIMessage
+
+    input_tokens = output_tokens = 0
+    calls = reported = 0
+    for message in messages:
+        if not isinstance(message, AIMessage):
+            continue
+        calls += 1
+        usage = getattr(message, "usage_metadata", None)
+        if usage:
+            reported += 1
+            input_tokens += int(usage.get("input_tokens") or 0)
+            output_tokens += int(usage.get("output_tokens") or 0)
+    return {
+        "input_tokens": input_tokens if reported else None,
+        "output_tokens": output_tokens if reported else None,
+        "llm_calls": calls,
+        "reported": reported > 0,
+    }
 
 
 def _tool_queries(messages: list) -> dict[str, str]:
@@ -116,6 +148,9 @@ def searches_of(messages: list, captured: list[dict]) -> list[dict]:
                 "shown": len(shown_ids),
                 "shown_is_prefix": ranked_ids[: len(shown_ids)] == shown_ids,
                 "error": None if artifact is not None else str(message.content)[:300],
+                "retrieval_ms": (match or {}).get("retrieval_ms"),
+                # The tool text the model read, numbered passages included (eval scoring only).
+                "result_text": str(message.content),
             }
         )
     return searches
@@ -184,6 +219,11 @@ def run_question(
         tool_calls=tool_call_counts(messages),
         answer_chars=len(answer),
         answer_head=answer[:ANSWER_HEAD_CHARS],
+        answer=answer,
+        usage=usage_totals(messages),
+    )
+    record["retrieval_s"] = round(
+        sum(float(s.get("retrieval_ms") or 0.0) for s in record["searches"]) / 1000, 6
     )
     return record
 

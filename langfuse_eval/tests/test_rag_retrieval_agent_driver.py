@@ -132,3 +132,56 @@ def test_serve_writes_one_json_record_per_question_line():
     assert len(out) == 1
     assert out[0].endswith("\n")
     assert '"question_id": "q1"' in out[0]
+
+
+def test_a_search_keeps_the_tool_text_the_model_saw_and_its_retrieval_time():
+    messages = _search_turn("What is X?", [], final="X is Y [1].")
+
+    def invoke(question: str, question_id: str) -> list:
+        agent_driver._CAPTURE.get().append(
+            {"query": "What is X?", "mode": "hybrid", "chunks": [CHUNK_1], "retrieval_ms": 12.5}
+        )
+        return messages
+
+    record = agent_driver.run_question(invoke, QUESTION, timeout_s=5)
+
+    (search,) = record["searches"]
+    assert search["result_text"] == "[1] a.md ..."
+    assert search["retrieval_ms"] == 12.5
+    assert record["retrieval_s"] == pytest.approx(0.0125)
+
+
+def test_usage_is_summed_over_the_model_calls_of_the_turn():
+    messages = [
+        AIMessage(
+            content="",
+            tool_calls=[{"name": "search_documents", "args": {"query": "q"}, "id": "c1"}],
+            usage_metadata={"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+        ),
+        ToolMessage(content="[1] a.md ...", tool_call_id="c1", name="search_documents"),
+        AIMessage(
+            content="done",
+            usage_metadata={"input_tokens": 150, "output_tokens": 30, "total_tokens": 180},
+        ),
+    ]
+    record = agent_driver.run_question(_invoke_with(messages, []), QUESTION, timeout_s=5)
+
+    assert record["usage"] == {
+        "input_tokens": 250,
+        "output_tokens": 50,
+        "llm_calls": 2,
+        "reported": True,
+    }
+
+
+def test_usage_is_marked_unreported_when_the_provider_gives_no_counts():
+    record = agent_driver.run_question(
+        _invoke_with([AIMessage(content="hi")], []), QUESTION, timeout_s=5
+    )
+
+    assert record["usage"] == {
+        "input_tokens": None,
+        "output_tokens": None,
+        "llm_calls": 1,
+        "reported": False,
+    }

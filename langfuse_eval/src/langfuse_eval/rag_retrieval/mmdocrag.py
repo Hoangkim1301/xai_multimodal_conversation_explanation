@@ -196,7 +196,9 @@ def retrieval_type(record: Record) -> str:
 def question_entry(record: Record) -> dict[str, Any]:
     """One item of ``questions.yaml``. Gold: one page span per distinct gold page. Evidence: the
     benchmark's text of the text-type gold quotes (not checked against the PDF). ``verified`` stays
-    false because nobody on this project checked the item."""
+    false because nobody on this project checked the item. ``reference`` is the benchmark's short
+    answer (``answer_short``), the gold answer that generation scoring compares against (phase B);
+    it is not used for retrieval gold."""
     document = f"{record.doc_name}.pdf"
     evidence = [
         {"document": document, "quote": quote.text}
@@ -214,6 +216,7 @@ def question_entry(record: Record) -> dict[str, Any]:
         "evidence": evidence,
         "drafted_by": DRAFTED_BY,
         "verified": False,
+        "reference": record.answer_short.strip() or None,
     }
 
 

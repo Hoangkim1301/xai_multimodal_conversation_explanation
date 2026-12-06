@@ -72,6 +72,9 @@ class Question(BaseModel):
     evidence: list[EvidenceQuote] = Field(default_factory=list)
     drafted_by: str | None = None
     verified: bool = False
+    reference: str | None = None
+    """The benchmark's gold answer (MMDocRAG short answer). Generation scoring only, never a
+    retrieval gold. Absent on the drafted corpus questions."""
 
     @model_validator(mode="after")
     def _gold_matches_type(self) -> Question:
