@@ -57,9 +57,11 @@
   filter + `sampling` + `evaluator-assignments` and selects experiment datasets via a
   `datasetId` filter; create calibration rules **inactive**. LLM-as-judge evaluators run
   server-side and need a project LLM connection (`llm-connections upsert`); the project's list
-  starts empty, as do evaluators/evaluation-rules/score-configs — the "managed evaluator
-  catalog" (Ragas-partnered templates etc.) is a Langfuse Cloud UI convenience, not a
-  self-hosted catalog to discover. The installed Agent Skill
+  starts empty, as do evaluators/evaluation-rules/score-configs. The self-hosted 4.77 UI
+  (Evaluators, New evaluator) does offer a 26-template gallery (Correctness, Answer
+  Groundedness, Answer Relevance, Context Precision, Context Recall, Rule Adherence ...), so
+  check it before writing a custom judge; it has no tool-call or goal-accuracy template
+  (those come from RAGAS). The installed Agent Skill
   (`~/.agents/skills/langfuse`, official `langfuse/skills` repo) has matching references:
   `judge-calibration.md` (5-phase: inactive rule → calibration dataset `judge-calibration/<judge-name>`
   → Experiments-SDK run with exact-match Boolean evaluator → ≥85% accuracy target → deploy with
