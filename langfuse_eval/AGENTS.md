@@ -452,3 +452,36 @@ machine (a permission-denied junction); set
   feed characters inside the JSON text (a real row failed on line 1677).
 - Use `evaluation_15.jsonl` (smaller candidate pool). `evaluation_20.jsonl` has the same 2,000
   questions, documents and gold pages (compared for every row, 2026-12-06), with 20 candidate quotes.
+
+### MMDocRAG generation (`rag_generation/mmdocrag*.py`, issue #260, phase B)
+
+- Gold answer: the benchmark's `answer_short` (a plain string, e.g. `['46', '27', '64']`), written
+  as `reference` in `questions.yaml` and as `expected_output.reference` of the NEW dataset
+  `simxai/rag-generation-mmdocrag` (items `rag-generation-mmdoc-NNNN`). The retrieval dataset
+  `simxai/rag-retrieval-mmdocrag` is untouched. `answer_interleaved` (long form) is not used.
+- Fixed settings: RAG on, scope `eval-mmdocrag-vlm-structure`, hybrid, top_k 10, `RAG_RERANKER=none`.
+  The reranker is never run (known problem, #260 comment). RAG is on only for document questions;
+  the XAI scenarios are not part of this run.
+- Order: `rag-retrieval agent-run --questions <questions.yaml> --scope eval-mmdocrag-vlm-structure
+  --out <log.jsonl>` (the real agent, one subprocess; each record keeps `answer`, the searches with
+  `result_text` (the tool text the model read), `retrieval_ms`, `usage` (provider tokens, `reported`
+  false when the endpoint gives none), `retrieval_s`, `elapsed_s`). Then
+  `mmdocrag-generation sync|run|report`: `sync` upserts the dataset; `run` makes one Langfuse
+  experiment over the RECORDED turns (no agent call), with local deterministic scores, in-process
+  RAGAS (`correctness_ragas_fallback`, `goal_accuracy_ragas`, `noise_sensitivity_ragas`), and the
+  existing server judges `Check Answer Groundedness` and `Answer Relevance` through an evaluation rule
+  created for this dataset only (root observations, datasetId filter). The rule is disabled in a
+  `finally`. `report` writes the Markdown table (mean and 95% bootstrap CI, by type, tokens and seconds
+  per turn). `JUDGE_INPROC_MODEL` must be set (the launcher pins `deepseek-v4.1-flash`).
+- The experiment output is shaped as the SIMXAI transcript (`transcript.turns[].answer`,
+  `tool_calls[].result` = tool text), because the existing server evaluators map exactly those paths.
+  Do not change that shape without updating the evaluators' variable mappings.
+- No Langfuse "Check Correctness" evaluator: its template prompt is not in the repo or the public API
+  (`/api/public/v2/evaluators` lists only our own evaluators). Correctness is the RAGAS
+  `AnswerCorrectness` fallback (factuality only, no embeddings), labelled as the fallback.
+- The public API is in `events_only` mode: `/api/public/scores`, `/api/public/traces` and
+  `/api/public/dataset-run-items` return 404. Score reads go through the SDK
+  (`client.api.scores.get_many(trace_id=...)`), which works. Rules use
+  `/api/public/v2/evaluation-rules` (POST, PATCH `enabled`).
+- Items are in `results/rag_retrieval/mmdocrag-generation-items.jsonl` (git-ignored); `report --out`
+  writes the committed table. A run whose items are fewer than the questions is partial: say so.

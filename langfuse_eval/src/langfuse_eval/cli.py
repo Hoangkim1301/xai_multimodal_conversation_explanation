@@ -918,6 +918,46 @@ def build_parser() -> argparse.ArgumentParser:
     mmdoc_sample.add_argument("--data-dir", type=Path, default=None, help="Default: git-ignored.")
     mmdoc_sample.set_defaults(handler=_run_mmdocrag_sample)
 
+    from langfuse_eval.rag_generation.mmdocrag import DATASET_NAME as MMDOC_GENERATION_DATASET
+    from langfuse_eval.rag_retrieval.mmdocrag import DATA_DIR as MMDOC_DATA_DIR
+
+    mmdoc_gen = subparsers.add_parser(
+        "mmdocrag-generation",
+        help="MMDocRAG generation scores (issue #260, phase B): sync, run, report.",
+        description=(
+            f"sync writes the dataset {MMDOC_GENERATION_DATASET}. run scores the agent turns that "
+            "`rag-retrieval agent-run` recorded (one Langfuse experiment; the server judges Check "
+            "Answer Groundedness and Answer Relevance run through a dataset-scoped rule that is "
+            "disabled afterwards; RAGAS runs in-process with JUDGE_INPROC_MODEL). report renders "
+            "the Markdown table from the item rows of run."
+        ),
+    )
+    mmdoc_gen_commands = mmdoc_gen.add_subparsers(dest="mmdocrag_generation_command", required=True)
+    mmdoc_gen_sync = mmdoc_gen_commands.add_parser(
+        "sync", help="Upsert the MMDocRAG questions (with gold answers) as the generation dataset."
+    )
+    mmdoc_gen_sync.add_argument("--questions", type=Path, default=MMDOC_DATA_DIR / "questions.yaml")
+    mmdoc_gen_sync.set_defaults(handler=_run_mmdocrag_generation_sync)
+    mmdoc_gen_run = mmdoc_gen_commands.add_parser(
+        "run", help="Score the recorded agent turns in Langfuse and write the item rows."
+    )
+    mmdoc_gen_run.add_argument("--questions", type=Path, default=MMDOC_DATA_DIR / "questions.yaml")
+    mmdoc_gen_run.add_argument(
+        "--agent-log", type=Path, required=True, help="JSONL written by rag-retrieval agent-run."
+    )
+    mmdoc_gen_run.add_argument("--out", type=Path, default=None, help="Item rows (git-ignored).")
+    mmdoc_gen_run.add_argument("--stamp", default=None, help="Run name suffix; default UTC now.")
+    mmdoc_gen_run.set_defaults(handler=_run_mmdocrag_generation_run)
+    mmdoc_gen_report = mmdoc_gen_commands.add_parser(
+        "report", help="Render the Markdown table (mean and 95% bootstrap CI, by type, costs)."
+    )
+    mmdoc_gen_report.add_argument("--items", type=Path, default=None)
+    mmdoc_gen_report.add_argument(
+        "--questions", type=Path, default=MMDOC_DATA_DIR / "questions.yaml"
+    )
+    mmdoc_gen_report.add_argument("--out", type=Path, default=None)
+    mmdoc_gen_report.set_defaults(handler=_run_mmdocrag_generation_report)
+
     return parser
 
 
@@ -934,6 +974,96 @@ def _run_rag_generation_sync(args: argparse.Namespace) -> int:
         print(f"rag-generation sync failed: {exc}", file=sys.stderr)
         return 1
     print(f"synced {count} questions from {args.questions} into {DATASET_NAME}")
+    return 0
+
+
+def _mmdoc_generation_dir() -> Path:
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT
+
+    return PACKAGE_ROOT / "results" / "rag_retrieval"
+
+
+def _run_mmdocrag_generation_sync(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_generation.mmdocrag import DATASET_NAME, sync_dataset
+    from langfuse_eval.rag_retrieval.questions import load_questions
+
+    try:
+        questions = load_questions(args.questions)
+        client = get_client()
+        count = sync_dataset(client, questions)
+        client.flush()
+    except (RuntimeError, ValueError) as exc:
+        print(f"mmdocrag-generation sync failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"synced {count} questions from {args.questions} into {DATASET_NAME}")
+    return 0
+
+
+def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
+    import os
+
+    import httpx
+
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_generation.mmdocrag_run import (
+        LangfuseHttp,
+        read_agent_log,
+        run_generation,
+    )
+    from langfuse_eval.rag_retrieval.questions import load_questions
+
+    judge = os.environ.get("JUDGE_INPROC_MODEL", "").strip()
+    if not judge:
+        print(
+            "mmdocrag-generation run needs JUDGE_INPROC_MODEL (deepseek-v4.1-flash)",
+            file=sys.stderr,
+        )
+        return 1
+    stamp = args.stamp or datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    out = args.out or _mmdoc_generation_dir() / "mmdocrag-generation-items.jsonl"
+    reasons = _mmdoc_generation_dir() / f"mmdocrag-generation-reasons-{stamp}.jsonl"
+    try:
+        summary = run_generation(
+            client=get_client(),
+            http=LangfuseHttp.from_env(),
+            questions=load_questions(args.questions),
+            records=read_agent_log(args.agent_log),
+            run_name=f"mmdocrag-generation__{stamp}",
+            reasons_path=reasons,
+            out_path=out,
+            judge_model=judge,
+        )
+    except (RuntimeError, ValueError, OSError, httpx.HTTPError) as exc:
+        print(f"mmdocrag-generation run failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"mmdocrag-generation run {summary}")
+    return 0
+
+
+def _run_mmdocrag_generation_report(args: argparse.Namespace) -> int:
+    import json
+    import os
+
+    from langfuse_eval.rag_generation.mmdocrag import render_report
+    from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT, load_questions
+
+    items_path = args.items or _mmdoc_generation_dir() / "mmdocrag-generation-items.jsonl"
+    items = [
+        json.loads(line)
+        for line in items_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    text = render_report(
+        items,
+        judge_model=os.environ.get("JUDGE_INPROC_MODEL", "").strip()
+        or "(JUDGE_INPROC_MODEL unset)",
+        agent_model=os.environ.get("AGENT_MODEL", "").strip(),
+        total_questions=len(load_questions(args.questions)),
+    )
+    out = args.out or PACKAGE_ROOT / "rag_retrieval" / "mmdocrag_generation_results.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"report -> {out}")
     return 0
 
 
