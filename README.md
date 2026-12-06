@@ -55,7 +55,7 @@ Agent: → explain_how_to_be_that(instance=42, target_label="approved")
 - 🧭 **Multi-model routing**: the agent picks the right model from your catalog on every turn.
 - 📚 **Model documentation search**: per-model `.md`/`.txt` docs searched on demand.
 - ⚡ **Streaming UX**: token streaming and tool-progress indicators via LangGraph SSE + AssistantUI.
-- 🔌 **Bring your own LLM**: Ollama or any OpenAI-compatible endpoint (vLLM, hosted APIs, …).
+- 🔌 **Bring your own LLM**: any OpenAI-compatible endpoint (vLLM, LM Studio, hosted APIs, …).
 - 🐳 **Production-ready packaging**: GHCR images, Docker Compose, Nginx proxy, staging pipeline.
 
 ## ⚡ Quickstart
@@ -66,13 +66,7 @@ Agent: → explain_how_to_be_that(instance=42, target_label="approved")
 |------|---------|-------|
 | Python | 3.10+ | Backend and agent |
 | Node.js | 18+ | Frontend (npm 9+) |
-| LLM endpoint | — | [Ollama](https://ollama.com) or an OpenAI-compatible API with tool calling |
-
-For local inference, pull a tool-calling model:
-
-```bash
-ollama pull llama3.1
-```
+| LLM endpoint | — | An OpenAI-compatible API with tool calling (vLLM, LM Studio, hosted APIs) |
 
 ### 1. Install
 
@@ -96,10 +90,10 @@ Copy-Item scripts\start-system.local.ps1.example scripts\start-system.local.ps1
 Edit `scripts/start-system.local.ps1` (Git-ignored, so credentials stay local):
 
 ```powershell
-$ModelName   = "llama3.1"
+$ModelName   = "your-served-model-name"
 $ApiKey      = ""
-$LlmBaseUrl  = "http://localhost:11434"
-$LlmProvider = "ollama"
+$LlmBaseUrl  = "http://localhost:8000/v1"
+$LlmProvider = "openai-compatible"
 ```
 
 ### 3. Run
@@ -153,7 +147,7 @@ flowchart TD
     LG --> ALG["SIMXAI 6-step loop<br/>(conv/)"]
     ALG --> TOOLS["Auto-discovered XAI tools<br/>(agent/tools/)"]
     TOOLS --> XAI["Framework-pure XAI methods<br/>SHAP · LIME · Grad-CAM · DiCE"]
-    LG <--> LLM[("Ollama / OpenAI-compatible LLM")]
+    LG <--> LLM[("OpenAI-compatible LLM")]
 ```
 
 Every turn follows the SIMXAI loop:
@@ -234,9 +228,9 @@ a default such as 32×32.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AGENT_MODEL` | `llama3.1` | Model name, which must match what the LLM server serves |
-| `LLM_PROVIDER` | `ollama` | `ollama` or `openai-compatible` |
-| `LLM_BASE_URL` | `http://localhost:11434` | LLM API base URL |
+| `AGENT_MODEL` | `qwen-3.5-9b` | Model name, which must match what the LLM server serves |
+| `LLM_PROVIDER` | `openai-compatible` | The only supported provider |
+| `LLM_BASE_URL` | `http://localhost:8000/v1` | LLM API base URL |
 | `LLM_API_KEY` | *(empty)* | API key for hosted endpoints |
 | `UPLOAD_DIR` | `uploads/` | Shared model and instance storage |
 
@@ -268,19 +262,19 @@ docker run -d --name simxai --restart unless-stopped -p 8080:8080 \
 Open <http://localhost:8080>. The first visit shows the **LLM setup** window. Fill in the fields
 for your model server:
 
-| Field | Ollama on the same machine | Ollama Cloud | vLLM on the same machine |
-|-------|----------------------------|--------------|--------------------------|
-| Provider | `ollama` | `ollama` | `openai-compatible` |
-| Base URL | `http://host.docker.internal:11434` | the endpoint from your Ollama Cloud account | `http://host.docker.internal:8000/v1` |
-| API key | leave empty | your key | leave empty |
-| Model | the model name you pulled | the cloud model name | the name from `--served-model-name` |
+| Field | vLLM on the same machine | Hosted or remote server |
+|-------|--------------------------|-------------------------|
+| Provider | `openai-compatible` | `openai-compatible` |
+| Base URL | `http://host.docker.internal:8000/v1` | the server's `/v1` address |
+| API key | leave empty | your key |
+| Model | the name from `--served-model-name` | the served model name |
 
 Notes:
 
 - **Inside the container, `localhost` means the container itself.** Use `host.docker.internal` to
   reach a server on the same machine. A remote server uses its own address.
-- **Servers on the same machine must accept connections from Docker.** Start Ollama with
-  `OLLAMA_HOST=0.0.0.0:11434` and vLLM with `--host 0.0.0.0` if the container cannot reach them.
+- **Servers on the same machine must accept connections from Docker.** Start vLLM with
+  `--host 0.0.0.0` if the container cannot reach them.
 - The save only succeeds when the endpoint answers. Choose **Save anyway** to keep an endpoint that
   is currently unreachable.
 - Change the connection later from the **LLM connection** dialog in the sidebar.

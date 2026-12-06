@@ -101,8 +101,6 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 - For vLLM or another OpenAI-compatible server, use
   `LLM_PROVIDER=openai-compatible` and an endpoint such as
   `LLM_BASE_URL=http://SERVER_INTERNAL_IP:8000/v1`.
-- For Ollama, use `LLM_PROVIDER=ollama` and an endpoint such as
-  `LLM_BASE_URL=http://SERVER_INTERNAL_IP:11434`.
 - `AGENT_MODEL` must exactly match the model name served by the LLM. Do not
   guess the endpoint, port, provider, model name, or authentication method;
   obtain them from the university server administrator and verify the endpoint

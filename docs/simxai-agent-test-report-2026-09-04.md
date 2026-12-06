@@ -11,9 +11,9 @@
 
 ## LLM backend
 
-- Provider: `ollama`
+- Provider: `openai-compatible`
 - Model: `gpt-oss:120b-cloud`
-- Endpoint: `https://ollama.com/v1`
+- Endpoint: `the configured `/v1` endpoint`
 
 ## Attribution
 

@@ -9,21 +9,21 @@ import {
 } from "../../src/utils/llmSetup.js";
 
 const complete = {
-  provider: "ollama",
-  baseUrl: "https://ollama.com",
+  provider: "openai-compatible",
+  baseUrl: "https://llm.example.com/v1",
   agentModel: "llama3.1",
   apiKey: "",
 };
 
-test("a complete Ollama form has no errors", () => {
+test("a complete form has no errors", () => {
   assert.deepEqual(validateSetupValues(complete), {});
 });
 
 test("requires a server address with an http scheme and a host", () => {
   assert.ok(validateSetupValues({ ...complete, baseUrl: "" }).baseUrl);
-  assert.ok(validateSetupValues({ ...complete, baseUrl: "ollama.com" }).baseUrl);
+  assert.ok(validateSetupValues({ ...complete, baseUrl: "llm.example.com" }).baseUrl);
   assert.ok(validateSetupValues({ ...complete, baseUrl: "http://" }).baseUrl);
-  assert.equal(validateSetupValues({ ...complete, baseUrl: "http://host:11434" }).baseUrl, undefined);
+  assert.equal(validateSetupValues({ ...complete, baseUrl: "http://host:8000/v1" }).baseUrl, undefined);
 });
 
 test("requires a model name", () => {
@@ -40,7 +40,7 @@ test("OpenAI-compatible does not require a key", () => {
   assert.deepEqual(validateSetupValues(values), {});
 });
 
-test("Ollama does not require a key", () => {
+test("the API key is optional", () => {
   assert.equal(validateSetupValues({ ...complete, apiKey: "" }).apiKey, undefined);
 });
 
@@ -51,29 +51,29 @@ test("example placeholders are kept, but no field is prefilled with a value", ()
   }
   assert.equal(emptySetupValues().baseUrl, "");
   assert.equal(emptySetupValues().agentModel, "");
-  assert.equal(providerOption("ollama").value, "ollama");
+  assert.equal(providerOption("openai-compatible").value, "openai-compatible");
 });
 
 test("trimSetupValues produces the API payload and drops a blank key to null", () => {
   assert.deepEqual(
     trimSetupValues({
-      provider: "ollama",
-      baseUrl: "  http://host:11434  ",
+      provider: "openai-compatible",
+      baseUrl: "  http://host:8000/v1  ",
       agentModel: " llama3.1 ",
       apiKey: "   ",
     }),
     {
-      provider: "ollama",
-      base_url: "http://host:11434",
+      provider: "openai-compatible",
+      base_url: "http://host:8000/v1",
       agent_model: "llama3.1",
       api_key: null,
     },
   );
 });
 
-test("empty defaults start on Ollama with blank fields", () => {
+test("empty defaults start on OpenAI-compatible with blank fields", () => {
   assert.deepEqual(emptySetupValues(), {
-    provider: "ollama",
+    provider: "openai-compatible",
     baseUrl: "",
     agentModel: "",
     apiKey: "",

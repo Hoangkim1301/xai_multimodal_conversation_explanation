@@ -7,8 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    llm_provider: str = "ollama"
-    llm_base_url: str = "http://localhost:11434"
+    llm_provider: str = "openai-compatible"
+    llm_base_url: str = "http://localhost:8000/v1"
     llm_api_key: str | None = None
     agent_model: str = "qwen-3.5-9b"
     # Whether the chat LLM accepts images. Unset: send the image and retry without it if the

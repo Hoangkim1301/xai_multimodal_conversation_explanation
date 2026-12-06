@@ -216,7 +216,7 @@ algorithm unit-testable and the orchestration swappable.
   {\textbf{Framework-pure XAI layer}\\
    SHAP \(\cdot\) LIME \(\cdot\) Grad-CAM \(\cdot\) DiCE};
 \node[box, minimum width=5cm] (llm) at (7.6,-2.4)
-  {\textbf{Tool-calling LLM}\\ (Ollama or\\ OpenAI-compatible)};
+  {\textbf{Tool-calling LLM}\\ (OpenAI-compatible)};
 \draw[arr] (ui) -- (lg)
   node[midway,left,font=\scriptsize,align=right]{LangGraph SDK\\SSE stream};
 \draw[arr] (lg) -- (api)

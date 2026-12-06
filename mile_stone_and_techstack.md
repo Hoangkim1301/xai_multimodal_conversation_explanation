@@ -54,7 +54,7 @@
 ## Milestone 5: Polish & Production Readiness
 - **Goal**: Transform the research prototype into a stable, deployable system.
 - **Hardening**: Implement global error handling, timeout management, and caching for expensive XAI computations.
-- **Deployment**: Create a `docker-compose.yml` orchestrating the Frontend, FastAPI, LangGraph Server, and Ollama.
+- **Deployment**: Create a `docker-compose.yml` orchestrating the Frontend, FastAPI, and LangGraph Server.
 - **Documentation**: Finalize the User Guide, API documentation, and system architecture diagrams.
 - **Validation**: Conduct an optional user study using the BUS-11 scale to evaluate usability.
 - **Outcome**: Production-quality system ready for thesis submission and clinic deployment.
@@ -65,6 +65,6 @@
 - **LangGraph Server (`langgraph-cli[inmem]`) + LangGraph SDK**: built-in thread/run streaming protocol; avoids custom SSE route complexity.
 - **FastAPI + Uvicorn**: lightweight async API for non-agent endpoints (`/upload`, `/health`, `/explain` eval).
 - **LLM layer**:
-  - All milestones: `langchain-ollama` / `langchain-openai` via `_create_llm()` in `nodes.py`.
+  - All milestones: `langchain-openai` via `_create_llm()` in `nodes.py`.
 - **XAI libraries**: SHAP, LIME, DiCE, Captum for local/global explanations, counterfactuals, and multimodal explainability.
 - **Testing**: pytest + httpx for reliable unit/API testing in Python workflows.

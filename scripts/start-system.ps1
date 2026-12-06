@@ -100,7 +100,7 @@ Write-Host "Frontend: http://localhost:$FrontendPort"
 
 $env:AGENT_MODEL = $ModelName
 $env:LLM_BASE_URL = $LlmBaseUrl
-$env:LLM_PROVIDER = if ($LlmProvider) { $LlmProvider } else { "ollama" }
+$env:LLM_PROVIDER = if ($LlmProvider) { $LlmProvider } else { "openai-compatible" }
 # Absolute path so both LangGraph Server (runs from repo root) and FastAPI
 # (runs from backend/) resolve to the same uploads directory.
 $env:UPLOAD_DIR = Join-Path $repoRoot "uploads"

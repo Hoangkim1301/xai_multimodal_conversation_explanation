@@ -27,7 +27,7 @@ from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_PROVIDERS = ("ollama", "openai-compatible")
+SUPPORTED_PROVIDERS = ("openai-compatible",)
 _PROVIDER_ALIASES = {"openai": "openai-compatible", "openai_compatible": "openai-compatible"}
 _SETUP_FILE_NAME = "llm.json"
 
@@ -44,26 +44,17 @@ class LLMConfig:
     api_key: str | None
     agent_model: str
 
-    @property
-    def is_openai_compatible(self) -> bool:
-        return self.provider == "openai-compatible"
-
 
 PLACEHOLDER_API_KEY = "not-needed"
 
 
-def client_api_key(config: LLMConfig) -> str | None:
+def client_api_key(config: LLMConfig) -> str:
     """API key to pass to a client library.
 
-    An OpenAI-compatible server without authentication (for example vLLM started without
-    --api-key) still needs a non-empty value for the client, so a placeholder is used.
-    Ollama clients take no key and receive None when none is saved.
+    A server without authentication (for example vLLM started without --api-key) still needs
+    a non-empty value for the client, so a placeholder is used.
     """
-    if config.api_key:
-        return config.api_key
-    if config.is_openai_compatible:
-        return PLACEHOLDER_API_KEY
-    return None
+    return config.api_key or PLACEHOLDER_API_KEY
 
 
 def normalize_provider(value: str) -> str:
@@ -105,7 +96,7 @@ def _environment_config() -> LLMConfig:
     try:
         provider = normalize_provider(settings.llm_provider)
     except ValueError as exc:
-        # Keep the raw name so the config still loads; llm_factory then builds the Ollama client.
+        # Keep the raw name so the config still loads; llm_factory builds the same client.
         logger.warning("LLM_PROVIDER is not a supported provider: %s", exc)
     return LLMConfig(
         provider=provider,

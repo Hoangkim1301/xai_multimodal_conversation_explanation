@@ -65,12 +65,9 @@ api_key = os.environ.get("LLM_API_KEY", "").strip()
 if not provider or not base_url or not model:
     raise SystemExit("LLM_PROVIDER, LLM_BASE_URL, and AGENT_MODEL must be configured")
 
-if provider == "openai-compatible":
-    endpoint = f"{base_url}/models"
-elif provider == "ollama":
-    endpoint = f"{base_url}/api/tags"
-else:
+if provider != "openai-compatible":
     raise SystemExit(f"Unsupported smoke-test provider: {provider}")
+endpoint = f"{base_url}/models"
 
 headers = {"Accept": "application/json"}
 if api_key:
@@ -80,10 +77,7 @@ request = urllib.request.Request(endpoint, headers=headers)
 with urllib.request.urlopen(request, timeout=10) as response:
     payload = json.load(response)
 
-if provider == "openai-compatible":
-    available = {item.get("id") for item in payload.get("data", [])}
-else:
-    available = {item.get("name") for item in payload.get("models", [])}
+available = {item.get("id") for item in payload.get("data", [])}
 
 if model not in available:
     raise SystemExit(

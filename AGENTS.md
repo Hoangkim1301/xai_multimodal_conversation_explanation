@@ -4,10 +4,10 @@
 
 ## Library docs first
 
-LangGraph, AssistantUI, `@assistant-ui/react-langgraph`, `@langchain/langgraph-sdk`, `langchain-ollama` and FastAPI change fast; training data predates their current APIs (CopilotKit patterns, pre-0.3 LangGraph, old AssistantUI). Before writing code that touches them, fetch the official docs and confirm every signature and import path:
+LangGraph, AssistantUI, `@assistant-ui/react-langgraph`, `@langchain/langgraph-sdk` and FastAPI change fast; training data predates their current APIs (CopilotKit patterns, pre-0.3 LangGraph, old AssistantUI). Before writing code that touches them, fetch the official docs and confirm every signature and import path:
 
 - LangGraph https://langchain-ai.github.io/langgraph/ · AssistantUI https://www.assistant-ui.com/ · react-langgraph https://www.assistant-ui.com/docs/runtimes/langgraph
-- langgraph-sdk https://www.npmjs.com/package/@langchain/langgraph-sdk · langchain-ollama https://python.langchain.com/docs/integrations/chat/ollama/ · FastAPI https://fastapi.tiangolo.com/
+- langgraph-sdk https://www.npmjs.com/package/@langchain/langgraph-sdk · FastAPI https://fastapi.tiangolo.com/
 
 Copy the pattern of an adjacent file first. Finish by running `pytest` (from `backend/`) or `npm run build`.
 
@@ -66,7 +66,7 @@ Tool trace: `frontend/src/components/Chat/AssistantReasoningMessage.jsx` shows e
 | Layer | Choice |
 |-------|--------|
 | Agent orchestration | LangGraph (StateGraph) |
-| LLM backend | `langchain-ollama` or OpenAI-compatible client |
+| LLM backend | OpenAI-compatible client (`langchain-openai`) |
 | Backend API | FastAPI (port 8001) |
 | Agent-UI Protocol | LangGraph SDK SSE (port 8123) |
 | Frontend | React 18 + Vite 5 + Tailwind + AssistantUI |
@@ -74,7 +74,7 @@ Tool trace: `frontend/src/components/Chat/AssistantReasoningMessage.jsx` shows e
 
 **Ports**: LangGraph Server `8123`, FastAPI `8001`, Vite `5173`
 
-**LLM config**: `LLM_PROVIDER` (ollama/openai-compatible), `LLM_BASE_URL`, `LLM_API_KEY`, `AGENT_MODEL`
+**LLM config**: `LLM_PROVIDER` (`openai-compatible` only), `LLM_BASE_URL`, `LLM_API_KEY`, `AGENT_MODEL`
 
 For local PowerShell startup, `scripts/start-system.ps1` loads those four settings
 from the repo-root `.env` when they are not already set in the process environment.

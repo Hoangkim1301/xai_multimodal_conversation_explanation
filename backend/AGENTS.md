@@ -6,7 +6,7 @@
 
 ## CRITICAL: Documentation Fetching
 
-**Before writing code that touches LangGraph, langchain-ollama, FastAPI, SHAP, LIME, or any XAI library**, fetch the current docs. Your training data WILL be outdated for these. See root AGENTS.md for URLs.
+**Before writing code that touches LangGraph, FastAPI, SHAP, LIME, or any XAI library**, fetch the current docs. Your training data WILL be outdated for these. See root AGENTS.md for URLs.
 
 ---
 
@@ -82,23 +82,19 @@ tools/
 
 ## LLM Provider Pattern
 
-`create_llm()` in `llm_factory.py` builds the chat model for two providers. `TurnContext` (per request), `title.py` and `get_llm_opinion` call it; `build_agent()` itself passes a placeholder model that raises if invoked:
+`create_llm()` in `llm_factory.py` builds the chat model. Only the OpenAI-compatible provider is supported. `TurnContext` (per request), `title.py` and `get_llm_opinion` call it; `build_agent()` itself passes a placeholder model that raises if invoked:
 
-1. **`openai-compatible`** (aliases `openai`, `openai_compatible`): `ReasoningChatOpenAI` (`src/agent/llm/openai_chat.py`), a `ChatOpenAI` subclass. `LLM_API_KEY` is optional for servers that need none.
-2. **`ollama`**: plain `ChatOllama` from `langchain_ollama` with `reasoning=True` and `output_version="v1"`. Ollama Cloud needs `LLM_API_KEY`.
+**`openai-compatible`** (aliases `openai`, `openai_compatible`): `ReasoningChatOpenAI` (`src/agent/llm/openai_chat.py`), a `ChatOpenAI` subclass. `LLM_API_KEY` is optional for servers that need none. Any other `LLM_PROVIDER` value is rejected: the saved file is ignored with an error log and the env values are used.
 
-Reasoning is stored as content blocks in streamed chunks and in full messages: `thinking` blocks from `ReasoningChatOpenAI` (`src/agent/llm/reasoning.py`), `reasoning` blocks from Ollama (see below). Read text from a response with `message_content_to_text()`, never `str(content)`. Streamed chunks always carry a list of blocks (thinking at `index` 0, text at `index` 1) so LangChain merges them; a stream must not mix plain string and block content.
+Reasoning is stored as content blocks in streamed chunks and in full messages: `thinking` blocks from `ReasoningChatOpenAI` (`src/agent/llm/reasoning.py`). Read text from a response with `message_content_to_text()`, never `str(content)`. Streamed chunks always carry a list of blocks (thinking at `index` 0, text at `index` 1) so LangChain merges them; a stream must not mix plain string and block content.
 
-Provider selection is via `LLM_PROVIDER` env var (lowercased, stripped). `create_llm()` is called per request by `TurnContext` (not at module load or in `build_agent()`) so a missing endpoint doesn't block LangGraph Server startup.
+`create_llm()` is called per request by `TurnContext` (not at module load or in `build_agent()`) so a missing endpoint doesn't block LangGraph Server startup.
 
-**Read LLM settings through `llm_config()` (`src/config/runtime_config.py`), never `settings.llm_*` or `settings.agent_model`.** `llm_config()` returns the setup-window file (`SIMXAI_DATA_DIR/config/llm.json`) when present and otherwise the env/`.env` values. It re-reads the file when its mtime or size changes, so the FastAPI and LangGraph processes both pick up a change without a restart. Tests patch `settings` fields for the fallback path and write a file under `tmp_path` (with `monkeypatch.setattr(settings, "simxai_data_dir", ...)`) for the saved path. `_read_saved_config` and `save_llm_config` are the only writers; the setup routes live in `src/api/routes/setup.py`, and its probe calls the endpoint's model-list route (`/v1/models` or `/api/tags`).
+**Read LLM settings through `llm_config()` (`src/config/runtime_config.py`), never `settings.llm_*` or `settings.agent_model`.** `llm_config()` returns the setup-window file (`SIMXAI_DATA_DIR/config/llm.json`) when present and otherwise the env/`.env` values. It re-reads the file when its mtime or size changes, so the FastAPI and LangGraph processes both pick up a change without a restart. Tests patch `settings` fields for the fallback path and write a file under `tmp_path` (with `monkeypatch.setattr(settings, "simxai_data_dir", ...)`) for the saved path. `_read_saved_config` and `save_llm_config` are the only writers; the setup routes live in `src/api/routes/setup.py`, and its probe calls the endpoint's model-list route (`<base_url>/models`).
 
-**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder for `openai-compatible` servers without a key, which is how vLLM started without `--api-key` is supported. Client construction lives only in `create_llm()` (`llm_factory.py`); `TurnContext` and `title.py` call it.
+**Build the client key with `client_api_key(config)` from `src/config/runtime_config.py`, not `config.api_key`.** It returns a placeholder when no key is set, which is how vLLM started without `--api-key` is supported. Client construction lives only in `create_llm()` (`llm_factory.py`); `TurnContext` and `title.py` call it.
 
-- With `langchain-ollama` 1.1.x, `output_version="v1"` makes `ChatOllama` emit standard `{"type": "reasoning", "reasoning": ...}` blocks (index 0, text at index 1 in streams) when `reasoning` is enabled. There is no Ollama subclass. `TurnContext.after_model` (`normalize_ai_message_content`) turns them into the project's `thinking` blocks; the frontend renders both.
-- Keep `response_metadata["output_version"] == "v1"` on stored AI messages. `ChatOllama` replays history through it; a `thinking` block on a message without it raises `ValueError("Unsupported message content type")` on the next model call of a tool turn. `normalize_ai_message_content` keeps the metadata (`model_copy`), so do not rebuild messages from scratch. Regression tests: `tests/agent/llm/test_ollama_reasoning.py`.
-- For Ollama Cloud, pass `LLM_API_KEY` as an Authorization header through ChatOllama's
-  client kwargs; the Ollama client does not read this project's `LLM_API_KEY` name automatically.
+- `normalize_ai_message_content` turns provider `reasoning` blocks into the project's `thinking` blocks; the frontend renders both. It keeps `response_metadata` (`model_copy`), so do not rebuild messages from scratch.
 - The repository-root `.env` is shared with Docker Compose and therefore contains deployment
   variables such as image names and host ports. `Settings` must keep `extra="ignore"` so those
   unrelated dotenv entries do not prevent LangGraph from importing the graph from the repo root.
@@ -147,13 +143,13 @@ not require FastAPI explanation routes or production instrumentation.
   `build_model_catalog()` path must refresh through `loader.get_active()` first,
   because LangGraph and FastAPI have separate in-memory registries.
 - Routing tests should monkeypatch `src.agent.model_routing.create_llm` and return
-  fake structured decisions. Do not let model-routing tests hit a live Ollama or
+  fake structured decisions. Do not let model-routing tests hit a live
   OpenAI endpoint.
 
 ## Test Patterns
 
 - **Never mock XAI methods** — test with a tiny real model (`DecisionTreeClassifier(max_depth=2)` on 10 rows)
-- Mock only: Ollama API calls, file I/O, network requests
+- Mock only: LLM API calls, file I/O, network requests
 - Each tool gets ≥1 test: valid input, invalid input, correct return type
 - API tests: `httpx.AsyncClient` against FastAPI test client
 - Test files mirror `src/` structure exactly

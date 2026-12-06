@@ -39,7 +39,7 @@ class SetupStatus(BaseModel):
 
 
 class LLMSetupRequest(BaseModel):
-    provider: str = Field(description="ollama or openai-compatible")
+    provider: str = Field(description="openai-compatible")
     base_url: str
     agent_model: str
     api_key: str | None = None
@@ -58,23 +58,13 @@ class LLMSetupResponse(BaseModel):
 
 
 def _models_url(config: LLMConfig) -> str:
-    if config.is_openai_compatible:
-        return f"{config.base_url}/models"
-    return f"{config.base_url}/api/tags"
+    return f"{config.base_url}/models"
 
 
 def _listed_model_names(config: LLMConfig, payload: object) -> set[str]:
     if not isinstance(payload, dict):
         return set()
-    if config.is_openai_compatible:
-        return {
-            str(item.get("id", "")) for item in payload.get("data", []) if isinstance(item, dict)
-        }
-    names = set()
-    for item in payload.get("models", []):
-        if isinstance(item, dict):
-            names.update(str(item.get(key, "")) for key in ("name", "model"))
-    return names
+    return {str(item.get("id", "")) for item in payload.get("data", []) if isinstance(item, dict)}
 
 
 def probe_llm_endpoint(
@@ -102,14 +92,10 @@ def probe_llm_endpoint(
             f"{response.status_code}). Check the key.",
         )
     if response.status_code == 404:
-        hint = (
-            "OpenAI-compatible URLs usually end in /v1."
-            if config.is_openai_compatible
-            else "Ollama URLs must not end in /v1."
-        )
         return ProbeResult(
             reachable=False,
-            message=f"The endpoint answered 404 for the model list. {hint}",
+            message="The endpoint answered 404 for the model list. "
+            "OpenAI-compatible URLs usually end in /v1.",
         )
     if response.status_code >= 400:
         return ProbeResult(
