@@ -485,3 +485,9 @@ machine (a permission-denied junction); set
   `/api/public/v2/evaluation-rules` (POST, PATCH `enabled`).
 - Items are in `results/rag_retrieval/mmdocrag-generation-items.jsonl` (git-ignored); `report --out`
   writes the committed table. A run whose items are fewer than the questions is partial: say so.
+- `run --per-type N --seed S` scores a stratified subset (all of a type with fewer than N). `run
+  --batch-size` (default 1) makes one experiment, one rule and one append per batch, and skips the
+  question ids already in `--out`: after a memory kill, re-run the SAME command (same `--stamp`,
+  `--out`). A kill mid-batch leaves that batch's rule enabled: list rules and disable any
+  `#260 MMDocRAG generation (temporary ...` rule that is still on.
+- Unknown server verdicts count as present (the wait ends) but are never scored as a pass.
