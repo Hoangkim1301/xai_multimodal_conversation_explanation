@@ -748,10 +748,13 @@ def build_parser() -> argparse.ArgumentParser:
     rag_commands = rag.add_subparsers(dest="rag_command", required=True)
 
     from langfuse_eval.rag_retrieval.experiment import RERANKERS, RETRIEVERS
-    from langfuse_eval.rag_retrieval.questions import FIXTURE_QUESTIONS
+    from langfuse_eval.rag_retrieval.questions import DATASET_NAME, FIXTURE_QUESTIONS
 
     rag_sync = rag_commands.add_parser("sync", help="Upsert the question file as a dataset.")
     rag_sync.add_argument("--questions", type=Path, default=FIXTURE_QUESTIONS)
+    rag_sync.add_argument(
+        "--dataset", default=DATASET_NAME, help="Langfuse dataset (default simxai/rag-retrieval)."
+    )
     rag_sync.set_defaults(handler=_run_rag_sync)
 
     rag_ingest = rag_commands.add_parser(
@@ -772,6 +775,9 @@ def build_parser() -> argparse.ArgumentParser:
     rag_run.add_argument("--reranker", default="none", choices=RERANKERS)
     rag_run.add_argument("--top-k", type=int, default=10)
     rag_run.add_argument("--questions", type=Path, default=FIXTURE_QUESTIONS)
+    rag_run.add_argument(
+        "--dataset", default=DATASET_NAME, help="Langfuse dataset (default simxai/rag-retrieval)."
+    )
     rag_run.add_argument(
         "--manifest", type=Path, default=None, help="Ingest manifest of the scope."
     )
@@ -887,6 +893,31 @@ def build_parser() -> argparse.ArgumentParser:
     agent_report.add_argument("--out", type=Path, default=None)
     agent_report.set_defaults(handler=_run_agent_report)
 
+    from langfuse_eval.rag_retrieval.mmdocrag import BUDGET_SECONDS, MAX_QUESTIONS, SAMPLE_SEED
+
+    mmdoc = subparsers.add_parser(
+        "mmdocrag",
+        help="MMDocRAG public benchmark (issue #260): fetch the pinned files, draw the sample.",
+        description=(
+            "fetch downloads the QA file and the PDF archive into rag_retrieval/mmdocrag-data/raw "
+            "(git-ignored, sha256 pinned). sample draws the seeded, page-budgeted question sample, "
+            "extracts only the PDFs it needs, writes questions.yaml and sample.json, and prints "
+            "the VLM cost estimate. The ingest and the runs are the rag-retrieval commands."
+        ),
+    )
+    mmdoc_commands = mmdoc.add_subparsers(dest="mmdocrag_command", required=True)
+    mmdoc_fetch = mmdoc_commands.add_parser("fetch", help="Download the pinned benchmark files.")
+    mmdoc_fetch.add_argument("--data-dir", type=Path, default=None, help="Default: git-ignored.")
+    mmdoc_fetch.set_defaults(handler=_run_mmdocrag_fetch)
+    mmdoc_sample = mmdoc_commands.add_parser(
+        "sample", help="Draw the seeded sample under the VLM page budget."
+    )
+    mmdoc_sample.add_argument("--seed", type=int, default=SAMPLE_SEED)
+    mmdoc_sample.add_argument("--max-questions", type=int, default=MAX_QUESTIONS)
+    mmdoc_sample.add_argument("--budget-minutes", type=float, default=BUDGET_SECONDS / 60)
+    mmdoc_sample.add_argument("--data-dir", type=Path, default=None, help="Default: git-ignored.")
+    mmdoc_sample.set_defaults(handler=_run_mmdocrag_sample)
+
     return parser
 
 
@@ -915,17 +946,104 @@ def _rag_manifest_path(scope: str) -> Path:
 def _run_rag_sync(args: argparse.Namespace) -> int:
     from langfuse_eval.langfuse_client import get_client
     from langfuse_eval.rag_retrieval.experiment import sync_dataset
-    from langfuse_eval.rag_retrieval.questions import DATASET_NAME, load_questions
+    from langfuse_eval.rag_retrieval.questions import load_questions
 
     try:
         questions = load_questions(args.questions)
         client = get_client()
-        count = sync_dataset(client, questions)
+        count = sync_dataset(client, questions, dataset_name=args.dataset)
         client.flush()
     except (RuntimeError, ValueError) as exc:
         print(f"rag-retrieval sync failed: {exc}", file=sys.stderr)
         return 1
-    print(f"synced {count} questions from {args.questions} into {DATASET_NAME}")
+    print(f"synced {count} questions from {args.questions} into {args.dataset}")
+    return 0
+
+
+def _run_mmdocrag_fetch(args: argparse.Namespace) -> int:
+    import httpx
+
+    from langfuse_eval.rag_retrieval.mmdocrag import (
+        DATA_DIR,
+        PDF_ARCHIVE,
+        QA_FILE,
+        MMDocFormatError,
+        fetch_file,
+    )
+
+    raw = (args.data_dir or DATA_DIR) / "raw"
+    try:
+        for name in (QA_FILE, PDF_ARCHIVE):
+            print(f"{name}: {fetch_file(name, raw)}")
+    except (MMDocFormatError, OSError, httpx.HTTPError) as exc:
+        print(f"mmdocrag fetch failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _run_mmdocrag_sample(args: argparse.Namespace) -> int:
+    import json
+    import shutil
+
+    from langfuse_eval.rag_retrieval.mmdocrag import (
+        DATA_DIR,
+        MIN_QUESTIONS,
+        PDF_ARCHIVE,
+        QA_FILE,
+        SECONDS_PER_PAGE,
+        MMDocFormatError,
+        extract_pdfs,
+        load_records,
+        page_counter,
+        question_entry,
+        select_sample,
+        write_questions,
+    )
+
+    data = args.data_dir or DATA_DIR
+    raw = data / "raw"
+    try:
+        records = load_records(raw / QA_FILE)
+        sample = select_sample(
+            records,
+            page_counter(raw / PDF_ARCHIVE),
+            seed=args.seed,
+            max_questions=args.max_questions,
+            budget_seconds=args.budget_minutes * 60,
+        )
+        if not sample.records:
+            raise MMDocFormatError("the budget admits no question")
+        pdf_dir = data / "pdfs"
+        if pdf_dir.exists():
+            shutil.rmtree(pdf_dir)  # a stale PDF here would be ingested with the sample
+        extract_pdfs(raw / PDF_ARCHIVE, [f"{name}.pdf" for name in sample.documents], pdf_dir)
+        questions = write_questions(
+            [question_entry(record) for record in sample.records], data / "questions.yaml"
+        )
+    except (ValueError, OSError) as exc:  # MMDocFormatError and pydantic errors are ValueErrors
+        print(f"mmdocrag sample failed: {exc}", file=sys.stderr)
+        return 1
+    manifest = {
+        "seed": args.seed,
+        "max_questions": args.max_questions,
+        "budget_minutes": args.budget_minutes,
+        "seconds_per_page": round(SECONDS_PER_PAGE, 3),
+        "questions": len(sample.records),
+        "documents": dict(sample.page_counts),
+        "pages": sample.pages,
+        "estimate_minutes": round(sample.seconds / 60, 1),
+    }
+    (data / "sample.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"VLM estimate: {sample.pages} pages x {SECONDS_PER_PAGE:.2f} s/page = "
+        f"{sample.seconds / 60:.1f} min (budget {args.budget_minutes:g} min)"
+    )
+    print(
+        f"sample: {len(sample.records)} questions, {len(sample.documents)} documents, "
+        f"seed {args.seed} -> {questions}"
+    )
+    if len(sample.records) < MIN_QUESTIONS:
+        print(f"warning: fewer than {MIN_QUESTIONS} questions fit the budget", file=sys.stderr)
     return 0
 
 
@@ -969,6 +1087,7 @@ def _run_rag_run(args: argparse.Namespace) -> int:
             stamp=stamp,
             manifest=manifest,
             python=args.backend_python,
+            dataset_name=args.dataset,
         )
     except (RuntimeError, ValueError) as exc:
         print(f"rag-retrieval run failed: {exc}", file=sys.stderr)

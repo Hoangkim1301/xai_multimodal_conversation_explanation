@@ -124,6 +124,8 @@ langfuse_eval/snapshots/
 langfuse_eval/results/rag_retrieval/
 # Retrieval corpus PDFs (issue #255): fetched by `rag-retrieval fetch-corpus`, never committed.
 langfuse_eval/rag_retrieval/corpus-pdf/
+# MMDocRAG benchmark download, sampled PDFs and VLM ingest copies (issue #260): never committed.
+langfuse_eval/rag_retrieval/mmdocrag-data/
 
 # benchmark model raw downloads
 benchmark_models/**/_raw/
