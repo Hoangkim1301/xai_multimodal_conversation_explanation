@@ -1,6 +1,7 @@
 """Resolve the active per-chat image attachment and visual XAI panels for one graph run."""
 
 import base64
+import contextlib
 import hashlib
 import io
 import json
@@ -84,7 +85,7 @@ def compose_original_and_heatmap_image(
 
 def _extract_gefa_overlay_from_messages(
     messages: list[BaseMessage],
-    last_human_index: int,
+    human_index: int,
     user_text: str,
 ) -> tuple[str, dict[str, Any]] | None:
     """Find the GEFA overlay image returned in the current turn (or on heatmap follow-ups)."""
@@ -111,8 +112,8 @@ def _extract_gefa_overlay_from_messages(
             return None
         return overlay_b64, payload
 
-    # 1. Always prefer a GEFA tool result produced in the current turn (after last_human_index).
-    for msg in reversed(messages[last_human_index + 1 :]):
+    # 1. Always prefer a GEFA tool result produced in the current turn (after human_index).
+    for msg in reversed(messages[human_index + 1 :]):
         found = _parse_gefa_tool(msg)
         if found is not None:
             return found
@@ -120,7 +121,7 @@ def _extract_gefa_overlay_from_messages(
     # 2. On explicit follow-up questions about the heatmap, reuse the latest GEFA overlay in thread.
     lowered = user_text.lower()
     if any(kw in lowered for kw in _HEATMAP_FOLLOWUP_KEYWORDS):
-        for msg in reversed(messages[:last_human_index]):
+        for msg in reversed(messages[:human_index]):
             found = _parse_gefa_tool(msg)
             if found is not None:
                 return found
@@ -213,14 +214,19 @@ def _encoded_composite(
     if cached is not None:
         return cached
     composite_bytes = compose_original_and_heatmap_image(
-        base64.b64decode(raw_encoded),
-        overlay_b64,
-        left_label="Original Image",
-        right_label=right_title,
+        base64.b64decode(raw_encoded), overlay_b64, right_label=right_title
     )
     encoded = base64.b64encode(composite_bytes).decode("ascii")
     _cache_put(key, encoded)
     return encoded
+
+
+def last_human_index(messages: list[BaseMessage]) -> int | None:
+    """Index of the latest user message, or None when there is none."""
+    for index in range(len(messages) - 1, -1, -1):
+        if isinstance(messages[index], HumanMessage):
+            return index
+    return None
 
 
 def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -> list[BaseMessage]:
@@ -241,15 +247,8 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
     if settings.llm_vision is False:
         return with_attachment_unavailable_notice(messages, context)
 
-    last_human_index = next(
-        (
-            index
-            for index in range(len(messages) - 1, -1, -1)
-            if isinstance(messages[index], HumanMessage)
-        ),
-        None,
-    )
-    if last_human_index is None:
+    index = last_human_index(messages)
+    if index is None:
         return messages
 
     signature = _image_signature(record.path)
@@ -259,16 +258,17 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
     if raw_encoded is None:
         return messages
 
-    message = messages[last_human_index]
+    message = messages[index]
     user_text = message_content_to_text(message.content)
-    gefa_hit = _extract_gefa_overlay_from_messages(messages, last_human_index, user_text)
-
+    encoded, mime_type, visual_note = raw_encoded, record.mime_type, ""
+    gefa_hit = _extract_gefa_overlay_from_messages(messages, index, user_text)
     if gefa_hit is not None:
         overlay_b64, payload = gefa_hit
         method_label = str(payload.get("method") or "gefa").upper()
         explained_cls = payload.get("expected_label") or payload.get("predicted_label") or "Target"
         right_title = f"{method_label} Heatmap ({explained_cls}: Red/Yellow = High)"
-        try:
+        # Without a composed panel the plain original image is sent.
+        with contextlib.suppress(Exception):
             encoded = _encoded_composite(raw_encoded, signature, overlay_b64, right_title)
             mime_type = "image/png"
             visual_note = (
@@ -278,14 +278,6 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
                 "both panels to name the exact visible objects or parts highlighted by the heatmap "
                 "when answering the user's question.]"
             )
-        except Exception:
-            encoded = raw_encoded
-            mime_type = record.mime_type
-            visual_note = ""
-    else:
-        encoded = raw_encoded
-        mime_type = record.mime_type
-        visual_note = ""
 
     enriched_message = message.model_copy(
         update={
@@ -298,7 +290,7 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
             ]
         }
     )
-    return [*messages[:last_human_index], enriched_message, *messages[last_human_index + 1 :]]
+    return [*messages[:index], enriched_message, *messages[index + 1 :]]
 
 
 def with_attachment_unavailable_notice(
@@ -308,18 +300,11 @@ def with_attachment_unavailable_notice(
     if get_active_image_instance_id(context) is None:
         return messages
 
-    last_human_index = next(
-        (
-            index
-            for index in range(len(messages) - 1, -1, -1)
-            if isinstance(messages[index], HumanMessage)
-        ),
-        None,
-    )
-    if last_human_index is None:
+    index = last_human_index(messages)
+    if index is None:
         return messages
 
-    message = messages[last_human_index]
+    message = messages[index]
     text = message_content_to_text(message.content)
     notice = (
         "\n\n[An image is attached to this chat, but the conversational LLM "
@@ -328,7 +313,7 @@ def with_attachment_unavailable_notice(
         "image XAI tool.]"
     )
     updated_message = message.model_copy(update={"content": f"{text}{notice}"})
-    return [*messages[:last_human_index], updated_message, *messages[last_human_index + 1 :]]
+    return [*messages[:index], updated_message, *messages[index + 1 :]]
 
 
 def is_unsupported_multimodal_error(exc: Exception) -> bool:

@@ -92,12 +92,12 @@ def environment_configured() -> bool:
 
 
 def _environment_config() -> LLMConfig:
-    provider = settings.llm_provider.lower().strip()
     try:
         provider = normalize_provider(settings.llm_provider)
     except ValueError as exc:
         # Keep the raw name so the config still loads; llm_factory builds the same client.
         logger.warning("LLM_PROVIDER is not a supported provider: %s", exc)
+        provider = settings.llm_provider.lower().strip()
     return LLMConfig(
         provider=provider,
         base_url=settings.llm_base_url,

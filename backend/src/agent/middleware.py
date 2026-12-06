@@ -12,14 +12,13 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from langchain.agents.middleware import AgentMiddleware, ModelRequest, hook_config
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain.agents.middleware import AgentMiddleware, hook_config
+from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import Runnable, RunnableLambda
 from langgraph.config import get_stream_writer
 from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
-from src.agent.context import XAIContext
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import (
     add_llm_name_metadata,
@@ -35,6 +34,7 @@ from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
     is_unsupported_multimodal_error,
+    last_human_index,
     with_attachment_unavailable_notice,
     with_thread_image,
 )
@@ -47,6 +47,14 @@ logger = logging.getLogger(__name__)
 
 MAX_REJECTED_TOOL_CALLS = 3
 """Refused calls allowed in one user turn before the model is told to stop calling tools."""
+
+MAX_MODEL_CALLS = 15
+"""Model calls allowed in one user turn before the agent stops with a fixed reply."""
+
+STEP_LIMIT_REPLY = (
+    "I could not finish that request within the tool-step limit. "
+    "Please narrow the question or ask about one thing at a time."
+)
 
 NOT_EXECUTED_STATUS = "not_executed"
 
@@ -62,33 +70,16 @@ _STOP_INSTRUCTION = (
 )
 
 
-StepWriter = Callable[[dict], None]
-
-
 def _discard(event: dict) -> None:
     """Default writer for unit tests that call the hooks outside a graph run."""
 
 
-MAX_MODEL_CALLS = 15
-"""Model calls allowed in one user turn before the agent stops with a fixed reply."""
-
-STEP_LIMIT_REPLY = (
-    "I could not finish that request within the tool-step limit. "
-    "Please narrow the question or ask about one thing at a time."
-)
-
-
-def stream_writer() -> StepWriter:
+def stream_writer() -> Callable[[dict], None]:
     """Writer for step events; a no-op outside a graph run (e.g. unit tests)."""
     try:
         return get_stream_writer()
     except RuntimeError:
         return _discard
-
-
-def _run_context(request: ModelRequest) -> XAIContext | None:
-    """The run context the client sent, or None when there is no runtime or no context."""
-    return getattr(request.runtime, "context", None)
 
 
 def _turn_model_calls(messages: list) -> int:
@@ -143,7 +134,7 @@ class TurnContext(AgentMiddleware):
         return run_request, langfuse_prompt
 
     def wrap_model_call(self, request, handler):
-        context = _run_context(request)
+        context = request.runtime.context
         try:
             messages = with_thread_image(list(request.messages), context)
             run_request, prompt = self._model_request(request, messages)
@@ -159,7 +150,7 @@ class TurnContext(AgentMiddleware):
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
         # I/O on the event loop, so the helpers that read files run in a worker thread.
-        context = _run_context(request)
+        context = request.runtime.context
         try:
             messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
             run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
@@ -186,11 +177,8 @@ class TurnContext(AgentMiddleware):
 
 def _turn_messages(messages: list) -> list:
     """Messages since the last user message, i.e. the current turn."""
-    start = 0
-    for index, message in enumerate(messages):
-        if isinstance(message, HumanMessage):
-            start = index + 1
-    return messages[start:]
+    index = last_human_index(messages)
+    return messages[0 if index is None else index + 1 :]
 
 
 def _turn_model_id(messages: list) -> str | None:

@@ -168,22 +168,19 @@ _CATALOG_VARIABLE = "{{model_catalog}}"
 logger = logging.getLogger(__name__)
 
 
-def _langfuse_configured() -> bool:
-    host = os.environ.get("LANGFUSE_HOST", "") or os.environ.get("LANGFUSE_BASE_URL", "")
-    return bool(
-        os.environ.get("LANGFUSE_PUBLIC_KEY", "").strip()
-        and os.environ.get("LANGFUSE_SECRET_KEY", "").strip()
-        and host.strip()
-    )
-
-
 def _fetch_langfuse_prompt() -> Any | None:
     """The managed system prompt client, or None when Langfuse is off or unreachable.
 
     The Langfuse SDK caches the prompt, so calling this on every model call does not hit
     the network each time. Any failure returns None so the caller uses SYSTEM_PROMPT.
     """
-    if not _langfuse_configured():
+    host = os.environ.get("LANGFUSE_HOST", "") or os.environ.get("LANGFUSE_BASE_URL", "")
+    configured = (
+        os.environ.get("LANGFUSE_PUBLIC_KEY", "").strip()
+        and os.environ.get("LANGFUSE_SECRET_KEY", "").strip()
+        and host.strip()
+    )
+    if not configured:
         return None
     try:
         from langfuse import get_client
@@ -212,10 +209,6 @@ def resolve_system_prompt(model_catalog: list[dict]) -> tuple[str, Any | None]:
     if _CATALOG_VARIABLE in template:
         return template.replace(_CATALOG_VARIABLE, catalog_block).strip(), prompt
     return f"{template}\n\n{catalog_block}".strip(), prompt
-
-
-def build_system_prompt(model_catalog: list[dict]) -> str:
-    return resolve_system_prompt(model_catalog)[0]
 
 
 def render_model_catalog(model_catalog: list[dict]) -> str:

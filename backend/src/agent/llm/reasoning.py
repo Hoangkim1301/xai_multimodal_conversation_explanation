@@ -25,15 +25,13 @@ def first_reasoning(payload: Mapping[str, Any] | None) -> str:
         return ""
     for field in REASONING_FIELDS:
         value = payload.get(field)
-        if value is None:
-            continue
-        if not isinstance(value, str):
+        if isinstance(value, str):
+            if value:
+                return value
+        elif value is not None:
             logger.warning(
                 "Ignoring non-string reasoning field %r (%s)", field, type(value).__name__
             )
-            continue
-        if value != "":
-            return value
     return ""
 
 

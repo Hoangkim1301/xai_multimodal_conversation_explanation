@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterable
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -37,8 +38,7 @@ def _extract_reasoning_from_block(block: dict[str, Any]) -> tuple[str, str]:
             return thinking.strip(), ""
 
     if block_type == "reasoning":
-        reasoning = _stringify_reasoning_payload(block)
-        return reasoning, ""
+        return _stringify_reasoning_payload(block), ""
 
     if block_type in {"text", "text_delta"}:
         text = block.get("text")
@@ -46,6 +46,32 @@ def _extract_reasoning_from_block(block: dict[str, Any]) -> tuple[str, str]:
             return "", text
 
     return "", ""
+
+
+def _split_content(content: Any) -> tuple[list[str], list[str]]:
+    """Reasoning parts and answer parts of message content, in order.
+
+    A plain string counts as answer text. Parts are returned unstripped; callers join them.
+    """
+    if isinstance(content, str):
+        return [], [content]
+    reasoning_parts: list[str] = []
+    text_parts: list[str] = []
+    if isinstance(content, list):
+        for item in content:
+            if isinstance(item, str):
+                text_parts.append(item)
+            elif isinstance(item, dict):
+                reasoning_text, answer_text = _extract_reasoning_from_block(item)
+                if reasoning_text:
+                    reasoning_parts.append(reasoning_text)
+                if answer_text:
+                    text_parts.append(answer_text)
+    return reasoning_parts, text_parts
+
+
+def _join(parts: Iterable[str]) -> str:
+    return "\n\n".join(part for part in parts if part)
 
 
 def add_llm_name_metadata(message: AIMessage, llm_name: str) -> AIMessage:
@@ -58,70 +84,28 @@ def add_llm_name_metadata(message: AIMessage, llm_name: str) -> AIMessage:
 
 
 def message_content_to_text(content: Any) -> str:
-    if isinstance(content, str):
-        return content.strip()
-
-    if isinstance(content, list):
-        text_parts: list[str] = []
-        for item in content:
-            if isinstance(item, str):
-                text_parts.append(item.strip())
-                continue
-
-            if not isinstance(item, dict):
-                continue
-
-            _, answer_text = _extract_reasoning_from_block(item)
-            if answer_text:
-                text_parts.append(answer_text.strip())
-
-        return "\n\n".join(part for part in text_parts if part)
-
+    """The visible answer text of message content; reasoning blocks are left out."""
+    if isinstance(content, (str, list)):
+        _, text_parts = _split_content(content)
+        return _join(part.strip() for part in text_parts)
     return str(content).strip()
 
 
 def normalize_ai_message_content(message: AIMessage) -> AIMessage:
     """Normalize provider reasoning into explicit thinking/text content blocks."""
-    reasoning_parts: list[str] = []
-    text_parts: list[str] = []
-
-    content = message.content
-    if isinstance(content, list):
-        for item in content:
-            if isinstance(item, str):
-                text_parts.append(item)
-                continue
-
-            if not isinstance(item, dict):
-                continue
-
-            reasoning_text, answer_text = _extract_reasoning_from_block(item)
-            if reasoning_text:
-                reasoning_parts.append(reasoning_text)
-            if answer_text:
-                text_parts.append(answer_text)
-
-    elif isinstance(content, str):
-        text_parts.append(content)
-
+    reasoning_parts, text_parts = _split_content(message.content)
     metadata_reasoning = _stringify_reasoning_payload(message.additional_kwargs.get("reasoning"))
     if metadata_reasoning:
         reasoning_parts.append(metadata_reasoning)
 
-    direct_reasoning = _stringify_reasoning_payload(getattr(message, "reasoning", ""))
-    if direct_reasoning:
-        reasoning_parts.append(direct_reasoning)
-
-    normalized_reasoning = "\n\n".join(part for part in reasoning_parts if part).strip()
-
+    normalized_reasoning = _join(reasoning_parts).strip()
     if not normalized_reasoning:
         return message
 
     normalized_content: list[dict[str, str]] = [
         {"type": "thinking", "thinking": normalized_reasoning},
     ]
-
-    normalized_text = "\n\n".join(part for part in text_parts if part).strip()
+    normalized_text = _join(text_parts).strip()
     if normalized_text:
         normalized_content.append({"type": "text", "text": normalized_text})
 
@@ -145,44 +129,40 @@ def _omit_image_payloads(value: Any) -> Any:
     return value
 
 
+def _is_ui_only_image(item: Any) -> bool:
+    """An image_url block whose URL is not a data: URI, i.e. the UI's own attachment link."""
+    if not (isinstance(item, dict) and item.get("type") == "image_url"):
+        return False
+    image_url = item.get("image_url")
+    url = image_url.get("url") if isinstance(image_url, dict) else image_url
+    return isinstance(url, str) and not url.startswith("data:")
+
+
+def _text_of(item: Any) -> str:
+    if isinstance(item, str):
+        return item.strip()
+    if isinstance(item, dict) and isinstance(item.get("text"), str):
+        return item["text"].strip()
+    return ""
+
+
 def _strip_non_data_human_images(message: HumanMessage) -> HumanMessage:
     """Remove UI-only image_url blocks (not ``data:`` URIs) before LLM calls."""
     if not isinstance(message.content, list):
         return message
 
-    kept: list[Any] = []
-    removed = False
-    for item in message.content:
-        if isinstance(item, dict) and item.get("type") == "image_url":
-            image_url = item.get("image_url")
-            url = image_url.get("url") if isinstance(image_url, dict) else image_url
-            if isinstance(url, str) and not url.startswith("data:"):
-                removed = True
-                continue
-        kept.append(item)
-
-    if not removed:
+    kept = [item for item in message.content if not _is_ui_only_image(item)]
+    if len(kept) == len(message.content):
         return message
 
     has_media = any(
         isinstance(item, dict) and item.get("type") not in {"text", "text_delta"} for item in kept
     )
-    if not has_media:
-        text_parts = []
-        for item in kept:
-            if isinstance(item, str):
-                if item.strip():
-                    text_parts.append(item.strip())
-            elif (
-                isinstance(item, dict)
-                and isinstance(item.get("text"), str)
-                and item["text"].strip()
-            ):
-                text_parts.append(item["text"].strip())
-        collapsed = "\n".join(text_parts) if text_parts else "[image]"
-        return message.model_copy(update={"content": collapsed})
+    if has_media:
+        return message.model_copy(update={"content": kept})
 
-    return message.model_copy(update={"content": kept})
+    collapsed = "\n".join(text for text in (_text_of(item) for item in kept) if text)
+    return message.model_copy(update={"content": collapsed or "[image]"})
 
 
 def without_image_payloads(messages: list) -> list:

@@ -1,8 +1,10 @@
 """explain_why_not tool — contrastive analysis across modalities."""
 
 from langchain_core.tools import tool
+
 from src.agent.model_context import resolve_model
-from src.models import metadata as meta_module
+from src.agent.tools._common import load_training_frame, metadata_feature_names
+from src.models.loader import ModelRecord
 from src.xai.tabular import TabularExplainer
 
 
@@ -36,45 +38,44 @@ def explain_why_not(
         return _why_not_image(record, instance, expected_label, method=method)
     if record.modality == "text":
         return _why_not_text(record, instance, expected_label)
-
     return _why_not_tabular(record, instance, expected_label)
 
 
-def _resolve_label_index(label: str, record) -> int | None:
+def _resolve_label_index(label: str, record: ModelRecord) -> int | None:
     """Map an expected label to its class index.
 
     When the record knows its classes, only a label that matches a class resolves; an integer
     string is not a positional index then (``"1"`` with classes ``["good", "bad"]`` is unknown).
     The index fallback applies only when no classes are known.
     """
-    classes = record.classes
-    if classes:
-        for i, cls in enumerate(classes):
-            if str(cls) == str(label):
-                return i
-        return None
+    if record.classes:
+        return next((i for i, cls in enumerate(record.classes) if str(cls) == str(label)), None)
     try:
         return int(label)
     except (ValueError, TypeError):
         return None
 
 
-def _label_for_index(idx: int, record) -> str:
+def _label_for_index(idx: int, record: ModelRecord) -> str:
     classes = record.classes
     if classes and 0 <= idx < len(classes):
         return str(classes[idx])
     return str(idx)
 
 
-def _why_not_image(record, instance: dict, expected_label: str, method: str | None = None) -> dict:
-    from src.models.instance_store import load_image
+def _unknown_label_error(expected_label: str, record: ModelRecord) -> dict:
+    return {
+        "error": f"Expected label '{expected_label}' not found in model classes: {record.classes}"
+    }
+
+
+def _why_not_image(record: ModelRecord, instance: dict, expected_label: str, method: str | None):
+    from src.models.instance_store import load_image, load_tensor_with_info
     from src.xai.image import ImageExplainer
 
-    instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+    instance_id = instance.get("instance_id")
     if not instance_id:
         return {"error": "Upload an image first via the upload button, then provide instance_id."}
-
-    from src.models.instance_store import load_tensor_with_info
 
     try:
         loaded = load_tensor_with_info(instance_id, preprocessing=record.preprocessing)
@@ -87,11 +88,7 @@ def _why_not_image(record, instance: dict, expected_label: str, method: str | No
 
     expected_idx = _resolve_label_index(expected_label, record)
     if expected_idx is None:
-        return {
-            "error": (
-                f"Expected label '{expected_label}' not found in model classes: {record.classes}"
-            )
-        }
+        return _unknown_label_error(expected_label, record)
 
     try:
         import torch
@@ -112,8 +109,7 @@ def _why_not_image(record, instance: dict, expected_label: str, method: str | No
             "preprocessing_applied": transform_info.to_dict(),
         }
 
-    explainer = ImageExplainer()
-    result = explainer.explain(
+    result = ImageExplainer().explain(
         record.model,
         tensor,
         target_class=expected_idx,
@@ -138,23 +134,18 @@ def _why_not_image(record, instance: dict, expected_label: str, method: str | No
     return result
 
 
-def _why_not_text(record, instance: dict, expected_label: str) -> dict:
+def _why_not_text(record: ModelRecord, instance: dict, expected_label: str) -> dict:
     from src.xai.text import TextExplainer
 
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
+    text = instance.get("text")
     if not text or not text.strip():
         return {"error": "Please provide text to classify in instance['text']."}
 
     expected_idx = _resolve_label_index(expected_label, record)
     if expected_idx is None:
-        return {
-            "error": (
-                f"Expected label '{expected_label}' not found in model classes: {record.classes}"
-            )
-        }
+        return _unknown_label_error(expected_label, record)
 
     explainer = TextExplainer()
-
     try:
         predict_fn = explainer._build_predict_fn(record.model)
         if predict_fn is None:
@@ -177,21 +168,18 @@ def _why_not_text(record, instance: dict, expected_label: str) -> dict:
     if "error" in result:
         return result
 
-    tokens = result.get("tokens", [])
-    weights = result.get("weights", [])
-
-    opposing_tokens = [
-        {"token": tok, "weight": float(w)}
-        for tok, w in zip(tokens, weights, strict=False)
-        if float(w) < 0
+    pairs = [
+        (token, float(weight))
+        for token, weight in zip(result.get("tokens", []), result.get("weights", []), strict=False)
     ]
-    supporting_tokens = [
-        {"token": tok, "weight": float(w)}
-        for tok, w in zip(tokens, weights, strict=False)
-        if float(w) > 0
-    ]
-    opposing_tokens.sort(key=lambda x: x["weight"])
-    supporting_tokens.sort(key=lambda x: x["weight"], reverse=True)
+    opposing_tokens = sorted(
+        ({"token": t, "weight": w} for t, w in pairs if w < 0), key=lambda x: x["weight"]
+    )
+    supporting_tokens = sorted(
+        ({"token": t, "weight": w} for t, w in pairs if w > 0),
+        key=lambda x: x["weight"],
+        reverse=True,
+    )
 
     result["modality"] = "text"
     result["method"] = "lime_contrastive"
@@ -208,30 +196,13 @@ def _why_not_text(record, instance: dict, expected_label: str) -> dict:
     return result
 
 
-def _why_not_tabular(record, instance: dict, expected_label: str) -> dict:
-    model_meta = meta_module.get(record.model_id)
-    feature_names = (
-        [f.name for f in model_meta.dataset.feature_specs]
-        if model_meta and model_meta.dataset.feature_specs
-        else list(instance.keys())
-    )
-
-    training_data = None
-    if record.training_data_path:
-        import pandas as pd
-
-        try:
-            df = pd.read_csv(record.training_data_path)
-            training_data = df[feature_names] if feature_names else df
-        except Exception:
-            training_data = None
-
-    explainer = TabularExplainer()
-    result = explainer.contrastive_explain(
+def _why_not_tabular(record: ModelRecord, instance: dict, expected_label: str) -> dict:
+    feature_names = metadata_feature_names(record) or list(instance.keys())
+    result = TabularExplainer().contrastive_explain(
         record.model,
         instance,
         expected_label,
-        training_data=training_data,
+        training_data=load_training_frame(record, feature_names),
         feature_names=feature_names,
         class_labels=record.classes,
     )

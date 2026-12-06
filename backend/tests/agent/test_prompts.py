@@ -1,11 +1,11 @@
 from types import SimpleNamespace
 
 import pytest
-from src.config.prompts import SYSTEM_PROMPT, build_system_prompt, render_model_catalog
+from src.config.prompts import SYSTEM_PROMPT, render_model_catalog, resolve_system_prompt
 
 
 def test_system_prompt_forbids_cannot_see_answers_for_explicit_image_xai():
-    prompt = build_system_prompt([])
+    prompt = resolve_system_prompt([])[0]
 
     assert "never need to see or describe an image to run image XAI" in prompt
     assert "ALWAYS call the relevant image tool" in prompt
@@ -16,7 +16,7 @@ def test_system_prompt_forbids_cannot_see_answers_for_explicit_image_xai():
 
 
 def test_system_prompt_keeps_supporting_attachment_as_context_only():
-    prompt = build_system_prompt([])
+    prompt = resolve_system_prompt([])[0]
 
     assert "is only conversational context" in prompt
     assert "Do not select an image XAI model because an attachment exists" in prompt
@@ -93,10 +93,10 @@ def test_render_model_catalog_lists_every_tabular_feature_name():
 
 def test_prompt_and_tool_description_agree_on_single_model_omission():
     from src.agent.tools.registry import discover_tools
-    from src.config.prompts import SYSTEM_PROMPT, build_system_prompt
+    from src.config.prompts import SYSTEM_PROMPT, resolve_system_prompt
 
     entry = {"model_id": "m1", "name": "M1", "modality": "tabular"}
-    prompt = build_system_prompt([entry])
+    prompt = resolve_system_prompt([entry])[0]
 
     assert "more than one model is registered or the user names a model" in SYSTEM_PROMPT
     assert "With a single registered model it may be omitted" in SYSTEM_PROMPT
@@ -111,7 +111,7 @@ def test_langfuse_prompt_is_used_and_catalog_substituted(monkeypatch):
 
     managed = SimpleNamespace(prompt="MANAGED\n{{model_catalog}}")
     monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", lambda: managed)
-    result = prompts.build_system_prompt([])
+    result = prompts.resolve_system_prompt([])[0]
     assert result.startswith("MANAGED")
     assert "no models are currently registered" in result
     assert "{{model_catalog}}" not in result
@@ -123,7 +123,7 @@ def test_langfuse_template_without_variable_gets_catalog_appended(monkeypatch):
     monkeypatch.setattr(
         prompts, "_fetch_langfuse_prompt", lambda: SimpleNamespace(prompt="MANAGED")
     )
-    result = prompts.build_system_prompt([])
+    result = prompts.resolve_system_prompt([])[0]
     assert result.startswith("MANAGED") and "Model catalog:" in result
 
 
@@ -142,7 +142,7 @@ def test_fetch_failure_falls_back_to_local_prompt(monkeypatch):
         raise RuntimeError("unreachable")
 
     monkeypatch.setattr(langfuse, "get_client", boom)
-    assert prompts.build_system_prompt([]).startswith(prompts.SYSTEM_PROMPT[:50])
+    assert prompts.resolve_system_prompt([])[0].startswith(prompts.SYSTEM_PROMPT[:50])
 
 
 def test_langfuse_off_without_keys_uses_local_prompt(monkeypatch):
@@ -251,14 +251,14 @@ def test_model_call_without_langfuse_prompt_adds_no_prompt_metadata():
 
 
 def test_system_prompt_keeps_one_model_per_batch_of_tool_calls():
-    prompt = build_system_prompt([])
+    prompt = resolve_system_prompt([])[0]
 
     assert "Use one model_id for all tool calls" in prompt
     assert "same assistant turn" in prompt
 
 
 def test_text_weight_formatting_rules_appear_exactly_once():
-    prompt = build_system_prompt([])
+    prompt = resolve_system_prompt([])[0]
 
     for phrase in (
         "preserve the sign and format each weight to four decimal places",

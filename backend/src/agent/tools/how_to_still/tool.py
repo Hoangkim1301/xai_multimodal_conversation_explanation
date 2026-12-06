@@ -1,8 +1,11 @@
 """explain_how_to_still_be_this tool — stability search."""
 
 from langchain_core.tools import tool
+
 from src.agent.model_context import resolve_model
-from src.models import metadata as meta_module
+from src.agent.tools._common import load_training_frame, metadata_feature_names
+from src.config.settings import settings
+from src.models.loader import ModelRecord
 from src.xai.counterfactual import CounterfactualExplainer
 
 
@@ -35,47 +38,31 @@ def explain_how_to_still_be_this(
     if record.modality == "text":
         return _how_to_still_text(record, instance, include_borderline)
     if record.modality != "tabular":
-        return {"error": ("Stability analysis is currently supported for tabular and text models.")}
+        return {"error": "Stability analysis is currently supported for tabular and text models."}
 
-    model_meta = meta_module.get(record.model_id)
-    feature_names = (
-        [f.name for f in model_meta.dataset.feature_specs]
-        if model_meta and model_meta.dataset.feature_specs
-        else list(instance.keys())
-    )
-
-    training_data = None
-    if record.training_data_path:
-        import pandas as pd
-
-        try:
-            frame = pd.read_csv(record.training_data_path)
-            training_data = frame[feature_names] if feature_names else frame
-        except Exception:
-            training_data = None
-
-    explainer = CounterfactualExplainer()
-    return explainer.stability_search(
+    feature_names = metadata_feature_names(record) or list(instance.keys())
+    return CounterfactualExplainer().stability_search(
         record.model,
         instance,
         feature_names=feature_names,
-        training_data=training_data,
+        training_data=load_training_frame(record, feature_names),
     )
 
 
-def _how_to_still_text(record, instance: dict, include_borderline: bool = True) -> dict:
-    from src.config.settings import settings
+def _how_to_still_text(record: ModelRecord, instance: dict, include_borderline: bool) -> dict:
     from src.xai.text_counterfactual import PolyjuiceConfig
     from src.xai.text_stability import TextStabilityExplainer
 
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
     config = PolyjuiceConfig(
         model_path=settings.polyjuice_model_path,
         device=settings.polyjuice_device,
         local_files_only=settings.polyjuice_local_files_only,
     )
     return TextStabilityExplainer(config, settings.text_ner_model).explain(
-        record.model, text, record.classes, include_borderline=include_borderline
+        record.model,
+        instance.get("text"),
+        record.classes,
+        include_borderline=include_borderline,
     )
 
 

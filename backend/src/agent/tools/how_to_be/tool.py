@@ -1,8 +1,11 @@
 """explain_how_to_be_that tool — counterfactual suggestions."""
 
 from langchain_core.tools import tool
+
 from src.agent.model_context import resolve_model
-from src.models import metadata as meta_module
+from src.agent.tools._common import load_training_frame, metadata_feature_names
+from src.config.settings import settings
+from src.models.loader import ModelRecord
 from src.xai.counterfactual import CounterfactualExplainer
 
 
@@ -36,38 +39,21 @@ def explain_how_to_be_that(instance: dict, target_label: str, model_id: str | No
             )
         }
 
-    model_meta = meta_module.get(record.model_id)
-    feature_names = (
-        [feature.name for feature in model_meta.dataset.feature_specs]
-        if model_meta and model_meta.dataset.feature_specs
-        else list(instance.keys())
-    )
-
-    training_data = None
-    if record.training_data_path:
-        import pandas as pd
-
-        try:
-            frame = pd.read_csv(record.training_data_path)
-            training_data = frame[feature_names].values if feature_names else frame.values
-        except Exception:
-            training_data = None
-
+    feature_names = metadata_feature_names(record) or list(instance.keys())
+    frame = load_training_frame(record, feature_names)
     return CounterfactualExplainer().explain(
         record.model,
         instance,
         target_class=target_label,
-        training_data=training_data,
+        training_data=None if frame is None else frame.values,
         feature_names=feature_names,
     )
 
 
-def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
+def _how_to_be_text(record: ModelRecord, instance: dict, target_label: str) -> dict:
     """Explain original-label terms and return classifier-verified rewrites."""
-    from src.config.settings import settings
     from src.xai.text_counterfactual import PolyjuiceConfig, TextCounterfactualExplainer
 
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
     config = PolyjuiceConfig(
         model_path=settings.polyjuice_model_path,
         device=settings.polyjuice_device,
@@ -76,7 +62,7 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
     result = TextCounterfactualExplainer(
         config=config,
         ner_model=settings.text_ner_model,
-    ).explain(record.model, text, target_label, record.classes)
+    ).explain(record.model, instance.get("text"), target_label, record.classes)
     # The shared counterfactual renderer enumerates tabular feature_changes.
     # Text edits live in replacements; do not fabricate numeric differences.
     for candidate in result.get("counterfactuals", []):
@@ -84,13 +70,12 @@ def _how_to_be_text(record, instance: dict, target_label: str) -> dict:
     return result
 
 
-def _how_to_be_image(record, instance: dict, target_label: str) -> dict:
+def _how_to_be_image(record: ModelRecord, instance: dict, target_label: str) -> dict:
     """Generate V-CECE conceptual and visual counterfactuals for an attached image."""
-    from src.config.settings import settings
     from src.models.instance_store import load_image, load_tensor_with_info
     from src.xai.vcece import VCECEConfig, VCECEExplainer
 
-    instance_id = instance.get("instance_id") if isinstance(instance, dict) else None
+    instance_id = instance.get("instance_id")
     if not instance_id:
         return {"error": "Attach an image in this chat before requesting a counterfactual."}
 
@@ -103,19 +88,8 @@ def _how_to_be_image(record, instance: dict, target_label: str) -> dict:
 
     tensor, transform_info = loaded
     original_image = load_image(instance_id, color_mode="rgb")
-    ref_path = settings.vcece_reference_dataset_path or (
-        str(record.training_data_path) if record.training_data_path else ""
-    )
-    variant = (
-        str(instance.get("variant"))
-        if isinstance(instance, dict) and instance.get("variant")
-        else (settings.vcece_variant or "v_cece_vlm")
-    )
-    ordering = (
-        str(instance.get("ordering"))
-        if isinstance(instance, dict) and instance.get("ordering")
-        else (settings.vcece_ordering or "global_local")
-    )
+    variant = str(instance.get("variant") or settings.vcece_variant or "v_cece_vlm")
+    ordering = str(instance.get("ordering") or settings.vcece_ordering or "global_local")
     config = VCECEConfig(
         variant=variant,
         ordering=ordering,
@@ -126,7 +100,8 @@ def _how_to_be_image(record, instance: dict, target_label: str) -> dict:
         sam_model=settings.vcece_sam_model,
         device=settings.vcece_device,
         local_files_only=settings.vcece_local_files_only,
-        reference_dataset_path=ref_path,
+        reference_dataset_path=settings.vcece_reference_dataset_path
+        or str(record.training_data_path or ""),
         max_steps=settings.vcece_max_steps,
     )
     # variant and ordering may come from the LLM; any failure must reach it as an error result.
@@ -139,11 +114,9 @@ def _how_to_be_image(record, instance: dict, target_label: str) -> dict:
             original_image=original_image,
             preprocessing=record.preprocessing,
             transform_info=transform_info.to_dict(),
-            source_concepts=instance.get("source_concepts") if isinstance(instance, dict) else None,
-            target_concepts=instance.get("target_concepts") if isinstance(instance, dict) else None,
-            reference_dataset=(
-                instance.get("reference_dataset") if isinstance(instance, dict) else None
-            ),
+            source_concepts=instance.get("source_concepts"),
+            target_concepts=instance.get("target_concepts"),
+            reference_dataset=instance.get("reference_dataset"),
         )
     except Exception as exc:
         return {

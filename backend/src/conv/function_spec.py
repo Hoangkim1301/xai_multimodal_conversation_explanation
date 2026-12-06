@@ -178,8 +178,3 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
         returns="Dict with current_prediction; text returns verified stable_cases and optional borderline_cases with classifier probabilities and margins.",
     ),
 }
-
-
-def get_spec(name: str) -> FunctionSpec | None:
-    """Get function spec by name."""
-    return FUNCTION_SPECS.get(name)

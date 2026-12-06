@@ -60,11 +60,6 @@ class TestValidateArgs:
         # metric is str, no coercion needed — but let's test float coercion too
         assert result.valid is True
 
-    def test_coerced_args_populated(self):
-        result = validate_args({"instance": {"a": 1}}, "get_prediction")
-        assert result.valid is True
-        assert "instance" in result.coerced_args
-
 
 class TestValidationResult:
     def test_model_instantiation(self):
@@ -72,7 +67,6 @@ class TestValidationResult:
         assert r.valid is True
         assert r.missing_args == []
         assert r.type_errors == []
-        assert r.coerced_args == {}
 
     def test_missing_args_field(self):
         r = ValidationResult(valid=False, missing_args=["instance"])

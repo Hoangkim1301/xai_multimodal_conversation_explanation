@@ -8,7 +8,7 @@ from src.agent.context import XAIContext
 from src.agent.middleware import STEP_LIMIT_REPLY, TurnContext
 from src.agent.nodes import build_agent, prepare_turn
 from src.agent.tools.registry import TOOLS
-from src.config.prompts import build_system_prompt
+from src.config.prompts import resolve_system_prompt
 from src.config.settings import settings
 
 
@@ -49,7 +49,7 @@ def test_model_request_gets_the_turn_system_prompt(monkeypatch):
 
     TurnContext().wrap_model_call(_request([HumanMessage(content="Hi")]), recorder)
 
-    assert recorder.requests[0].system_message.content == build_system_prompt([])
+    assert recorder.requests[0].system_message.content == resolve_system_prompt([])[0]
 
 
 def test_wrap_model_call_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
@@ -145,7 +145,7 @@ def test_wrap_model_call_reads_the_thread_from_the_run_context(monkeypatch):
 
 
 def test_system_prompt_separates_image_xai_from_attachment_context():
-    prompt = build_system_prompt([])
+    prompt = resolve_system_prompt([])[0]
 
     assert "ALWAYS call the relevant image tool" in prompt
     assert "Do not select an image XAI model because an attachment exists" in prompt
@@ -155,7 +155,7 @@ def test_system_prompt_separates_image_xai_from_attachment_context():
 
 
 def test_system_prompt_requires_weights_in_global_text_explanations():
-    prompt = build_system_prompt([])
+    prompt = resolve_system_prompt([])[0]
 
     assert "Token, Primary class, and Mean absolute weight columns" in prompt
     assert "Always include the numeric mean_abs_weight value" in prompt
