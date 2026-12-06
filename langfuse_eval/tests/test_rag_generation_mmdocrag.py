@@ -594,3 +594,119 @@ def test_cli_exposes_the_three_mmdocrag_generation_commands():
             + (["--agent-log", "x.jsonl"] if command == "run" else [])
         )
         assert args.mmdocrag_generation_command == command
+
+
+def _subset_questions():
+    types = ["factual"] * 2 + ["table"] * 10 + ["multi_section"] * 5
+    return [_question(id=f"mmdoc-{index:04d}", type=qtype) for index, qtype in enumerate(types)]
+
+
+def test_stratified_ids_take_all_of_a_small_type_and_are_seeded():
+    questions = _subset_questions()
+
+    first = mmdocrag.stratified_ids(questions, 3, seed=260)
+
+    assert first == mmdocrag.stratified_ids(questions, 3, seed=260)
+    by_type = {q.id: q.type for q in questions}
+    picked = [by_type[qid] for qid in first]
+    assert picked.count("factual") == 2
+    assert picked.count("table") == 3
+    assert picked.count("multi_section") == 3
+    assert first == sorted(first)
+
+
+def test_run_scores_in_batches_and_resumes_after_the_finished_question(tmp_path):
+    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
+    http = _FakeHttp()
+    client = _FakeLangfuse(dataset, {"trace-7": []})
+    out = tmp_path / "items.jsonl"
+    done = {"question_id": "mmdoc-0007", "verdicts": {}, "scores": {}}
+    out.write_text(json.dumps(done) + "\n", encoding="utf-8")
+
+    from langfuse_eval.rag_generation import mmdocrag_run
+
+    summary = mmdocrag_run.run_generation(
+        client=client,
+        http=http,
+        questions=[_question(id="mmdoc-0007"), _question(id="mmdoc-0008")],
+        records={"mmdoc-0007": _record(), "mmdoc-0008": _record()},
+        run_name="mmdocrag-generation__t",
+        reasons_path=tmp_path / "r.jsonl",
+        out_path=out,
+        judge_model="deepseek-v4.1-flash",
+        wait_timeout_s=0,
+        ragas_evaluator=_FakeRagas(),
+        batch_size=1,
+    )
+
+    assert dataset.experiments == ["mmdocrag-generation__t"]
+    assert [call[0] for call in http.calls] == ["POST", "PATCH"]
+    assert summary["scored_this_invocation"] == 1
+    assert summary["skipped_already_done"] == 1
+    assert summary["items"] == 2
+    lines = out.read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["question_id"] for line in lines] == ["mmdoc-0007", "mmdoc-0008"]
+
+
+def test_run_with_batch_size_one_creates_and_disables_one_rule_per_question(tmp_path):
+    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
+    http = _FakeHttp()
+
+    from langfuse_eval.rag_generation import mmdocrag_run
+
+    summary = mmdocrag_run.run_generation(
+        client=_FakeLangfuse(dataset, {"trace-7": []}),
+        http=http,
+        questions=[_question(id="mmdoc-0007"), _question(id="mmdoc-0008")],
+        records={"mmdoc-0007": _record(), "mmdoc-0008": _record()},
+        run_name="mmdocrag-generation__t",
+        reasons_path=tmp_path / "r.jsonl",
+        out_path=tmp_path / "items.jsonl",
+        judge_model="deepseek-v4.1-flash",
+        wait_timeout_s=0,
+        ragas_evaluator=_FakeRagas(),
+        batch_size=1,
+    )
+
+    assert [call[0] for call in http.calls] == ["POST", "PATCH", "POST", "PATCH"]
+    assert all(call[2] == {"enabled": False} for call in http.calls if call[0] == "PATCH")
+    assert summary["rule_ids"] == ["rule-1", "rule-1"]
+    assert summary["scored_this_invocation"] == 2
+
+
+def test_cli_run_accepts_the_subset_and_batch_options(tmp_path):
+    from langfuse_eval import cli
+
+    log = str(tmp_path / "log.jsonl")
+    args = cli.build_parser().parse_args(
+        [
+            "mmdocrag-generation",
+            "run",
+            "--agent-log",
+            log,
+            "--per-type",
+            "8",
+            "--seed",
+            "260",
+            "--batch-size",
+            "2",
+        ]
+    )
+
+    assert (args.per_type, args.seed, args.batch_size) == (8, 260, 2)
+    default = cli.build_parser().parse_args(["mmdocrag-generation", "run", "--agent-log", log])
+    assert (default.per_type, default.seed, default.batch_size) == (None, 260, 1)
+
+
+def test_report_names_the_subset_with_its_per_type_counts_and_seed():
+    items = [_item("mmdoc-1", "factual"), _item("mmdoc-2", "table"), _item("mmdoc-3", "table")]
+
+    text = mmdocrag.render_report(
+        items, judge_model="deepseek-v4.1-flash", total_questions=72, subset_seed=260
+    )
+
+    assert (
+        "Subset: 3 of 72 questions, stratified by type (2 table, 0 multi_section, 1 factual" in text
+    )
+    assert "seed 260" in text
+    assert "LLM-judged, not human-checked" in text

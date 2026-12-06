@@ -947,6 +947,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     mmdoc_gen_run.add_argument("--out", type=Path, default=None, help="Item rows (git-ignored).")
     mmdoc_gen_run.add_argument("--stamp", default=None, help="Run name suffix; default UTC now.")
+    mmdoc_gen_run.add_argument(
+        "--per-type",
+        type=int,
+        default=None,
+        help="Score a seeded subset: this many questions per type (all if a type has fewer).",
+    )
+    mmdoc_gen_run.add_argument("--seed", type=int, default=260, help="Seed for --per-type.")
+    mmdoc_gen_run.add_argument(
+        "--batch-size", type=int, default=1, help="Questions per experiment and per append."
+    )
     mmdoc_gen_run.set_defaults(handler=_run_mmdocrag_generation_run)
     mmdoc_gen_report = mmdoc_gen_commands.add_parser(
         "report", help="Render the Markdown table (mean and 95% bootstrap CI, by type, costs)."
@@ -956,6 +966,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--questions", type=Path, default=MMDOC_DATA_DIR / "questions.yaml"
     )
     mmdoc_gen_report.add_argument("--out", type=Path, default=None)
+    mmdoc_gen_report.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Seed of the run's --per-type subset (for the header).",
+    )
     mmdoc_gen_report.set_defaults(handler=_run_mmdocrag_generation_report)
 
     return parser
@@ -1006,6 +1022,7 @@ def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
     import httpx
 
     from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.rag_generation.mmdocrag import stratified_ids
     from langfuse_eval.rag_generation.mmdocrag_run import (
         LangfuseHttp,
         read_agent_log,
@@ -1020,6 +1037,14 @@ def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    questions = load_questions(args.questions)
+    if args.per_type is not None:
+        picked = set(stratified_ids(questions, args.per_type, seed=args.seed))
+        questions = [question for question in questions if question.id in picked]
+        print(
+            f"subset: {len(questions)} questions (seed {args.seed}): "
+            + ", ".join(question.id for question in questions)
+        )
     stamp = args.stamp or datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     out = args.out or _mmdoc_generation_dir() / "mmdocrag-generation-items.jsonl"
     reasons = _mmdoc_generation_dir() / f"mmdocrag-generation-reasons-{stamp}.jsonl"
@@ -1027,12 +1052,13 @@ def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
         summary = run_generation(
             client=get_client(),
             http=LangfuseHttp.from_env(),
-            questions=load_questions(args.questions),
+            questions=questions,
             records=read_agent_log(args.agent_log),
             run_name=f"mmdocrag-generation__{stamp}",
             reasons_path=reasons,
             out_path=out,
             judge_model=judge,
+            batch_size=args.batch_size,
         )
     except (RuntimeError, ValueError, OSError, httpx.HTTPError) as exc:
         print(f"mmdocrag-generation run failed: {exc}", file=sys.stderr)
@@ -1060,6 +1086,7 @@ def _run_mmdocrag_generation_report(args: argparse.Namespace) -> int:
         or "(JUDGE_INPROC_MODEL unset)",
         agent_model=os.environ.get("AGENT_MODEL", "").strip(),
         total_questions=len(load_questions(args.questions)),
+        subset_seed=args.seed,
     )
     out = args.out or PACKAGE_ROOT / "rag_retrieval" / "mmdocrag_generation_results.md"
     out.write_text(text, encoding="utf-8")

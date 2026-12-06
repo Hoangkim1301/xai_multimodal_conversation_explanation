@@ -213,11 +213,13 @@ def run_generation(
     dataset_name: str = DATASET_NAME,
     wait_timeout_s: float = WAIT_TIMEOUT_S,
     ragas_evaluator: Any = None,
+    batch_size: int = 1,
 ) -> dict[str, Any]:
-    """Run the experiment, wait for the server judges, disable the rule, write the item rows.
+    """Score the questions in batches; each batch is one experiment, one rule and one append.
 
-    Everything that can fail before Langfuse is written (records, dataset items, the RAGAS judge
-    configuration, the evaluator ids) is checked first, so a bad setup creates no rule.
+    Questions already in ``out_path`` are skipped, so a killed run resumes after its last finished
+    batch (same ``run_name`` and ``out_path``). Everything that can fail before Langfuse is written
+    (records, dataset items, the RAGAS judge configuration, the evaluator ids) is checked first.
     """
     missing = check_records(questions, records)
     if missing:
@@ -231,46 +233,74 @@ def run_generation(
         raise RuntimeError(
             f"dataset {dataset_name} lacks {len(wanted - present)} item(s); sync first"
         )
-    dataset.items = [item for item in dataset.items if item.id in wanted]
-    evaluator_ids = find_evaluator_ids(http)
-    if ragas_evaluator is None:
+    all_items = [item for item in dataset.items if item.id in wanted]
+    done = read_done_ids(out_path)
+    pending = [q for q in questions if q.id not in done]
+    evaluator_ids = find_evaluator_ids(http) if pending else {}
+    if ragas_evaluator is None and pending:
         ragas_evaluator = make_ragas_item_evaluator(reasons_path=reasons_path)
-    rule_id = create_rule(
-        http,
-        rule_payload(dataset.id, list(evaluator_ids.values()), name=RULE_NAME),
-    )
-    try:
-        result = dataset.run_experiment(
-            name=run_name,
-            run_name=run_name,
-            description=RUN_DESCRIPTION,
-            task=make_task(records),
-            evaluators=[make_item_evaluator(), ragas_evaluator],
-            max_concurrency=1,
-            metadata={
-                "scope": "eval-mmdocrag-vlm-structure",
-                "retriever": "hybrid",
-                "reranker": "none",
-                "top_k": "10",
-                "judge": judge_model,
-            },
-        )
-        client.flush()
-        trace_ids = [item.trace_id for item in result.item_results if item.trace_id]
-        server = wait_for_server_scores(client, trace_ids, timeout_s=wait_timeout_s)
-    finally:
-        set_rule_enabled(http, rule_id, False)
-    rows = [item_row(item, server.get(item.trace_id, {})) for item in result.item_results]
+    rule_ids: list[str] = []
+    scored = 0
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
-    )
-    missing_server = sum(1 for row in rows if not set(EVALUATOR_NAMES) <= set(row["verdicts"]))
+    for start in range(0, len(pending), max(1, batch_size)):
+        batch = pending[start : start + max(1, batch_size)]
+        batch_ids = {f"rag-generation-{q.id}" for q in batch}
+        dataset.items = [item for item in all_items if item.id in batch_ids]
+        rule_id = create_rule(
+            http,
+            rule_payload(dataset.id, list(evaluator_ids.values()), name=RULE_NAME),
+        )
+        rule_ids.append(rule_id)
+        try:
+            result = dataset.run_experiment(
+                name=run_name,
+                run_name=run_name,
+                description=RUN_DESCRIPTION,
+                task=make_task(records),
+                evaluators=[make_item_evaluator(), ragas_evaluator],
+                max_concurrency=1,
+                metadata={
+                    "scope": "eval-mmdocrag-vlm-structure",
+                    "retriever": "hybrid",
+                    "reranker": "none",
+                    "top_k": "10",
+                    "judge": judge_model,
+                },
+            )
+            client.flush()
+            trace_ids = [item.trace_id for item in result.item_results if item.trace_id]
+            server = wait_for_server_scores(client, trace_ids, timeout_s=wait_timeout_s)
+        finally:
+            set_rule_enabled(http, rule_id, False)
+        rows = [item_row(item, server.get(item.trace_id, {})) for item in result.item_results]
+        # One append per batch: a killed run keeps every finished batch and resumes after it.
+        with out_path.open("a", encoding="utf-8") as handle:
+            handle.write("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
+        scored += len(rows)
+    all_rows = _read_rows(out_path)
+    missing_server = sum(1 for row in all_rows if not set(EVALUATOR_NAMES) <= set(row["verdicts"]))
     return {
         "run": run_name,
-        "items": len(rows),
-        "rule_id": rule_id,
+        "scored_this_invocation": scored,
+        "skipped_already_done": len(done & {q.id for q in questions}),
+        "items": len(all_rows),
+        "rule_ids": rule_ids,
         "rule_disabled": True,
         "server_scores_missing_items": missing_server,
         "out": str(out_path),
     }
+
+
+def read_done_ids(out_path: Path) -> set[str]:
+    """Question ids already written to the items file (empty if it does not exist yet)."""
+    return {str(row.get("question_id", "")) for row in _read_rows(out_path)}
+
+
+def _read_rows(out_path: Path) -> list[dict[str, Any]]:
+    if not out_path.exists():
+        return []
+    return [
+        json.loads(line)
+        for line in out_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]

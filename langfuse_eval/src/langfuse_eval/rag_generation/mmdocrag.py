@@ -13,6 +13,7 @@ output carries the benchmark's gold answer as ``reference``, for the correctness
 
 from __future__ import annotations
 
+import random
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -36,6 +37,20 @@ JUDGE_LABEL = "LLM-judged, not human-checked"
 
 def item_id(question_id: str) -> str:
     return ITEM_ID_PREFIX + question_id
+
+
+def stratified_ids(questions: Sequence[Question], per_type: int, *, seed: int) -> list[str]:
+    """Seeded pick of ``per_type`` question ids for each question type, in question-file order.
+
+    A type with fewer questions than ``per_type`` contributes all of them. The same seed and
+    question file always give the same ids (``random.Random(seed)``, one draw per type).
+    """
+    rng = random.Random(seed)  # noqa: S311 - seeded subset choice, not a security use
+    chosen: set[str] = set()
+    for qtype in sorted({q.type for q in questions}):
+        ids = [q.id for q in questions if q.type == qtype]
+        chosen.update(ids if len(ids) <= per_type else rng.sample(ids, per_type))
+    return [q.id for q in questions if q.id in chosen]
 
 
 def expected_output(question: Question) -> dict[str, Any]:
@@ -304,12 +319,22 @@ def render_report(
     judge_model: str,
     agent_model: str = "",
     total_questions: int | None = None,
+    subset_seed: int | None = None,
 ) -> str:
     """Markdown: per metric the mean with a 95% bootstrap interval, overall and per question type,
     then tokens and seconds per turn (mean, p50, p95). Judged rows carry the judge's name."""
     if not items:
         return "# MMDocRAG generation results\n\nThere are no items in this run.\n"
     total = total_questions if total_questions is not None else len(items)
+    if len(items) < total:
+        per_type = ", ".join(f"{sum(1 for i in items if i.get('type') == t)} {t}" for t in TYPES)
+        scope = (
+            f"Subset: {len(items)} of {total} questions, stratified by type ({per_type}"
+            + (f"; seed {subset_seed}" if subset_seed is not None else "")
+            + ")."
+        )
+    else:
+        scope = f"Questions: {len(items)} of {total}."
     lines = [
         "# MMDocRAG generation results (issue #260, phase B)",
         "",
@@ -318,8 +343,7 @@ def render_report(
         "",
         "Setup: the real agent (`" + (agent_model or "AGENT_MODEL") + "`), RAG on, scope "
         "`eval-mmdocrag-vlm-structure` (VLM parse, structure chunker, 6 documents), hybrid "
-        "retriever, top_k 10, reranker `none`. Gold answer: the MMDocRAG short answer. "
-        f"Questions: {len(items)} of {total}.",
+        "retriever, top_k 10, reranker `none`. Gold answer: the MMDocRAG short answer. " + scope,
         "",
         "Cells are mean [95% bootstrap interval] (n = items that carry the score).",
         "",
