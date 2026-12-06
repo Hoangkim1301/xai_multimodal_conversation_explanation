@@ -320,6 +320,7 @@ def render_report(
     agent_model: str = "",
     total_questions: int | None = None,
     subset_seed: int | None = None,
+    template_judges: bool = False,
 ) -> str:
     """Markdown: per metric the mean with a 95% bootstrap interval, overall and per question type,
     then tokens and seconds per turn (mean, p50, p95). Judged rows carry the judge's name."""
@@ -339,7 +340,8 @@ def render_report(
         "# MMDocRAG generation results (issue #260, phase B)",
         "",
         f"Judge model: `{judge_model}` for every LLM-judged row. LLM-judged, not human-checked; "
-        "no judge calibration was run. Verdicts `unknown` are excluded, never counted as a pass.",
+        "no judge calibration was run. Verdicts `unknown` are excluded, never counted as a pass."
+        + (TEMPLATE_NOTE if template_judges else ""),
         "",
         "Setup: the real agent (`" + (agent_model or "AGENT_MODEL") + "`), RAG on, scope "
         "`eval-mmdocrag-vlm-structure` (VLM parse, structure chunker, 6 documents), hybrid "
@@ -355,6 +357,9 @@ def render_report(
     for label, name, percent, kind in RUN_ROWS:
         cells = [_cell(_scores_of(items, name, type_), percent=percent) for type_ in (None, *TYPES)]
         judge = f"`{judge_model}`" if kind == "LLM" else "none"
+        if template_judges and name in TEMPLATE_ROW_LABELS:
+            label = TEMPLATE_ROW_LABELS[name]
+            judge = f"`{judge_model}` (in-process, template text)"
         lines.append(f"| {label} | {judge} | " + " | ".join(cells) + " |")
     lines += [
         "",
@@ -379,6 +384,72 @@ def render_report(
         "calls). Tool-result tokens are an estimate (characters / 4), not a tokenizer count.",
         "",
     ]
+    return "\n".join(lines)
+
+
+TEMPLATE_ROW_LABELS: dict[str, str] = {
+    "Check Answer Groundedness": (
+        "Faithfulness (Check Answer Groundedness template text, run in-process)"
+    ),
+    "Answer Relevance": "Answer relevance (Answer Relevance template text, run in-process)",
+}
+TEMPLATE_NOTE = (
+    " Faithfulness and answer relevance use the Langfuse template text, run in-process by this "
+    "judge: the server evaluators are bound to `deepseek-v4.1-flash` and cannot be switched "
+    "without changing a shared evaluator."
+)
+COMPARE_THRESHOLD = 0.1
+
+
+def render_comparison(
+    flash: Sequence[Mapping[str, Any]],
+    pro: Sequence[Mapping[str, Any]],
+    *,
+    flash_label: str,
+    pro_label: str,
+) -> str:
+    """Side-by-side of two judges on the questions both scored, for the judged rows only.
+
+    A difference counts when the verdicts differ (for 0/1 scores) or when the values differ by more
+    than ``COMPARE_THRESHOLD`` (for continuous scores). ``unknown`` and ``error`` are no score.
+    """
+    flash_by_id = {str(item.get("question_id")): item for item in flash}
+    pro_by_id = {str(item.get("question_id")): item for item in pro}
+    shared = sorted(set(flash_by_id) & set(pro_by_id))
+    lines = [
+        "## Side by side: the two judges on the same questions",
+        "",
+        f"{len(shared)} questions scored by both judges (`{flash_label}` vs `{pro_label}`). "
+        "Difference = pro minus flash. Differing = verdicts differ (0/1 scores) or values differ "
+        f"by more than {COMPARE_THRESHOLD} (continuous scores). Both are LLM-judged, not "
+        "human-checked.",
+        "",
+        "| Metric | n | Flash mean | Pro mean | Mean difference | Differing |",
+        "|---|---|---|---|---|---|",
+    ]
+    for label, name, _percent, kind in RUN_ROWS:
+        if kind != "LLM":
+            continue
+        pairs = []
+        for qid in shared:
+            a = (flash_by_id[qid].get("scores") or {}).get(name)
+            b = (pro_by_id[qid].get("scores") or {}).get(name)
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+                pairs.append((float(a), float(b)))
+        if not pairs:
+            lines.append(f"| {label} | 0 | n/a | n/a | n/a | n/a |")
+            continue
+        binary = all(v in (0.0, 1.0) for pair in pairs for v in pair)
+        differing = sum(
+            1 for a, b in pairs if (a != b if binary else abs(a - b) > COMPARE_THRESHOLD)
+        )
+        flash_mean = sum(a for a, _ in pairs) / len(pairs)
+        pro_mean = sum(b for _, b in pairs) / len(pairs)
+        lines.append(
+            f"| {label} | {len(pairs)} | {flash_mean:.3f} | {pro_mean:.3f} | "
+            f"{pro_mean - flash_mean:+.3f} | {differing} of {len(pairs)} |"
+        )
+    lines.append("")
     return "\n".join(lines)
 
 

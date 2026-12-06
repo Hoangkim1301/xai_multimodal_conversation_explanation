@@ -957,6 +957,12 @@ def build_parser() -> argparse.ArgumentParser:
     mmdoc_gen_run.add_argument(
         "--batch-size", type=int, default=1, help="Questions per experiment and per append."
     )
+    mmdoc_gen_run.add_argument(
+        "--template-judges",
+        action="store_true",
+        help="Score faithfulness and relevance with the Langfuse template text in-process on "
+        "JUDGE_INPROC_MODEL (no rule, no server wait). Default: the server evaluators.",
+    )
     mmdoc_gen_run.set_defaults(handler=_run_mmdocrag_generation_run)
     mmdoc_gen_report = mmdoc_gen_commands.add_parser(
         "report", help="Render the Markdown table (mean and 95% bootstrap CI, by type, costs)."
@@ -971,6 +977,22 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Seed of the run's --per-type subset (for the header).",
+    )
+    mmdoc_gen_report.add_argument(
+        "--template-judges",
+        action="store_true",
+        help="The items were scored with run --template-judges (labels the two template rows).",
+    )
+    mmdoc_gen_report.add_argument(
+        "--compare-items",
+        type=Path,
+        default=None,
+        help="Items of the other judge's run; adds a side-by-side on the shared questions.",
+    )
+    mmdoc_gen_report.add_argument(
+        "--compare-label",
+        default="deepseek-v4.1-flash",
+        help="Name of the judge that scored --compare-items.",
     )
     mmdoc_gen_report.set_defaults(handler=_run_mmdocrag_generation_report)
 
@@ -1059,6 +1081,7 @@ def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
             out_path=out,
             judge_model=judge,
             batch_size=args.batch_size,
+            template_judges=args.template_judges,
         )
     except (RuntimeError, ValueError, OSError, httpx.HTTPError) as exc:
         print(f"mmdocrag-generation run failed: {exc}", file=sys.stderr)
@@ -1071,23 +1094,34 @@ def _run_mmdocrag_generation_report(args: argparse.Namespace) -> int:
     import json
     import os
 
-    from langfuse_eval.rag_generation.mmdocrag import render_report
+    from langfuse_eval.rag_generation.mmdocrag import render_comparison, render_report
     from langfuse_eval.rag_retrieval.questions import PACKAGE_ROOT, load_questions
 
+    def read_items(path: Path) -> list[dict]:
+        return [
+            json.loads(line)
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+
+    judge = os.environ.get("JUDGE_INPROC_MODEL", "").strip() or "(JUDGE_INPROC_MODEL unset)"
     items_path = args.items or _mmdoc_generation_dir() / "mmdocrag-generation-items.jsonl"
-    items = [
-        json.loads(line)
-        for line in items_path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    items = read_items(items_path)
     text = render_report(
         items,
-        judge_model=os.environ.get("JUDGE_INPROC_MODEL", "").strip()
-        or "(JUDGE_INPROC_MODEL unset)",
+        judge_model=judge,
         agent_model=os.environ.get("AGENT_MODEL", "").strip(),
         total_questions=len(load_questions(args.questions)),
         subset_seed=args.seed,
+        template_judges=args.template_judges,
     )
+    if args.compare_items is not None:
+        text += "\n" + render_comparison(
+            read_items(args.compare_items),
+            items,
+            flash_label=args.compare_label,
+            pro_label=judge,
+        )
     out = args.out or PACKAGE_ROOT / "rag_retrieval" / "mmdocrag_generation_results.md"
     out.write_text(text, encoding="utf-8")
     print(f"report -> {out}")

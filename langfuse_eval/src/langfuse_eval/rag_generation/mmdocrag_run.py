@@ -34,6 +34,12 @@ from langfuse_eval.rag_generation.mmdocrag import (
     numeric_score,
     rule_payload,
 )
+from langfuse_eval.rag_generation.mmdocrag_judges import (
+    VERDICT_WORDS,
+    fetch_templates,
+    llm_settings_from_env,
+    make_template_evaluator,
+)
 from langfuse_eval.rag_generation.mmdocrag_ragas import make_ragas_item_evaluator
 from langfuse_eval.rag_retrieval.questions import Question
 
@@ -200,6 +206,19 @@ def item_row(
     }
 
 
+def _verdicts_of(item: Any) -> dict[str, float | None]:
+    """Server-judge names present on one experiment item, read from its own evaluations.
+
+    Only the verdict words count as present (``error`` is not a verdict, so the row keeps the name
+    missing and is counted in ``server_scores_missing_items``).
+    """
+    return {
+        e.name: numeric_score(e.value)
+        for e in (item.evaluations or [])
+        if e.name in EVALUATOR_NAMES and str(e.value).strip().lower() in VERDICT_WORDS
+    }
+
+
 def run_generation(
     *,
     client: Any,
@@ -214,8 +233,15 @@ def run_generation(
     wait_timeout_s: float = WAIT_TIMEOUT_S,
     ragas_evaluator: Any = None,
     batch_size: int = 1,
+    template_judges: bool = False,
+    template_evaluator: Any = None,
 ) -> dict[str, Any]:
-    """Score the questions in batches; each batch is one experiment, one rule and one append.
+    """Score the questions in batches; each batch is one experiment and one append.
+
+    By default the two server judges run through a temporary rule (created, then disabled in a
+    ``finally``) and the wait for their scores. With ``template_judges`` the same two templates run
+    in-process on ``judge_model`` instead: no rule, no wait, and the verdicts come from the
+    experiment's own evaluations.
 
     Questions already in ``out_path`` are skipped, so a killed run resumes after its last finished
     batch (same ``run_name`` and ``out_path``). Everything that can fail before Langfuse is written
@@ -236,9 +262,18 @@ def run_generation(
     all_items = [item for item in dataset.items if item.id in wanted]
     done = read_done_ids(out_path)
     pending = [q for q in questions if q.id not in done]
-    evaluator_ids = find_evaluator_ids(http) if pending else {}
+    evaluator_ids = find_evaluator_ids(http) if pending and not template_judges else {}
     if ragas_evaluator is None and pending:
         ragas_evaluator = make_ragas_item_evaluator(reasons_path=reasons_path)
+    if template_judges and template_evaluator is None and pending:
+        base_url, api_key = llm_settings_from_env()
+        template_evaluator = make_template_evaluator(
+            fetch_templates(http),
+            model=judge_model,
+            base_url=base_url,
+            api_key=api_key,
+            reasons_path=reasons_path,
+        )
     rule_ids: list[str] = []
     scored = 0
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -246,18 +281,23 @@ def run_generation(
         batch = pending[start : start + max(1, batch_size)]
         batch_ids = {f"rag-generation-{q.id}" for q in batch}
         dataset.items = [item for item in all_items if item.id in batch_ids]
-        rule_id = create_rule(
-            http,
-            rule_payload(dataset.id, list(evaluator_ids.values()), name=RULE_NAME),
-        )
-        rule_ids.append(rule_id)
+        rule_id = None
+        if not template_judges:
+            rule_id = create_rule(
+                http,
+                rule_payload(dataset.id, list(evaluator_ids.values()), name=RULE_NAME),
+            )
+            rule_ids.append(rule_id)
+        evaluators = [make_item_evaluator(), ragas_evaluator]
+        if template_judges:
+            evaluators.append(template_evaluator)
         try:
             result = dataset.run_experiment(
                 name=run_name,
                 run_name=run_name,
                 description=RUN_DESCRIPTION,
                 task=make_task(records),
-                evaluators=[make_item_evaluator(), ragas_evaluator],
+                evaluators=evaluators,
                 max_concurrency=1,
                 metadata={
                     "scope": "eval-mmdocrag-vlm-structure",
@@ -265,13 +305,18 @@ def run_generation(
                     "reranker": "none",
                     "top_k": "10",
                     "judge": judge_model,
+                    "server_judges": "none" if template_judges else "server",
                 },
             )
             client.flush()
-            trace_ids = [item.trace_id for item in result.item_results if item.trace_id]
-            server = wait_for_server_scores(client, trace_ids, timeout_s=wait_timeout_s)
+            if template_judges:
+                server = {item.trace_id: _verdicts_of(item) for item in result.item_results}
+            else:
+                trace_ids = [item.trace_id for item in result.item_results if item.trace_id]
+                server = wait_for_server_scores(client, trace_ids, timeout_s=wait_timeout_s)
         finally:
-            set_rule_enabled(http, rule_id, False)
+            if rule_id is not None:
+                set_rule_enabled(http, rule_id, False)
         rows = [item_row(item, server.get(item.trace_id, {})) for item in result.item_results]
         # One append per batch: a killed run keeps every finished batch and resumes after it.
         with out_path.open("a", encoding="utf-8") as handle:
@@ -286,6 +331,7 @@ def run_generation(
         "items": len(all_rows),
         "rule_ids": rule_ids,
         "rule_disabled": True,
+        "judges": "template-in-process" if template_judges else "server",
         "server_scores_missing_items": missing_server,
         "out": str(out_path),
     }

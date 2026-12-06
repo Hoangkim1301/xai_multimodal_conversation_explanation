@@ -380,6 +380,7 @@ class _FakeDataset:
         self.items = items
         self.fail = fail
         self.experiments = []
+        self.extra = []  # extra evaluations every item returns (template judges in these tests)
 
     def run_experiment(self, *, name, task, evaluators, run_evaluators=(), **kwargs):
         from types import SimpleNamespace
@@ -392,6 +393,7 @@ class _FakeDataset:
             evaluations = [
                 SimpleNamespace(name="citation_precision", value=1.0),
                 SimpleNamespace(name="tool_decision_correct", value=True),
+                *self.extra,
             ]
             results.append(
                 SimpleNamespace(
@@ -710,3 +712,185 @@ def test_report_names_the_subset_with_its_per_type_counts_and_seed():
     )
     assert "seed 260" in text
     assert "LLM-judged, not human-checked" in text
+
+
+def test_fetch_templates_reads_the_two_server_prompts_and_refuses_a_missing_one():
+    from langfuse_eval.rag_generation import mmdocrag_judges
+
+    class _Http:
+        def __init__(self, names):
+            self.names = names
+
+        def get(self, path):
+            assert path == "/api/public/v2/evaluators"
+            return {
+                "data": [
+                    {
+                        "name": name,
+                        "prompt": [{"role": "user", "content": f"T {name} {{{{answer}}}}"}],
+                    }
+                    for name in self.names
+                ]
+            }
+
+    templates = mmdocrag_judges.fetch_templates(
+        _Http(["Check Answer Groundedness", "Answer Relevance", "Something else"])
+    )
+    assert set(templates) == {"Check Answer Groundedness", "Answer Relevance"}
+    assert templates["Answer Relevance"].startswith("T Answer Relevance")
+    with pytest.raises(RuntimeError, match="template not found"):
+        mmdocrag_judges.fetch_templates(_Http(["Answer Relevance"]))
+
+
+def test_render_fills_the_three_variables_once_and_does_not_reread_values():
+    from langfuse_eval.rag_generation.mmdocrag_judges import render
+
+    text = render(
+        "Q: {{question}} C: {{context}} A: {{answer}}",
+        question="x {{answer}}",
+        context="ctx",
+        answer="ans",
+    )
+    assert text == "Q: x {{answer}} C: ctx A: ans"
+
+
+def test_server_fields_follow_the_server_mapping_with_one_line_per_tool_result():
+    from langfuse_eval.rag_generation.mmdocrag_judges import NO_CONTEXT, server_fields
+
+    output = mmdocrag.transcript_output(_record())
+    question, answer, context = server_fields({"turns": [{"text": "What is alpha?"}]}, output)
+
+    assert question == "What is alpha?"
+    assert answer == output["transcript"]["turns"][0]["answer"]
+    assert RESULT_TEXT in context
+    empty = {"transcript": {"turns": [{"answer": "", "tool_calls": []}]}}
+    assert server_fields({"turns": [{"text": "q"}]}, empty)[2] == NO_CONTEXT
+
+
+def test_template_evaluator_scores_each_template_and_an_error_is_no_verdict():
+    from langfuse_eval.rag_generation.mmdocrag_judges import make_template_evaluator
+
+    seen = []
+
+    def fake_judge(system, user, *, model, base_url, api_key):
+        seen.append((system, user, model))
+        if "Answer relevance" in user:
+            raise RuntimeError("gateway down")
+        return "true. The claim is in the tool result."
+
+    evaluator = make_template_evaluator(
+        {
+            "Check Answer Groundedness": "G {{answer}}",
+            "Answer Relevance": "Answer relevance {{answer}}",
+        },
+        model="deepseek-v4-pro",
+        base_url="https://gateway.example",
+        api_key="k",
+        judge=fake_judge,
+    )
+    results = evaluator(
+        input={"turns": [{"text": "q"}]},
+        output=mmdocrag.transcript_output(_record()),
+        expected_output=None,
+    )
+
+    by_name = {r.name: r.value for r in results}
+    assert by_name == {"Check Answer Groundedness": "true", "Answer Relevance": "error"}
+    assert [model for _, _, model in seen] == ["deepseek-v4-pro", "deepseek-v4-pro"]
+    assert all(system == "" for system, _, _ in seen)
+
+
+def test_template_run_makes_no_rule_and_counts_only_verdict_words_as_present(tmp_path):
+    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
+    dataset.extra = [
+        SimpleNamespace(name="Check Answer Groundedness", value="true"),
+        SimpleNamespace(name="Answer Relevance", value="error"),
+    ]
+    http = _FakeHttp()
+    out = tmp_path / "items.jsonl"
+
+    from langfuse_eval.rag_generation import mmdocrag_run
+
+    summary = mmdocrag_run.run_generation(
+        client=_FakeLangfuse(dataset, {}),
+        http=http,
+        questions=[_question(id="mmdoc-0007"), _question(id="mmdoc-0008")],
+        records={"mmdoc-0007": _record(), "mmdoc-0008": _record()},
+        run_name="mmdocrag-generation__full72__v4-pro",
+        reasons_path=tmp_path / "r.jsonl",
+        out_path=out,
+        judge_model="deepseek-v4-pro",
+        ragas_evaluator=_FakeRagas(),
+        template_judges=True,
+        template_evaluator=lambda **_: [],
+    )
+
+    assert http.calls == []
+    assert summary["judges"] == "template-in-process"
+    assert summary["rule_ids"] == []
+    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 2
+    for row in rows:
+        assert row["verdicts"] == {"Check Answer Groundedness": 1.0}
+        assert row["scores"]["Check Answer Groundedness"] == 1.0
+    assert summary["server_scores_missing_items"] == 2
+
+
+def test_template_rows_are_labelled_as_in_process_template_judges():
+    items = [_item("mmdoc-1", "table", **{"Check Answer Groundedness": 1.0})]
+
+    text = mmdocrag.render_report(
+        items, judge_model="deepseek-v4-pro", total_questions=1, template_judges=True
+    )
+
+    assert "run in-process" in text
+    assert "`deepseek-v4-pro` (in-process, template text)" in text
+    assert "server evaluators are bound to `deepseek-v4.1-flash`" in text
+
+
+def test_comparison_counts_differing_verdicts_on_shared_questions_only():
+    flash = [
+        _item("mmdoc-1", "table", **{"Check Answer Groundedness": 1.0, "goal_accuracy_ragas": 0.5}),
+        _item("mmdoc-2", "table", **{"Check Answer Groundedness": 1.0}),
+        _item("mmdoc-9", "table", **{"Check Answer Groundedness": 0.0}),
+    ]
+    pro = [
+        _item("mmdoc-1", "table", **{"Check Answer Groundedness": 0.0, "goal_accuracy_ragas": 0.9}),
+        _item("mmdoc-2", "table", **{"Check Answer Groundedness": 1.0}),
+    ]
+
+    text = mmdocrag.render_comparison(flash, pro, flash_label="flash", pro_label="pro")
+
+    assert "2 questions scored by both judges" in text
+    row = next(line for line in text.splitlines() if line.startswith("| Faithfulness"))
+    assert "| 2 | 1.000 | 0.500 | -0.500 | 1 of 2 |" in row
+    goal = next(line for line in text.splitlines() if line.startswith("| Goal accuracy"))
+    assert "| 1 | 0.500 | 0.900 | +0.400 | 1 of 1 |" in goal
+
+
+def test_cli_run_and_report_expose_the_template_and_compare_options(tmp_path):
+    from langfuse_eval import cli
+
+    parser = cli.build_parser()
+    run = parser.parse_args(
+        [
+            "mmdocrag-generation",
+            "run",
+            "--agent-log",
+            str(tmp_path / "l.jsonl"),
+            "--template-judges",
+        ]
+    )
+    assert run.template_judges is True
+    report = parser.parse_args(
+        [
+            "mmdocrag-generation",
+            "report",
+            "--template-judges",
+            "--compare-items",
+            str(tmp_path / "flash.jsonl"),
+        ]
+    )
+    assert report.template_judges is True
+    assert report.compare_items == tmp_path / "flash.jsonl"
+    assert report.compare_label == "deepseek-v4.1-flash"
