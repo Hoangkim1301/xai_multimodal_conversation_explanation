@@ -9,7 +9,7 @@ its own reply.
 import asyncio
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, hook_config
@@ -27,9 +27,11 @@ from src.agent.message_utils import (
 )
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
+    TURN_SCOPED_TOOLS,
     build_runtime_model_catalog,
     resolve_model_for_state,
 )
+from src.agent.plugins import Plugin, turn_plugins
 from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
@@ -112,6 +114,10 @@ class TurnContext(AgentMiddleware):
     request, from the graph state and the run context (`runtime.context`).
     """
 
+    def __init__(self, plugins: Sequence[Plugin] = ()) -> None:
+        super().__init__()
+        self._plugins = tuple(plugins)
+
     @hook_config(can_jump_to=["end"])
     def before_model(self, state, runtime):
         if _turn_model_calls(list(state.get("messages", []))) >= MAX_MODEL_CALLS:
@@ -121,17 +127,27 @@ class TurnContext(AgentMiddleware):
             return {"messages": [reply], "jump_to": "end"}
         return None
 
-    @staticmethod
-    def _model_request(request, messages):
-        """The request with this turn's model, prompt and messages, plus the Langfuse prompt."""
+    def _model_request(self, request, messages):
+        """The request with this turn's model, prompt, tools and messages, plus the Langfuse
+        prompt. Plugins decide the skills and the tools of this call; their history transforms
+        shorten the messages the model sees."""
         catalog = request.state.get("model_catalog") or build_runtime_model_catalog()
-        prompt_text, langfuse_prompt = resolve_system_prompt(catalog)
-        run_request = request.override(
-            model=create_llm(),
-            system_message=SystemMessage(content=prompt_text),
-            messages=without_image_payloads(messages),
-        )
-        return run_request, langfuse_prompt
+        turn = turn_plugins(self._plugins)
+        prompt_text, langfuse_prompt = resolve_system_prompt(catalog, turn.skills)
+        view = without_image_payloads(messages)
+        for plugin in self._plugins:
+            if plugin.history is not None:
+                view = plugin.history(view)
+        overrides: dict[str, Any] = {
+            "model": create_llm(),
+            "system_message": SystemMessage(content=prompt_text),
+            "messages": view,
+        }
+        if turn.hidden_tools:
+            overrides["tools"] = [
+                tool for tool in request.tools if _tool_name(tool) not in turn.hidden_tools
+            ]
+        return request.override(**overrides), langfuse_prompt
 
     def wrap_model_call(self, request, handler):
         context = request.runtime.context
@@ -175,6 +191,13 @@ class TurnContext(AgentMiddleware):
         return {"messages": [normalized]}
 
 
+def _tool_name(tool: Any) -> str | None:
+    """Name of a bound tool: a BaseTool, or a provider tool dict."""
+    if isinstance(tool, dict):
+        return tool.get("name")
+    return getattr(tool, "name", None)
+
+
 def _turn_messages(messages: list) -> list:
     """Messages since the last user message, i.e. the current turn."""
     index = last_human_index(messages)
@@ -186,6 +209,8 @@ def _turn_model_id(messages: list) -> str | None:
     for message in reversed(_turn_messages(messages)):
         if isinstance(message, AIMessage):
             for call in reversed(message.tool_calls or []):
+                if call.get("name") in TURN_SCOPED_TOOLS:
+                    continue
                 model_id = (call.get("args") or {}).get("model_id")
                 if model_id:
                     return model_id
@@ -314,7 +339,12 @@ class XAIToolGuard(AgentMiddleware):
 
         model_id = routing.get("selected_model_id")
         args = dict(call.get("args") or {})
-        if name in MODEL_SENSITIVE_TOOLS and model_id:
+        if name in TURN_SCOPED_TOOLS:
+            # The turn's model is the only scope; an LLM-written model_id is dropped.
+            args.pop("model_id", None)
+            if model_id:
+                args["model_id"] = model_id
+        elif name in MODEL_SENSITIVE_TOOLS and model_id:
             args = {**args, "model_id": model_id}
 
         if name in IMAGE_INSTANCE_TOOL_NAMES and active_model_is_image(model_id):

@@ -14,6 +14,8 @@ from types import ModuleType
 
 from langchain_core.tools import BaseTool
 
+from src.agent.plugins import Plugin, load_plugins
+from src.config.runtime_config import rag_enabled
 from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -60,5 +62,29 @@ def discover_tools(
     return [found[name] for name in sorted(found) if name not in skip]
 
 
+def collect_tools(
+    plugins: Iterable[Plugin], disabled: Iterable[str] | None = None
+) -> list[BaseTool]:
+    """Discovered tools followed by the plugins' tools, minus the disabled names.
+
+    Plugin tools get the same ``disabled_tools`` filter and duplicate-name check as
+    discovered tools, so a deployment can switch off any tool the same way.
+    """
+    skip = parse_tool_names(settings.disabled_tools if disabled is None else disabled)
+    plugin_tools = [tool for plugin in plugins for tool in plugin.tools]
+    plugin_names = {tool.name for tool in plugin_tools}
+    discovered = discover_tools(disabled=skip - plugin_names)
+    known = {tool.name for tool in discovered}
+    for tool in plugin_tools:
+        if tool.name in known:
+            raise ValueError(f"Duplicate tool name '{tool.name}' (from a plugin)")
+        known.add(tool.name)
+    return discovered + [tool for tool in plugin_tools if tool.name not in skip]
+
+
+# Plugin name -> (module path, enabled). An off plugin is never imported.
+PLUGINS = {"rag": ("src.rag.plugin", rag_enabled())}
+LOADED_PLUGINS: list[Plugin] = load_plugins(PLUGINS)
+
 # Used by nodes.py at startup.
-TOOLS = discover_tools()
+TOOLS = collect_tools(LOADED_PLUGINS)

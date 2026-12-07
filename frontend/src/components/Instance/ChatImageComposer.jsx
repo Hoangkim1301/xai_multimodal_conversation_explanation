@@ -5,6 +5,9 @@ import {
   useAui,
   useAuiState,
 } from "@assistant-ui/react";
+import { isAcceptedFile } from "../../utils/fileAccept.js";
+
+const IMAGE_ACCEPT = "image/png,image/jpeg,image/bmp,image/webp";
 
 function AttachmentIcon() {
   return (
@@ -29,10 +32,12 @@ function RemoveIcon() {
 }
 
 /**
- * Per-turn image composer using AssistantUI's AttachmentAdapter.
+ * Per-turn composer using AssistantUI's AttachmentAdapter.
  * Images stage as a temporary draft chip and move into chat history on send.
+ * With the document RAG UI loaded, `documentAccept` adds PDF/md/txt and `DocumentChip` renders
+ * a staged document (see components/Rag/DocumentDraftChip.jsx).
  */
-export default function ChatImageComposer() {
+export default function ChatImageComposer({ documentAccept = "", DocumentChip = null }) {
   const aui = useAui();
   const threadId = useAuiState((state) => state.threadListItem.remoteId);
   const attachments = useAuiState((state) => state.composer.attachments);
@@ -46,13 +51,15 @@ export default function ChatImageComposer() {
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
+  const accept = [IMAGE_ACCEPT, documentAccept].filter(Boolean).join(",");
+  const documentDraft = draft?.type === "document" && DocumentChip ? draft : null;
 
   useEffect(() => {
     setError(null);
   }, [threadId]);
 
   useEffect(() => {
-    if (!draft?.file) {
+    if (!draft?.file || draft.type !== "image") {
       setPreviewUrl(null);
       return undefined;
     }
@@ -61,15 +68,19 @@ export default function ChatImageComposer() {
     return () => {
       URL.revokeObjectURL(url);
     };
-  }, [draft?.id, draft?.file]);
+  }, [draft?.id, draft?.file, draft?.type]);
 
   async function handleFileChange(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Choose an image file (PNG, JPG, BMP, or WebP).");
+    if (!isAcceptedFile(file, accept)) {
+      setError(
+        documentAccept
+          ? "Choose an image, PDF, Markdown or text file."
+          : "Choose an image file (PNG, JPG, BMP, or WebP).",
+      );
       return;
     }
 
@@ -89,7 +100,9 @@ export default function ChatImageComposer() {
     if (!draft) return;
     setError(null);
     try {
-      await aui.composer().removeAttachment(draft.id);
+      // 0.14's composer API has no per-id remove; the composer holds one draft at a time, so
+      // clearing it removes that draft (and runs the adapter's remove, which cancels an unsent job).
+      await aui.composer().clearAttachments();
     } catch (err) {
       setError(err.message || "Could not remove the image.");
     }
@@ -100,12 +113,17 @@ export default function ChatImageComposer() {
       <input
         ref={inputRef}
         type="file"
-        accept="image/png,image/jpeg,image/bmp,image/webp"
+        accept={accept}
         className="hidden"
         onChange={handleFileChange}
       />
 
-      {(draft || error) && (
+      {documentDraft && <DocumentChip attachment={documentDraft} onRemove={handleRemove} />}
+      {documentDraft && error && (
+        <p className="mx-2 mt-1 text-[10px] text-red-600 dark:text-red-400">{error}</p>
+      )}
+
+      {!documentDraft && (draft || error) && (
         <div className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
           {previewUrl ? (
             <img
@@ -146,15 +164,19 @@ export default function ChatImageComposer() {
           onClick={() => inputRef.current?.click()}
           disabled={attaching}
           className="mb-0.5 rounded-md p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400 disabled:cursor-not-allowed disabled:opacity-45"
-          title={draft ? "Replace image" : "Attach image"}
-          aria-label={draft ? "Replace image" : "Attach image"}
+          title={draft ? "Replace attachment" : documentAccept ? "Attach image or document" : "Attach image"}
+          aria-label={draft ? "Replace attachment" : documentAccept ? "Attach image or document" : "Attach image"}
         >
           <AttachmentIcon />
         </button>
         <ComposerPrimitive.Input
           autoFocus
           disabled={attaching}
-          placeholder="Ask about this model or attach an image…"
+          placeholder={
+            documentAccept
+              ? "Ask about this model, or attach an image or document…"
+              : "Ask about this model or attach an image…"
+          }
           className="aui-composer-input min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
         />
         <ThreadPrimitive.If running={false}>

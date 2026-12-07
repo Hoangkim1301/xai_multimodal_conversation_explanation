@@ -19,6 +19,12 @@ override `deploy/compose.vm-build.yaml`, the optional `slack-gateway` service (c
 `slack`, outbound only, healthcheck from a health file), the localhost-only `FRONTEND_BIND`, and
 the heartbeat. CI publishes the gateway image (`-gateway`, job `gateway-image`) next to backend and frontend on every push to `main`; there is no arm64 image yet. `.github/workflows/deploy-vm.yml` deploys them to the VM through a self-hosted runner on the VM (section "Continuous deployment" of the runbook); unlike `deploy-staging.yml` it needs no SSH secrets.
 
+### Document RAG in compose
+
+- `deploy/compose.yaml` defines the `x-rag-env` anchor (every `RAG_*` setting, `${VAR:-default}`) and merges it into both `backend` (upload routes, ingest jobs) and `agent` (search tool). The defaults must match `backend/src/config/settings.py`.
+- The `rag-postgres` service runs only with `COMPOSE_PROFILES` containing `rag`; it has no published image yet, so build it with `deploy/compose.vm-build.yaml`. The backend image installs the `rag` extra, and RAG stays off unless `RAG_ENABLED=true`.
+- Check a compose edit with `docker compose -f deploy/compose.yaml config` (dummy values are enough; do not print the rendered environment).
+
 ### CI quality-gate conventions
 
 Backend/frontend/evaluation validation lives only in

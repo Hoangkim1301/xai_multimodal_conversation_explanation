@@ -1,5 +1,7 @@
 import json
+from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,6 +47,53 @@ class Settings(BaseSettings):
     simxai_data_dir: str = ""
     # Comma-separated tool names to leave out of the agent (see agent/tools/registry.py).
     disabled_tools: str = ""
+    # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
+    rag_enabled: bool = False
+    # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.
+    rag_database_url: str = ""
+    # Embedding model and endpoint. The endpoint defaults to LLM_BASE_URL (see src/rag/service.py).
+    rag_embed_model: str = "bge-m3"
+    rag_embed_base_url: str = ""
+    # Dimension of RAG_EMBED_MODEL. Recorded in the index profile; HNSW needs 2000 or fewer.
+    rag_embed_dim: int = 1024
+    rag_chunk_size: int = 1000
+    rag_chunk_overlap: int = 150
+    # Ingest-time switches. PDF parser: vlm (page images to a vision model), pdfplumber (text
+    # layer) or text (no PDFs; .md and .txt are always read as text). Chunker: fixed (characters)
+    # or structure (by heading). Each combination is recorded with the document; rechunk
+    # re-applies RAG_CHUNKER to the stored markdown.
+    rag_parser: Literal["vlm", "pdfplumber", "text"] = "vlm"
+    rag_chunker: Literal["fixed", "structure"] = "structure"
+    # Vision model for RAG_PARSER=vlm. Empty model: the agent model. Empty URL: LLM_BASE_URL.
+    rag_parser_model: str = ""
+    rag_parser_base_url: str = ""
+    rag_parser_concurrency: int = 4
+    rag_parser_dpi: int = 110
+    # Seconds per HTTP request to the VLM. A page takes 35-70 s on the endpoint; without a bound a
+    # hung request blocked an ingest job for an hour.
+    rag_parser_timeout_s: float = Field(default=120.0, gt=0)
+    rag_top_k: int = 5
+    # Query-time retriever: dense (vectors), tsvector and bm25 (keyword, BM25 needs pg_textsearch),
+    # or hybrid (dense and BM25 fused by RRF). Without an embedder dense and hybrid run as bm25.
+    rag_retriever: Literal["dense", "tsvector", "bm25", "hybrid"] = "hybrid"
+    # The k of reciprocal rank fusion: score = sum of 1 / (k + rank).
+    rag_rrf_k: int = Field(default=60, ge=0)
+    # Optional reranker over a larger candidate pool (core/rerank.py): none, endpoint (the
+    # Cohere-style /rerank route) or llm (one chat call). Read per query into RagConfig.reranker.
+    rag_reranker: Literal["none", "endpoint", "llm"] = "none"
+    # Endpoint: model (empty: qwen3-reranker-0.6b) and URL (empty: LLM_BASE_URL), same API key.
+    # llm: chat model (empty: AGENT_MODEL) and URL (empty: LLM_BASE_URL).
+    rag_reranker_model: str = ""
+    rag_reranker_base_url: str = ""
+    # Seconds before a reranker is skipped. Keep it well below RAG_TOOL_TIMEOUT_S.
+    rag_reranker_timeout_s: float = 5.0
+    # Bounds on the search tool: seconds before it gives up, and tokens it may return.
+    rag_tool_timeout_s: float = 10.0
+    # Estimated tokens (one per four characters) of passages returned to the model per search.
+    rag_tool_max_tokens: int = Field(default=1500, ge=1)
+    # Upload routes (src/rag/api.py): largest accepted file, and concurrent ingest jobs.
+    rag_max_upload_mb: int = 50
+    rag_ingest_workers: int = 1
 
     @property
     def effective_agent_model(self) -> str:

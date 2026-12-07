@@ -173,14 +173,24 @@ class LangfuseObservations(ObservationSink):
 
 def default_deps(
     *,
-    api_base_url: str = "http://localhost:8001",
-    graph_url: str = "http://localhost:8123",
+    api_base_url: str | None = None,
+    graph_url: str | None = None,
 ) -> RunnerDeps:
-    """Production collaborators: FastAPI on :8001, LangGraph dev on :8123."""
+    """Production collaborators: FastAPI (default :8001) and LangGraph dev (default :8123).
+
+    ``SIMXAI_API_URL`` and ``SIMXAI_LANGGRAPH_URL`` override the defaults, as they do for the
+    other commands, so a run can target a second stack on spare ports.
+    """
     from langgraph_sdk import get_client
 
     from langfuse_eval.api_client import FastApiClient, RunnerClient
 
+    api_base_url = (
+        api_base_url or os.environ.get("SIMXAI_API_URL", "").strip() or ("http://localhost:8001")
+    )
+    graph_url = (
+        graph_url or os.environ.get("SIMXAI_LANGGRAPH_URL", "").strip() or ("http://localhost:8123")
+    )
     graph = get_client(url=graph_url)
     return RunnerDeps(api=RunnerClient(api=FastApiClient(base_url=api_base_url), graph=graph))
 

@@ -1,9 +1,40 @@
 name: ${COMPOSE_PROJECT_NAME:-simxai}
 
+# Document-RAG settings for both Python services: the backend runs upload routes and ingest jobs,
+# the agent runs the search tool. Defaults repeat backend/src/config/settings.py. Nothing runs
+# unless RAG_ENABLED=true and the rag profile is on.
+x-rag-env: &rag-env
+  RAG_ENABLED: ${RAG_ENABLED:-false}
+  RAG_DATABASE_URL: ${RAG_DATABASE_URL:-}
+  RAG_EMBED_MODEL: ${RAG_EMBED_MODEL:-bge-m3}
+  RAG_EMBED_BASE_URL: ${RAG_EMBED_BASE_URL:-}
+  RAG_EMBED_DIM: ${RAG_EMBED_DIM:-1024}
+  RAG_CHUNK_SIZE: ${RAG_CHUNK_SIZE:-1000}
+  RAG_CHUNK_OVERLAP: ${RAG_CHUNK_OVERLAP:-150}
+  RAG_PARSER: ${RAG_PARSER:-vlm}
+  RAG_PARSER_MODEL: ${RAG_PARSER_MODEL:-}
+  RAG_PARSER_BASE_URL: ${RAG_PARSER_BASE_URL:-}
+  RAG_PARSER_CONCURRENCY: ${RAG_PARSER_CONCURRENCY:-4}
+  RAG_PARSER_DPI: ${RAG_PARSER_DPI:-110}
+  RAG_PARSER_TIMEOUT_S: ${RAG_PARSER_TIMEOUT_S:-120}
+  RAG_CHUNKER: ${RAG_CHUNKER:-structure}
+  RAG_TOP_K: ${RAG_TOP_K:-5}
+  RAG_RETRIEVER: ${RAG_RETRIEVER:-hybrid}
+  RAG_RRF_K: ${RAG_RRF_K:-60}
+  RAG_RERANKER: ${RAG_RERANKER:-none}
+  RAG_RERANKER_MODEL: ${RAG_RERANKER_MODEL:-}
+  RAG_RERANKER_BASE_URL: ${RAG_RERANKER_BASE_URL:-}
+  RAG_RERANKER_TIMEOUT_S: ${RAG_RERANKER_TIMEOUT_S:-5}
+  RAG_TOOL_TIMEOUT_S: ${RAG_TOOL_TIMEOUT_S:-10}
+  RAG_TOOL_MAX_TOKENS: ${RAG_TOOL_MAX_TOKENS:-1500}
+  RAG_MAX_UPLOAD_MB: ${RAG_MAX_UPLOAD_MB:-50}
+  RAG_INGEST_WORKERS: ${RAG_INGEST_WORKERS:-1}
+
 services:
   backend:
     image: ${BACKEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-backend:${IMAGE_TAG:-latest}}
     environment:
+      <<: *rag-env
       AGENT_MODEL: ${AGENT_MODEL}
       LLM_PROVIDER: ${LLM_PROVIDER}
       LLM_BASE_URL: ${LLM_BASE_URL}
@@ -50,6 +81,7 @@ services:
       - --runtime-edition
       - inmem
     environment:
+      <<: *rag-env
       AGENT_MODEL: ${AGENT_MODEL}
       LLM_PROVIDER: ${LLM_PROVIDER}
       LLM_BASE_URL: ${LLM_BASE_URL}
@@ -118,6 +150,34 @@ services:
       retries: 3
       start_period: 60s
 
+  # Optional document-RAG store (pgvector and pg_textsearch). Started only with
+  # COMPOSE_PROFILES containing "rag". The agent uses it only when RAG_ENABLED=true and
+  # RAG_DATABASE_URL is set; otherwise the search tool is not registered. No image is published
+  # yet: build it on the host with deploy/compose.vm-build.yaml.
+  rag-postgres:
+    profiles: ["rag"]
+    image: ${RAG_POSTGRES_IMAGE_REF:-simxai-rag-postgres:local}
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_DB: rag
+      POSTGRES_PASSWORD: ${RAG_POSTGRES_PASSWORD:-}
+    volumes:
+      - simxai_rag_pgdata:/var/lib/postgresql
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U rag -d rag
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   frontend:
     image: ${FRONTEND_IMAGE_REF:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-frontend:${IMAGE_TAG:-latest}}
     depends_on:
@@ -151,3 +211,5 @@ volumes:
     name: ${UPLOAD_VOLUME_NAME:-simxai_uploads}
   simxai_langgraph:
     name: ${LANGGRAPH_VOLUME_NAME:-simxai_langgraph}
+  simxai_rag_pgdata:
+    name: ${RAG_PGDATA_VOLUME_NAME:-simxai_rag_pgdata}

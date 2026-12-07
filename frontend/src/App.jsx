@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
@@ -26,7 +26,7 @@ import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
 import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import LlmSettingsDialog from "./components/Setup/LlmSettingsDialog";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
-import { supportsThinkingToggle } from "./services/api";
+import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
 
 const THINKING_STORAGE_KEY = "xai-thinking-enabled";
 const THEME_STORAGE_KEY = "xai-theme";
@@ -57,7 +57,37 @@ export default function App() {
   const [thinkingEnabled, setThinkingEnabled] = useState(
     () => window.localStorage.getItem(THINKING_STORAGE_KEY) !== "false",
   );
-  const runtime = useXAIRuntime(thinkingEnabled);
+  // Document RAG UI: a separate chunk, loaded only when the backend mounts the RAG routes.
+  // With RAG off nothing from components/Rag is imported or rendered.
+  const [ragModule, setRagModule] = useState(null);
+  const ragDocumentAdapter = useMemo(
+    () => ragModule?.createDocumentAttachmentAdapter() ?? null,
+    [ragModule],
+  );
+  const runtime = useXAIRuntime({ documentAdapter: ragDocumentAdapter });
+  const ThreadComposer = useMemo(() => {
+    if (!ragModule) return ChatImageComposer;
+    return function RagThreadComposer(props) {
+      return (
+        <ChatImageComposer
+          {...props}
+          documentAccept={ragModule.DOCUMENT_ACCEPT}
+          DocumentChip={ragModule.DocumentDraftChip}
+        />
+      );
+    };
+  }, [ragModule]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    checkRagAvailable(controller.signal)
+      .then((enabled) => (enabled ? import("./components/Rag/index.js") : null))
+      .then((loaded) => {
+        if (loaded && !controller.signal.aborted) setRagModule(loaded);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const [llmStatus, setLlmStatus] = useState(null);
   const llmBusy = llmStatus?.state === "loading";
@@ -119,6 +149,7 @@ export default function App() {
       <ModelInfoCardToolUI />
       <DataInfoCardToolUI />
       <OutputInfoCardToolUI />
+      {ragModule && <ragModule.SearchDocumentsToolUI />}
       <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950">
         {/* ── Left Sidebar: Conversations ── */}
         <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
@@ -192,7 +223,7 @@ export default function App() {
             components={{
               AssistantMessage: AssistantReasoningMessage,
               UserMessage: ChatUserMessage,
-              Composer: ChatImageComposer,
+              Composer: ThreadComposer,
               MessagesFooter: PendingRunIndicator,
             }}
             assistantMessage={{ components: { Text: MarkdownText, ToolFallback } }}
@@ -254,6 +285,15 @@ export default function App() {
                 </p>
                 <ModelList refreshTrigger={modelRefresh} />
               </section>
+
+              {ragModule && (
+                <section className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    Documents
+                  </p>
+                  <ragModule.RagLibraryPanel />
+                </section>
+              )}
             </div>
           </div>
         </div>

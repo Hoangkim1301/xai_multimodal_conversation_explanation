@@ -1,5 +1,6 @@
 import logging
 import os
+from collections.abc import Sequence
 from typing import Any
 
 SYSTEM_PROMPT = """You are a helpful Explainable AI (XAI) assistant. You help users understand \
@@ -194,18 +195,24 @@ def _fetch_langfuse_prompt() -> Any | None:
         return None
 
 
-def resolve_system_prompt(model_catalog: list[dict]) -> tuple[str, Any | None]:
+def resolve_system_prompt(
+    model_catalog: list[dict], skills: Sequence[str] = ()
+) -> tuple[str, Any | None]:
     """The system prompt text and the Langfuse prompt client it came from (None if local).
+
+    ``skills`` are plugin skill texts for this call, placed after the base prompt and before the
+    catalog. With none, the text is exactly the prompt without plugins.
 
     The client lets the caller attach it to the LangChain run as
     ``metadata={"langfuse_prompt": client}``, which links the generation to the prompt
     version in Langfuse.
     """
     catalog_block = render_model_catalog(model_catalog)
+    skill_block = "".join(f"\n\n{text}" for text in skills)
     prompt = _fetch_langfuse_prompt()
     if prompt is None:
-        return f"{SYSTEM_PROMPT}\n\n{catalog_block}".strip(), None
-    template = prompt.prompt
+        return f"{SYSTEM_PROMPT}{skill_block}\n\n{catalog_block}".strip(), None
+    template = f"{prompt.prompt}{skill_block}"
     if _CATALOG_VARIABLE in template:
         return template.replace(_CATALOG_VARIABLE, catalog_block).strip(), prompt
     return f"{template}\n\n{catalog_block}".strip(), prompt

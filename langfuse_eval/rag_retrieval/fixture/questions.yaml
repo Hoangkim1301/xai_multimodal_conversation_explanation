@@ -1,0 +1,61 @@
+# FIXTURE question set for the retrieval harness (issue #254). It is NOT the real evaluation set:
+# the real corpus and 100-150 questions come in issue #255. Gold spans are pages and section
+# prefixes of the fixture corpus in ../corpus and ../decoy (never chunk ids).
+questions:
+  - id: warmup-duration
+    question: How long should the Zephyr T3 warm up before a calibration run?
+    type: factual
+    gold:
+      - document: zephyr_handbook.md
+        page_start: 2
+        page_end: 2
+        section_prefix: "2 Calibration > 2.1 Warm-up"
+
+  - id: humidity-range
+    question: What humidity range does the Zephyr T3 measure?
+    type: table
+    gold:
+      - document: zephyr_handbook.md
+        page_start: 3
+        page_end: 3
+        section_prefix: "3 Specifications"
+
+  - id: accuracy-spec
+    question: What is the accuracy of the Zephyr T3 humidity reading?
+    type: table
+    gold:
+      - document: zephyr_handbook.md
+        page_start: 3
+        page_end: 3
+        section_prefix: "3 Specifications"
+
+  - id: salt-test-timing
+    question: Before a salt test, how long should the Zephyr T3 warm up, and how long does the salt test take?
+    type: multi_section
+    gold:
+      - document: zephyr_handbook.md
+        page_start: 2
+        page_end: 2
+        section_prefix: "2 Calibration > 2.1 Warm-up"
+      - document: zephyr_handbook.md
+        page_start: 2
+        page_end: 2
+        section_prefix: "2 Calibration > 2.2 Reference salt test"
+
+  - id: gateway-cloud-and-retention
+    question: How often does the Quill gateway send Zephyr T3 readings to the cloud, and how long does it keep them?
+    type: cross_document
+    gold:
+      - document: quill_gateway.md
+        page_start: 1
+        page_end: 1
+        section_prefix: "1 Routing"
+      - document: quill_gateway.md
+        page_start: 2
+        page_end: 2
+        section_prefix: "2 Retention"
+
+  - id: quill-battery-capacity
+    question: What is the battery capacity in mAh of the Quill gateway?
+    type: unanswerable
+    gold: []

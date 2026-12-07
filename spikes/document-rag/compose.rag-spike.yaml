@@ -1,0 +1,17 @@
+# Minimal compose snippet for the RAG Postgres (profile "rag"). Spike only.
+services:
+  rag-postgres:
+    profiles: ["rag"]
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${RAG_POSTGRES_PASSWORD:?set RAG_POSTGRES_PASSWORD}
+      POSTGRES_DB: rag
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - rag_pgdata:/var/lib/postgresql
+volumes:
+  rag_pgdata:

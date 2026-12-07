@@ -24,6 +24,8 @@ dev = [
     "httpx>=0.27.0",
     "pytest-asyncio>=0.23.0",
     "ruff==0.16.7",
+    # Regression test for #258: the store runs inside a loop with blocking calls detected.
+    "blockbuster>=1.5,<2",
 ]
 tracing = [
     # Langfuse SDK v5 needs Python 3.11 or newer (on 3.10 the extra installs nothing),
@@ -45,6 +47,15 @@ xai = [
     "lemminflect>=0.2.3,<0.3",
     # preshed 3.0.14 breaks spacy.load("en_core_web_sm") (OverflowError in Tokenizer).
     "preshed<3.0.14",
+]
+
+rag = [
+    # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.
+    # The store is plain psycopg (ticket #258); langchain-postgres is no longer a dependency.
+    "langchain-text-splitters>=1.2,<2",
+    "psycopg[binary]>=3.2",
+    # PDF text layer (RAG_PARSER=pdfplumber) and page rendering for the VLM parser.
+    "pdfplumber>=0.11",
 ]
 
 [build-system]
@@ -69,3 +80,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "PERF"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "rag_integration: needs Docker; builds and runs the rag-postgres image (skipped without Docker)",
+]
