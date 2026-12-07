@@ -3,9 +3,9 @@
 The agent answers are recorded beforehand by ``rag-retrieval agent-run`` (the real agent, RAG on,
 scope ``eval-mmdocrag-vlm-structure``). This module turns each record into the SIMXAI transcript
 shape (one turn: the question, the answer, one ``search_documents`` call per search whose result
-is the text the model read), so the existing deterministic scores and the Langfuse Check Answer
-Groundedness / Check Answer Relevance evaluators (which map ``$.transcript.turns[*]``) read it
-unchanged. The experiment task only returns these outputs; it never calls the agent.
+is the text the model read). The deterministic scores read it directly; the Langfuse gallery
+judges (``mmdocrag_gallery``) take the question, answer and tool results from the same shape. The
+experiment task only returns these outputs; it never calls the agent.
 
 Items live in ``simxai/rag-generation-mmdocrag`` (ids ``rag-generation-mmdoc-NNNN``). The expected
 output carries the benchmark's gold answer as ``reference``, for the correctness metric.
@@ -20,6 +20,7 @@ from typing import Any
 from langfuse import Evaluation
 
 from langfuse_eval.rag_generation.metrics import SEARCH_TOOL, generation_scores
+from langfuse_eval.rag_generation.mmdocrag_gallery import GALLERY_SCORES as GALLERY_SCORE_NAMES
 from langfuse_eval.rag_retrieval.metrics import percentile
 from langfuse_eval.rag_retrieval.questions import Question
 from langfuse_eval.rag_retrieval.stats import bootstrap_interval
@@ -184,31 +185,6 @@ def make_item_evaluator():
     return evaluate
 
 
-EVALUATOR_NAMES = ("Check Answer Groundedness", "Answer Relevance")
-"""The existing Langfuse-native LLM judges (judges/README.md) that the run reuses, unchanged."""
-
-
-def rule_payload(
-    dataset_id: str, evaluator_ids: Sequence[str], *, name: str, enabled: bool = True
-) -> dict[str, Any]:
-    """An evaluation rule that runs the given evaluators on the root observations of ONE dataset."""
-    return {
-        "name": name,
-        "enabled": enabled,
-        "sampling": 1,
-        "filter": [
-            {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True},
-            {
-                "type": "stringOptions",
-                "column": "datasetId",
-                "operator": "any of",
-                "value": [dataset_id],
-            },
-        ],
-        "evaluatorAssignments": [{"evaluatorId": evaluator_id} for evaluator_id in evaluator_ids],
-    }
-
-
 def numeric_score(value: Any) -> float | None:
     """A score value as a number. Categorical verdicts map true/false; ``unknown`` is no score."""
     if isinstance(value, bool):
@@ -248,10 +224,15 @@ def _cell(values: Sequence[float], *, percent: bool) -> str:
 
 # (label, score name in items, percent?) — the LLM-judged rows are labelled as such.
 RUN_ROWS: tuple[tuple[str, str, bool, str], ...] = (
-    ("Correctness, RAGAS AnswerCorrectness (fallback)", "correctness_ragas_fallback", False, "LLM"),
-    ("Faithfulness (Langfuse Check Answer Groundedness)", "Check Answer Groundedness", True, "LLM"),
-    ("Answer relevance (Langfuse Check Answer Relevance)", "Answer Relevance", True, "LLM"),
-    ("Goal accuracy (RAGAS AgentGoalAccuracyWithoutReference)", "goal_accuracy_ragas", True, "LLM"),
+    ("Correctness (Check Correctness)", "correctness_langfuse", True, "LLM"),
+    ("Faithfulness (Check Answer Groundedness)", "groundedness_langfuse", True, "LLM"),
+    ("Answer relevance (Check Answer Relevance)", "relevance_langfuse", True, "LLM"),
+    (
+        "Goal accuracy (RAGAS AgentGoalAccuracyWithoutReference; only with --goal-accuracy)",
+        "goal_accuracy_ragas",
+        True,
+        "LLM",
+    ),
     ("Citation precision", "citation_precision", True, "deterministic"),
     ("Citation gold precision", "citation_gold_precision", True, "deterministic"),
     ("Citation recall", "citation_recall", True, "deterministic"),
@@ -314,7 +295,6 @@ def render_report(
     agent_model: str = "",
     total_questions: int | None = None,
     subset_seed: int | None = None,
-    template_judges: bool = False,
 ) -> str:
     """Markdown: per metric the mean with a 95% bootstrap interval, overall and per question type,
     then tokens and seconds per turn (mean, p50, p95). Judged rows carry the judge's name."""
@@ -333,9 +313,12 @@ def render_report(
     lines = [
         "# MMDocRAG generation results (issue #260, phase B)",
         "",
-        f"Judge model: `{judge_model}` for every LLM-judged row. LLM-judged, not human-checked; "
-        "no judge calibration was run. Verdicts `unknown` are excluded, never counted as a pass."
-        + (TEMPLATE_NOTE if template_judges else ""),
+        f"Judge model: `{judge_model}`. LLM-judged, not human-checked; no judge calibration was "
+        "run. Correctness, faithfulness and relevance are the Langfuse gallery templates "
+        "(v4.77.0), run in-process by this judge (the server evaluators of the same names hold "
+        "older rubrics and are not used). A reply that does not start with a label is an error: "
+        "no score, never a pass. Dropped from phase B: RAGAS AnswerCorrectness and "
+        "NoiseSensitivity; goal accuracy only with --goal-accuracy.",
         "",
         "Setup: the real agent (`" + (agent_model or "AGENT_MODEL") + "`), RAG on, scope "
         "`eval-mmdocrag-vlm-structure` (VLM parse, structure chunker, 6 documents), hybrid "
@@ -351,9 +334,11 @@ def render_report(
     for label, name, percent, kind in RUN_ROWS:
         cells = [_cell(_scores_of(items, name, type_), percent=percent) for type_ in (None, *TYPES)]
         judge = f"`{judge_model}`" if kind == "LLM" else "none"
-        if template_judges and name in TEMPLATE_ROW_LABELS:
-            label = TEMPLATE_ROW_LABELS[name]
-            judge = f"`{judge_model}` (in-process, template text)"
+        if name in GALLERY_SCORE_NAMES:
+            judge = (
+                "Langfuse gallery template (v4.77.0), run in-process by "
+                f"`{judge_model}`, LLM-judged"
+            )
         lines.append(f"| {label} | {judge} | " + " | ".join(cells) + " |")
     lines += [
         "",
@@ -381,17 +366,6 @@ def render_report(
     return "\n".join(lines)
 
 
-TEMPLATE_ROW_LABELS: dict[str, str] = {
-    "Check Answer Groundedness": (
-        "Faithfulness (Check Answer Groundedness template text, run in-process)"
-    ),
-    "Answer Relevance": "Answer relevance (Answer Relevance template text, run in-process)",
-}
-TEMPLATE_NOTE = (
-    " Faithfulness and answer relevance use the Langfuse template text, run in-process by this "
-    "judge: the server evaluators are bound to `deepseek-v4.1-flash` and cannot be switched "
-    "without changing a shared evaluator."
-)
 COMPARE_THRESHOLD = 0.1
 
 

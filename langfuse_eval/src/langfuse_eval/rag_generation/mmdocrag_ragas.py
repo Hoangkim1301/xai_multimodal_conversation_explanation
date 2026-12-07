@@ -1,20 +1,16 @@
-"""In-process RAGAS judges for the MMDocRAG generation run (issue #260, phase B). LLM-judged.
+"""Optional RAGAS goal accuracy for the MMDocRAG generation run (issue #260, phase B). LLM-judged.
 
-Two item scores, both judged by ``JUDGE_INPROC_MODEL`` on the gateway (``judge_llm``):
+``goal_accuracy_ragas`` is RAGAS ``AgentGoalAccuracyWithoutReference`` over the transcript, judged
+by ``JUDGE_INPROC_MODEL`` on the gateway (``judge_llm``). It is OFF by default and runs only with
+``run --goal-accuracy``.
 
-* ``correctness_ragas_fallback``: RAGAS ``AnswerCorrectness`` against the benchmark's gold answer,
-  factuality only (weights 1.0 / 0.0, no embeddings). This is the FALLBACK for the Langfuse
-  "Check Correctness" template, which could not be created here (no template prompt is available
-  from the repo or the Langfuse API). Labelled as the fallback in every table.
-* ``goal_accuracy_ragas``: RAGAS ``AgentGoalAccuracyWithoutReference`` over the transcript.
-
-RAGAS ``NoiseSensitivity`` was dropped from the phase B metrics (user decision): it made one judge
-call per claim and passage and took about 83% of the judge time, and correctness and groundedness
-already cover the answer. Gold precision and citation precision remain as the cheap signals of
-retrieval noise.
+Dropped from phase B (user decisions, issue #260): RAGAS ``AnswerCorrectness`` (replaced by the
+Langfuse "Check Correctness" gallery template, see ``mmdocrag_gallery``) and RAGAS
+``NoiseSensitivity`` (one judge call per claim and passage, about 83% of the judge time; gold and
+citation precision stay as the cheap retrieval-noise signals).
 
 A metric that raises gives no score for that item and a ``judge error`` line in the reasons log,
-never a pass. The metric objects are injectable so tests run without a network.
+never a pass. The metric object is injectable so tests run without a network.
 """
 
 from __future__ import annotations
@@ -30,20 +26,14 @@ from langfuse import Evaluation
 from langfuse_eval.judge_inprocess import _append_reason, _input_fingerprint
 from langfuse_eval.ragas_judges import _off_loop, judge_llm, ragas_messages
 
-CORRECTNESS_SCORE = "correctness_ragas_fallback"
 GOAL_SCORE = "goal_accuracy_ragas"
-CORRECTNESS_WEIGHTS = (1.0, 0.0)
 
 
-def _build_metrics() -> tuple[Any, Any, str]:
+def _build_goal_metric() -> tuple[Any, str]:
     llm, model = judge_llm()
-    from ragas.metrics.collections import AgentGoalAccuracyWithoutReference, AnswerCorrectness
+    from ragas.metrics.collections import AgentGoalAccuracyWithoutReference
 
-    return (
-        AnswerCorrectness(llm=llm, weights=list(CORRECTNESS_WEIGHTS)),
-        AgentGoalAccuracyWithoutReference(llm=llm),
-        model,
-    )
+    return AgentGoalAccuracyWithoutReference(llm=llm), model
 
 
 def _question_of(input_payload: Any, output: Any) -> str:
@@ -67,28 +57,29 @@ def _as_map(value: Any) -> Mapping[str, Any]:
 
 def make_ragas_item_evaluator(
     *,
-    correctness: Any = None,
     goal: Any = None,
     reasons_path: Path | None = None,
 ) -> Any:
-    """Item evaluator returning the two LLM-judged RAGAS scores (metrics injectable)."""
+    """Item evaluator returning the optional goal accuracy score (metric injectable)."""
     model = "injected"
-    if correctness is None or goal is None:
-        correctness, goal, model = _build_metrics()
+    if goal is None:
+        goal, model = _build_goal_metric()
 
-    def evaluate(*, input: Any, output: Any, expected_output: Any, **_: Any) -> list[Evaluation]:
-        expected = _as_map(expected_output)
+    def evaluate(
+        *, input: Any, output: Any, expected_output: Any = None, **_: Any
+    ) -> list[Evaluation]:
         question = _question_of(input, output)
         answer = str(_as_map(output).get("answer") or "")
-        reference = str(expected.get("reference") or "")
         fingerprint = _input_fingerprint(input)
         results: list[Evaluation] = []
 
-        def record(name: str, value: float | None, reason: str) -> None:
+        def record(value: float | None, reason: str) -> None:
             usable = value is not None and not math.isnan(value)
             if usable:
                 results.append(
-                    Evaluation(name=name, value=value, comment=f"model={model}; {reason}"[:500])
+                    Evaluation(
+                        name=GOAL_SCORE, value=value, comment=f"model={model}; {reason}"[:500]
+                    )
                 )
             if reasons_path is not None:
                 _append_reason(
@@ -98,29 +89,18 @@ def make_ragas_item_evaluator(
                         "input_fingerprint": fingerprint,
                         "question": question[:200],
                         "answer": answer,
-                        "judge": name,
+                        "judge": GOAL_SCORE,
                         "model": model,
                         "verdict": value if usable else None,
                         "reason": reason,
                     },
                 )
 
-        def run_metric(name: str, metric: Any, **kwargs: Any) -> None:
-            try:
-                result = _off_loop(metric.score, **kwargs)
-                record(name, float(result.value), str(result.reason or ""))
-            except Exception as exc:  # noqa: BLE001 - reported, not scored
-                record(name, None, f"judge error: {exc}")
-
-        if reference and answer.strip():
-            run_metric(
-                CORRECTNESS_SCORE,
-                correctness,
-                user_input=question,
-                response=answer,
-                reference=reference,
-            )
-        run_metric(GOAL_SCORE, goal, user_input=ragas_messages(output))
+        try:
+            result = _off_loop(goal.score, user_input=ragas_messages(output))
+            record(float(result.value), str(result.reason or ""))
+        except Exception as exc:  # noqa: BLE001 - reported, not scored
+            record(None, f"judge error: {exc}")
         return results
 
     return evaluate

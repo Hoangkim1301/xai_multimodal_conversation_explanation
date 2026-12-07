@@ -925,11 +925,12 @@ def build_parser() -> argparse.ArgumentParser:
         "mmdocrag-generation",
         help="MMDocRAG generation scores (issue #260, phase B): sync, run, report.",
         description=(
-            f"sync writes the dataset {MMDOC_GENERATION_DATASET}. run scores the agent turns that "
-            "`rag-retrieval agent-run` recorded (one Langfuse experiment; the server judges Check "
-            "Answer Groundedness and Answer Relevance run through a dataset-scoped rule that is "
-            "disabled afterwards; RAGAS runs in-process with JUDGE_INPROC_MODEL). report renders "
-            "the Markdown table from the item rows of run."
+            f"sync writes the dataset {MMDOC_GENERATION_DATASET}. run scores the agent turns "
+            "that `rag-retrieval agent-run` recorded (one Langfuse experiment per batch; Langfuse "
+            "gallery templates Check Correctness, Check Answer Groundedness and Check Answer "
+            "Relevance "
+            "run in-process with JUDGE_INPROC_MODEL; no evaluation rule). report renders the "
+            "Markdown table from the item rows of run."
         ),
     )
     mmdoc_gen_commands = mmdoc_gen.add_subparsers(dest="mmdocrag_generation_command", required=True)
@@ -958,10 +959,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--batch-size", type=int, default=1, help="Questions per experiment and per append."
     )
     mmdoc_gen_run.add_argument(
-        "--template-judges",
+        "--goal-accuracy",
         action="store_true",
-        help="Score faithfulness and relevance with the Langfuse template text in-process on "
-        "JUDGE_INPROC_MODEL (no rule, no server wait). Default: the server evaluators.",
+        help="Also run RAGAS goal accuracy (off by default; one more judge call per question).",
     )
     mmdoc_gen_run.set_defaults(handler=_run_mmdocrag_generation_run)
     mmdoc_gen_report = mmdoc_gen_commands.add_parser(
@@ -977,11 +977,6 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Seed of the run's --per-type subset (for the header).",
-    )
-    mmdoc_gen_report.add_argument(
-        "--template-judges",
-        action="store_true",
-        help="The items were scored with run --template-judges (labels the two template rows).",
     )
     mmdoc_gen_report.add_argument(
         "--compare-items",
@@ -1041,23 +1036,23 @@ def _run_mmdocrag_generation_sync(args: argparse.Namespace) -> int:
 def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
     import os
 
-    import httpx
-
     from langfuse_eval.langfuse_client import get_client
     from langfuse_eval.rag_generation.mmdocrag import stratified_ids
-    from langfuse_eval.rag_generation.mmdocrag_run import (
-        LangfuseHttp,
-        read_agent_log,
-        run_generation,
-    )
+    from langfuse_eval.rag_generation.mmdocrag_gallery import llm_settings_from_env
+    from langfuse_eval.rag_generation.mmdocrag_run import read_agent_log, run_generation
     from langfuse_eval.rag_retrieval.questions import load_questions
 
     judge = os.environ.get("JUDGE_INPROC_MODEL", "").strip()
     if not judge:
         print(
-            "mmdocrag-generation run needs JUDGE_INPROC_MODEL (deepseek-v4.1-flash)",
+            "mmdocrag-generation run needs JUDGE_INPROC_MODEL (deepseek-v4-pro for phase B)",
             file=sys.stderr,
         )
+        return 1
+    try:
+        base_url, api_key = llm_settings_from_env()
+    except RuntimeError as exc:
+        print(f"mmdocrag-generation run failed: {exc}", file=sys.stderr)
         return 1
     questions = load_questions(args.questions)
     if args.per_type is not None:
@@ -1073,17 +1068,18 @@ def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
     try:
         summary = run_generation(
             client=get_client(),
-            http=LangfuseHttp.from_env(),
             questions=questions,
             records=read_agent_log(args.agent_log),
             run_name=f"mmdocrag-generation__{stamp}",
             reasons_path=reasons,
             out_path=out,
             judge_model=judge,
+            base_url=base_url,
+            api_key=api_key,
             batch_size=args.batch_size,
-            template_judges=args.template_judges,
+            include_goal=args.goal_accuracy,
         )
-    except (RuntimeError, ValueError, OSError, httpx.HTTPError) as exc:
+    except (RuntimeError, ValueError, OSError) as exc:
         print(f"mmdocrag-generation run failed: {exc}", file=sys.stderr)
         return 1
     print(f"mmdocrag-generation run {summary}")
@@ -1113,7 +1109,6 @@ def _run_mmdocrag_generation_report(args: argparse.Namespace) -> int:
         agent_model=os.environ.get("AGENT_MODEL", "").strip(),
         total_questions=len(load_questions(args.questions)),
         subset_seed=args.seed,
-        template_judges=args.template_judges,
     )
     if args.compare_items is not None:
         text += "\n" + render_comparison(

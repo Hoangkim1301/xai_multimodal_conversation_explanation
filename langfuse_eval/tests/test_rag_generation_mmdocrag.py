@@ -1,15 +1,18 @@
 """MMDocRAG generation scoring (issue #260, phase B): dataset items, transcripts, scores, report.
 
 No network and no agent: the agent records are hand-written in the driver's shape, the judges are
-fakes with the RAGAS result interface, and the Langfuse client is a recording fake.
+fakes, and the Langfuse client is a recording fake.
 """
 
+import hashlib
 import json
 from types import SimpleNamespace
 
 import pytest
 
 from langfuse_eval.rag_generation import mmdocrag
+from langfuse_eval.rag_generation import mmdocrag_gallery as gallery
+from langfuse_eval.rag_generation import mmdocrag_gallery_templates as templates
 from langfuse_eval.rag_generation import mmdocrag_ragas as ragas_mod
 from langfuse_eval.rag_generation.metrics import generation_scores
 from langfuse_eval.rag_retrieval.questions import GoldSpanModel, Question
@@ -176,82 +179,7 @@ def test_failed_record_has_an_empty_answer_and_no_passages():
     assert output["transcript"]["turns"][0]["tool_calls"] == []
 
 
-# ----- RAGAS evaluators (fake judges) ----------------------------------------------------------
-
-
-class _Result:
-    def __init__(self, value, reason="ok"):
-        self.value = value
-        self.reason = reason
-
-
-class _Fake:
-    def __init__(self, value=None, error=None):
-        self.value = value
-        self.error = error
-        self.calls = []
-
-    def score(self, **kwargs):
-        self.calls.append(kwargs)
-        if self.error:
-            raise self.error
-        return _Result(self.value)
-
-
-def test_ragas_evaluator_scores_correctness_and_goal_with_the_gold_answer():
-    correctness, goal = _Fake(0.5), _Fake(1.0)
-    evaluate = ragas_mod.make_ragas_item_evaluator(correctness=correctness, goal=goal)
-
-    results = evaluate(
-        input={"turns": [{"text": "What is alpha?"}]},
-        output=mmdocrag.transcript_output(_record()),
-        expected_output={"reference": "Alpha", "answerable": True},
-        metadata={},
-    )
-
-    values = {r.name: r.value for r in results}
-    assert values == {"correctness_ragas_fallback": 0.5, "goal_accuracy_ragas": 1.0}
-    assert correctness.calls[0]["reference"] == "Alpha"
-    assert "retrieved_contexts" not in goal.calls[0]
-
-
-def test_noise_sensitivity_is_no_longer_scored():
-    assert not hasattr(ragas_mod, "NOISE_SCORE")
-    assert "noise_sensitivity_ragas" not in {row[1] for row in mmdocrag.RUN_ROWS}
-
-
-def test_a_failing_judge_gives_no_score_and_is_logged_not_scored(tmp_path):
-    reasons = tmp_path / "reasons.jsonl"
-    evaluate = ragas_mod.make_ragas_item_evaluator(
-        correctness=_Fake(error=RuntimeError("gateway down")),
-        goal=_Fake(1.0),
-        reasons_path=reasons,
-    )
-
-    results = evaluate(
-        input={"turns": [{"text": "q"}]},
-        output=mmdocrag.transcript_output(_record()),
-        expected_output={"reference": "Alpha"},
-        metadata={},
-    )
-
-    assert "correctness_ragas_fallback" not in {r.name for r in results}
-    assert "gateway down" in reasons.read_text(encoding="utf-8")
-
-
-# ----- server-side rule and report -------------------------------------------------------------
-
-
-def test_rule_payload_is_root_observations_of_the_one_dataset_with_both_evaluators():
-    payload = mmdocrag.rule_payload("ds-1", ["ev-a", "ev-b"], name="temp")
-
-    assert payload["enabled"] is True
-    assert payload["sampling"] == 1
-    assert payload["filter"] == [
-        {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True},
-        {"type": "stringOptions", "column": "datasetId", "operator": "any of", "value": ["ds-1"]},
-    ]
-    assert payload["evaluatorAssignments"] == [{"evaluatorId": "ev-a"}, {"evaluatorId": "ev-b"}]
+# ----- report ----------------------------------------------------------------------------------
 
 
 def _item(question_id, qtype, **scores):
@@ -270,17 +198,30 @@ def _item(question_id, qtype, **scores):
 
 def test_report_names_the_judge_splits_by_type_and_marks_llm_judged_rows():
     items = [
-        _item("a", "table", **{"Check Answer Groundedness": 1.0, "citation_precision": 1.0}),
-        _item("b", "table", **{"Check Answer Groundedness": 0.0, "citation_precision": 0.5}),
-        _item("c", "factual", **{"Check Answer Groundedness": 1.0}),
+        _item("a", "table", groundedness_langfuse=1.0, citation_precision=1.0),
+        _item("b", "table", groundedness_langfuse=0.0, citation_precision=0.5),
+        _item("c", "factual", groundedness_langfuse=1.0),
     ]
-    text = mmdocrag.render_report(items, judge_model="deepseek-v4.1-flash")
+    text = mmdocrag.render_report(items, judge_model="deepseek-v4-pro")
 
-    assert "deepseek-v4.1-flash" in text
+    assert "deepseek-v4-pro" in text
     assert "LLM-judged, not human-checked" in text
-    assert "Faithfulness (Langfuse Check Answer Groundedness)" in text
+    assert "Faithfulness (Check Answer Groundedness)" in text
     assert "Citation precision" in text
-    assert "| table |" in text.lower() or "table" in text
+
+
+def test_report_labels_the_three_gallery_rows_with_the_template_and_judge():
+    text = mmdocrag.render_report(
+        [_item("a", "table", correctness_langfuse=1.0)], judge_model="deepseek-v4-pro"
+    )
+
+    row = next(line for line in text.splitlines() if line.startswith("| Correctness"))
+    assert (
+        "Langfuse gallery template (v4.77.0), run in-process by `deepseek-v4-pro`, LLM-judged"
+        in row
+    )
+    assert "RAGAS AnswerCorrectness" not in row
+    assert "NoiseSensitivity" in text  # named only as dropped, in the header
 
 
 def test_report_token_and_time_summary_has_mean_p50_and_p95():
@@ -306,56 +247,337 @@ def test_numeric_score_maps_categorical_verdicts_and_refuses_unknown():
     assert mmdocrag.numeric_score(None) is None
 
 
-# ----- the run against fakes -------------------------------------------------------------------
+def test_report_names_the_subset_with_its_per_type_counts_and_seed():
+    items = [_item("mmdoc-1", "factual"), _item("mmdoc-2", "table"), _item("mmdoc-3", "table")]
+
+    text = mmdocrag.render_report(
+        items, judge_model="deepseek-v4-pro", total_questions=72, subset_seed=260
+    )
+
+    assert (
+        "Subset: 3 of 72 questions, stratified by type (2 table, 0 multi_section, 1 factual" in text
+    )
+    assert "seed 260" in text
+    assert "LLM-judged, not human-checked" in text
 
 
-class _FakeHttp:
-    def __init__(self):
+def test_comparison_counts_differing_verdicts_on_shared_questions_only():
+    flash = [
+        _item("mmdoc-1", "table", groundedness_langfuse=1.0, goal_accuracy_ragas=0.5),
+        _item("mmdoc-2", "table", groundedness_langfuse=1.0),
+        _item("mmdoc-9", "table", groundedness_langfuse=0.0),
+    ]
+    pro = [
+        _item("mmdoc-1", "table", groundedness_langfuse=0.0, goal_accuracy_ragas=0.9),
+        _item("mmdoc-2", "table", groundedness_langfuse=1.0),
+    ]
+
+    text = mmdocrag.render_comparison(flash, pro, flash_label="flash", pro_label="pro")
+
+    assert "2 questions scored by both judges" in text
+    row = next(line for line in text.splitlines() if line.startswith("| Faithfulness"))
+    assert "| 2 | 1.000 | 0.500 | -0.500 | 1 of 2 |" in row
+    goal = next(line for line in text.splitlines() if line.startswith("| Goal accuracy"))
+    assert "| 1 | 0.500 | 0.900 | +0.400 | 1 of 1 |" in goal
+
+
+# ----- gallery templates (verbatim) ------------------------------------------------------------
+
+# SHA-256 of the gallery text as extracted from Langfuse 4.77.0 (scratchpad gallery-templates.json).
+TEMPLATE_DIGESTS = {
+    "CHECK_CORRECTNESS_TEMPLATE": (
+        "b7f1fc06fb09471fbae5f2b19e51e1d9e4a729564bcdead1aa1202184ff9725f"
+    ),
+    "CHECK_ANSWER_GROUNDEDNESS_TEMPLATE": (
+        "b0ad4cb34eca4c28d5922f4d32755d211d0f9784602abe1a49e62323c77912e3"
+    ),
+    "CHECK_ANSWER_RELEVANCE_TEMPLATE": (
+        "7d171e537215a34625ae5e6175791470068112471203d16f99308adb18cd7cc4"
+    ),
+}
+
+
+@pytest.mark.parametrize("name, digest", sorted(TEMPLATE_DIGESTS.items()))
+def test_gallery_template_text_is_the_verbatim_langfuse_text(name, digest):
+    text = getattr(templates, name)
+
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == digest
+    assert "{{" in text and "}}" in text
+
+
+def test_gallery_scores_are_three_named_scores_with_their_label_maps():
+    assert gallery.GALLERY_SCORES == (
+        "correctness_langfuse",
+        "groundedness_langfuse",
+        "relevance_langfuse",
+    )
+    by_name = {spec.score_name: spec for spec in gallery.JUDGES}
+    assert by_name["correctness_langfuse"].scores == {"true": 1.0, "false": 0.0}
+    assert by_name["groundedness_langfuse"].scores == {
+        "Grounded": 1.0,
+        "Somewhat grounded": 0.5,
+        "Not grounded": 0.0,
+    }
+    assert by_name["relevance_langfuse"].scores == {
+        "Relevant": 1.0,
+        "Somewhat relevant": 0.5,
+        "Not relevant": 0.0,
+    }
+
+
+def test_server_fields_take_question_answer_and_one_line_per_tool_result():
+    output = mmdocrag.transcript_output(_record())
+
+    question, answer, context = gallery.server_fields(
+        {"turns": [{"text": "What is alpha?"}]}, output
+    )
+
+    assert question == "What is alpha?"
+    assert answer == "Alpha is beta [1]."
+    assert context == RESULT_TEXT
+
+
+def test_server_fields_without_tool_results_say_so():
+    empty = {"transcript": {"turns": [{"answer": "", "tool_calls": []}]}}
+
+    _, _, context = gallery.server_fields({"turns": [{"text": "q"}]}, empty)
+
+    assert context == gallery.NO_CONTEXT
+
+
+def test_correctness_prompt_maps_the_answer_and_the_gold_reference():
+    spec = gallery.JUDGES[0]
+    values = {"question": "q", "answer": "Alpha is beta.", "context": "c", "reference": "Alpha"}
+
+    prompt = gallery.build_prompt(spec, values)
+
+    assert "Actual assistant output: Alpha is beta." in prompt
+    assert "Expected output: Alpha" in prompt
+    assert "{{" not in prompt
+    assert prompt.endswith(gallery.REPLY_CORRECTNESS)
+
+
+def test_groundedness_and_relevance_prompts_map_question_answer_and_context():
+    values = {"question": "Q?", "answer": "A.", "context": "CTX", "reference": ""}
+    grounded = gallery.build_prompt(gallery.JUDGES[1], values)
+    relevant = gallery.build_prompt(gallery.JUDGES[2], values)
+
+    assert "User input: Q?\nAssistant output: A.\nContext: CTX" in grounded
+    assert "User request: Q?\nAssistant output: A." in relevant
+    assert "{{" not in grounded and "{{" not in relevant
+
+
+def test_render_does_not_reread_a_filled_value():
+    text = gallery.render(
+        "Q: {{question}} A: {{answer}}", {"question": "x {{answer}}", "answer": "a"}
+    )
+
+    assert text == "Q: x {{answer}} A: a"
+
+
+def test_parse_label_is_strict_about_the_first_word_and_whole_words():
+    labels = ("Grounded", "Somewhat grounded", "Not grounded")
+
+    assert gallery.parse_label("Somewhat grounded. The claim is partly there.", labels)[0] == (
+        "Somewhat grounded"
+    )
+    assert gallery.parse_label("**Not grounded**: nothing supports it", labels)[0] == "Not grounded"
+    assert gallery.parse_label("Groundedness is high", labels)[0] is None
+    assert gallery.parse_label("The answer is grounded.", labels)[0] is None
+    assert gallery.parse_label("Ungrounded", labels)[0] is None
+    assert gallery.parse_label("", labels)[0] is None
+
+
+def test_correctness_label_is_the_first_word_true_or_false():
+    labels = ("true", "false")
+
+    assert gallery.parse_label("true. Same meaning.", labels) == ("true", "Same meaning.")
+    assert gallery.parse_label("False, the gold says 27.", labels)[0] == "false"
+    assert gallery.parse_label("trueish", labels)[0] is None
+    assert gallery.parse_label("I think it is true", labels)[0] is None
+
+
+# ----- gallery evaluator (injected judge) ------------------------------------------------------
+
+
+def _judge(replies):
+    """A judge that returns the reply for the template it was asked (by a phrase of the prompt)."""
+    calls = []
+
+    def judge(system, user, *, model, base_url, api_key):
+        calls.append({"system": system, "user": user, "model": model})
+        for phrase, reply in replies:
+            if phrase in user:
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+        raise AssertionError("no scripted reply for this prompt")
+
+    judge.calls = calls
+    return judge
+
+
+_PHRASES = (
+    ("Expected output:", "correctness"),
+    ("User input:", "groundedness"),
+    ("User request:", "relevance"),
+)
+
+
+def _evaluator(judge, reasons_path=None):
+    return gallery.make_gallery_evaluator(
+        model="deepseek-v4-pro",
+        base_url="https://gateway.example",
+        api_key="k",
+        reasons_path=reasons_path,
+        judge=judge,
+    )
+
+
+def _eval_kwargs(reference="Alpha"):
+    return {
+        "input": {"turns": [{"text": "What is alpha?"}]},
+        "output": mmdocrag.transcript_output(_record()),
+        "expected_output": {"reference": reference, "answerable": True},
+    }
+
+
+def test_gallery_evaluator_scores_each_template_with_its_label_and_passes_the_model():
+    judge = _judge(
+        [
+            ("Expected output:", "true. Same meaning."),
+            ("User input:", "Somewhat grounded. Partly supported."),
+            ("User request:", "Relevant. It answers the question."),
+        ]
+    )
+
+    results = _evaluator(judge)(**_eval_kwargs())
+
+    values = {r.name: r.value for r in results}
+    assert values == {
+        "correctness_langfuse": 1.0,
+        "groundedness_langfuse": 0.5,
+        "relevance_langfuse": 1.0,
+    }
+    assert {r.metadata["label"] for r in results} == {"true", "Somewhat grounded", "Relevant"}
+    assert all(call["model"] == "deepseek-v4-pro" for call in judge.calls)
+    assert all(call["system"] == "" for call in judge.calls)
+
+
+def test_a_reply_that_does_not_start_with_a_label_gives_no_score_and_is_logged(tmp_path):
+    reasons = tmp_path / "reasons.jsonl"
+    judge = _judge(
+        [
+            ("Expected output:", "I believe it is correct"),
+            ("User input:", "Grounded"),
+            ("User request:", "Relevant"),
+        ]
+    )
+
+    results = _evaluator(judge, reasons)(**_eval_kwargs())
+
+    names = {r.name for r in results}
+    assert "correctness_langfuse" not in names
+    assert {"groundedness_langfuse", "relevance_langfuse"} <= names
+    logged = [json.loads(line) for line in reasons.read_text(encoding="utf-8").splitlines()]
+    correctness = next(row for row in logged if row["judge"] == "correctness_langfuse")
+    assert correctness["verdict"] is None
+    assert "does not start with a label" in correctness["reason"]
+
+
+def test_a_failing_call_gives_no_score_and_never_a_pass():
+    judge = _judge(
+        [
+            ("Expected output:", RuntimeError("gateway down")),
+            ("User input:", "Grounded"),
+            ("User request:", "Not relevant"),
+        ]
+    )
+
+    results = _evaluator(judge)(**_eval_kwargs())
+
+    values = {r.name: r.value for r in results}
+    assert "correctness_langfuse" not in values
+    assert values["relevance_langfuse"] == 0.0
+
+
+def test_correctness_is_skipped_without_a_gold_answer_and_the_others_still_run():
+    judge = _judge([("User input:", "Grounded"), ("User request:", "Relevant")])
+
+    results = _evaluator(judge)(**_eval_kwargs(reference=""))
+
+    assert {r.name for r in results} == {"groundedness_langfuse", "relevance_langfuse"}
+    assert not any("Expected output:" in call["user"] for call in judge.calls)
+
+
+def test_the_gallery_evaluator_needs_a_model():
+    with pytest.raises(RuntimeError, match="JUDGE_INPROC_MODEL"):
+        gallery.make_gallery_evaluator(model="", base_url="u", api_key="k", judge=_judge([]))
+
+
+def test_llm_settings_come_from_the_environment_and_refuse_when_unset():
+    assert gallery.llm_settings_from_env({"LLM_BASE_URL": " https://g ", "LLM_API_KEY": "k"}) == (
+        "https://g",
+        "k",
+    )
+    with pytest.raises(RuntimeError, match="LLM_BASE_URL"):
+        gallery.llm_settings_from_env({"LLM_BASE_URL": "", "LLM_API_KEY": "k"})
+
+
+# ----- RAGAS goal accuracy (optional) ----------------------------------------------------------
+
+
+class _Result:
+    def __init__(self, value, reason="ok"):
+        self.value = value
+        self.reason = reason
+
+
+class _Fake:
+    def __init__(self, value=None, error=None):
+        self.value = value
+        self.error = error
         self.calls = []
 
-    def get(self, path):
-        return {
-            "data": [
-                {"id": "ev-ground", "name": "Check Answer Groundedness"},
-                {"id": "ev-rel", "name": "Answer Relevance"},
-                {"id": "ev-other", "name": "Something else"},
-            ]
-        }
-
-    def post(self, path, body):
-        self.calls.append(("POST", path, body))
-        return {"id": "rule-1"}
-
-    def patch(self, path, body):
-        self.calls.append(("PATCH", path, body))
-        return {}
+    def score(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error:
+            raise self.error
+        return _Result(self.value)
 
 
-class _FakeRagas:
-    """Stands in for the in-process RAGAS item evaluator (no judge model)."""
+def test_goal_evaluator_scores_goal_accuracy_only():
+    goal = _Fake(1.0)
+    evaluate = ragas_mod.make_ragas_item_evaluator(goal=goal)
 
-    def __call__(self, *, input, output, expected_output, **_):
-        return [SimpleNamespace(name="goal_accuracy_ragas", value=1.0)]
+    results = evaluate(**_eval_kwargs())
 
-
-class _Score:
-    def __init__(self, name, value, updated_at=1):
-        self.name = name
-        self.value = value
-        self.updated_at = updated_at
+    assert {r.name: r.value for r in results} == {"goal_accuracy_ragas": 1.0}
+    assert len(goal.calls) == 1
 
 
-class _FakeApi:
-    def __init__(self, scores):
-        self.scores = self
-        self._scores = scores
+def test_goal_accuracy_is_not_scored_by_default_and_noise_and_correctness_are_gone():
+    assert not hasattr(ragas_mod, "NOISE_SCORE")
+    assert not hasattr(ragas_mod, "CORRECTNESS_SCORE")
+    names = {row[1] for row in mmdocrag.RUN_ROWS}
+    assert "noise_sensitivity_ragas" not in names
+    assert "correctness_ragas_fallback" not in names
+    assert "Check Answer Groundedness" not in names
 
-    def get_many(self, *, trace_id, limit, cursor):
-        from types import SimpleNamespace
 
-        return SimpleNamespace(
-            data=self._scores.get(trace_id, []), meta=SimpleNamespace(cursor=None)
-        )
+def test_a_failing_goal_judge_gives_no_score_and_is_logged(tmp_path):
+    reasons = tmp_path / "reasons.jsonl"
+    evaluate = ragas_mod.make_ragas_item_evaluator(
+        goal=_Fake(error=RuntimeError("gateway down")), reasons_path=reasons
+    )
+
+    results = evaluate(**_eval_kwargs())
+
+    assert results == []
+    assert "gateway down" in reasons.read_text(encoding="utf-8")
+
+
+# ----- the run against fakes -------------------------------------------------------------------
 
 
 class _FakeDataset:
@@ -364,199 +586,161 @@ class _FakeDataset:
         self.items = items
         self.fail = fail
         self.experiments = []
-        self.extra = []  # extra evaluations every item returns (template judges in these tests)
 
-    def run_experiment(self, *, name, task, evaluators, run_evaluators=(), **kwargs):
-        from types import SimpleNamespace
-
+    def run_experiment(
+        self, *, name, run_name, description, task, evaluators, max_concurrency, metadata
+    ):
         if self.fail:
             raise RuntimeError("experiment crashed")
         results = []
         for item in self.items:
             output = task(item=item)
-            evaluations = [
-                SimpleNamespace(name="citation_precision", value=1.0),
-                SimpleNamespace(name="tool_decision_correct", value=True),
-                *self.extra,
-            ]
-            results.append(
-                SimpleNamespace(
-                    item=item,
-                    output=output,
-                    evaluations=evaluations,
-                    trace_id="trace-7",
+            evaluations = []
+            for evaluator in evaluators:
+                evaluations.extend(
+                    evaluator(
+                        input=item.input,
+                        output=output,
+                        expected_output=item.expected_output,
+                        metadata=item.metadata,
+                    )
                 )
+            results.append(
+                SimpleNamespace(item=item, output=output, evaluations=evaluations, trace_id="t-7")
             )
         self.experiments.append(name)
         return SimpleNamespace(item_results=results)
 
 
 class _FakeLangfuse:
-    def __init__(self, dataset, scores):
+    def __init__(self, dataset):
         self._dataset = dataset
-        self.api = _FakeApi(scores)
+        self.flushed = 0
 
     def get_dataset(self, name):
         return self._dataset
 
     def flush(self):
-        pass
+        self.flushed += 1
 
 
 def _dataset_item(question_id):
     return SimpleNamespace(
         id=f"rag-generation-{question_id}",
+        input={"turns": [{"text": "What is alpha?"}]},
+        expected_output={
+            "expected_source": "document",
+            "answerable": True,
+            "gold_documents": ["report-a.pdf"],
+            "reference": "Alpha",
+        },
         metadata={"question_id": question_id, "type": "table"},
     )
 
 
-def test_run_disables_the_rule_again_and_writes_local_and_server_scores(tmp_path):
-    dataset = _FakeDataset([_dataset_item("mmdoc-0007")])
-    ragas = _FakeRagas()
-    server = [
-        _Score("Check Answer Groundedness", "true"),
-        _Score("Answer Relevance", "unknown"),
-    ]
-    client = _FakeLangfuse(dataset, {"trace-7": server})
-    http = _FakeHttp()
-    records = {"mmdoc-0007": _record()}
-    out = tmp_path / "items.jsonl"
+def _gallery_stub(**_):
+    """A gallery evaluator stand-in: three fixed gallery scores with their labels."""
 
+    def evaluate(**_kwargs):
+        return [
+            SimpleNamespace(name="correctness_langfuse", value=1.0, metadata={"label": "true"}),
+            SimpleNamespace(
+                name="groundedness_langfuse", value=0.5, metadata={"label": "Somewhat grounded"}
+            ),
+            SimpleNamespace(name="relevance_langfuse", value=1.0, metadata={"label": "Relevant"}),
+        ]
+
+    return evaluate
+
+
+def test_run_writes_one_row_per_question_with_the_gallery_scores_and_labels(tmp_path):
     from langfuse_eval.rag_generation import mmdocrag_run
 
+    dataset = _FakeDataset([_dataset_item("mmdoc-0007")])
+    out = tmp_path / "items.jsonl"
+
     summary = mmdocrag_run.run_generation(
-        client=client,
-        http=http,
+        client=_FakeLangfuse(dataset),
         questions=[_question()],
-        records=records,
+        records={"mmdoc-0007": _record()},
         run_name="mmdocrag-generation__t",
         reasons_path=tmp_path / "reasons.jsonl",
         out_path=out,
-        judge_model="deepseek-v4.1-flash",
-        wait_timeout_s=0,
-        ragas_evaluator=ragas,
+        judge_model="deepseek-v4-pro",
+        gallery_evaluator=_gallery_stub(),
     )
 
-    assert summary["rule_disabled"] is True
-    assert http.calls[0][0] == "POST"
-    assert http.calls[0][2]["filter"][1]["value"] == ["ds-1"]
-    assert http.calls[-1] == ("PATCH", "/api/public/v2/evaluation-rules/rule-1", {"enabled": False})
     (row,) = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
     assert row["question_id"] == "mmdoc-0007"
-    assert row["scores"]["Check Answer Groundedness"] == 1.0
-    assert "Answer Relevance" not in row["scores"]
+    assert row["scores"]["correctness_langfuse"] == 1.0
+    assert row["scores"]["groundedness_langfuse"] == 0.5
+    assert row["scores"]["relevance_langfuse"] == 1.0
+    assert row["labels"]["groundedness_langfuse"] == "Somewhat grounded"
     assert row["scores"]["citation_precision"] == 1.0
+    assert "goal_accuracy_ragas" not in row["scores"]
     assert row["usage"]["input_tokens"] == 250
+    assert summary["gallery_scores_missing_items"] == 0
+    assert summary["goal_accuracy"] is False
+    assert dataset.experiments == ["mmdocrag-generation__t"]
 
 
-def test_run_still_disables_the_rule_when_the_experiment_fails(tmp_path):
-    client = _FakeLangfuse(_FakeDataset([_dataset_item("mmdoc-0007")], fail=True), {})
-    http = _FakeHttp()
-
+def test_run_makes_no_server_rule_and_no_http_call(tmp_path):
     from langfuse_eval.rag_generation import mmdocrag_run
+
+    assert not hasattr(mmdocrag_run, "LangfuseHttp")
+    assert not hasattr(mmdocrag_run, "create_rule")
+    assert not hasattr(mmdocrag_run, "wait_for_server_scores")
+    assert not hasattr(mmdocrag, "rule_payload")
+
+    out = tmp_path / "items.jsonl"
+    mmdocrag_run.run_generation(
+        client=_FakeLangfuse(_FakeDataset([_dataset_item("mmdoc-0007")])),
+        questions=[_question()],
+        records={"mmdoc-0007": _record()},
+        run_name="r",
+        reasons_path=tmp_path / "r.jsonl",
+        out_path=out,
+        judge_model="deepseek-v4-pro",
+        gallery_evaluator=_gallery_stub(),
+    )
+
+    assert out.exists()
+
+
+def test_run_still_fails_cleanly_when_the_experiment_fails(tmp_path):
+    from langfuse_eval.rag_generation import mmdocrag_run
+
+    client = _FakeLangfuse(_FakeDataset([_dataset_item("mmdoc-0007")], fail=True))
 
     with pytest.raises(RuntimeError, match="experiment crashed"):
         mmdocrag_run.run_generation(
             client=client,
-            http=http,
             questions=[_question()],
             records={"mmdoc-0007": _record()},
-            run_name="mmdocrag-generation__t",
+            run_name="r",
             reasons_path=tmp_path / "r.jsonl",
             out_path=tmp_path / "items.jsonl",
-            judge_model="deepseek-v4.1-flash",
-            wait_timeout_s=0,
-            ragas_evaluator=_FakeRagas(),
+            judge_model="deepseek-v4-pro",
+            gallery_evaluator=_gallery_stub(),
         )
-
-    assert http.calls[-1] == ("PATCH", "/api/public/v2/evaluation-rules/rule-1", {"enabled": False})
+    assert not (tmp_path / "items.jsonl").exists()
 
 
 def test_run_refuses_to_start_when_a_question_has_no_recorded_turn(tmp_path):
     from langfuse_eval.rag_generation import mmdocrag_run
 
-    http = _FakeHttp()
     with pytest.raises(RuntimeError, match="no recorded agent turn"):
         mmdocrag_run.run_generation(
-            client=_FakeLangfuse(_FakeDataset([_dataset_item("mmdoc-0007")]), {}),
-            http=http,
+            client=_FakeLangfuse(_FakeDataset([_dataset_item("mmdoc-0007")])),
             questions=[_question()],
             records={},
             run_name="r",
             reasons_path=tmp_path / "r.jsonl",
             out_path=tmp_path / "i.jsonl",
-            judge_model="deepseek-v4.1-flash",
+            judge_model="deepseek-v4-pro",
+            gallery_evaluator=_gallery_stub(),
         )
-    assert http.calls == []
-
-
-def test_missing_evaluator_is_an_error_not_a_silent_skip():
-    from langfuse_eval.rag_generation import mmdocrag_run
-
-    class OnlyOne(_FakeHttp):
-        def get(self, path):
-            return {"data": [{"id": "ev-ground", "name": "Check Answer Groundedness"}]}
-
-    with pytest.raises(RuntimeError, match="Answer Relevance"):
-        mmdocrag_run.find_evaluator_ids(OnlyOne())
-
-
-class _ScriptedApi:
-    """A scores endpoint that returns the next scripted list on each call (the last one repeats)."""
-
-    def __init__(self, script):
-        self._script = list(script)
-        self.calls = 0
-        self.scores = self
-
-    def get_many(self, *, trace_id, limit, cursor):
-        self.calls += 1
-        data = self._script.pop(0) if len(self._script) > 1 else self._script[0]
-        return SimpleNamespace(data=data, meta=SimpleNamespace(cursor=None))
-
-
-def test_wait_polls_until_both_server_scores_exist_or_the_timeout_passes():
-    from langfuse_eval.rag_generation import mmdocrag_run
-
-    api = _ScriptedApi(
-        [
-            [_Score("Check Answer Groundedness", "true")],
-            [_Score("Check Answer Groundedness", "true"), _Score("Answer Relevance", "false")],
-        ]
-    )
-    client = SimpleNamespace(api=api)
-
-    found = mmdocrag_run.wait_for_server_scores(
-        client,
-        ["trace-7"],
-        poll_s=0,
-        timeout_s=1000,
-        now=lambda: 0.0,
-        sleep=lambda s: None,
-    )
-
-    assert found["trace-7"] == {"Check Answer Groundedness": 1.0, "Answer Relevance": 0.0}
-    assert api.calls == 2
-
-
-def test_an_unknown_verdict_counts_as_run_so_the_wait_ends_at_once():
-    from langfuse_eval.rag_generation import mmdocrag_run
-
-    api = _ScriptedApi(
-        [[_Score("Check Answer Groundedness", "true"), _Score("Answer Relevance", "unknown")]]
-    )
-
-    found = mmdocrag_run.wait_for_server_scores(
-        SimpleNamespace(api=api),
-        ["trace-7"],
-        poll_s=0,
-        timeout_s=1000,
-        now=lambda: 0.0,
-        sleep=lambda s: None,
-    )
-
-    assert found["trace-7"] == {"Check Answer Groundedness": 1.0, "Answer Relevance": None}
-    assert api.calls == 1
+    assert not (tmp_path / "i.jsonl").exists()
 
 
 def test_cli_run_refuses_to_start_without_the_judge_model(monkeypatch, tmp_path):
@@ -602,31 +786,25 @@ def test_stratified_ids_take_all_of_a_small_type_and_are_seeded():
 
 
 def test_run_scores_in_batches_and_resumes_after_the_finished_question(tmp_path):
-    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
-    http = _FakeHttp()
-    client = _FakeLangfuse(dataset, {"trace-7": []})
-    out = tmp_path / "items.jsonl"
-    done = {"question_id": "mmdoc-0007", "verdicts": {}, "scores": {}}
-    out.write_text(json.dumps(done) + "\n", encoding="utf-8")
-
     from langfuse_eval.rag_generation import mmdocrag_run
 
+    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
+    out = tmp_path / "items.jsonl"
+    out.write_text(json.dumps({"question_id": "mmdoc-0007", "scores": {}}) + "\n", encoding="utf-8")
+
     summary = mmdocrag_run.run_generation(
-        client=client,
-        http=http,
+        client=_FakeLangfuse(dataset),
         questions=[_question(id="mmdoc-0007"), _question(id="mmdoc-0008")],
         records={"mmdoc-0007": _record(), "mmdoc-0008": _record()},
         run_name="mmdocrag-generation__t",
         reasons_path=tmp_path / "r.jsonl",
         out_path=out,
-        judge_model="deepseek-v4.1-flash",
-        wait_timeout_s=0,
-        ragas_evaluator=_FakeRagas(),
+        judge_model="deepseek-v4-pro",
+        gallery_evaluator=_gallery_stub(),
         batch_size=1,
     )
 
     assert dataset.experiments == ["mmdocrag-generation__t"]
-    assert [call[0] for call in http.calls] == ["POST", "PATCH"]
     assert summary["scored_this_invocation"] == 1
     assert summary["skipped_already_done"] == 1
     assert summary["items"] == 2
@@ -634,33 +812,30 @@ def test_run_scores_in_batches_and_resumes_after_the_finished_question(tmp_path)
     assert [json.loads(line)["question_id"] for line in lines] == ["mmdoc-0007", "mmdoc-0008"]
 
 
-def test_run_with_batch_size_one_creates_and_disables_one_rule_per_question(tmp_path):
-    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
-    http = _FakeHttp()
-
+def test_run_with_batch_size_one_is_one_experiment_and_one_append_per_question(tmp_path):
     from langfuse_eval.rag_generation import mmdocrag_run
 
+    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
+    out = tmp_path / "items.jsonl"
+
     summary = mmdocrag_run.run_generation(
-        client=_FakeLangfuse(dataset, {"trace-7": []}),
-        http=http,
+        client=_FakeLangfuse(dataset),
         questions=[_question(id="mmdoc-0007"), _question(id="mmdoc-0008")],
         records={"mmdoc-0007": _record(), "mmdoc-0008": _record()},
         run_name="mmdocrag-generation__t",
         reasons_path=tmp_path / "r.jsonl",
-        out_path=tmp_path / "items.jsonl",
-        judge_model="deepseek-v4.1-flash",
-        wait_timeout_s=0,
-        ragas_evaluator=_FakeRagas(),
+        out_path=out,
+        judge_model="deepseek-v4-pro",
+        gallery_evaluator=_gallery_stub(),
         batch_size=1,
     )
 
-    assert [call[0] for call in http.calls] == ["POST", "PATCH", "POST", "PATCH"]
-    assert all(call[2] == {"enabled": False} for call in http.calls if call[0] == "PATCH")
-    assert summary["rule_ids"] == ["rule-1", "rule-1"]
+    assert len(dataset.experiments) == 2
     assert summary["scored_this_invocation"] == 2
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 2
 
 
-def test_cli_run_accepts_the_subset_and_batch_options(tmp_path):
+def test_cli_run_accepts_the_subset_batch_and_goal_options(tmp_path):
     from langfuse_eval import cli
 
     log = str(tmp_path / "log.jsonl")
@@ -676,205 +851,24 @@ def test_cli_run_accepts_the_subset_and_batch_options(tmp_path):
             "260",
             "--batch-size",
             "2",
+            "--goal-accuracy",
         ]
     )
 
     assert (args.per_type, args.seed, args.batch_size) == (8, 260, 2)
+    assert args.goal_accuracy is True
     default = cli.build_parser().parse_args(["mmdocrag-generation", "run", "--agent-log", log])
     assert (default.per_type, default.seed, default.batch_size) == (None, 260, 1)
+    assert default.goal_accuracy is False
 
 
-def test_report_names_the_subset_with_its_per_type_counts_and_seed():
-    items = [_item("mmdoc-1", "factual"), _item("mmdoc-2", "table"), _item("mmdoc-3", "table")]
-
-    text = mmdocrag.render_report(
-        items, judge_model="deepseek-v4.1-flash", total_questions=72, subset_seed=260
-    )
-
-    assert (
-        "Subset: 3 of 72 questions, stratified by type (2 table, 0 multi_section, 1 factual" in text
-    )
-    assert "seed 260" in text
-    assert "LLM-judged, not human-checked" in text
-
-
-def test_fetch_templates_reads_the_two_server_prompts_and_refuses_a_missing_one():
-    from langfuse_eval.rag_generation import mmdocrag_judges
-
-    class _Http:
-        def __init__(self, names):
-            self.names = names
-
-        def get(self, path):
-            assert path == "/api/public/v2/evaluators"
-            return {
-                "data": [
-                    {
-                        "name": name,
-                        "prompt": [{"role": "user", "content": f"T {name} {{{{answer}}}}"}],
-                    }
-                    for name in self.names
-                ]
-            }
-
-    templates = mmdocrag_judges.fetch_templates(
-        _Http(["Check Answer Groundedness", "Answer Relevance", "Something else"])
-    )
-    assert set(templates) == {"Check Answer Groundedness", "Answer Relevance"}
-    assert templates["Answer Relevance"].startswith("T Answer Relevance")
-    with pytest.raises(RuntimeError, match="template not found"):
-        mmdocrag_judges.fetch_templates(_Http(["Answer Relevance"]))
-
-
-def test_render_fills_the_three_variables_once_and_does_not_reread_values():
-    from langfuse_eval.rag_generation.mmdocrag_judges import render
-
-    text = render(
-        "Q: {{question}} C: {{context}} A: {{answer}}",
-        question="x {{answer}}",
-        context="ctx",
-        answer="ans",
-    )
-    assert text == "Q: x {{answer}} C: ctx A: ans"
-
-
-def test_server_fields_follow_the_server_mapping_with_one_line_per_tool_result():
-    from langfuse_eval.rag_generation.mmdocrag_judges import NO_CONTEXT, server_fields
-
-    output = mmdocrag.transcript_output(_record())
-    question, answer, context = server_fields({"turns": [{"text": "What is alpha?"}]}, output)
-
-    assert question == "What is alpha?"
-    assert answer == output["transcript"]["turns"][0]["answer"]
-    assert RESULT_TEXT in context
-    empty = {"transcript": {"turns": [{"answer": "", "tool_calls": []}]}}
-    assert server_fields({"turns": [{"text": "q"}]}, empty)[2] == NO_CONTEXT
-
-
-def test_template_evaluator_scores_each_template_and_an_error_is_no_verdict():
-    from langfuse_eval.rag_generation.mmdocrag_judges import make_template_evaluator
-
-    seen = []
-
-    def fake_judge(system, user, *, model, base_url, api_key):
-        seen.append((system, user, model))
-        if "Answer relevance" in user:
-            raise RuntimeError("gateway down")
-        return "true. The claim is in the tool result."
-
-    evaluator = make_template_evaluator(
-        {
-            "Check Answer Groundedness": "G {{answer}}",
-            "Answer Relevance": "Answer relevance {{answer}}",
-        },
-        model="deepseek-v4-pro",
-        base_url="https://gateway.example",
-        api_key="k",
-        judge=fake_judge,
-    )
-    results = evaluator(
-        input={"turns": [{"text": "q"}]},
-        output=mmdocrag.transcript_output(_record()),
-        expected_output=None,
-    )
-
-    by_name = {r.name: r.value for r in results}
-    assert by_name == {"Check Answer Groundedness": "true", "Answer Relevance": "error"}
-    assert [model for _, _, model in seen] == ["deepseek-v4-pro", "deepseek-v4-pro"]
-    assert all(system == "" for system, _, _ in seen)
-
-
-def test_template_run_makes_no_rule_and_counts_only_verdict_words_as_present(tmp_path):
-    dataset = _FakeDataset([_dataset_item("mmdoc-0007"), _dataset_item("mmdoc-0008")])
-    dataset.extra = [
-        SimpleNamespace(name="Check Answer Groundedness", value="true"),
-        SimpleNamespace(name="Answer Relevance", value="error"),
-    ]
-    http = _FakeHttp()
-    out = tmp_path / "items.jsonl"
-
-    from langfuse_eval.rag_generation import mmdocrag_run
-
-    summary = mmdocrag_run.run_generation(
-        client=_FakeLangfuse(dataset, {}),
-        http=http,
-        questions=[_question(id="mmdoc-0007"), _question(id="mmdoc-0008")],
-        records={"mmdoc-0007": _record(), "mmdoc-0008": _record()},
-        run_name="mmdocrag-generation__full72__v4-pro",
-        reasons_path=tmp_path / "r.jsonl",
-        out_path=out,
-        judge_model="deepseek-v4-pro",
-        ragas_evaluator=_FakeRagas(),
-        template_judges=True,
-        template_evaluator=lambda **_: [],
-    )
-
-    assert http.calls == []
-    assert summary["judges"] == "template-in-process"
-    assert summary["rule_ids"] == []
-    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
-    assert len(rows) == 2
-    for row in rows:
-        assert row["verdicts"] == {"Check Answer Groundedness": 1.0}
-        assert row["scores"]["Check Answer Groundedness"] == 1.0
-    assert summary["server_scores_missing_items"] == 2
-
-
-def test_template_rows_are_labelled_as_in_process_template_judges():
-    items = [_item("mmdoc-1", "table", **{"Check Answer Groundedness": 1.0})]
-
-    text = mmdocrag.render_report(
-        items, judge_model="deepseek-v4-pro", total_questions=1, template_judges=True
-    )
-
-    assert "run in-process" in text
-    assert "`deepseek-v4-pro` (in-process, template text)" in text
-    assert "server evaluators are bound to `deepseek-v4.1-flash`" in text
-
-
-def test_comparison_counts_differing_verdicts_on_shared_questions_only():
-    flash = [
-        _item("mmdoc-1", "table", **{"Check Answer Groundedness": 1.0, "goal_accuracy_ragas": 0.5}),
-        _item("mmdoc-2", "table", **{"Check Answer Groundedness": 1.0}),
-        _item("mmdoc-9", "table", **{"Check Answer Groundedness": 0.0}),
-    ]
-    pro = [
-        _item("mmdoc-1", "table", **{"Check Answer Groundedness": 0.0, "goal_accuracy_ragas": 0.9}),
-        _item("mmdoc-2", "table", **{"Check Answer Groundedness": 1.0}),
-    ]
-
-    text = mmdocrag.render_comparison(flash, pro, flash_label="flash", pro_label="pro")
-
-    assert "2 questions scored by both judges" in text
-    row = next(line for line in text.splitlines() if line.startswith("| Faithfulness"))
-    assert "| 2 | 1.000 | 0.500 | -0.500 | 1 of 2 |" in row
-    goal = next(line for line in text.splitlines() if line.startswith("| Goal accuracy"))
-    assert "| 1 | 0.500 | 0.900 | +0.400 | 1 of 1 |" in goal
-
-
-def test_cli_run_and_report_expose_the_template_and_compare_options(tmp_path):
+def test_cli_report_has_no_template_flag_and_keeps_the_compare_options(tmp_path):
     from langfuse_eval import cli
 
-    parser = cli.build_parser()
-    run = parser.parse_args(
-        [
-            "mmdocrag-generation",
-            "run",
-            "--agent-log",
-            str(tmp_path / "l.jsonl"),
-            "--template-judges",
-        ]
+    report = cli.build_parser().parse_args(
+        ["mmdocrag-generation", "report", "--compare-items", str(tmp_path / "flash.jsonl")]
     )
-    assert run.template_judges is True
-    report = parser.parse_args(
-        [
-            "mmdocrag-generation",
-            "report",
-            "--template-judges",
-            "--compare-items",
-            str(tmp_path / "flash.jsonl"),
-        ]
-    )
-    assert report.template_judges is True
+
+    assert not hasattr(report, "template_judges")
     assert report.compare_items == tmp_path / "flash.jsonl"
     assert report.compare_label == "deepseek-v4.1-flash"
