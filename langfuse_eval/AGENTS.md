@@ -455,39 +455,54 @@ machine (a permission-denied junction); set
 
 ### MMDocRAG generation (`rag_generation/mmdocrag*.py`, issue #260, phase B)
 
-- Gold answer: the benchmark's `answer_short` (a plain string, e.g. `['46', '27', '64']`), written
-  as `reference` in `questions.yaml` and as `expected_output.reference` of the NEW dataset
-  `simxai/rag-generation-mmdocrag` (items `rag-generation-mmdoc-NNNN`). The retrieval dataset
-  `simxai/rag-retrieval-mmdocrag` is untouched. `answer_interleaved` (long form) is not used.
+- Gold answer: the benchmark's `answer_short`, written as `reference` in `questions.yaml` and as
+  `expected_output.reference` of the NEW dataset `simxai/rag-generation-mmdocrag` (items
+  `rag-generation-mmdoc-NNNN`). The retrieval dataset `simxai/rag-retrieval-mmdocrag` is untouched.
+  `answer_interleaved` (long form) is not used.
 - Fixed settings: RAG on, scope `eval-mmdocrag-vlm-structure`, hybrid, top_k 10, `RAG_RERANKER=none`.
-  The reranker is never run (known problem, #260 comment). RAG is on only for document questions;
-  the XAI scenarios are not part of this run.
-- Order: `rag-retrieval agent-run --questions <questions.yaml> --scope eval-mmdocrag-vlm-structure
-  --out <log.jsonl>` (the real agent, one subprocess; each record keeps `answer`, the searches with
-  `result_text` (the tool text the model read), `retrieval_ms`, `usage` (provider tokens, `reported`
-  false when the endpoint gives none), `retrieval_s`, `elapsed_s`). Then
-  `mmdocrag-generation sync|run|report`: `sync` upserts the dataset; `run` makes one Langfuse
-  experiment over the RECORDED turns (no agent call), with local deterministic scores, in-process
-  RAGAS (`correctness_ragas_fallback`, `goal_accuracy_ragas`, `noise_sensitivity_ragas`), and the
-  existing server judges `Check Answer Groundedness` and `Answer Relevance` through an evaluation rule
-  created for this dataset only (root observations, datasetId filter). The rule is disabled in a
-  `finally`. `report` writes the Markdown table (mean and 95% bootstrap CI, by type, tokens and seconds
-  per turn). `JUDGE_INPROC_MODEL` must be set (the launcher pins `deepseek-v4.1-flash`).
-- The experiment output is shaped as the SIMXAI transcript (`transcript.turns[].answer`,
-  `tool_calls[].result` = tool text), because the existing server evaluators map exactly those paths.
-  Do not change that shape without updating the evaluators' variable mappings.
-- No Langfuse "Check Correctness" evaluator: its template prompt is not in the repo or the public API
-  (`/api/public/v2/evaluators` lists only our own evaluators). Correctness is the RAGAS
-  `AnswerCorrectness` fallback (factuality only, no embeddings), labelled as the fallback.
-- The public API is in `events_only` mode: `/api/public/scores`, `/api/public/traces` and
-  `/api/public/dataset-run-items` return 404. Score reads go through the SDK
-  (`client.api.scores.get_many(trace_id=...)`), which works. Rules use
-  `/api/public/v2/evaluation-rules` (POST, PATCH `enabled`).
-- Items are in `results/rag_retrieval/mmdocrag-generation-items.jsonl` (git-ignored); `report --out`
-  writes the committed table. A run whose items are fewer than the questions is partial: say so.
-- `run --per-type N --seed S` scores a stratified subset (all of a type with fewer than N). `run
-  --batch-size` (default 1) makes one experiment, one rule and one append per batch, and skips the
-  question ids already in `--out`: after a memory kill, re-run the SAME command (same `--stamp`,
-  `--out`). A kill mid-batch leaves that batch's rule enabled: list rules and disable any
-  `#260 MMDocRAG generation (temporary ...` rule that is still on.
-- Unknown server verdicts count as present (the wait ends) but are never scored as a pass.
+  The reranker is never run (known problem, #260 comment). RAG is on only for document questions.
+- Order: `rag-retrieval agent-run` records the real agent turns (unchanged). Then
+  `mmdocrag-generation sync|run|report`. `run` makes one Langfuse experiment per batch over the
+  RECORDED turns (no agent call). It creates no evaluation rule and waits for no server judge.
+- Item scores: deterministic ones (citations, tool decision, confusion, tokens, seconds) plus three
+  Langfuse gallery templates (v4.77.0), run in-process by `JUDGE_INPROC_MODEL` (`deepseek-v4-pro`
+  for phase B), LLM-judged, not human-checked:
+  - `correctness_langfuse` (Check Correctness): `assistant_output` = the agent's answer,
+    `expected_output` = the gold reference.
+  - `groundedness_langfuse` (Check Answer Groundedness): `input` = the question, `output` = the
+    answer, `context` = the tool results, one line per result (`(no tool results)` if none).
+  - `relevance_langfuse` (Check Answer Relevance): `user_input` = the question, `assistant_output`
+    = the answer.
+- Template text: `rag_generation/mmdocrag_gallery_templates.py`, copied verbatim from the Langfuse
+  4.77.0 gallery (extracted from the web bundle, not retyped). The tests pin SHA-256 digests of the
+  three texts. The gallery text has no output-format line, so `mmdocrag_gallery.py` appends one
+  (the server adds its own). The mapping, label parsing and scores are in `mmdocrag_gallery.py`.
+- Strict parsing: the reply must START with one of the template's labels (whole word,
+  case-insensitive). Anything else is an error: no score, never a pass, and a reason line in the
+  reasons log. Scores: correctness `true` 1 / `false` 0; groundedness `Grounded` 1, `Somewhat
+  grounded` 0.5, `Not grounded` 0; relevance `Relevant` 1, `Somewhat relevant` 0.5, `Not relevant` 0.
+  An item without a gold reference gets no correctness score.
+- Not used in phase B: the server evaluators named `Check Answer Groundedness` and `Answer Relevance`
+  (they hold older SIMXAI rubrics and are bound to `deepseek-v4.1-flash`). The earlier note that no
+  Check Correctness template was available was wrong: the template is in the 4.77.0 gallery.
+- Dropped from phase B: RAGAS `AnswerCorrectness` (`correctness_ragas_fallback`) and RAGAS
+  `NoiseSensitivity`. Noise took about 83% of the judge time (one call per claim and passage). Gold
+  precision and citation precision stay as the cheap retrieval-noise signals. `goal_accuracy_ragas`
+  (RAGAS `AgentGoalAccuracyWithoutReference`, `mmdocrag_ragas.py`) runs only with
+  `run --goal-accuracy` (off by default).
+- `JUDGE_INPROC_MAX_TOKENS` defaults to 32000 in `judge_inprocess.py` (read at import). A
+  `deepseek-v4-pro` reply that needs more fails with "output is incomplete due to max_tokens", costs
+  about 32k tokens (roughly 170 to 200 s), and gives no score. Phase B runs set 64000 in the env.
+- Subsets and resume: `run --per-type N --seed S` scores a stratified subset (seed default 260).
+  `--batch-size` (default 1) makes one experiment and one append per batch. After a kill, re-run the
+  SAME command (same `--out` and `--stamp`): finished question ids are skipped. No rule exists, so
+  nothing is left enabled.
+- Outputs (git-ignored): `results/rag_retrieval/mmdocrag-generation-items.jsonl` holds one row per
+  question (scores, labels, usage, seconds) and the reasons log sits beside it. `report` writes the
+  Markdown table (mean and 95% bootstrap interval, by type, tokens and seconds per turn).
+  `report --compare-items` compares two judges on the questions both scored.
+- Verdicts other than the labels, and failed calls, are never counted as a pass; a missing score
+  leaves the item out of that metric's n.
+- `correctness.py` (the SIMXAI scenario correctness judge) has a `CHECK_CORRECTNESS_TEMPLATE`
+  labelled as the 4.77.0 text, but it uses single braces (`{assistant_output}`) and so differs from
+  the extracted gallery text (`{{assistant_output}}`). Phase B does not use it; it is unchanged here.

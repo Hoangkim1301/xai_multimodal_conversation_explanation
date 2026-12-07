@@ -1,6 +1,6 @@
 # MMDocRAG generation results (issue #260, phase B)
 
-Judge model: `deepseek-v4.1-flash` for every LLM-judged row. LLM-judged, not human-checked; no judge calibration was run. Verdicts `unknown` are excluded, never counted as a pass.
+**Superseded (not a phase B result).** These numbers are from the earlier flash run, which used the server evaluators `Check Answer Groundedness` and `Answer Relevance` (bound to `deepseek-v4.1-flash`) and RAGAS `AnswerCorrectness` for correctness. Phase B now uses the Langfuse gallery templates (Check Correctness, Check Answer Groundedness, Check Answer Relevance; v4.77.0) run in-process by `deepseek-v4-pro`, with RAGAS goal accuracy only on request and no noise metric. No gallery-judge results are in this file yet. LLM-judged, not human-checked; no judge calibration was run. A reply that does not start with a label is never counted as a pass.
 
 Setup: the real agent (`qwen-3.8-27b`), RAG on, scope `eval-mmdocrag-vlm-structure` (VLM parse, structure chunker, 6 documents), hybrid retriever, top_k 10, reranker `none`. Gold answer: the MMDocRAG short answer. Subset: 24 of 72 questions, stratified by type (8 table, 8 multi_section, 8 factual; seed 260).
 
@@ -14,7 +14,6 @@ Cells are mean [95% bootstrap interval] (n = items that carry the score).
 | Faithfulness (Langfuse Check Answer Groundedness) | `deepseek-v4.1-flash` | 83.3% [66.7%, 95.8%] (n=24) | 75.0% [37.5%, 100.0%] (n=8) | 87.5% [62.5%, 100.0%] (n=8) | 87.5% [62.5%, 100.0%] (n=8) |
 | Answer relevance (Langfuse Check Answer Relevance) | `deepseek-v4.1-flash` | 100.0% [100.0%, 100.0%] (n=21) | 100.0% [100.0%, 100.0%] (n=6) | 100.0% [100.0%, 100.0%] (n=7) | 100.0% [100.0%, 100.0%] (n=8) |
 | Goal accuracy (RAGAS AgentGoalAccuracyWithoutReference) | `deepseek-v4.1-flash` | 79.2% [62.5%, 95.8%] (n=24) | 75.0% [37.5%, 100.0%] (n=8) | 75.0% [37.5%, 100.0%] (n=8) | 87.5% [62.5%, 100.0%] (n=8) |
-| Noise sensitivity (RAGAS NoiseSensitivity, lower is better) | `deepseek-v4.1-flash` | 0.39 [0.26, 0.54] (n=23) | 0.48 [0.19, 0.72] (n=8) | 0.46 [0.17, 0.75] (n=7) | 0.24 [0.06, 0.44] (n=8) |
 | Citation precision | none | 100.0% [100.0%, 100.0%] (n=13) | 100.0% [100.0%, 100.0%] (n=3) | 100.0% [100.0%, 100.0%] (n=5) | 100.0% [100.0%, 100.0%] (n=5) |
 | Citation gold precision | none | 96.2% [88.5%, 100.0%] (n=13) | 83.3% [50.0%, 100.0%] (n=3) | 100.0% [100.0%, 100.0%] (n=5) | 100.0% [100.0%, 100.0%] (n=5) |
 | Citation recall | none | 54.2% [33.3%, 75.0%] (n=24) | 37.5% [12.5%, 75.0%] (n=8) | 62.5% [25.0%, 100.0%] (n=8) | 62.5% [25.0%, 87.5%] (n=8) |
