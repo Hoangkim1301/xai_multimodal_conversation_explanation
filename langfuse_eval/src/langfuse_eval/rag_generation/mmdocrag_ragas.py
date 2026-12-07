@@ -1,14 +1,17 @@
 """In-process RAGAS judges for the MMDocRAG generation run (issue #260, phase B). LLM-judged.
 
-Three item scores, all judged by ``JUDGE_INPROC_MODEL`` on the gateway (``judge_llm``):
+Two item scores, both judged by ``JUDGE_INPROC_MODEL`` on the gateway (``judge_llm``):
 
 * ``correctness_ragas_fallback``: RAGAS ``AnswerCorrectness`` against the benchmark's gold answer,
   factuality only (weights 1.0 / 0.0, no embeddings). This is the FALLBACK for the Langfuse
   "Check Correctness" template, which could not be created here (no template prompt is available
   from the repo or the Langfuse API). Labelled as the fallback in every table.
 * ``goal_accuracy_ragas``: RAGAS ``AgentGoalAccuracyWithoutReference`` over the transcript.
-* ``noise_sensitivity_ragas``: RAGAS ``NoiseSensitivity`` (mode relevant) against the gold answer,
-  with the passages the search returned as contexts. Only for turns that searched.
+
+RAGAS ``NoiseSensitivity`` was dropped from the phase B metrics (user decision): it made one judge
+call per claim and passage and took about 83% of the judge time, and correctness and groundedness
+already cover the answer. Gold precision and citation precision remain as the cheap signals of
+retrieval noise.
 
 A metric that raises gives no score for that item and a ``judge error`` line in the reasons log,
 never a pass. The metric objects are injectable so tests run without a network.
@@ -25,28 +28,20 @@ from typing import Any
 from langfuse import Evaluation
 
 from langfuse_eval.judge_inprocess import _append_reason, _input_fingerprint
-from langfuse_eval.rag_generation.metrics import collect_evidence
-from langfuse_eval.rag_generation.ragas_scores import passage_contexts
 from langfuse_eval.ragas_judges import _off_loop, judge_llm, ragas_messages
 
 CORRECTNESS_SCORE = "correctness_ragas_fallback"
 GOAL_SCORE = "goal_accuracy_ragas"
-NOISE_SCORE = "noise_sensitivity_ragas"
 CORRECTNESS_WEIGHTS = (1.0, 0.0)
 
 
-def _build_metrics() -> tuple[Any, Any, Any, str]:
+def _build_metrics() -> tuple[Any, Any, str]:
     llm, model = judge_llm()
-    from ragas.metrics.collections import (
-        AgentGoalAccuracyWithoutReference,
-        AnswerCorrectness,
-        NoiseSensitivity,
-    )
+    from ragas.metrics.collections import AgentGoalAccuracyWithoutReference, AnswerCorrectness
 
     return (
         AnswerCorrectness(llm=llm, weights=list(CORRECTNESS_WEIGHTS)),
         AgentGoalAccuracyWithoutReference(llm=llm),
-        NoiseSensitivity(llm=llm, mode="relevant"),
         model,
     )
 
@@ -74,21 +69,18 @@ def make_ragas_item_evaluator(
     *,
     correctness: Any = None,
     goal: Any = None,
-    noise: Any = None,
     reasons_path: Path | None = None,
 ) -> Any:
-    """Item evaluator returning the three LLM-judged RAGAS scores (metrics injectable)."""
+    """Item evaluator returning the two LLM-judged RAGAS scores (metrics injectable)."""
     model = "injected"
-    if correctness is None or goal is None or noise is None:
-        correctness, goal, noise, model = _build_metrics()
+    if correctness is None or goal is None:
+        correctness, goal, model = _build_metrics()
 
     def evaluate(*, input: Any, output: Any, expected_output: Any, **_: Any) -> list[Evaluation]:
         expected = _as_map(expected_output)
         question = _question_of(input, output)
         answer = str(_as_map(output).get("answer") or "")
         reference = str(expected.get("reference") or "")
-        evidence = collect_evidence(output)
-        contexts = passage_contexts(evidence.passages)
         fingerprint = _input_fingerprint(input)
         results: list[Evaluation] = []
 
@@ -106,7 +98,6 @@ def make_ragas_item_evaluator(
                         "input_fingerprint": fingerprint,
                         "question": question[:200],
                         "answer": answer,
-                        "passages": contexts,
                         "judge": name,
                         "model": model,
                         "verdict": value if usable else None,
@@ -130,15 +121,6 @@ def make_ragas_item_evaluator(
                 reference=reference,
             )
         run_metric(GOAL_SCORE, goal, user_input=ragas_messages(output))
-        if reference and contexts and answer.strip():
-            run_metric(
-                NOISE_SCORE,
-                noise,
-                user_input=question,
-                response=answer,
-                reference=reference,
-                retrieved_contexts=contexts,
-            )
         return results
 
     return evaluate

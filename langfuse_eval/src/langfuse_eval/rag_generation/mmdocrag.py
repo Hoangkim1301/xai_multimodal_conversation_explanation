@@ -8,7 +8,7 @@ Groundedness / Check Answer Relevance evaluators (which map ``$.transcript.turns
 unchanged. The experiment task only returns these outputs; it never calls the agent.
 
 Items live in ``simxai/rag-generation-mmdocrag`` (ids ``rag-generation-mmdoc-NNNN``). The expected
-output carries the benchmark's gold answer as ``reference``, for the correctness and noise metrics.
+output carries the benchmark's gold answer as ``reference``, for the correctness metric.
 """
 
 from __future__ import annotations
@@ -252,12 +252,6 @@ RUN_ROWS: tuple[tuple[str, str, bool, str], ...] = (
     ("Faithfulness (Langfuse Check Answer Groundedness)", "Check Answer Groundedness", True, "LLM"),
     ("Answer relevance (Langfuse Check Answer Relevance)", "Answer Relevance", True, "LLM"),
     ("Goal accuracy (RAGAS AgentGoalAccuracyWithoutReference)", "goal_accuracy_ragas", True, "LLM"),
-    (
-        "Noise sensitivity (RAGAS NoiseSensitivity, lower is better)",
-        "noise_sensitivity_ragas",
-        False,
-        "LLM",
-    ),
     ("Citation precision", "citation_precision", True, "deterministic"),
     ("Citation gold precision", "citation_gold_precision", True, "deterministic"),
     ("Citation recall", "citation_recall", True, "deterministic"),

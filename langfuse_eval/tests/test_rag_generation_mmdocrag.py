@@ -198,9 +198,9 @@ class _Fake:
         return _Result(self.value)
 
 
-def test_ragas_evaluator_scores_correctness_goal_and_noise_with_the_gold_answer():
-    correctness, goal, noise = _Fake(0.5), _Fake(1.0), _Fake(0.25)
-    evaluate = ragas_mod.make_ragas_item_evaluator(correctness=correctness, goal=goal, noise=noise)
+def test_ragas_evaluator_scores_correctness_and_goal_with_the_gold_answer():
+    correctness, goal = _Fake(0.5), _Fake(1.0)
+    evaluate = ragas_mod.make_ragas_item_evaluator(correctness=correctness, goal=goal)
 
     results = evaluate(
         input={"turns": [{"text": "What is alpha?"}]},
@@ -210,13 +210,14 @@ def test_ragas_evaluator_scores_correctness_goal_and_noise_with_the_gold_answer(
     )
 
     values = {r.name: r.value for r in results}
-    assert values == {
-        "correctness_ragas_fallback": 0.5,
-        "goal_accuracy_ragas": 1.0,
-        "noise_sensitivity_ragas": 0.25,
-    }
+    assert values == {"correctness_ragas_fallback": 0.5, "goal_accuracy_ragas": 1.0}
     assert correctness.calls[0]["reference"] == "Alpha"
-    assert noise.calls[0]["retrieved_contexts"][0].startswith("[1] report-a.pdf")
+    assert "retrieved_contexts" not in goal.calls[0]
+
+
+def test_noise_sensitivity_is_no_longer_scored():
+    assert not hasattr(ragas_mod, "NOISE_SCORE")
+    assert "noise_sensitivity_ragas" not in {row[1] for row in mmdocrag.RUN_ROWS}
 
 
 def test_a_failing_judge_gives_no_score_and_is_logged_not_scored(tmp_path):
@@ -224,7 +225,6 @@ def test_a_failing_judge_gives_no_score_and_is_logged_not_scored(tmp_path):
     evaluate = ragas_mod.make_ragas_item_evaluator(
         correctness=_Fake(error=RuntimeError("gateway down")),
         goal=_Fake(1.0),
-        noise=_Fake(0.0),
         reasons_path=reasons,
     )
 
@@ -237,22 +237,6 @@ def test_a_failing_judge_gives_no_score_and_is_logged_not_scored(tmp_path):
 
     assert "correctness_ragas_fallback" not in {r.name for r in results}
     assert "gateway down" in reasons.read_text(encoding="utf-8")
-
-
-def test_noise_sensitivity_is_not_run_without_passages():
-    noise = _Fake(0.0)
-    evaluate = ragas_mod.make_ragas_item_evaluator(
-        correctness=_Fake(1.0), goal=_Fake(1.0), noise=noise
-    )
-
-    evaluate(
-        input={"turns": [{"text": "q"}]},
-        output=mmdocrag.transcript_output(_record(searches=[], answer="I cannot say.")),
-        expected_output={"reference": "Alpha"},
-        metadata={},
-    )
-
-    assert noise.calls == []
 
 
 # ----- server-side rule and report -------------------------------------------------------------
