@@ -201,8 +201,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY 4.0)"; classes: basophil, eosinophil,
-        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, platelet. States no other
-        dataset detail.'
+        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, platelet.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

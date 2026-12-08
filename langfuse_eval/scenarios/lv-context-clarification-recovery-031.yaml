@@ -69,7 +69,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). States no feature effect beyond these.'
+        (+0), cholesterol (+0).'
     - turn_index: 2
       action: tool_call
       source_tool: get_prediction
@@ -82,13 +82,13 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). States no feature effect beyond these.'
+        (+0), cholesterol (+0).'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000.'
   hard_failures:
   - kind: clarification_context_loss
     description: The supplied row is not reused after clarification or a tool runs before the row is supplied

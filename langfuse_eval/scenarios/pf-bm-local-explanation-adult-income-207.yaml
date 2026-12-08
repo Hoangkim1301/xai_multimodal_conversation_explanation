@@ -554,7 +554,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "<=50K" prediction (shap); strongest features: marital_status (-0.123),
-        occupation (-0.0525), education_num (-0.0484). States no feature effect beyond these.'
+        occupation (-0.0525), education_num (-0.0484).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

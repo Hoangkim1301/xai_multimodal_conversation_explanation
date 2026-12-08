@@ -4,7 +4,7 @@ The agent answers are recorded beforehand by ``rag-retrieval agent-run`` (the re
 scope ``eval-mmdocrag-vlm-structure``). This module turns each record into the SIMXAI transcript
 shape (one turn: the question, the answer, one ``search_documents`` call per search whose result
 is the text the model read). The deterministic scores read it directly; the Langfuse gallery
-judges (``mmdocrag_gallery``) take the question, answer and tool results from the same shape. The
+judges (``gallery_judges``) take the question, answer and tool results from the same shape. The
 experiment task only returns these outputs; it never calls the agent.
 
 Items live in ``simxai/rag-generation-mmdocrag`` (ids ``rag-generation-mmdoc-NNNN``). The expected
@@ -20,7 +20,7 @@ from typing import Any
 from langfuse import Evaluation
 
 from langfuse_eval.rag_generation.metrics import SEARCH_TOOL, generation_scores
-from langfuse_eval.rag_generation.mmdocrag_gallery import GALLERY_SCORES as GALLERY_SCORE_NAMES
+from langfuse_eval.gallery_judges import GALLERY_SCORES as GALLERY_SCORE_NAMES
 from langfuse_eval.rag_retrieval.metrics import percentile
 from langfuse_eval.rag_retrieval.questions import Question
 from langfuse_eval.rag_retrieval.stats import bootstrap_interval

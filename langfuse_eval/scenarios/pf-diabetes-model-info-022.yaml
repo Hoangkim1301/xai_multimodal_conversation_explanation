@@ -398,8 +398,7 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "diabetes_model", algorithm "not stated", framework sklearn, 2 classes. States
-        no other model detail.
+      expected_answer: Model "diabetes_model", algorithm "not stated", framework sklearn, 2 classes.
 metadata:
   schema_version: 1
   title: Diabetes model information (after 5 prior turns)

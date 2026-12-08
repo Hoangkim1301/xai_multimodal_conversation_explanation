@@ -31,7 +31,7 @@ expected_output:
       - payload.features
       - payload.target_classes
       expected_answer: 'Dataset "ag_news_training_data", 119971 samples, 1 features (text); classes: Business,
-        Sci/Tech, Sports, World. States no other dataset detail.'
+        Sci/Tech, Sports, World.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of ag-news.

@@ -224,7 +224,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "Clothing Dataset Small (alexeygrigorev) (CC0 1.0)"; classes: dress, hat,
-        longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt. States no other dataset detail.'
+        longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

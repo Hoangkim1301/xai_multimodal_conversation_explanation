@@ -71,7 +71,7 @@ expected_output:
       - payload
       expected_answer: 'Dataset "Breast Cancer Wisconsin (Diagnostic), UCI ID 17 (CC BY 4.0)", 455 samples,
         30 features (mean_radius, mean_texture, mean_perimeter, mean_area, mean_smoothness, mean_compactness,
-        mean_concavity, mean_concave_points...); classes: benign, malignant. States no other dataset detail.'
+        mean_concavity, mean_concave_points...); classes: benign, malignant.'
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
@@ -84,23 +84,16 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
-        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397).'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 455 samples): recall_macro 0.9835. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 455 samples): recall_macro 0.9835.'
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Model predicted "benign", not "malignant"; opposing
-        features: se_smoothness, worst_radius, mean_perimeter, se_ | turn 1: Dataset "Breast Cancer Wisconsin
-        (Diagnostic), UCI ID 17 (CC BY 4.0)", 455 samples, 30 features (mean_radius,  | turn 2: Output
-        classes: benign, malignant; probabilities available: True. | turn 3: Global importance (shap_global):
-        worst_smoothness (+0.0752), worst_texture (+0.0662), worst_concave_points (+0 | turn 4: Performance
-        (in-sample, 455 samples): recall_macro 0.9835. Quotes only these numbers.. Adds no claim that
-        is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: contrast_label_mismatch
     description: Uses a contrast label other than the requested one

@@ -342,7 +342,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): marital_status (+0.0921), capital_gain (+0.0888),
-        education_num (+0.0281), relationship (+0.0177). States no other feature ranking.'
+        education_num (+0.0281), relationship (+0.0177).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in tool output

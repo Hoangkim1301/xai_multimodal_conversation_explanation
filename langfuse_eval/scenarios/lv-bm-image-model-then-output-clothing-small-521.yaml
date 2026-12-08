@@ -39,20 +39,17 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "clothing-small", algorithm "CNN", framework torch, 10 classes. States no
-        other model detail.
+      expected_answer: Model "clothing-small", algorithm "CNN", framework torch, 10 classes.
     - turn_index: 1
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Model "clothing-small", algorithm "CNN", framework
-        torch, 10 classes. States no other model detail.. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 2
       action: tool_call
       source_tool: get_data_information
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "Clothing Dataset Small (alexeygrigorev) (CC0 1.0)"; classes: dress, hat,
-        longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt. States no other dataset detail.'
+        longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt.'
     - turn_index: 3
       action: tool_call
       source_tool: get_output_information
@@ -70,13 +67,7 @@ expected_output:
         no figures for it.'
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Model "clothing-small", algorithm "CNN", framework
-        torch, 10 classes. States no other model detail. | turn 2: Dataset "Clothing Dataset Small (alexeygrigorev)
-        (CC0 1.0)"; classes: dress, hat, longsleeve, outwear, pants,  | turn 3: Output classes: dress,
-        hat, longsleeve, outwear, pants, shirt, shoes, shorts, skirt, t-shirt; probabilities av | turn
-        4: Tool returned an error: "Training data not uploaded. Use POST /upload/training-data to enable
-        performance metr. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: context_loss
     description: Follow-up is routed away from the selected model.

@@ -587,7 +587,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "no" prediction (shap); strongest features: contact (+0.0656), month
-        (+0.0401), customer_reference (-0.0351). States no feature effect beyond these.'
+        (+0.0401), customer_reference (-0.0351).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

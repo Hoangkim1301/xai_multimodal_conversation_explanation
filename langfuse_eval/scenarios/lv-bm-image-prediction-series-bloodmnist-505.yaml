@@ -52,8 +52,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "BloodMNIST (MedMNIST+, 28x28 RGB) (CC BY 4.0)"; classes: basophil, eosinophil,
-        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, platelet. States no other
-        dataset detail.'
+        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, platelet.'
     - turn_index: 3
       action: tool_call
       source_tool: get_output_information
@@ -63,12 +62,7 @@ expected_output:
         monocyte, neutrophil, platelet; probabilities available: False.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: erythroblast. Reports exactly this
-        label. | turn 1: Predicted label: neutrophil. Reports exactly this label. | turn 2: Dataset "BloodMNIST
-        (MedMNIST+, 28x28 RGB) (CC BY 4.0)"; classes: basophil, eosinophil, erythroblast, immature | turn
-        3: Output classes: basophil, eosinophil, erythroblast, immature granulocytes, lymphocyte, monocyte,
-        neutrophil, p. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: stale_attachment
     description: A later prediction reuses an earlier image instance.

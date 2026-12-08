@@ -413,8 +413,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)", 5000 samples,
-        16 features (age, job, marital, education, default, balance, housing, loan...); classes: no, yes.
-        States no other dataset detail.'
+        16 features (age, job, marital, education, default, balance, housing, loan...); classes: no, yes.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims dataset facts the tool did not return

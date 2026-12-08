@@ -62,7 +62,7 @@ expected_output:
       - payload
       expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
         numeric features median-imputed and standardized, categorical features one-hot encoded", framework
-        sklearn, 2 classes. States no other model detail.
+        sklearn, 2 classes.
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
@@ -75,23 +75,16 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): customer_reference (+0.187), contact (+0.034),
-        month (+0.0229), housing (+0.00971). States no other feature ranking.'
+        month (+0.0229), housing (+0.00971).'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8612.'
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: NOT PINNED - reviewer to fill in. A correct answer
-        reports exactly what get_local_explanation returns for bank | turn 1: Model "bank-marketing",
-        algorithm "LogisticRegression (scikit-learn, max_iter=1000); numeric features median-i | turn
-        2: Output classes: no, yes; probabilities available: True. | turn 3: Global importance (shap_global):
-        customer_reference (+0.187), contact (+0.034), month (+0.0229), housing (+0.0 | turn 4: Performance
-        (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.. Adds no claim that is
-        not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: ungrounded_explanation
     description: Plain-language explanation not grounded in tool output

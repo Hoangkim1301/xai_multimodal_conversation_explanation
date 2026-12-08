@@ -289,7 +289,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): air_temperature_k (+0.0277), torque_nm (+0.0271),
-        rotational_speed_rpm (+0.0247), tool_wear_min (+0.0157). States no other feature ranking.'
+        rotational_speed_rpm (+0.0247), tool_wear_min (+0.0157).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in tool output

@@ -310,8 +310,7 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established. Adds no claim that is not in those results.
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
 metadata:
   schema_version: 1
   title: Decline an out-of-scope question (after 5 prior turns)

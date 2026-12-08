@@ -53,7 +53,7 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "cifar10_eager"; classes: n/a. States no other dataset detail.'
+      expected_answer: 'Dataset "cifar10_eager"; classes: n/a.'
     - turn_index: 3
       action: tool_call
       source_tool: get_output_information
@@ -63,13 +63,7 @@ expected_output:
         truck; probabilities available: False.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: NOT PINNED - reviewer to fill in. A correct answer
-        reports exactly what get_local_explanation returns for cifa | turn 1: Tool returned an error:
-        "Training data not uploaded. Use POST /upload/training-data to enable performance metr | turn
-        2: Dataset "cifar10_eager"; classes: n/a. States no other dataset detail. | turn 3: Output classes:
-        airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck; probabilities available:.
-        Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: attachment_leak
     description: The local explanation does not use the declared CIFAR image attachment.

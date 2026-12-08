@@ -523,7 +523,7 @@ expected_output:
       - payload
       expected_answer: 'Dataset "Breast Cancer Wisconsin (Diagnostic), UCI ID 17 (CC BY 4.0)", 455 samples,
         30 features (mean_radius, mean_texture, mean_perimeter, mean_area, mean_smoothness, mean_compactness,
-        mean_concavity, mean_concave_points...); classes: benign, malignant. States no other dataset detail.'
+        mean_concavity, mean_concave_points...); classes: benign, malignant.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims dataset facts the tool did not return

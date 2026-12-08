@@ -472,8 +472,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "malignant" prediction (shap); strongest features: mean_concave_points
-        (+0.0769), worst_concave_points (+0.0746), worst_symmetry (+0.0744). States no feature effect
-        beyond these.'
+        (+0.0769), worst_concave_points (+0.0746), worst_symmetry (+0.0744).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

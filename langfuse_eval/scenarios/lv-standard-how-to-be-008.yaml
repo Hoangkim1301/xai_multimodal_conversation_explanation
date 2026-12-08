@@ -68,30 +68,22 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "heart-risk-training", 4 features (age, blood_pressure, cholesterol, smoker);
-        classes: low, high. States no other dataset detail.'
+        classes: low, high.'
     - turn_index: 3
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000.'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
-        no other model detail.
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes.
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: 3 counterfactual(s) to "high" from "low"; e.g. age
-        32->54, blood_pressure 112->-35, cholesterol 175->199. Repo | turn 1: Output classes: high, low;
-        probabilities available: True. | turn 2: Dataset "heart-risk-training", 4 features (age, blood_pressure,
-        cholesterol, smoker); classes: low, high. Stat | turn 3: Performance (in-sample, 12 samples):
-        accuracy 1.0000. Quotes only these numbers. | turn 4: Model "heart-risk", algorithm "not stated",
-        framework sklearn, 2 classes. States no other model detail.. Adds no claim that is not in those
-        results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: counterfactual_fabrication
     description: Recommends changes absent from tool output

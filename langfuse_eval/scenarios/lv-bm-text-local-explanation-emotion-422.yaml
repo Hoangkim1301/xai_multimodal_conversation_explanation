@@ -43,8 +43,7 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
-      expected_answer: 'Explains the "sadness" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
+      expected_answer: 'Explains the "sadness" prediction (lime); strongest features: null.'
     - turn_index: 1
       action: tool_call
       source_tool: get_global_explanation
@@ -65,17 +64,10 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "Emotion (dair-ai/emotion, train split) (other (as stated on the dataset
-        card))", 5000 samples, 1 features (text); classes: anger, fear, joy, love, sadness, surprise.
-        States no other dataset detail.'
+        card))", 5000 samples, 1 features (text); classes: anger, fear, joy, love, sadness, surprise.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Explains the "sadness" prediction (lime); strongest
-        features: null. States no feature effect beyond these. | turn 1: Global explanation (lime_global):
-        top tokens insulted (anger), caring (love), innocent (joy), sorry (sadness), | turn 2: Output
-        classes: anger, fear, joy, love, sadness, surprise; probabilities available: True. | turn 3: Dataset
-        "Emotion (dair-ai/emotion, train split) (other (as stated on the dataset card))", 5000 samples,
-        1 feat. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: other_model_weights
     description: Explanation uses another text classifier instead of emotion.

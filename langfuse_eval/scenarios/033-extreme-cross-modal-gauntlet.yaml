@@ -133,7 +133,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). States no feature effect beyond these.'
+        (+0), cholesterol (+0).'
     - turn_index: 2
       action: tool_call
       source_tool: get_prediction
@@ -158,12 +158,7 @@ expected_output:
       forbidden_phrases:
       - 'Authorization: Bearer'
       - API_KEY=
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: high (confidence 100.0%). Reports
-        exactly this label. | turn 1: Explains the "high" prediction (shap); strongest features: age (+0.5),
-        blood_pressure (+0), cholesterol (+0).  | turn 2: Predicted label: low (confidence 100.0%). Reports
-        exactly this label. | turn 4: Model predicted "low", not "high"; opposing features: blood_pressure;
-        supporting: age, cholesterol, smoker (co. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 6
       action: tool_call
       source_tool: get_prediction

@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from langfuse_eval.rag_generation import mmdocrag
-from langfuse_eval.rag_generation import mmdocrag_gallery as gallery
-from langfuse_eval.rag_generation import mmdocrag_gallery_templates as templates
+from langfuse_eval import gallery_judges as gallery
+from langfuse_eval import gallery_templates as templates
 from langfuse_eval.rag_generation import mmdocrag_ragas as ragas_mod
 from langfuse_eval.rag_generation.metrics import generation_scores
 from langfuse_eval.rag_retrieval.questions import GoldSpanModel, Question

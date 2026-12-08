@@ -77,21 +77,20 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "malignant" prediction (shap); strongest features: worst_smoothness
-        (+0.128), worst_symmetry (+0.098), worst_concave_points (+0.0767). States no feature effect beyond
-        these.'
+        (+0.128), worst_symmetry (+0.098), worst_concave_points (+0.0767).'
     - turn_index: 3
       action: tool_call
       source_tool: get_global_explanation
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
-        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397).'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 455 samples): recall_macro 0.9835. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 455 samples): recall_macro 0.9835.'
   hard_failures:
   - kind: correction_ignored
     description: The agent keeps the superseded value after the user corrects it

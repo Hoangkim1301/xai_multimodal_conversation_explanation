@@ -259,8 +259,7 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
-        no other model detail.
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes.
   hard_failures:
   - kind: metadata_fabrication
     description: Claims model properties that the tool did not report.

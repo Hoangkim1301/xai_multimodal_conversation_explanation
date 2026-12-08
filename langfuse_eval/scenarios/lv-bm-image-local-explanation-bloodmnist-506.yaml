@@ -45,8 +45,7 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "bloodmnist", algorithm "CNN", framework torch, 8 classes. States no other
-        model detail.
+      expected_answer: Model "bloodmnist", algorithm "CNN", framework torch, 8 classes.
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
@@ -64,13 +63,7 @@ expected_output:
         no figures for it.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: NOT PINNED - reviewer to fill in. A correct answer
-        reports exactly what get_local_explanation returns for bloo | turn 1: Model "bloodmnist", algorithm
-        "CNN", framework torch, 8 classes. States no other model detail. | turn 2: Output classes: basophil,
-        eosinophil, erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, p | turn 3:
-        Tool returned an error: "Training data not uploaded. Use POST /upload/training-data to enable
-        performance metr. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: attachment_leak
     description: The local explanation does not use the declared image attachment.

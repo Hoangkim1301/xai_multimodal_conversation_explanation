@@ -385,7 +385,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "no_failure" prediction (shap); strongest features: torque_nm (+0.011),
-        tool_wear_min (+0.00982), process_temperature_k (-0.00719). States no feature effect beyond these.'
+        tool_wear_min (+0.00982), process_temperature_k (-0.00719).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

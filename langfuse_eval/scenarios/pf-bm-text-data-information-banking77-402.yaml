@@ -759,8 +759,7 @@ expected_output:
         top_up_limits, top_up_reverted, topping_up_by_card, transaction_charged_twice, transfer_fee_charged,
         transfer_into_account, transfer_not_received_by_recipient, transfer_timing, unable_to_verify_identity,
         verify_my_identity, verify_source_of_funds, verify_top_up, virtual_card_not_working, visa_or_mastercard,
-        why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal. States
-        no other dataset detail.'
+        why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal.'
   hard_failures:
   - kind: metadata_fabrication
     description: Invents dataset facts not present in the dataset metadata.

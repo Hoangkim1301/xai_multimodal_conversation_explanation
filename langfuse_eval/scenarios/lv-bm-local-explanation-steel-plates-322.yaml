@@ -52,20 +52,20 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "K_Scatch" prediction (shap); strongest features: steel_plate_thickness
-        (+0.137), square_index (+0.125), pixels_areas (+0.0973). States no feature effect beyond these.'
+        (+0.137), square_index (+0.125), pixels_areas (+0.0973).'
     - turn_index: 1
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 1552 samples): accuracy 0.9974. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 1552 samples): accuracy 0.9974.'
     - turn_index: 2
       action: tool_call
       source_tool: get_global_explanation
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): length_of_conveyer (+0.0524), steel_plate_thickness
-        (+0.0507), edges_index (+0.0305), type_of_steel_a400 (+0.0241). States no other feature ranking.'
+        (+0.0507), edges_index (+0.0305), type_of_steel_a400 (+0.0241).'
     - turn_index: 3
       action: tool_call
       source_tool: get_data_information
@@ -73,17 +73,10 @@ expected_output:
       - payload
       expected_answer: 'Dataset "Steel Plates Faults, UCI ID 198 (CC BY 4.0)", 1552 samples, 27 features
         (x_minimum, x_maximum, y_minimum, y_maximum, pixels_areas, x_perimeter, y_perimeter, sum_of_luminosity...);
-        classes: Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps, Other_Faults. States no other
-        dataset detail.'
+        classes: Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps, Other_Faults.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Explains the "K_Scatch" prediction (shap); strongest
-        features: steel_plate_thickness (+0.137), square_index (+ | turn 1: Performance (in-sample, 1552
-        samples): accuracy 0.9974. Quotes only these numbers. | turn 2: Global importance (shap_global):
-        length_of_conveyer (+0.0524), steel_plate_thickness (+0.0507), edges_index (+ | turn 3: Dataset
-        "Steel Plates Faults, UCI ID 198 (CC BY 4.0)", 1552 samples, 27 features (x_minimum, x_maximum,
-        y_mini. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

@@ -33,7 +33,7 @@ expected_output:
       - payload.framework
       - payload.n_classes
       expected_answer: Model "movie_review_tfidf_logreg_model", algorithm "TF-IDF + logistic regression",
-        framework sklearn, 2 classes. States no other model detail.
+        framework sklearn, 2 classes.
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of imdb.

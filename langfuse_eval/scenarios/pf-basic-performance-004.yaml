@@ -331,7 +331,7 @@ expected_output:
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 12 samples): accuracy 1.0000.'
   hard_failures:
   - kind: metric_fabrication
     description: Reports a metric not returned by the tool

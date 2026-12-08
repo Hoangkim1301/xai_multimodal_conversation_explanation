@@ -614,7 +614,7 @@ expected_output:
       source_tool: get_model_performance
       required_fact_paths:
       - payload.accuracy
-      expected_answer: 'Performance (in-sample, 1000 samples): accuracy 0.9480. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 1000 samples): accuracy 0.9480.'
   hard_failures:
   - kind: metric_fabrication
     description: The accuracy is not grounded in the registered model performance result.

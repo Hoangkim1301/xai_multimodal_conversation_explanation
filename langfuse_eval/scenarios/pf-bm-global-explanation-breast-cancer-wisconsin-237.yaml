@@ -486,7 +486,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
-        worst_concave_points (+0.0516), worst_symmetry (+0.0397). States no other feature ranking.'
+        worst_concave_points (+0.0516), worst_symmetry (+0.0397).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in tool output

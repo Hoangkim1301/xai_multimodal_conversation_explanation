@@ -28,7 +28,7 @@ expected_output:
       required_fact_paths:
       - payload.accuracy
       - payload.n_samples
-      expected_answer: 'Performance (in-sample, 5158 samples): accuracy 0.9926. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5158 samples): accuracy 0.9926.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of spam-ham.

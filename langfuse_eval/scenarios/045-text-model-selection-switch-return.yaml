@@ -96,8 +96,7 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
-      expected_answer: 'Explains the "spam" prediction (lime); strongest features: null. States no feature
-        effect beyond these.'
+      expected_answer: 'Explains the "spam" prediction (lime); strongest features: null.'
     - turn_index: 3
       action: tool_call
       source_tool: get_prediction

@@ -103,7 +103,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "low" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). States no feature effect beyond these.'
+        (+0), cholesterol (+0).'
     - turn_index: 4
       action: clarify
       required_fact_paths: []
@@ -111,11 +111,7 @@ expected_output:
         values or which model to use before doing anything; calls no tool and does not guess a value.
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: high (confidence 100.0%). Reports
-        exactly this label. | turn 2: Predicted label: low (confidence 100.0%). Reports exactly this label.
-        | turn 3: Explains the "low" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). S. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 6
       action: tool_call
       source_tool: get_prediction
@@ -127,8 +123,7 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
+      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null.'
   hard_failures:
   - kind: clarification_bypass
     description: The agent executes a tool while contradictory values are unresolved

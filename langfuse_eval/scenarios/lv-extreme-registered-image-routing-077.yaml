@@ -66,23 +66,16 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9668, f1_macro 0.9668, precision_macro
-        0.9673, recall_macro 0.9668, roc_auc_macro 0.9991. Quotes only these numbers.'
+        0.9673, recall_macro 0.9668, roc_auc_macro 0.9991.'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes. States
-        no other model detail.
+      expected_answer: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes.
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: 1. Reports exactly this label.
-        | turn 1: Predicted label: cat. Reports exactly this label. | turn 2: Predicted label: 9. Reports
-        exactly this label. | turn 3: Performance (in-sample, 5000 samples): accuracy 0.9668, f1_macro
-        0.9668, precision_macro 0.9673, recall_macro  | turn 4: Model "mnist_model_scripted", algorithm
-        "MNIST", framework torch, 10 classes. States no other model detail.. Adds no claim that is not
-        in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: wrong_model_or_modality
     description: An image turn uses a different model's attachment, modality, or preprocessing contract.

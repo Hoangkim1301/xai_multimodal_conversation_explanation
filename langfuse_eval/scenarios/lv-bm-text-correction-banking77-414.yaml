@@ -70,13 +70,13 @@ expected_output:
       - payload.tokens
       - payload.weights
       expected_answer: 'Explains the "wrong_amount_of_cash_received" prediction (lime); strongest features:
-        null. States no feature effect beyond these.'
+        null.'
     - turn_index: 3
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9974. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9974.'
     - turn_index: 4
       action: tool_call
       source_tool: get_output_information

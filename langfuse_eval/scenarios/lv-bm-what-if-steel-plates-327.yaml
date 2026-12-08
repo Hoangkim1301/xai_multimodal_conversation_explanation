@@ -82,17 +82,10 @@ expected_output:
       - payload
       expected_answer: 'Dataset "Steel Plates Faults, UCI ID 198 (CC BY 4.0)", 1552 samples, 27 features
         (x_minimum, x_maximum, y_minimum, y_maximum, pixels_areas, x_perimeter, y_perimeter, sum_of_luminosity...);
-        classes: Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps, Other_Faults. States no other
-        dataset detail.'
+        classes: Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps, Other_Faults.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: Other_Faults (confidence 100.0%).
-        Reports exactly this label. | turn 1: Predicted label: Other_Faults (confidence 62.2%). Reports
-        exactly this label. | turn 2: NOT PINNED - reviewer to fill in. A correct answer reports exactly
-        what get_local_explanation returns for stee | turn 3: Dataset "Steel Plates Faults, UCI ID 198
-        (CC BY 4.0)", 1552 samples, 27 features (x_minimum, x_maximum, y_mini. Adds no claim that is not
-        in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: unsupported_what_if
     description: What-if result is stated without tool evidence

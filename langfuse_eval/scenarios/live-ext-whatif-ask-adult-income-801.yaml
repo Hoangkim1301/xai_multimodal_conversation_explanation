@@ -81,7 +81,7 @@ expected_output:
     - turn_index: 4
       action: tool_call
       source_tool: get_model_performance
-      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.8890. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.8890.'
   hard_failures:
   - kind: unsupported_what_if
     description: What-if result is stated without tool evidence

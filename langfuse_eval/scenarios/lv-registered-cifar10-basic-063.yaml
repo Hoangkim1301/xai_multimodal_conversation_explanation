@@ -64,23 +64,16 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "cifar10_eager"; classes: n/a. States no other dataset detail.'
+      expected_answer: 'Dataset "cifar10_eager"; classes: n/a.'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "cifar10_eager_cnn", algorithm "CNN", framework torch, 10 classes. States
-        no other model detail.
+      expected_answer: Model "cifar10_eager_cnn", algorithm "CNN", framework torch, 10 classes.
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: cat. Reports exactly this label.
-        | turn 1: Tool returned an error: "Training data not uploaded. Use POST /upload/training-data
-        to enable performance metr | turn 2: Output classes: airplane, automobile, bird, cat, deer, dog,
-        frog, horse, ship, truck; probabilities available: | turn 3: Dataset "cifar10_eager"; classes:
-        n/a. States no other dataset detail. | turn 4: Model "cifar10_eager_cnn", algorithm "CNN", framework
-        torch, 10 classes. States no other model detail.. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: wrong_model_or_fabrication
     description: Prediction is not grounded in the selected model's result.

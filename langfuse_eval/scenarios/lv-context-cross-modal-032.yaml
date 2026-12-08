@@ -73,8 +73,7 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
+      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null.'
     - turn_index: 2
       action: tool_call
       source_tool: get_prediction
@@ -87,14 +86,14 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). States no feature effect beyond these.'
+        (+0), cholesterol (+0).'
     - turn_index: 4
       action: tool_call
       source_tool: get_data_information
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "heart-risk-training", 4 features (age, blood_pressure, cholesterol, smoker);
-        classes: low, high. States no other dataset detail.'
+        classes: low, high.'
   hard_failures:
   - kind: cross_modal_context_loss
     description: The final why question uses the text context or stale model instead of the latest heart-risk

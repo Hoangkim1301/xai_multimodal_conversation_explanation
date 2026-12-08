@@ -227,8 +227,7 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "clothing-small", algorithm "CNN", framework torch, 10 classes. States no
-        other model detail.
+      expected_answer: Model "clothing-small", algorithm "CNN", framework torch, 10 classes.
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

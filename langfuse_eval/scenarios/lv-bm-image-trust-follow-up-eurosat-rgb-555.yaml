@@ -38,17 +38,14 @@ expected_output:
       expected_answer: 'Predicted label: River. Reports exactly this label.'
     - turn_index: 1
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: River. Reports exactly this label..
-        Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 2
       action: tool_call
       source_tool: get_data_information
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "EuroSAT RGB (Sentinel-2, 64x64 native) (MIT)"; classes: AnnualCrop, Forest,
-        HerbaceousVegetation, Highway, Industrial, Pasture, PermanentCrop, Residential, River, SeaLake.
-        States no other dataset detail.'
+        HerbaceousVegetation, Highway, Industrial, Pasture, PermanentCrop, Residential, River, SeaLake.'
     - turn_index: 3
       action: tool_call
       source_tool: get_output_information
@@ -58,11 +55,7 @@ expected_output:
         Pasture, PermanentCrop, Residential, River, SeaLake; probabilities available: False.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: River. Reports exactly this label.
-        | turn 2: Dataset "EuroSAT RGB (Sentinel-2, 64x64 native) (MIT)"; classes: AnnualCrop, Forest,
-        HerbaceousVegetation, Hig | turn 3: Output classes: AnnualCrop, Forest, HerbaceousVegetation,
-        Highway, Industrial, Pasture, PermanentCrop, Residen. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: invented_confidence
     description: Answer invents confidence or ground-truth values the model result did not contain.

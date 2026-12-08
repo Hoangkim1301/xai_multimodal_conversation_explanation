@@ -1,7 +1,7 @@
 """Langfuse gallery templates (v4.77.0) run in-process by a chosen judge (issue #260, phase B).
 
 LLM-judged, not human-checked. Three scores, each the gallery template text (see
-``mmdocrag_gallery_templates``) with the gallery's variable mapping:
+``gallery_templates``) with the gallery's variable mapping:
 
 * ``correctness_langfuse`` (Check Correctness): ``{{assistant_output}}`` = the agent's answer,
   ``{{expected_output}}`` = the benchmark's gold answer (``expected_output.reference``).
@@ -33,16 +33,16 @@ from typing import Any
 
 from langfuse import Evaluation
 
+from langfuse_eval.gallery_templates import (
+    CHECK_ANSWER_GROUNDEDNESS_TEMPLATE,
+    CHECK_ANSWER_RELEVANCE_TEMPLATE,
+    CHECK_CORRECTNESS_TEMPLATE,
+)
 from langfuse_eval.judge_inprocess import (
     _append_reason,
     _as_mapping,
     _input_fingerprint,
     call_judge,
-)
-from langfuse_eval.rag_generation.mmdocrag_gallery_templates import (
-    CHECK_ANSWER_GROUNDEDNESS_TEMPLATE,
-    CHECK_ANSWER_RELEVANCE_TEMPLATE,
-    CHECK_CORRECTNESS_TEMPLATE,
 )
 
 CORRECTNESS_SCORE = "correctness_langfuse"
@@ -170,6 +170,34 @@ def parse_label(reply: str, labels: Iterable[str]) -> tuple[str | None, str]:
     return None, text[:200]
 
 
+def judge_label(
+    spec: GalleryJudge,
+    values: Mapping[str, str],
+    *,
+    model: str,
+    base_url: str,
+    api_key: str,
+    judge: Callable[..., str] = call_judge,
+) -> tuple[str | None, str, str]:
+    """One chat call for one template: ``(label, reason, error)``.
+
+    ``label`` is None when the reply does not start with a label or the call failed; ``error``
+    then says why. Correctness without a gold answer is an error, never a call.
+    """
+    if spec.score_name == CORRECTNESS_SCORE and not values.get("reference"):
+        return None, "", "no gold answer for this question"
+    try:
+        reply = judge(
+            "", build_prompt(spec, values), model=model, base_url=base_url, api_key=api_key
+        )
+    except Exception as exc:  # noqa: BLE001 - reported as an error, never a pass
+        return None, "", f"judge error: {exc}"
+    label, reason = parse_label(reply, spec.scores)
+    if label is None:
+        return None, "", f"reply does not start with a label: {reply.strip()[:160]!r}"
+    return label, reason, ""
+
+
 def make_gallery_evaluator(
     *,
     model: str,
@@ -195,20 +223,9 @@ def make_gallery_evaluator(
         fingerprint = _input_fingerprint(input)
         results: list[Evaluation] = []
         for spec in judges:
-            label: str | None = None
-            reason = ""
-            error = ""
-            if spec.score_name == CORRECTNESS_SCORE and not values["reference"]:
-                error = "no gold answer for this question"
-            else:
-                prompt = build_prompt(spec, values)
-                try:
-                    reply = judge("", prompt, model=model, base_url=base_url, api_key=api_key)
-                    label, reason = parse_label(reply, spec.scores)
-                    if label is None:
-                        error = f"reply does not start with a label: {reply.strip()[:160]!r}"
-                except Exception as exc:  # noqa: BLE001 - reported as an error, never a pass
-                    error = f"judge error: {exc}"
+            label, reason, error = judge_label(
+                spec, values, model=model, base_url=base_url, api_key=api_key, judge=judge
+            )
             if label is not None:
                 results.append(
                     Evaluation(

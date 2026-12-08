@@ -59,8 +59,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "no_failure" prediction (shap); strongest features: air_temperature_k
-        (+0.035), rotational_speed_rpm (-0.0322), tool_wear_min (+0.027). States no feature effect beyond
-        these.'
+        (+0.035), rotational_speed_rpm (-0.0322), tool_wear_min (+0.027).'
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
@@ -74,15 +73,10 @@ expected_output:
       - payload
       expected_answer: 'Dataset "AI4I 2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY 4.0)", 5000
         samples, 6 features (type, air_temperature_k, process_temperature_k, rotational_speed_rpm, torque_nm,
-        tool_wear_min); classes: failure, no_failure. States no other dataset detail.'
+        tool_wear_min); classes: failure, no_failure.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: no_failure (confidence 100.0%).
-        Reports exactly this label. | turn 1: Explains the "no_failure" prediction (shap); strongest features:
-        air_temperature_k (+0.035), rotational_speed_ | turn 2: Output classes: failure, no_failure; probabilities
-        available: True. | turn 3: Dataset "AI4I 2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY
-        4.0)", 5000 samples, 6 features (type, ai. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: follow_up_context_loss
     description: Follow-up is answered for a different instance or model

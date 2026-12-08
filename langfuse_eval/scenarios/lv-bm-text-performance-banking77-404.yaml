@@ -41,7 +41,7 @@ expected_output:
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9974. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9974.'
     - turn_index: 1
       action: tool_call
       source_tool: get_data_information
@@ -64,8 +64,7 @@ expected_output:
         top_up_limits, top_up_reverted, topping_up_by_card, transaction_charged_twice, transfer_fee_charged,
         transfer_into_account, transfer_not_received_by_recipient, transfer_timing, unable_to_verify_identity,
         verify_my_identity, verify_source_of_funds, verify_top_up, virtual_card_not_working, visa_or_mastercard,
-        why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal. States
-        no other dataset detail.'
+        why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal.'
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
@@ -99,13 +98,7 @@ expected_output:
         passcode (passcode_forgotten).'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Performance (in-sample, 5000 samples): accuracy
-        0.9974. Quotes only these numbers. | turn 1: Dataset "BANKING77 (PolyAI/banking77, train split)
-        (cc-by-4.0)", 5000 samples, 1 features (text); classes: Ref | turn 2: Output classes: Refund_not_showing_up,
-        activate_my_card, age_limit, apple_pay_or_google_pay, atm_support, auto | turn 3: Global explanation
-        (lime_global): top tokens automatically (automatic_top_up), deposited (balance_not_updated_. Adds
-        no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: metric_fabrication
     description: Reports a metric that the performance result does not return.

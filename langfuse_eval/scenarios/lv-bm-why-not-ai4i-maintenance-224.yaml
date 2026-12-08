@@ -58,13 +58,13 @@ expected_output:
       - payload
       expected_answer: Model "ai4i-maintenance", algorithm "RandomForestClassifier (scikit-learn, 100
         trees, random_state=0); product type one-hot encoded, numeric features passed through", framework
-        sklearn, 2 classes. States no other model detail.
+        sklearn, 2 classes.
     - turn_index: 2
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 1.0000. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 1.0000.'
     - turn_index: 3
       action: tool_call
       source_tool: get_data_information
@@ -72,16 +72,10 @@ expected_output:
       - payload
       expected_answer: 'Dataset "AI4I 2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY 4.0)", 5000
         samples, 6 features (type, air_temperature_k, process_temperature_k, rotational_speed_rpm, torque_nm,
-        tool_wear_min); classes: failure, no_failure. States no other dataset detail.'
+        tool_wear_min); classes: failure, no_failure.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Model predicted "no_failure", not "failure"; opposing
-        features: rotational_speed_rpm, type, torque_nm; support | turn 1: Model "ai4i-maintenance", algorithm
-        "RandomForestClassifier (scikit-learn, 100 trees, random_state=0); product | turn 2: Performance
-        (in-sample, 5000 samples): f1_macro 1.0000. Quotes only these numbers. | turn 3: Dataset "AI4I
-        2020 Predictive Maintenance Dataset, UCI ID 601 (CC BY 4.0)", 5000 samples, 6 features (type,
-        ai. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: contrast_label_mismatch
     description: Uses a contrast label other than the requested one

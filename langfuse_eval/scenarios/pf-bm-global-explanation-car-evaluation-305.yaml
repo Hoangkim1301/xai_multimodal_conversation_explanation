@@ -279,7 +279,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): persons (+0.102), safety (+0.0353), buying (+0.0232),
-        maint (+0.0217). States no other feature ranking.'
+        maint (+0.0217).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in tool output

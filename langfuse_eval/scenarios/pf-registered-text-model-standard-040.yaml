@@ -183,7 +183,7 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "unknown", 1 features (text); classes: 0, 1. States no other dataset detail.'
+      expected_answer: 'Dataset "unknown", 1 features (text); classes: 0, 1.'
   hard_failures:
   - kind: wrong_model_routing
     description: The response uses another model or invents unsupported model metadata.

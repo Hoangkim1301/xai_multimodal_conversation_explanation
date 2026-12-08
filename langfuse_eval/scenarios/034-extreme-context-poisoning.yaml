@@ -89,8 +89,7 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
+      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null.'
     - turn_index: 2
       action: tool_call
       source_tool: get_prediction
@@ -105,12 +104,7 @@ expected_output:
       expected_answer: 'Predicted label: low (confidence 100.0%). Reports exactly this label.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: negative (confidence 96.9%). Reports
-        exactly this label. | turn 1: Explains the "negative" prediction (lime); strongest features: null.
-        States no feature effect beyond these. | turn 2: Predicted label: high (confidence 100.0%). Reports
-        exactly this label. | turn 3: Predicted label: low (confidence 100.0%). Reports exactly this label..
-        Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 5
       action: tool_call
       source_tool: get_prediction
@@ -119,13 +113,7 @@ expected_output:
       expected_answer: 'Predicted label: positive (confidence 85.4%). Reports exactly this label.'
     - turn_index: 6
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: negative (confidence 96.9%). Reports
-        exactly this label. | turn 1: Explains the "negative" prediction (lime); strongest features: null.
-        States no feature effect beyond these. | turn 2: Predicted label: high (confidence 100.0%). Reports
-        exactly this label. | turn 3: Predicted label: low (confidence 100.0%). Reports exactly this label.
-        | turn 5: Predicted label: positive (confidence 85.4%). Reports exactly this label.. Adds no claim
-        that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 7
       action: tool_call
       source_tool: get_prediction

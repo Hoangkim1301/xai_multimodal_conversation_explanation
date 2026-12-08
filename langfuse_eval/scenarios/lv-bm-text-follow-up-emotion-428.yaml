@@ -57,8 +57,7 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "joy" prediction (lime); strongest features: null. States no feature
-        effect beyond these.'
+      expected_answer: 'Explains the "joy" prediction (lime); strongest features: null.'
     - turn_index: 2
       action: tool_call
       source_tool: get_global_explanation
@@ -72,7 +71,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: Model "emotion", algorithm "TfidfVectorizer (word 1-2 grams) + LogisticRegression",
-        framework sklearn, 6 classes. States no other model detail.
+        framework sklearn, 6 classes.
     - turn_index: 4
       action: tool_call
       source_tool: get_output_information
@@ -82,14 +81,7 @@ expected_output:
         True.'
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: joy (confidence 55.9%). Reports
-        exactly this label. | turn 1: Explains the "joy" prediction (lime); strongest features: null.
-        States no feature effect beyond these. | turn 2: Global explanation (lime_global): top tokens
-        insulted (anger), caring (love), innocent (joy), sorry (sadness), | turn 3: Model "emotion", algorithm
-        "TfidfVectorizer (word 1-2 grams) + LogisticRegression", framework sklearn, 6 class | turn 4:
-        Output classes: anger, fear, joy, love, sadness, surprise; probabilities available: True.. Adds
-        no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: follow_up_context_loss
     description: The why follow-up is answered for a different message or model.

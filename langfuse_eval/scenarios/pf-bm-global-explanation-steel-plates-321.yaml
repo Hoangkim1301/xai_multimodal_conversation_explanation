@@ -304,7 +304,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): length_of_conveyer (+0.0524), steel_plate_thickness
-        (+0.0507), edges_index (+0.0305), type_of_steel_a400 (+0.0241). States no other feature ranking.'
+        (+0.0507), edges_index (+0.0305), type_of_steel_a400 (+0.0241).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in tool output

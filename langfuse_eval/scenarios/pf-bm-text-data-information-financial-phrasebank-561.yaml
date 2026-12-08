@@ -420,8 +420,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Dataset "Financial PhraseBank (config sentences_allagree) (cc-by-nc-sa-3.0)",
-        2264 samples, 1 features (text); classes: negative, neutral, positive. States no other dataset
-        detail.'
+        2264 samples, 1 features (text); classes: negative, neutral, positive.'
   hard_failures:
   - kind: metadata_fabrication
     description: Invents dataset facts not present in the dataset metadata.

@@ -177,7 +177,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: Model "text_model", algorithm "TF-IDF + logistic regression", framework sklearn,
-        2 classes. States no other model detail.
+        2 classes.
   hard_failures:
   - kind: wrong_model_routing
     description: The response uses another model or invents unsupported model metadata.

@@ -57,16 +57,10 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes. States
-        no other model detail.
+      expected_answer: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes.
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: 1. Reports exactly this label.
-        | turn 1: Predicted label: 9. Reports exactly this label. | turn 2: Output classes: 0, 1, 2, 3,
-        4, 5, 6, 7, 8, 9; probabilities available: False. | turn 3: Model "mnist_model_scripted", algorithm
-        "MNIST", framework torch, 10 classes. States no other model detail.. Adds no claim that is not
-        in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: stale_attachment
     description: Second result uses the first image instance

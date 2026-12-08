@@ -713,3 +713,18 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   sections stay as history. The Langfuse evaluator `Check Answer Groundedness`
   (`cmwdy15dm00icms4mqcbc81bj`) was not deleted, and the saved snapshots keep the old
   `groundedness_inproc` scores.
+
+## Judge set cut to the gallery three plus self_correction (2026-12-08)
+
+- Kept for XAI scenarios: `correctness_langfuse`, `groundedness_langfuse`, `relevance_langfuse`
+  (Langfuse 4.77.0 gallery templates, `run --gallery-judge`) and `self_correction` (prefill cases
+  only).
+- Removed: `answer_relevance.md`, `scope_adherence.md`, `evaluator-ids.json` (it only held the
+  `Answer Relevance` server evaluator id), `judge_inprocess.JUDGES` / `make_judge_item_evaluator`,
+  the old Check-Correctness two-call judge (`correctness_inproc`), the XAI RAGAS scorers
+  (`groundedness_ragas`, `goal_accuracy_ragas`) and the flags `run --inprocess-judge` and
+  `run --ragas-judge`. `rejudge --judges` now takes `code,gallery,self_correction`.
+- The sections above stay as history. Saved snapshots still hold the old `*_inproc` and `*_ragas`
+  scores. The server evaluator `Answer Relevance` in Langfuse was not deleted.
+- Not done: no human calibration of the gallery judges on `deepseek-v4-pro` (the 40-verdict,
+  85% gate in `gallery_xai.py` is still open).

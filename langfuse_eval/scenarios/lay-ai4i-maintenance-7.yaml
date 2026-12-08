@@ -536,7 +536,7 @@ expected_output:
     - turn_index: 0
       action: tool_call
       source_tool: get_model_performance
-      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 1.0000. Quotes only these numbers.'
+      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 1.0000.'
   hard_failures: []
 metadata:
   schema_version: 1

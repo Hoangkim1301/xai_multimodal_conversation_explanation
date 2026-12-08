@@ -34,13 +34,10 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "gtsrb", algorithm "CNN", framework torch, 43 classes. States no other model
-        detail.
+      expected_answer: Model "gtsrb", algorithm "CNN", framework torch, 43 classes.
     - turn_index: 1
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Model "gtsrb", algorithm "CNN", framework torch,
-        43 classes. States no other model detail.. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 2
       action: tool_call
       source_tool: get_model_performance
@@ -64,15 +61,10 @@ expected_output:
         signals, pedestrians, children crossing, bicycles crossing, beware of ice or snow, wild animals
         crossing, end of all speed and passing limits, turn right ahead, turn left ahead, ahead only,
         go straight or right, go straight or left, keep right, keep left, roundabout mandatory, end of
-        no passing, end of no passing for vehicles over 3.5 t. States no other dataset detail.'
+        no passing, end of no passing for vehicles over 3.5 t.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Model "gtsrb", algorithm "CNN", framework torch,
-        43 classes. States no other model detail. | turn 2: Tool returned an error: "Training data not
-        uploaded. Use POST /upload/training-data to enable performance metr | turn 3: Dataset "GTSRB (German
-        Traffic Sign Recognition Benchmark) (research use; no license file in the torchvision a. Adds
-        no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: context_loss
     description: Follow-up is routed away from the selected model.

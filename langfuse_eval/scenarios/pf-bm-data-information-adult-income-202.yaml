@@ -422,7 +422,7 @@ expected_output:
       - payload
       expected_answer: 'Dataset "Adult (Census Income), UCI ID 2 (CC BY 4.0)", 5000 samples, 14 features
         (age, workclass, fnlwgt, education, education_num, marital_status, occupation, relationship...);
-        classes: <=50K, >50K. States no other dataset detail.'
+        classes: <=50K, >50K.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims dataset facts the tool did not return

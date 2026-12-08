@@ -82,17 +82,10 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
-        no other model detail.
+      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes.
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Prediction "high" stays; stable: blood_pressure,
-        cholesterol, smoker; sensitive: age. | turn 1: Predicted label: high (confidence 100.0%). Reports
-        exactly this label. | turn 2: NOT PINNED - reviewer to fill in. A correct answer reports exactly
-        what get_local_explanation returns for hear | turn 3: Model "heart-risk", algorithm "not stated",
-        framework sklearn, 2 classes. States no other model detail.. Adds no claim that is not in those
-        results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: unsupported_what_if
     description: What-if result is stated without tool evidence

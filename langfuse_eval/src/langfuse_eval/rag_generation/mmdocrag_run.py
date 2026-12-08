@@ -26,7 +26,7 @@ from langfuse_eval.rag_generation.mmdocrag import (
     make_task,
     numeric_score,
 )
-from langfuse_eval.rag_generation.mmdocrag_gallery import make_gallery_evaluator
+from langfuse_eval.gallery_judges import make_gallery_evaluator
 from langfuse_eval.rag_generation.mmdocrag_ragas import make_ragas_item_evaluator
 from langfuse_eval.rag_retrieval.questions import Question
 

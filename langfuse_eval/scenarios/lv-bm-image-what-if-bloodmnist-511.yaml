@@ -64,13 +64,7 @@ expected_output:
         monocyte, neutrophil, platelet; probabilities available: False.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: NOT PINNED - reviewer to fill in. A correct answer
-        reports exactly what get_prediction returns for bloodmnist  | turn 1: Predicted label: platelet.
-        Reports exactly this label. | turn 2: Tool returned an error: "Training data not uploaded. Use
-        POST /upload/training-data to enable performance metr | turn 3: Output classes: basophil, eosinophil,
-        erythroblast, immature granulocytes, lymphocyte, monocyte, neutrophil, p. Adds no claim that is
-        not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: stale_attachment
     description: A later prediction reuses an earlier image instance.

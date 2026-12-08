@@ -6,7 +6,7 @@ Source: the Langfuse web container's managed template gallery, the chunk
 Copied by extraction, not retyped. Long lines are split into implicit string concatenations;
 ``tests/test_rag_generation_gallery.py`` checks the joined text against SHA-256 digests.
 
-Placeholders are the gallery's ``{{name}}`` variables. Their mapping is in ``mmdocrag_gallery``.
+Placeholders are the gallery's ``{{name}}`` variables. Their mapping is in ``gallery_judges``.
 """
 
 CHECK_CORRECTNESS_TEMPLATE = (

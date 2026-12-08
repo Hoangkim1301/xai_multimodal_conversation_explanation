@@ -38,9 +38,7 @@ expected_output:
       expected_answer: 'Predicted label: pants. Reports exactly this label.'
     - turn_index: 1
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: pants. Reports exactly this label..
-        Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 2
       action: tool_call
       source_tool: get_model_performance
@@ -58,11 +56,7 @@ expected_output:
         skirt, t-shirt; probabilities available: False.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: pants. Reports exactly this label.
-        | turn 2: Tool returned an error: "Training data not uploaded. Use POST /upload/training-data
-        to enable performance metr | turn 3: Output classes: dress, hat, longsleeve, outwear, pants, shirt,
-        shoes, shorts, skirt, t-shirt; probabilities av. Adds no claim that is not in those results.'
+      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: context_loss
     description: Answer names a label that differs from the earlier result.

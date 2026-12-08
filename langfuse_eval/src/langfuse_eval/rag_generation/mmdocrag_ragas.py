@@ -5,7 +5,7 @@ by ``JUDGE_INPROC_MODEL`` on the gateway (``judge_llm``). It is OFF by default a
 ``run --goal-accuracy``.
 
 Dropped from phase B (user decisions, issue #260): RAGAS ``AnswerCorrectness`` (replaced by the
-Langfuse "Check Correctness" gallery template, see ``mmdocrag_gallery``) and RAGAS
+Langfuse "Check Correctness" gallery template, see ``gallery_judges``) and RAGAS
 ``NoiseSensitivity`` (one judge call per claim and passage, about 83% of the judge time; gold and
 citation precision stay as the cheap retrieval-noise signals).
 

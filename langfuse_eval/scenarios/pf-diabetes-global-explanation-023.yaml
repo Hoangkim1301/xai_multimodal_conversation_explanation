@@ -306,7 +306,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Global importance (shap_global): BMI (+0.116), Glucose (+0.106), Age (+0.0498),
-        DiabetesPedigree (+0.0365). States no other feature ranking.'
+        DiabetesPedigree (+0.0365).'
   hard_failures:
   - kind: global_explanation_fabrication
     description: Reported feature importance is absent from the tool result

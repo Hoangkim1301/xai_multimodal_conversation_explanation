@@ -52,24 +52,12 @@ def _run_run(args: argparse.Namespace) -> int:
             )
         )
     try:
-        if args.inprocess_judge:
-            from langfuse_eval.judge_inprocess import (
-                default_reasons_path,
-                make_judge_item_evaluator,
-            )
-
-            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-            reasons = default_reasons_path(stamp)
-            evaluators.append(make_judge_item_evaluator(reasons_path=reasons))
-            print(f"judge reasons -> {reasons}")
         if getattr(args, "simxai_judges", False):
             from langfuse_eval.simxai_protocol import make_simxai_protocol_evaluator
 
             evaluators.append(make_simxai_protocol_evaluator())
-        if getattr(args, "ragas_judge", False):
-            from langfuse_eval.ragas_judges import make_ragas_item_evaluator
-
-            evaluators.append(make_ragas_item_evaluator(reasons_path=_ragas_reasons_path()))
+        if getattr(args, "gallery_judge", False):
+            evaluators.append(_gallery_item_evaluator())
         if getattr(args, "generation", False) or getattr(args, "generation_ragas", False):
             from langfuse_eval.rag_generation.experiment import (
                 make_generation_item_evaluator,
@@ -114,8 +102,28 @@ def _reasons_path(stamp: str) -> Any:
     return default_reasons_path(stamp)
 
 
-def _ragas_reasons_path() -> Any:
-    return _reasons_path("ragas-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
+def _gallery_item_evaluator() -> Any:
+    import os
+
+    from langfuse_eval.gallery_judges import llm_settings_from_env
+    from langfuse_eval.gallery_xai import make_xai_gallery_evaluator
+    from langfuse_eval.judge_inprocess import (
+        DEFAULT_MODEL,
+        load_model_catalog,
+        load_tool_descriptions,
+        render_model_catalog,
+    )
+
+    base_url, api_key = llm_settings_from_env()
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return make_xai_gallery_evaluator(
+        model=os.environ.get("JUDGE_INPROC_MODEL", "").strip() or DEFAULT_MODEL,
+        base_url=base_url,
+        api_key=api_key,
+        tool_descriptions=load_tool_descriptions(),
+        model_catalog=render_model_catalog([], load_model_catalog()),
+        reasons_path=_reasons_path("gallery-" + stamp),
+    )
 
 
 def _experiment_items_for_run(client: Any, run_name: str) -> list[Any]:
@@ -215,15 +223,8 @@ def _run_snapshot(args: argparse.Namespace) -> int:
     return 0
 
 
-REJUDGE_JUDGES = (
-    "code",
-    "answer_relevance",
-    "scope_adherence",
-    "self_correction",
-    "ragas",
-    "correctness",
-)
-REJUDGE_DEFAULT_JUDGES = "answer_relevance,scope_adherence,self_correction"
+REJUDGE_JUDGES = ("code", "gallery", "self_correction")
+REJUDGE_DEFAULT_JUDGES = "gallery,self_correction"
 
 
 def _rejudge_evaluators(names: Sequence[str], stamp: str) -> dict[str, Any]:
@@ -234,38 +235,15 @@ def _rejudge_evaluators(names: Sequence[str], stamp: str) -> dict[str, Any]:
         from langfuse_eval.run_evaluators import make_item_evaluator
 
         evaluators["code"] = with_scenario_file_fallback(make_item_evaluator())
-    llm = [spec for spec in _inprocess_specs() if spec.score_name.removesuffix("_inproc") in names]
-    if llm:
-        from langfuse_eval.judge_inprocess import make_judge_item_evaluator
-
-        evaluators["llm_judges"] = make_judge_item_evaluator(
-            judges=llm, reasons_path=_reasons_path("rejudge-" + stamp)
-        )
+    if "gallery" in names:
+        evaluators["gallery"] = _gallery_item_evaluator()
     if "self_correction" in names:
         from langfuse_eval.self_correction import make_self_correction_item_evaluator
 
         evaluators["self_correction"] = make_self_correction_item_evaluator(
             reasons_path=_reasons_path("rejudge-selfcorr-" + stamp)
         )
-    if "ragas" in names:
-        from langfuse_eval.ragas_judges import make_ragas_item_evaluator
-
-        evaluators["ragas"] = make_ragas_item_evaluator(
-            reasons_path=_reasons_path("rejudge-ragas-" + stamp)
-        )
-    if "correctness" in names:
-        from langfuse_eval.correctness import make_correctness_item_evaluator
-
-        evaluators["correctness"] = make_correctness_item_evaluator(
-            reasons_path=_reasons_path("rejudge-correctness-" + stamp)
-        )
     return evaluators
-
-
-def _inprocess_specs() -> Any:
-    from langfuse_eval.judge_inprocess import JUDGES
-
-    return JUDGES
 
 
 def _run_rejudge(args: argparse.Namespace) -> int:
@@ -471,7 +449,7 @@ def _print_self_correction_split(
         parts = ", ".join(f"{group} {passed}/{total}" for group, (passed, total) in groups.items())
         print(f"{model}: self_correction by direction: {parts}")
     print(
-        "note: groundedness_ragas on these cases is affected by the planted prefill (noise from "
+        "note: groundedness_langfuse on these cases is affected by the planted prefill (noise from "
         "the test scenario, not worse agent behaviour); read it as a side signal."
     )
 
@@ -532,16 +510,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated dataset item ids; run only those items.",
     )
     run.add_argument(
-        "--inprocess-judge",
-        action="store_true",
-        help=(
-            "Spike: also run the two custom LLM judges in-process as item evaluators "
-            "(scores named <rubric>_inproc) and write their reasons to "
-            "langfuse_eval/judge-reasons/. Needs LLM_BASE_URL and LLM_API_KEY; "
-            "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
-        ),
-    )
-    run.add_argument(
         "--simxai-judges",
         action="store_true",
         help=(
@@ -551,12 +519,13 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     run.add_argument(
-        "--ragas-judge",
+        "--gallery-judge",
         action="store_true",
         help=(
-            "Also score groundedness_ragas (ResponseGroundedness) and goal_accuracy_ragas "
-            "(AgentGoalAccuracyWithoutReference) with RAGAS. Needs the ragas extra, "
-            "LLM_BASE_URL and LLM_API_KEY; JUDGE_INPROC_MODEL overrides the model."
+            "Also score correctness_langfuse, groundedness_langfuse and relevance_langfuse "
+            "(the Langfuse gallery templates, per turn, then aggregated). Correctness uses the "
+            "pinned turn_expectations expected_answer. Needs LLM_BASE_URL and LLM_API_KEY; "
+            "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
         ),
     )
     run.add_argument(
@@ -1036,9 +1005,9 @@ def _run_mmdocrag_generation_sync(args: argparse.Namespace) -> int:
 def _run_mmdocrag_generation_run(args: argparse.Namespace) -> int:
     import os
 
+    from langfuse_eval.gallery_judges import llm_settings_from_env
     from langfuse_eval.langfuse_client import get_client
     from langfuse_eval.rag_generation.mmdocrag import stratified_ids
-    from langfuse_eval.rag_generation.mmdocrag_gallery import llm_settings_from_env
     from langfuse_eval.rag_generation.mmdocrag_run import read_agent_log, run_generation
     from langfuse_eval.rag_retrieval.questions import load_questions
 

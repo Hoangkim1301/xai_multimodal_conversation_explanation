@@ -309,8 +309,7 @@ expected_output:
       required_fact_paths:
       - payload
       expected_answer: 'Explains the "failure" prediction (shap); strongest features: rotational_speed_rpm
-        (+0.361), air_temperature_k (+0.335), process_temperature_k (+0.152). States no feature effect
-        beyond these.'
+        (+0.361), air_temperature_k (+0.335), process_temperature_k (+0.152).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

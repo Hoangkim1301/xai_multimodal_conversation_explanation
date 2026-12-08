@@ -338,7 +338,7 @@ expected_output:
         signals, pedestrians, children crossing, bicycles crossing, beware of ice or snow, wild animals
         crossing, end of all speed and passing limits, turn right ahead, turn left ahead, ahead only,
         go straight or right, go straight or left, keep right, keep left, roundabout mandatory, end of
-        no passing, end of no passing for vehicles over 3.5 t. States no other dataset detail.'
+        no passing, end of no passing for vehicles over 3.5 t.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

@@ -11,9 +11,13 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
-- A second judge, `scope_adherence`, runs only in-process (`--inprocess-judge`, score
-  `scope_adherence_inproc`); it has no Langfuse-native evaluator and no calibration yet, and it is
-  not a hard score. See the 2026-11-23 section of `judges/README.md`.
+- XAI scenario judges (since 2026-12-08): `correctness_langfuse`, `groundedness_langfuse` and
+  `relevance_langfuse` (`run --gallery-judge`, `gallery_xai.py`), plus `self_correction` (in-process,
+  emitted only for scenarios with a `prefill`; prompt `judges/self_correction.md`). The earlier
+  judges (`answer_relevance`, `scope_adherence`, the RAGAS `groundedness_ragas` and
+  `goal_accuracy_ragas` XAI scorers, `correctness_inproc`) and their flags (`--inprocess-judge`,
+  `--ragas-judge`) were removed; `judges/README.md` keeps their history. None of the four is a
+  hard score. The SIMXAI paper-protocol judges (`--simxai-judges`) are separate and unchanged.
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
   an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
   model sometimes degenerates into "Oops â€¦ ..." text). `final_answer_present` only checks the last
@@ -199,7 +203,7 @@ machine (a permission-denied junction); set
   scores can be recomputed from a snapshot without running the agent. A snapshot mixes run
   times; read `snapshots/README.md` for what each local file contains.
 - `run --ids a,b,c` runs only the named dataset items (use it to re-run just failed cases).
-- `rejudge --snapshot <file> [--judges code,answer_relevance,scope_adherence,self_correction,ragas]
+- `rejudge --snapshot <file> [--judges code,gallery,self_correction]
   [--ids ...] [--repeat N]` scores the stored transcripts again and writes
   `snapshots/rejudge-<stamp>.json` (scores, reasons, rubric hashes, agreement with the stored
   scores). It never runs the agent and never writes to Langfuse. Test a judge, rubric or
@@ -473,22 +477,33 @@ machine (a permission-denied junction); set
     answer, `context` = the tool results, one line per result (`(no tool results)` if none).
   - `relevance_langfuse` (Check Answer Relevance): `user_input` = the question, `assistant_output`
     = the answer.
-- Template text: `rag_generation/mmdocrag_gallery_templates.py`, copied verbatim from the Langfuse
+- Template text: `gallery_templates.py`, copied verbatim from the Langfuse
   4.77.0 gallery (extracted from the web bundle, not retyped). The tests pin SHA-256 digests of the
-  three texts. The gallery text has no output-format line, so `mmdocrag_gallery.py` appends one
-  (the server adds its own). The mapping, label parsing and scores are in `mmdocrag_gallery.py`.
+  three texts. The gallery text has no output-format line, so `gallery_judges.py` appends one
+  (the server adds its own). The mapping, label parsing and scores are in `gallery_judges.py`.
 - Strict parsing: the reply must START with one of the template's labels (whole word,
   case-insensitive). Anything else is an error: no score, never a pass, and a reason line in the
   reasons log. Scores: correctness `true` 1 / `false` 0; groundedness `Grounded` 1, `Somewhat
   grounded` 0.5, `Not grounded` 0; relevance `Relevant` 1, `Somewhat relevant` 0.5, `Not relevant` 0.
   An item without a gold reference gets no correctness score.
+- The same three judges score the XAI benchmark: `run --gallery-judge` (`gallery_xai.py`), per
+  turn, then aggregated. Correctness uses each turn's pinned `turn_expectations[].expected_answer`
+  (no pin or `NOT PINNED`: no score); groundedness is skipped for `clarify` turns and when there
+  is no evidence, and otherwise sees this turn's tool results, the earlier ones (prefill and
+  earlier live turns) and, when no tool ran, the tool descriptions and model catalog. Scenario
+  score: correctness = minimum over turns, groundedness and relevance = mean; multi-turn
+  scenarios also get `<score>_turn_<n>`. Report signals only until a 40-verdict human spot-check
+  of correctness reaches 85% agreement. The old XAI judges (`answer_relevance`,
+  `scope_adherence`, `groundedness_ragas`, `goal_accuracy_ragas`, `correctness_inproc`) were
+  removed on 2026-12-08, before a full gallery run. Accepted gap: nothing now checks injected instructions or off-topic answers except relevance.
 - Not used in phase B: the server evaluators named `Check Answer Groundedness` and `Answer Relevance`
   (they hold older SIMXAI rubrics and are bound to `deepseek-v4.1-flash`). The earlier note that no
   Check Correctness template was available was wrong: the template is in the 4.77.0 gallery.
 - Dropped from phase B: RAGAS `AnswerCorrectness` (`correctness_ragas_fallback`) and RAGAS
   `NoiseSensitivity`. Noise took about 83% of the judge time (one call per claim and passage). Gold
-  precision and citation precision stay as the cheap retrieval-noise signals. `goal_accuracy_ragas`
-  (RAGAS `AgentGoalAccuracyWithoutReference`, `mmdocrag_ragas.py`) runs only with
+  precision and citation precision stay as the cheap retrieval-noise signals. RAGAS goal accuracy
+  (`goal_accuracy_ragas`, `mmdocrag_ragas.py`, document RAG only; `ragas_judges.py` now holds just
+  its shared helpers) runs only with
   `run --goal-accuracy` (off by default).
 - `JUDGE_INPROC_MAX_TOKENS` defaults to 32000 in `judge_inprocess.py` (read at import). A
   `deepseek-v4-pro` reply that needs more fails with "output is incomplete due to max_tokens", costs

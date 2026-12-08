@@ -322,7 +322,7 @@ expected_output:
       - payload
       expected_answer: Model "palmer-penguins", algorithm "KNeighborsClassifier (scikit-learn, k=5); numeric
         features median-imputed and standardized, categorical features one-hot encoded", framework sklearn,
-        3 classes. States no other model detail.
+        3 classes.
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model properties

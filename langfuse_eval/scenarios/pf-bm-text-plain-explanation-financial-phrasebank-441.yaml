@@ -404,8 +404,7 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
-      expected_answer: 'Explains the "neutral" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
+      expected_answer: 'Explains the "neutral" prediction (lime); strongest features: null.'
   hard_failures:
   - kind: explanation_fabrication
     description: The plain-language answer invents token contributions not present in the explanation
