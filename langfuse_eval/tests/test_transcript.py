@@ -116,6 +116,23 @@ def test_happy_single_turn_with_tool_call_and_answer() -> None:
     assert turn.model_id_mismatch is False
 
 
+def test_turn_tokens_sum_the_usage_of_every_ai_message() -> None:
+    first = ai_message(
+        "", tool_calls=[{"id": "c1", "name": "get_prediction", "args": {"instance": {"a": 1}}}]
+    )
+    first["usage_metadata"] = {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120}
+    answer = ai_message("It is high.")
+    answer["usage_metadata"] = {"input_tokens": 150, "output_tokens": 30}  # no total: summed
+    tool = {"type": "tool", "name": "get_prediction", "tool_call_id": "c1", "content": "{}"}
+    transcript = build_transcript_from_state([], [first, tool, answer], "Predict?")
+    assert transcript.turns[0].tokens_total == 120 + 180
+
+
+def test_turn_tokens_are_none_without_usage_metadata() -> None:
+    transcript = build_transcript_from_state([], [ai_message("It is high.")], "Predict?")
+    assert transcript.turns[0].tokens_total is None
+
+
 def test_consecutive_turns_share_state_and_only_new_messages_appear() -> None:
     first_turn = [
         ai_message("Predict this patient."),

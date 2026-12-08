@@ -754,3 +754,16 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   `self_correction`, which predates this change), so `push` refuses with a schema-drift error until
   the datasets are re-created in the Langfuse UI; the API cannot delete a dataset.
 - rubric hash completeness.md: 6b41e1a4cfda0ea715fdd5c77de095f539f63de156eab1c702004b27befb74ea
+
+## Deterministic scores cut to five (2026-12-09)
+
+- Decided with the supervisor and the team: only what the SIMXAI paper needs. Kept:
+  `required_tools_called`, `arguments_correct` (parsing, the hard scores), `within_budget` (soft),
+  `latency_ms` and the new `tokens_total` (agent tokens per case, from `usage_metadata` of the AI
+  messages). The other 14 deterministic scores and `hard_failures_present` were deleted, with
+  their tests; see git history before this entry. `pass_rate` now means both hard scores pass.
+- Snapshots saved before this date lack `tokens_total` and still carry the removed scores; the
+  report ignores scores it does not know.
+- Live check on `simxai/smoke` (`out-of-scope-decline-093`, judge `glm-5.3-flash`): the five
+  scores plus `completeness` appeared; `groundedness_langfuse` is absent because that turn ran no
+  tool and has no earlier tool result.

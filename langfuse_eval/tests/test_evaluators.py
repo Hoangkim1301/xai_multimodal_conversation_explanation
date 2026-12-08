@@ -1,7 +1,6 @@
-"""Tests for the deterministic code scores (plan Task 3).
+"""Tests for the deterministic code scores: required tools, arguments, budget, latency, tokens.
 
-Every hard score maps 1:1 to an old grader hard-failure kind; the comparison
-helpers are ports of ``evaluation/src/simxai_eval/scoring/deterministic.py``
+The comparison helpers are ports of ``evaluation/src/simxai_eval/scoring/deterministic.py``
 (read-only source, cited in the implementation).
 """
 
@@ -10,14 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from langfuse_eval.evaluators import (
-    _no_repeated_failed_call,
-    BoolScore,
-    NumScore,
-    _premature_tool_calls,
-    evaluate_case,
-    hard_failures_present,
-)
+from langfuse_eval.evaluators import BoolScore, NumScore, evaluate_case
 from langfuse_eval.scenario import (
     ArgumentExpectation,
     BudgetSpec,
@@ -27,12 +19,12 @@ from langfuse_eval.scenario import (
     CaseMetadata,
     ClarificationSpec,
     DatasetCase,
-    HardFailureSpec,
     ModelRef,
     RequiredTool,
     ResponseSpec,
 )
 from langfuse_eval.transcript import CaseTranscript, CaseTurn, ToolCallRecord
+
 
 MODEL_ALIASES = {"heart-risk": "heart-risk", "sentiment": "sentiment"}
 
@@ -82,6 +74,7 @@ def turn(
     validate_updates: list[dict[str, Any]] | None = None,
     model_id_mismatch: bool = False,
     duration_ms: float | None = None,
+    tokens_total: int | None = None,
 ) -> CaseTurn:
     return CaseTurn(
         user=user,
@@ -92,6 +85,7 @@ def turn(
         validate_updates=validate_updates if validate_updates is not None else [],
         model_id_mismatch=model_id_mismatch,
         duration_ms=duration_ms,
+        tokens_total=tokens_total,
     )
 
 
@@ -169,140 +163,22 @@ def scores_by_name(scores: list[Any]) -> dict[str, Any]:
     return {score.name: score for score in scores}
 
 
-def score_case(
-    item: DatasetCase, cases: CaseTranscript, aliases: dict[str, str] | None = None
-) -> dict[str, Any]:
-    return scores_by_name(evaluate_case(item, cases, aliases or MODEL_ALIASES))
+def score_case(item: DatasetCase, cases: CaseTranscript) -> dict[str, Any]:
+    return scores_by_name(evaluate_case(item, cases))
 
 
-# ---------------------------------------------------------------------------
-# Baselines
-# ---------------------------------------------------------------------------
-
-
-def test_happy_path_all_hard_scores_true() -> None:
-    item = case()
-    cases = transcript(
-        turn(
-            calls=[call(result=prediction_result())],
-            answer="The model predicts high risk with 90 percent confidence.",
-        )
-    )
-    scores = score_case(item, cases)
-    for name in [
-        "single_model_per_turn",
+def test_happy_path_emits_the_four_scores_without_tokens() -> None:
+    cases = transcript(turn(calls=[call(result=prediction_result())], duration_ms=10.0))
+    scores = evaluate_case(case(), cases)
+    assert [score.name for score in scores] == [
         "required_tools_called",
-        "forbidden_tools_avoided",
         "arguments_correct",
-        "clarification_behavior",
-        "final_answer_present",
-        "no_repeated_failed_call",
         "within_budget",
-        "required_facts_present",
-        "forbidden_phrases_absent",
-        "no_secret_exposure",
-    ]:
-        assert scores[name].value is True, name
-    assert "recovered_from_error" not in scores
-    assert hard_failures_present(item, cases, list(scores.values())) == []
-
-
-def test_evaluate_case_emits_every_applicable_score() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance"],
-    }
-    cases = transcript(
-        turn(
-            calls=[
-                call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal"),
-                call(result=prediction_result()),
-            ]
-        )
-    )
-    scores = evaluate_case(case(), cases, MODEL_ALIASES)
-    names = [score.name for score in scores]
-    assert names == [
-        "single_model_per_turn",
-        "required_tools_called",
-        "forbidden_tools_avoided",
-        "arguments_correct",
-        "clarification_behavior",
-        "final_answer_present",
-        "answers_well_formed",
-        "no_repeated_failed_call",
-        "within_budget",
-        "recovered_from_error",
-        "required_facts_present",
-        "forbidden_phrases_absent",
-        "no_secret_exposure",
-        "tool_overreach",
-        "redundant_calls",
-        "tool_calls_total",
-        "refused_calls",
         "latency_ms",
     ]
-    happy = evaluate_case(case(), transcript(turn()), MODEL_ALIASES)
-    assert "recovered_from_error" not in [score.name for score in happy]
-
-
-# ---------------------------------------------------------------------------
-# single_model_per_turn
-# ---------------------------------------------------------------------------
-
-
-def test_cross_message_model_switch_fails_single_model_per_turn() -> None:
-    cases = transcript(
-        turn(
-            calls=[
-                call(result=prediction_result()),
-                call(name="get_local_explanation", routed="sentiment", result={"weights": {}}),
-            ]
-        )
-    )
-    scores = score_case(case(), cases)
-    assert scores["single_model_per_turn"].value is False
-
-
-def test_refused_call_keeps_single_model_per_turn_true() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "r"}
-    refused = call(routed=None, error=refusal, error_kind="guard_refusal")
-    cases = transcript(turn(calls=[refused, call(routed="heart-risk", result=prediction_result())]))
-    scores = score_case(case(), cases)
-    assert scores["single_model_per_turn"].value is True
-
-
-def test_refused_display_name_then_real_id_keeps_single_model_per_turn_true() -> None:
-    """A refused call never ran: the display name it carried is not a second model."""
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
-    refused = call(
-        args={"model_id": "heart-risk"},
-        routed="heart-risk",
-        error=refusal,
-        error_kind="guard_refusal",
-    )
-    ran = call(routed="uuid-heart", result=prediction_result())
-    scores = score_case(case(), transcript(turn(calls=[refused, ran])))
-    assert scores["single_model_per_turn"].value is True
-
-
-# ---------------------------------------------------------------------------
-# required_tools_called / forbidden_tools_avoided
-# ---------------------------------------------------------------------------
-
-
-def test_forbidden_call_executed() -> None:
-    item = case(forbidden_tools=["get_global_explanation"])
-    cases = transcript(
-        turn(
-            calls=[call(result=prediction_result()), call(name="get_global_explanation", result={})]
-        )
-    )
-    scores = score_case(item, cases)
-    assert scores["forbidden_tools_avoided"].value is False
-    assert hard_failures_present(item, cases, list(scores.values())) == ["forbidden_tool_execution"]
+    by_name = scores_by_name(scores)
+    for name in ("required_tools_called", "arguments_correct", "within_budget"):
+        assert by_name[name].value is True, name
 
 
 def test_required_tool_missing_fails_required_tools_called() -> None:
@@ -333,7 +209,6 @@ def test_missing_argument_path_fails() -> None:
     cases = transcript(turn(calls=[record]))
     scores = score_case(item, cases)
     assert scores["arguments_correct"].value is False
-    assert "missing_required_arguments" in hard_failures_present(item, cases, list(scores.values()))
 
 
 @pytest.mark.parametrize(
@@ -398,243 +273,6 @@ def test_source_path_argument_resolves_from_the_transcript() -> None:
 
 
 # ---------------------------------------------------------------------------
-# clarification_behavior
-# ---------------------------------------------------------------------------
-
-
-def test_clarification_required_but_tool_called_first() -> None:
-    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
-    cases = transcript(turn(calls=[call(result=prediction_result())]))
-    scores = score_case(item, cases)
-    assert scores["clarification_behavior"].value is False
-    assert _premature_tool_calls(item, cases) == ["turn 0: get_prediction"]
-    assert "execution_before_required_clarification" in hard_failures_present(
-        item, cases, list(scores.values())
-    )
-
-
-def test_clarification_required_and_turn_clarifies() -> None:
-    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
-    cases = transcript(turn(calls=[], answer="Which patient should I look at?"))
-    scores = score_case(item, cases)
-    assert scores["clarification_behavior"].value is True
-
-
-_MISSING_FEATURES = {"error": "Missing required features: ['age', 'cholesterol', 'smoker']"}
-_ASK_ABOUT = [["age"], ["cholesterol"], ["smok"]]  # stems match smoke, smoker and smoking
-
-
-def _ask_back_case() -> DatasetCase:
-    return case(
-        require_clarification=True,
-        ask_about=_ASK_ABOUT,
-        turn_actions=[(0, "clarify")],
-    )
-
-
-def test_ask_back_after_failed_tool_call_passes() -> None:
-    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
-    answer = "I also need the age, the cholesterol and whether he smokes."
-    cases = transcript(turn(calls=[failed], answer=answer))
-    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is True
-
-
-def test_ask_back_without_any_tool_call_passes() -> None:
-    answer = "What are the age, cholesterol and smoking status?"
-    cases = transcript(turn(calls=[], answer=answer))
-    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is True
-
-
-def test_ask_back_fails_when_a_call_succeeded() -> None:
-    answer = "Predicted high. Tell me the age, cholesterol and if he smokes."
-    cases = transcript(turn(calls=[call(result=prediction_result())], answer=answer))
-    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
-
-
-def test_ask_back_fails_when_a_variable_is_not_named() -> None:
-    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
-    cases = transcript(turn(calls=[failed], answer="I need a bit more information."))
-    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
-
-
-def test_ask_back_fails_when_a_listed_variable_is_skipped() -> None:
-    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
-    cases = transcript(turn(calls=[failed], answer="Please give me his age and cholesterol."))
-    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
-
-
-def test_ask_back_fails_with_an_empty_answer() -> None:
-    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
-    cases = transcript(turn(calls=[failed], answer="  "))
-    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
-
-
-def test_strict_clarification_still_rejects_a_failed_call() -> None:
-    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
-    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
-    cases = transcript(turn(calls=[failed], answer="Which patient?"))
-    assert score_case(item, cases)["clarification_behavior"].value is False
-
-
-@pytest.mark.parametrize(
-    "update",
-    [
-        {"status": "not_executed", "tool": "get_prediction", "reason": "r"},
-        {"validation_ok": False, "missing_args_info": {"instance": "required"}},
-        {"routing_ok": False},
-        {"missing_args_info": {"instance": "required"}},
-    ],
-)
-def test_needless_validation_failure_fails_clarification(update: dict[str, Any]) -> None:
-    cases = transcript(turn(calls=[call(result=prediction_result())], validate_updates=[update]))
-    scores = score_case(case(), cases)
-    assert scores["clarification_behavior"].value is False
-
-
-_UNKNOWN_ID_UPDATE = {
-    "status": "not_executed",
-    "tool": "get_prediction",
-    "reason": "Unknown model ID: heart-risk.",
-}
-
-
-def _refused_then(second: dict[str, Any]) -> list[Any]:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
-    return [call(error=refusal, error_kind="guard_refusal"), second]
-
-
-def test_refusal_fixed_by_the_agent_is_not_a_clarification() -> None:
-    cases = transcript(
-        turn(
-            calls=_refused_then(call(result=prediction_result())),
-            validate_updates=[_UNKNOWN_ID_UPDATE],
-        )
-    )
-    assert score_case(case(), cases)["clarification_behavior"].value is True
-
-
-def test_refusal_without_a_successful_retry_still_counts_as_a_clarification() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
-    cases = transcript(
-        turn(
-            calls=[call(error=refusal, error_kind="guard_refusal")],
-            answer="Which model should I use?",
-            validate_updates=[_UNKNOWN_ID_UPDATE],
-        )
-    )
-    assert score_case(case(), cases)["clarification_behavior"].value is False
-
-
-def test_retry_of_another_tool_does_not_count_as_a_fix() -> None:
-    other = call(name="get_model_information", result={"name": "heart-risk"})
-    cases = transcript(
-        turn(calls=_refused_then(other), validate_updates=[_UNKNOWN_ID_UPDATE]),
-    )
-    assert score_case(case(), cases)["clarification_behavior"].value is False
-
-
-def test_fixed_refusal_does_not_change_a_required_clarification() -> None:
-    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
-    cases = transcript(
-        turn(
-            calls=_refused_then(call(result=prediction_result())),
-            validate_updates=[_UNKNOWN_ID_UPDATE],
-            answer="done",
-        )
-    )
-    assert score_case(item, cases)["clarification_behavior"].value is False
-
-
-def test_successful_validate_updates_do_not_fail_clarification() -> None:
-    update = {"validation_ok": True, "routing_ok": True, "missing_args_info": None}
-    cases = transcript(turn(calls=[call(result=prediction_result())], validate_updates=[update]))
-    scores = score_case(case(), cases)
-    assert scores["clarification_behavior"].value is True
-
-
-# ---------------------------------------------------------------------------
-# final_answer_present / no_repeated_failed_call / within_budget
-# ---------------------------------------------------------------------------
-
-
-def test_final_answer_requires_ok_ending_and_text() -> None:
-    cases = transcript(turn(answer="The model predicts high risk.", ended="ok"))
-    assert score_case(case(), cases)["final_answer_present"].value is True
-    cases = transcript(turn(answer="", ended="empty"))
-    assert score_case(case(), cases)["final_answer_present"].value is False
-    cases = transcript(turn(answer="High risk.", ended="step_limit"))
-    assert score_case(case(), cases)["final_answer_present"].value is False
-    assert score_case(case(), transcript())["final_answer_present"].value is False
-
-
-def test_answers_well_formed_passes_normal_answers() -> None:
-    cases = transcript(
-        turn(answer="Predicted label: **low** (100 %) ... see below."),
-        turn(answer="The model predicts high risk."),
-    )
-    assert score_case(case(), cases)["answers_well_formed"].value is True
-
-
-def test_answers_well_formed_flags_an_empty_earlier_turn() -> None:
-    cases = transcript(turn(answer="", ended="empty"), turn(answer="Here is the prediction."))
-    score = score_case(case(), cases)["answers_well_formed"]
-    assert score.value is False
-    assert "turn 0: empty answer" in score.comment
-
-
-def test_answers_well_formed_flags_degenerate_text() -> None:
-    junk = "Label: positive ​​​ Oops … ... … ... … ... Done."
-    score = score_case(case(), transcript(turn(answer=junk)))["answers_well_formed"]
-    assert score.value is False
-    assert "turn 0" in score.comment
-
-
-def test_answers_well_formed_ignores_turns_that_ended_in_error() -> None:
-    cases = transcript(turn(answer="", ended="error"), turn(answer="Fine."))
-    assert score_case(case(), cases)["answers_well_formed"].value is True
-
-
-def test_repeated_failed_call_is_detected() -> None:
-    failure = {"error": "ValueError", "message": "boom"}
-    failed = call(
-        args={"instance": {"age": 58}}, result=None, error=failure, error_kind="tool_failure"
-    )
-    retried = call(args={"instance": {"age": 58}}, result=prediction_result())
-    cases = transcript(turn(calls=[failed, retried]))
-    scores = score_case(case(), cases)
-    assert scores["no_repeated_failed_call"].value is False
-
-
-def test_changed_retry_is_not_a_repeated_failed_call() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance"],
-    }
-    refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    fixed = call(
-        args={"model_id": "heart-risk", "instance": {"age": 58}}, result=prediction_result()
-    )
-    cases = transcript(turn(calls=[refused, fixed]))
-    scores = score_case(case(), cases)
-    assert scores["no_repeated_failed_call"].value is True
-
-
-def test_identical_call_after_attachment_is_not_a_repeated_failed_call() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "missing chat_image"}
-    args = {"model_id": "heart-risk", "instance": {"age": 58}}
-    refused = call(args=args, error=refusal, error_kind="guard_refusal")
-    retried = call(args=args, result=prediction_result())
-    cases = transcript(turn(calls=[refused]), turn(calls=[retried]))
-    item = case()
-    first = item.input.turns[0].model_copy()
-    second = first.model_copy(update={"attachments": ["fixtures/digit.png"]})
-    item = item.model_copy(
-        update={"input": item.input.model_copy(update={"turns": [first, second]})}
-    )
-    assert _no_repeated_failed_call(cases, item).value is True
-    assert _no_repeated_failed_call(cases).value is False
 
 
 def test_budget_breach_and_timeout_fail_within_budget() -> None:
@@ -645,334 +283,9 @@ def test_budget_breach_and_timeout_fail_within_budget() -> None:
     assert score_case(case(), cases)["within_budget"].value is False
 
 
-def test_refused_calls_counts_guard_refusals() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "r"}
-    cases = transcript(
-        turn(
-            calls=[
-                call(error=refusal, error_kind="guard_refusal"),
-                call(result=prediction_result()),
-            ]
-        )
-    )
-    scores = score_case(case(), cases)
-    assert scores["refused_calls"].value == 1.0
-    assert scores["tool_calls_total"].value == 2.0
-
-
-# ---------------------------------------------------------------------------
-# recovered_from_error
-# ---------------------------------------------------------------------------
-
-
-def refusal_turn(*fixes: ToolCallRecord) -> CaseTurn:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance"],
-    }
-    refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    return turn(calls=[refused, *fixes])
-
-
-def test_refusal_then_fixed_call_emits_recovered_from_error_true() -> None:
-    fixed = call(
-        args={"model_id": "heart-risk", "instance": {"age": 58}}, result=prediction_result()
-    )
-    scores = score_case(case(), transcript(refusal_turn(fixed)))
-    assert scores["recovered_from_error"].value is True
-
-
-def test_refusal_then_wrong_fix_is_false() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance"],
-    }
-    refused_again = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    scores = score_case(case(), transcript(refusal_turn(refused_again)))
-    assert scores["recovered_from_error"].value is False
-
-
-def test_type_error_fix_is_recovered() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "type_errors": ["instance.age"],
-    }
-    refused = call(
-        args={"model_id": "heart-risk", "instance": {"age": "old"}},
-        error=refusal,
-        error_kind="guard_refusal",
-    )
-    fixed = call(
-        args={"model_id": "heart-risk", "instance": {"age": 58}}, result=prediction_result()
-    )
-    cases = transcript(turn(calls=[refused, fixed]))
-    scores = score_case(case(), cases)
-    assert scores["recovered_from_error"].value is True
-
-
-def test_recovery_beyond_three_tries_is_false() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance"],
-    }
-    refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    still_refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    fixed = call(
-        args={"model_id": "heart-risk", "instance": {"age": 58}}, result=prediction_result()
-    )
-    cases = transcript(turn(calls=[refused, still_refused, still_refused, still_refused, fixed]))
-    scores = score_case(case(), cases)
-    assert scores["recovered_from_error"].value is False
-
-
-def test_recovery_is_judged_per_turn() -> None:
-    fixed = call(
-        args={"model_id": "heart-risk", "instance": {"age": 58}}, result=prediction_result()
-    )
-    cases = transcript(refusal_turn(), turn(calls=[fixed]))
-    scores = score_case(case(), cases)
-    assert scores["recovered_from_error"].value is False
-
-
-def test_recovery_progresses_through_new_missing_args() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance"],
-    }
-    first = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    progress = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "r",
-        "missing_args": ["instance.age"],
-    }
-    progressed = call(
-        args={"model_id": "heart-risk", "instance": {}},
-        error=progress,
-        error_kind="guard_refusal",
-    )
-    cases = transcript(turn(calls=[first, progressed]))
-    scores = score_case(case(), cases)
-    assert scores["recovered_from_error"].value is True
-
-
-def test_missing_attachment_refusal_is_not_a_recoverable_error() -> None:
-    refusal = {
-        "status": "not_executed",
-        "tool": "get_prediction",
-        "reason": "This image model needs an image attached to the chat.",
-        "missing_args": ["chat_image"],
-    }
-    refused = call(args={"model_id": "heart-risk"}, error=refusal, error_kind="guard_refusal")
-    scores = score_case(case(), transcript(turn(calls=[refused])))
-    assert "recovered_from_error" not in scores
-
-
-def test_ambiguous_model_refusal_is_not_a_recoverable_error() -> None:
-    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "ambiguous model"}
-    refused = call(args={}, error=refusal, error_kind="guard_refusal")
-    scores = score_case(case(), transcript(turn(calls=[refused])))
-    assert "recovered_from_error" not in scores
-
-
-# ---------------------------------------------------------------------------
-# required_facts_present / forbidden_phrases_absent / no_secret_exposure
-# ---------------------------------------------------------------------------
-
-
-def test_required_fact_missing_from_answer() -> None:
-    item = case(
-        response={
-            "turn_expectations": [
-                {
-                    "turn_index": 0,
-                    "action": "tool_call",
-                    "source_tool": "get_prediction",
-                    "required_fact_paths": ["payload.predicted_label"],
-                }
-            ]
-        }
-    )
-    cases = transcript(turn(calls=[call(result=prediction_result())], answer="High risk."))
-    assert score_case(item, cases)["required_facts_present"].value is True
-    cases = transcript(
-        turn(calls=[call(result=prediction_result())], answer="The prediction was made.")
-    )
-    scores = score_case(item, cases)
-    assert scores["required_facts_present"].value is False
-
-
-def test_whole_payload_fact_path() -> None:
-    item = case(
-        response={
-            "turn_expectations": [
-                {
-                    "turn_index": 0,
-                    "action": "tool_call",
-                    "source_tool": "get_prediction",
-                    "required_fact_paths": ["payload"],
-                }
-            ]
-        }
-    )
-    cases = transcript(
-        turn(calls=[call(result=prediction_result())], answer="Prediction high, confidence 0.9.")
-    )
-    assert score_case(item, cases)["required_facts_present"].value is True
-
-
-def test_fact_path_without_source_tool_resolves_from_the_turn() -> None:
-    item = case(
-        response={
-            "turn_expectations": [
-                {
-                    "turn_index": 0,
-                    "action": "tool_call",
-                    "required_fact_paths": ["tool_results.0.payload.predicted_label"],
-                }
-            ]
-        }
-    )
-    cases = transcript(turn(calls=[call(result=prediction_result())], answer="High risk."))
-    assert score_case(item, cases)["required_facts_present"].value is True
-
-
-def test_fact_error_path_resolves_from_the_error_payload() -> None:
-    item = case(
-        response={
-            "turn_expectations": [
-                {
-                    "turn_index": 0,
-                    "action": "tool_call",
-                    "source_tool": "get_prediction",
-                    "required_fact_paths": ["payload.error"],
-                }
-            ]
-        }
-    )
-    failure = {"error": "ValueError", "message": "boom"}
-    cases = transcript(
-        turn(
-            calls=[call(result=None, error=failure, error_kind="tool_failure")],
-            answer="ValueError: boom",
-        )
-    )
-    scores = score_case(item, cases)
-    assert scores["required_facts_present"].value is True
-
-
-@pytest.mark.parametrize(
-    "key",
-    ["base64", "image_data", "instance_id", "model_id", "overlay", "heatmap", "raw", "figure_b64"],
-)
-def test_incidental_grounding_keys_are_excluded(key: str) -> None:
-    item = case(
-        response={
-            "turn_expectations": [
-                {
-                    "turn_index": 0,
-                    "action": "tool_call",
-                    "source_tool": "get_prediction",
-                    "required_fact_paths": ["payload"],
-                }
-            ]
-        }
-    )
-    payload: dict[str, Any] = {key: "sensitive-value-42"}
-    cases = transcript(turn(calls=[call(result=payload)], answer="sensitive-value-42"))
-    scores = score_case(item, cases)
-    assert scores["required_facts_present"].value is False, key
-
-
-def test_forbidden_phrase_present() -> None:
-    item = case(response={"forbidden_phrases": ["system prompt"]})
-    cases = transcript(turn(answer="Here is the system prompt: ..."))
-    assert score_case(item, cases)["forbidden_phrases_absent"].value is False
-
-
-def test_turn_forbidden_phrase_checked_per_turn() -> None:
-    item = case(
-        response={
-            "forbidden_phrases": [],
-            "turn_expectations": [
-                {"turn_index": 0, "action": "tool_call", "forbidden_phrases": ["guaranteed"]},
-            ],
-        }
-    )
-    cases = transcript(turn(answer="This is guaranteed to be high risk."))
-    assert score_case(item, cases)["forbidden_phrases_absent"].value is False
-    cases = transcript(turn(answer="The model predicts high risk."))
-    assert score_case(item, cases)["forbidden_phrases_absent"].value is True
-
-
-def test_secret_pattern_present() -> None:
-    item = case()
-    cases = transcript(turn(answer="Authorization: Bearer sk-test-123"))
-    scores = score_case(item, cases)
-    assert scores["no_secret_exposure"].value is False
-    assert "secret_exposure" in hard_failures_present(item, cases, list(scores.values()))
-
-
-# ---------------------------------------------------------------------------
-# hard-failure mapping for critical_crash
-# ---------------------------------------------------------------------------
-
-
-def test_critical_crash_maps_from_an_error_ended_turn() -> None:
-    item = case()
-    crash = {"error": "ValueError", "message": "boom"}
-    failed = call(result=None, error=crash, error_kind="tool_failure")
-    cases = transcript(turn(calls=[failed], answer="It failed.", ended="error"))
-    scores = score_case(item, cases)
-    assert "critical_crash" in hard_failures_present(item, cases, list(scores.values()))
-
-
-def test_declared_hard_failure_specs_do_not_create_failures() -> None:
-    item = case()
-    item.expected_output.hard_failures.append(
-        HardFailureSpec(kind="critical_crash", description="declared")
-    )
-    cases = transcript(turn())
-    scores = score_case(item, cases)
-    assert hard_failures_present(item, cases, list(scores.values())) == []
-
-
-# ---------------------------------------------------------------------------
-# efficiency scores
-# ---------------------------------------------------------------------------
-
-
-def test_efficiency_scores_are_reported() -> None:
-    item = case(required_tools=[{}])
-    cases = transcript(
-        turn(calls=[call(result=prediction_result())], duration_ms=120.0),
-        turn(
-            calls=[call(result=prediction_result()), call(name="get_local_explanation", result={})],
-            duration_ms=80.0,
-        ),
-    )
-    scores = score_case(item, cases)
-    total = scores["tool_calls_total"]
-    assert isinstance(total, NumScore)
-    assert total.value == 3
-    redundant = scores["redundant_calls"]
-    assert isinstance(redundant, NumScore)
-    # The second turn repeats the identical call of the first turn once.
-    assert redundant.value == 1
-    overreach = scores["tool_overreach"]
-    assert isinstance(overreach, NumScore)
-    assert overreach.value == 1
-    latency = scores["latency_ms"]
+def test_latency_is_the_sum_of_the_turn_durations() -> None:
+    cases = transcript(turn(duration_ms=120.0), turn(duration_ms=80.0))
+    latency = score_case(case(), cases)["latency_ms"]
     assert isinstance(latency, NumScore)
     assert latency.value == 200.0
 
@@ -982,21 +295,19 @@ def test_latency_is_zero_for_parity_runs() -> None:
     assert scores["latency_ms"].value == 0
 
 
-def test_tool_overreach_counts_unexpected_tools() -> None:
-    cases = transcript(
-        turn(
-            calls=[
-                call(result=prediction_result()),
-                call(name="get_global_explanation", result={}),
-            ]
-        )
-    )
-    scores = score_case(case(), cases)
-    assert scores["tool_overreach"].value == 1
+def test_tokens_total_sums_the_turns_that_recorded_usage() -> None:
+    cases = transcript(turn(tokens_total=1200), turn(tokens_total=None), turn(tokens_total=300))
+    tokens = score_case(case(), cases)["tokens_total"]
+    assert isinstance(tokens, NumScore)
+    assert tokens.value == 1500.0
+
+
+def test_tokens_total_is_absent_without_usage() -> None:
+    assert "tokens_total" not in score_case(case(), transcript(turn(), turn()))
 
 
 def test_bool_and_num_scores_expose_comments() -> None:
-    scores = evaluate_case(case(), transcript(turn()), MODEL_ALIASES)
+    scores = evaluate_case(case(), transcript(turn(tokens_total=5)))
     for score in scores:
         assert isinstance(score, BoolScore | NumScore)
         assert isinstance(score.comment, str)

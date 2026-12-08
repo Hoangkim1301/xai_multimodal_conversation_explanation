@@ -111,28 +111,13 @@ def fetch_all_scores(get_page: Callable[[str | None], dict]) -> list[dict]:
             return rows
 
 
-# ``within_budget`` is deliberately not here: since 2026-11-25 it is an efficiency signal that the
-# evaluator still emits, but it never decides pass/fail.
-HARD_SCORES: tuple[str, ...] = (
-    "single_model_per_turn",
-    "required_tools_called",
-    "forbidden_tools_avoided",
-    "arguments_correct",
-    "clarification_behavior",
-    "final_answer_present",
-    "answers_well_formed",
-    "no_repeated_failed_call",
-    "recovered_from_error",
-    "required_facts_present",
-    "forbidden_phrases_absent",
-    "no_secret_exposure",
-)
+# The hard scores decide pass/fail (the parsing aspect). ``within_budget`` is deliberately not
+# here: since 2026-11-25 it is an efficiency signal that never decides pass/fail, and
+# ``latency_ms`` and ``tokens_total`` are cost numbers.
+HARD_SCORES: tuple[str, ...] = ("required_tools_called", "arguments_correct")
 
-# The Plan 3 evaluator emits recovered_from_error only when a guard refusal
-# occurred; its absence on a clean item means "not applicable", not "unknown".
-# The report therefore excludes it from the default hard set (an explicit
-# --hard list can still request it).
-CONDITIONAL_HARD_SCORES: tuple[str, ...] = ("recovered_from_error",)
+# Hard scores that are emitted only sometimes; none since the 2026-12-09 cut.
+CONDITIONAL_HARD_SCORES: tuple[str, ...] = ()
 
 
 def default_hard_scores() -> tuple[str, ...]:
