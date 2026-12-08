@@ -232,7 +232,7 @@ def _consume_result(turn: CaseTurn, record: ToolCallRecord, content: Any) -> Non
         record.error = dict(payload)
         turn.validate_updates.append(dict(payload))
         # The tool never ran: fall back to the LLM's own model choice so
-        # model_correct stays meaningful for refusals.
+        # the refused call still shows which model the agent asked for.
         chosen = record.args.get("model_id")
         record.routed_model_id = str(chosen) if chosen is not None else None
         return

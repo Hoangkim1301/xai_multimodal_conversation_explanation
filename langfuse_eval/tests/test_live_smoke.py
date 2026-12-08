@@ -174,7 +174,7 @@ def test_live_smoke_end_to_end() -> None:
 
     evaluations = item_results[0].evaluations
     names = {row.name for row in evaluations}
-    assert "model_correct" in names
+    assert "single_model_per_turn" in names
     assert "final_answer_present" in names
     assert all(row.value is not None for row in evaluations)
 

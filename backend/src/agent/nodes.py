@@ -16,7 +16,7 @@ from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
 from langgraph.runtime import Runtime
 
-from src.agent.context import XAIContext
+from src.agent.context import XAIContext, available_model_ids
 from src.agent.middleware import ToolSelectedEvents, TurnContext, XAIToolGuard, stream_writer
 from src.agent.model_routing import build_runtime_model_catalog
 from src.agent.state import AgentState
@@ -30,7 +30,7 @@ def prepare_turn(state: AgentState, runtime: Runtime[XAIContext]) -> dict:
         {"ns": "step", "data": {"step": "analyzing", "label": "Analyzing your query..."}}
     )
     return {
-        "model_catalog": build_runtime_model_catalog(),
+        "model_catalog": build_runtime_model_catalog(available_model_ids(runtime.context)),
         "active_image_id": get_active_image_instance_id(runtime.context),
     }
 

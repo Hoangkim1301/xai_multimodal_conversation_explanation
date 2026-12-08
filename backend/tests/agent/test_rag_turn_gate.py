@@ -27,7 +27,7 @@ class _Recorder:
 @pytest.fixture(autouse=True)
 def no_real_model(monkeypatch):
     monkeypatch.setattr(middleware, "create_llm", lambda *args, **kwargs: object())
-    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda: [])
+    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda _ids=None: [])
 
 
 def _run(turn: TurnContext, messages, tools) -> ModelRequest:

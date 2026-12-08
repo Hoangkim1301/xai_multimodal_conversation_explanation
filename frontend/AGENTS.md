@@ -279,6 +279,16 @@ The model upload modal supports optional CSV training-data upload:
 - The model upload form has an explicit image-classifier mode so `.pkl` image classifiers can provide the same contract as `.pt` models. Image mode collects target height/width, color mode, padding value, and optional channel normalization; dimensions are serialized as `[height, width]`.
 - Image result cards share `PreprocessingNotice` and prefer `original_overlay_b64` when the backend projects an explanation back to source-image coordinates. They must still label model-input-space visuals when projection is unavailable.
 
+### Model availability (agent scope)
+
+- `components/Upload/ModelList.jsx` has an All / None control and a checkbox per model. The choice is
+  a user preference in `lib/modelScope.js` (localStorage `simxai.availableModelIds`; `null` = all,
+  `[]` = none, else the ID list; pure helpers in `utils/modelScope.js`). The list edits a draft for
+  NEW chats: the user chooses before a chat's first message, and `scopeForThread()` saves the draft
+  for that chat on its first run (localStorage `simxai.threadModelScopes`). Later edits never change
+  an existing chat (accepted simplification). `withThreadContext()` sends the chat's scope as
+  `available_model_ids` (key omitted for `null`); the backend limits the agent's catalog to it.
+
 ### Persistent Per-Chat Image Attachment
 
 - The image attachment is chat state, not an AssistantUI message attachment: use

@@ -108,7 +108,7 @@ def test_valid_call_gets_model_id_and_model_used(monkeypatch):
     monkeypatch.setattr(
         mw,
         "build_runtime_model_catalog",
-        lambda: [
+        lambda _ids=None: [
             {"model_id": "m1", "name": "Iris", "modality": "tabular", "model_type": "classifier"}
         ],
     )
@@ -136,7 +136,7 @@ def test_model_used_passes_non_json_results_through(monkeypatch):
     monkeypatch.setattr(
         mw,
         "build_runtime_model_catalog",
-        lambda: [{"model_id": "m1", "name": "Iris", "modality": "tabular"}],
+        lambda _ids=None: [{"model_id": "m1", "name": "Iris", "modality": "tabular"}],
     )
     non_json = ToolMessage(content="plain text result", tool_call_id="c1", name="get_prediction")
     unknown_model = ToolMessage(
@@ -154,7 +154,7 @@ def test_model_switch_across_ai_messages_in_one_turn_routes_not_refuses(monkeypa
     monkeypatch.setattr(
         model_routing,
         "build_runtime_model_catalog",
-        lambda: [
+        lambda _ids=None: [
             {"model_id": "m1", "name": "First", "modality": "tabular"},
             {"model_id": "m2", "name": "Second", "modality": "tabular"},
         ],
@@ -249,7 +249,7 @@ def test_after_repeated_rejections_the_model_is_told_to_stop(monkeypatch):
 def test_bare_get_model_performance_call_is_executed(monkeypatch):
     """metric defaults to "all" in the tool, so omitting it must not be refused."""
     _routing(monkeypatch, selected_model_id="m1")
-    monkeypatch.setattr(mw, "build_runtime_model_catalog", lambda: [])
+    monkeypatch.setattr(mw, "build_runtime_model_catalog", lambda _ids=None: [])
     call = _tc("get_model_performance", {})
     handler = _Handler()
 
@@ -397,7 +397,7 @@ async def test_async_guard_uses_the_catalog_in_state(monkeypatch):
     assert _payload(result)["model_used"]["model_id"] == "m1"
 
 
-def _no_catalog_reload():
+def _no_catalog_reload(_ids=None):
     raise AssertionError("the catalog should come from the run state, not from disk")
 
 
@@ -408,7 +408,7 @@ def test_resolved_model_id_overrides_the_model_supplied_one(monkeypatch):
     monkeypatch.setattr(
         mw,
         "build_runtime_model_catalog",
-        lambda: [
+        lambda _ids=None: [
             {"model_id": "m1", "name": "Iris", "modality": "tabular", "model_type": "classifier"}
         ],
     )
@@ -427,11 +427,12 @@ def test_resolved_model_id_overrides_the_model_supplied_one(monkeypatch):
 
 def test_unknown_model_id_with_a_single_model_is_not_executed(monkeypatch):
     """With one registered model, a hallucinated model_id is refused, not replaced."""
-    monkeypatch.setattr(
-        model_routing,
-        "build_runtime_model_catalog",
-        lambda: [{"model_id": "m1", "name": "Iris", "modality": "tabular"}],
-    )
+    for module in (model_routing, mw):
+        monkeypatch.setattr(
+            module,
+            "build_runtime_model_catalog",
+            lambda _ids=None: [{"model_id": "m1", "name": "Iris", "modality": "tabular"}],
+        )
     monkeypatch.setattr(model_routing.loader, "get_active", lambda: None)
     monkeypatch.setattr(mw, "active_model_is_image", lambda model_id=None: False)
     call = _tc("get_prediction", {"model_id": "m1-corrupted", "instance": IRIS_INSTANCE})

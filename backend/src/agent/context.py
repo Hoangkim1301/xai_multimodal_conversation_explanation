@@ -14,3 +14,13 @@ class XAIContext:
 
     thread_id: str | None = None
     """LangGraph thread id; selects the chat's image attachment."""
+
+    available_model_ids: list[str] | None = None
+    """Models the agent may see and use this run. `None` means every registered model, an empty
+    list means none, otherwise only the listed IDs. Evaluation runs send just the scenario's
+    models; the UI sends the user's selection."""
+
+
+def available_model_ids(context: "XAIContext | None") -> list[str] | None:
+    """The run's model scope, or `None` (all models) when the client sent none."""
+    return None if context is None else context.available_model_ids

@@ -109,8 +109,7 @@ def run_pass_rates(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 HARD_SCORE_NAMES = frozenset(
     {
-        "model_correct",
-        "single_model_per_turn",
+            "single_model_per_turn",
         "required_tools_called",
         "forbidden_tools_avoided",
         "arguments_correct",

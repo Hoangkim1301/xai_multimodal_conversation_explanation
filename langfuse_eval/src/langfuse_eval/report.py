@@ -114,7 +114,6 @@ def fetch_all_scores(get_page: Callable[[str | None], dict]) -> list[dict]:
 # ``within_budget`` is deliberately not here: since 2026-11-25 it is an efficiency signal that the
 # evaluator still emits, but it never decides pass/fail.
 HARD_SCORES: tuple[str, ...] = (
-    "model_correct",
     "single_model_per_turn",
     "required_tools_called",
     "forbidden_tools_avoided",

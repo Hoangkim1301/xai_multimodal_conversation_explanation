@@ -1,5 +1,6 @@
 """Deterministic per-turn model resolution."""
 
+from collections.abc import Sequence
 from typing import Any
 
 from langchain_core.messages import AIMessage
@@ -28,8 +29,13 @@ MODEL_SENSITIVE_TOOLS = {
 TURN_SCOPED_TOOLS = {"search_documents"}
 
 
-def build_runtime_model_catalog() -> list[dict[str, Any]]:
-    return build_model_catalog()
+def build_runtime_model_catalog(available_ids: Sequence[str] | None = None) -> list[dict[str, Any]]:
+    """The registered models, limited to `available_ids` when given (`None` keeps all)."""
+    catalog = build_model_catalog()
+    if available_ids is None:
+        return catalog
+    allowed = set(available_ids)
+    return [entry for entry in catalog if entry["model_id"] in allowed]
 
 
 def resolve_model_for_state(state) -> dict[str, Any]:
@@ -37,11 +43,19 @@ def resolve_model_for_state(state) -> dict[str, Any]:
 
     Returns `routing_ok` (False refuses the tool call), `selected_model_id` and
     `routing_reason` (the text the model sees in a refusal).
+
+    `state["model_catalog"]` is the turn's catalog, already limited to the run's available
+    models; it is built from disk only when absent. `state["models_restricted"]` is true when
+    the client limited the models, which turns an empty catalog into a refusal: the models
+    exist but are all switched off, and a tool must not fall back to the manual active model.
     """
-    catalog = build_runtime_model_catalog()
+    catalog = state.get("model_catalog")
+    if catalog is None:
+        catalog = build_runtime_model_catalog()
     catalog_by_id = {entry["model_id"]: entry for entry in catalog}
     active = loader.get_active()
-    active_model_id = active.model_id if active else None
+    # The manual active model is only a fallback while it is inside the available models.
+    active_model_id = active.model_id if active and active.model_id in catalog_by_id else None
     state_model_id = state.get("selected_model_id")
     fallback_model_id = state_model_id if state_model_id in catalog_by_id else active_model_id
     base = {
@@ -51,6 +65,11 @@ def resolve_model_for_state(state) -> dict[str, Any]:
     }
     # An empty catalog is not refused: argument validation still gives the user a
     # clarification instead of an early routing exit.
+    if not catalog and state.get("models_restricted"):
+        return _refusal(
+            "All models are turned off for this chat, so no tool can run. "
+            "Tell the user to turn on at least one model."
+        )
     if not catalog:
         return {
             **base,

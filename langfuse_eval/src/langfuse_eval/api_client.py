@@ -109,20 +109,31 @@ class RunnerClient:
         await self._graph.threads.delete(thread_id)
 
     def runs_stream(
-        self, thread_id: str, text: str, *, metadata: dict[str, Any] | None = None
+        self,
+        thread_id: str,
+        text: str,
+        *,
+        metadata: dict[str, Any] | None = None,
+        available_model_ids: list[str] | None = None,
     ) -> AsyncIterator[Any]:
         """The real SSE path; the runner consumes it for timing only.
 
         ``metadata`` carries the run labels (``langfuse_session_id`` becomes the
         Langfuse Session; ``langfuse_tags`` the trace tags), verified in the
         Plan 1 spikes.
+
+        ``available_model_ids`` limits the models the agent can see and use in this run (run
+        context ``available_model_ids``); ``None`` leaves every registered model available.
         """
+        context: dict[str, Any] = {"thread_id": thread_id}
+        if available_model_ids is not None:
+            context["available_model_ids"] = list(available_model_ids)
         stream = self._graph.runs.stream(
             thread_id,
             self._assistant_id,
             input={"messages": [{"role": "human", "content": text}]},
             stream_mode=["messages", "updates", "custom"],
-            context={"thread_id": thread_id},
+            context=context,
             **({"metadata": metadata} if metadata else {}),
         )
         return stream

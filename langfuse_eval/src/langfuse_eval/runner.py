@@ -357,6 +357,9 @@ async def run_case(item: Any, *, deps: RunnerDeps) -> CaseRunResult:
                 ),
                 thread_id=thread_id,
             )
+    # Only the scenario's own models are loaded into the agent's context; the others stay out
+    # of the catalog, so the agent never chooses between them and cannot slow down on them.
+    case_model_ids = list(dict.fromkeys(aliases.values()))
     budgets = (case.get("metadata") or {}).get("budgets") or {}
     timeout_seconds = float(budgets.get("timeout_seconds", 360.0))
     metadata = {
@@ -388,7 +391,11 @@ async def run_case(item: Any, *, deps: RunnerDeps) -> CaseRunResult:
             stream_error: str | None = None
             try:
                 await asyncio.wait_for(
-                    _consume(deps.api.runs_stream(thread_id, text, metadata=metadata)),
+                    _consume(
+                        deps.api.runs_stream(
+                            thread_id, text, metadata=metadata, available_model_ids=case_model_ids
+                        )
+                    ),
                     timeout=timeout_seconds,
                 )
             except TimeoutError:

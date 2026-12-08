@@ -19,6 +19,7 @@ from langgraph.config import get_stream_writer
 from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
+from src.agent.context import available_model_ids
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import (
     add_llm_name_metadata,
@@ -131,7 +132,9 @@ class TurnContext(AgentMiddleware):
         """The request with this turn's model, prompt, tools and messages, plus the Langfuse
         prompt. Plugins decide the skills and the tools of this call; their history transforms
         shorten the messages the model sees."""
-        catalog = request.state.get("model_catalog") or build_runtime_model_catalog()
+        catalog = request.state.get("model_catalog")
+        if catalog is None:
+            catalog = build_runtime_model_catalog(available_model_ids(request.runtime.context))
         turn = turn_plugins(self._plugins)
         prompt_text, langfuse_prompt = resolve_system_prompt(catalog, turn.skills)
         view = without_image_payloads(messages)
@@ -326,8 +329,17 @@ class XAIToolGuard(AgentMiddleware):
         active_image_id = request.state.get("active_image_id")
         writer = stream_writer()
 
+        scope = available_model_ids(getattr(request.runtime, "context", None))
+        catalog = request.state.get("model_catalog")
+        if catalog is None:
+            catalog = build_runtime_model_catalog(scope)
         routing = resolve_model_for_state(
-            {"messages": messages, "selected_model_id": _turn_model_id(messages)}
+            {
+                "messages": messages,
+                "selected_model_id": _turn_model_id(messages),
+                "model_catalog": catalog,
+                "models_restricted": scope is not None,
+            }
         )
         if routing.get("routing_ok") is False:
             return _not_executed(

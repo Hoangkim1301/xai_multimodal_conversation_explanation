@@ -110,9 +110,9 @@ def run_agent_only_scenario(monkeypatch):
     # The agent graph is built once at import, so build the same two-node graph here
     # with the test tools. Production code uses nodes.build_agent() with the real TOOLS.
     monkeypatch.setattr(nodes, "TOOLS", [get_prediction, get_local_explanation])
-    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: catalog)
-    monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda: catalog)
-    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda: catalog)
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda _ids=None: catalog)
+    monkeypatch.setattr(model_routing, "build_runtime_model_catalog", lambda _ids=None: catalog)
+    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda _ids=None: catalog)
     builder = StateGraph(AgentState)
     builder.add_node("prepare", nodes.prepare_turn)
     builder.add_node("agent", nodes.build_agent())

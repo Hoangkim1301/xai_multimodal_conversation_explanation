@@ -34,6 +34,12 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `load_converted_scenario`).
 - Ask-back cases (2026-11-25): a `clarify` turn passes when it ends with a non-empty answer and no
   *successful* tool call, so "call the tool, get `Missing required features`, then ask the user" is
+- Model scope (2026-12-08): `runner.run_case` sends `available_model_ids` (the scenario's resolved
+  `input.models`) in the run context, so the agent sees only the correct model(s); the other uploaded
+  models stay out of its catalog and prompt. The `model_correct` score and the `wrong_modality_execution`
+  hard-failure kind (both compared the routed id with `selected_model_id`) were removed, since the paper
+  does not require the check and a wrong model can no longer be reached. `selected_model_id` stays in the
+  scenario schema as data. Old snapshots still carry `model_correct`; the report ignores it.
   accepted (the agent never asks before calling; the guard checks only that `instance` exists).
   `clarification.forbid_tools_before_clarification: true` keeps the old strict rule (no tool call
   at all) for the older cases. `clarification.ask_about` (optional, groups of synonyms) also needs

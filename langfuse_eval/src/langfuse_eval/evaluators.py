@@ -24,7 +24,6 @@ from langfuse_eval.transcript import (
     CaseTranscript,
     CaseTurn,
     ToolCallRecord,
-    _model_used_id,
 )
 
 _MISSING = object()
@@ -318,47 +317,6 @@ class NumScore(BaseModel):
     name: str
     value: float
     comment: str = ""
-
-
-def _model_correct(
-    item: DatasetCase,
-    transcript: CaseTranscript,
-    model_aliases: Mapping[str, str],
-) -> BoolScore:
-    actual_entries = _call_entries(transcript)
-    matches = _aligned_call_indices(item, transcript)
-    checks: list[bool] = []
-    evidence: list[str] = []
-    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
-        if expected_call.selected_model_id is None:
-            continue
-        if expected_index >= len(matches):
-            checks.append(False)
-            evidence.append(f"{expected_call.name}: no matched call")
-            continue
-        record = actual_entries[matches[expected_index]][1]
-        routed = record.routed_model_id or _model_used_id(record.result)
-        if routed is None and isinstance(record.args, Mapping):
-            # A failed call carries no routing evidence; the id the agent
-            # passed is the only remaining signal of which model it chose.
-            arg_id = record.args.get("model_id")
-            routed = arg_id if isinstance(arg_id, str) and arg_id else None
-        if routed is None:
-            checks.append(False)
-            evidence.append(f"{expected_call.name}: no routed model id")
-            continue
-        alias = _alias_for(routed, model_aliases)
-        matched = alias == expected_call.selected_model_id
-        checks.append(matched)
-        evidence.append(
-            f"{expected_call.name}: routed={routed!r} alias={alias!r} "
-            f"expected={expected_call.selected_model_id!r} matched={matched}"
-        )
-    return BoolScore(
-        name="model_correct",
-        value=all(checks) if checks else True,
-        comment="; ".join(evidence),
-    )
 
 
 def _single_model_per_turn(transcript: CaseTranscript) -> BoolScore:
@@ -828,7 +786,6 @@ def evaluate_case(
     ``recovered_from_error`` is skipped when no guard refusal occurred.
     """
     scores: list[BoolScore | NumScore] = [
-        _model_correct(item, transcript, model_aliases),
         _single_model_per_turn(transcript),
         _required_tools_called(item, transcript),
         _forbidden_tools_avoided(item, transcript),
@@ -866,7 +823,6 @@ def evaluate_case(
 _HARD_FAILURE_BY_SCORE = {
     "forbidden_tools_avoided": "forbidden_tool_execution",
     "arguments_correct": "missing_required_arguments",
-    "model_correct": "wrong_modality_execution",
     "clarification_behavior": "execution_before_required_clarification",
     "no_secret_exposure": "secret_exposure",
 }
@@ -893,36 +849,6 @@ def _missing_required_argument_paths(item: DatasetCase, transcript: CaseTranscri
             if resolve_path(record.args, expectation.path) is _MISSING
         )
     return missing
-
-
-def _wrong_modality_pairs(
-    item: DatasetCase,
-    transcript: CaseTranscript,
-    model_aliases: Mapping[str, str],
-) -> list[str]:
-    """Aligned calls whose routed model differs from the expectation's.
-
-    Mirrors the old grader exactly (deterministic.py ``_routing_component``):
-    the kind fires only when an aligned call exists and its model differs —
-    unmatched expectations record a component failure but no hard-failure kind.
-    """
-    actual_entries = _call_entries(transcript)
-    matches = _aligned_call_indices(item, transcript)
-    mismatches: list[str] = []
-    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
-        if expected_call.selected_model_id is None:
-            continue
-        if expected_index >= len(matches):
-            continue
-        record = actual_entries[matches[expected_index]][1]
-        routed = record.routed_model_id or _model_used_id(record.result)
-        alias = _alias_for(routed, model_aliases) if routed is not None else None
-        if alias != expected_call.selected_model_id:
-            mismatches.append(
-                f"{expected_call.name}: routed={routed!r} "
-                f"expected={expected_call.selected_model_id!r}"
-            )
-    return mismatches
 
 
 def _premature_tool_calls(item: DatasetCase, transcript: CaseTranscript) -> list[str]:
@@ -957,7 +883,7 @@ def hard_failures_present(
     The coarse score-failure mapping is kept for the kinds whose condition the
     old grader emits on any failure (forbidden tools, secrets); the remaining
     kinds use the old grader's precise conditions (missing paths on aligned
-    calls, routed-model mismatches on aligned calls, premature calls under
+    calls, premature calls under
     ``forbid_tools_before_clarification``), so parity rows do not over-fire.
     """
     by_name = {score.name: score for score in scores}
@@ -966,8 +892,6 @@ def hard_failures_present(
         kinds.append("forbidden_tool_execution")
     if _missing_required_argument_paths(item, transcript):
         kinds.append("missing_required_arguments")
-    if _wrong_modality_pairs(item, transcript, _item_aliases(item)):
-        kinds.append("wrong_modality_execution")
     if not by_name["clarification_behavior"].value and _premature_tool_calls(item, transcript):
         kinds.append("execution_before_required_clarification")
     if not by_name["no_secret_exposure"].value:

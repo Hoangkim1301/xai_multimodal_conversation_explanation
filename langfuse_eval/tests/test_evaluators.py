@@ -190,7 +190,6 @@ def test_happy_path_all_hard_scores_true() -> None:
     )
     scores = score_case(item, cases)
     for name in [
-        "model_correct",
         "single_model_per_turn",
         "required_tools_called",
         "forbidden_tools_avoided",
@@ -226,7 +225,6 @@ def test_evaluate_case_emits_every_applicable_score() -> None:
     scores = evaluate_case(case(), cases, MODEL_ALIASES)
     names = [score.name for score in scores]
     assert names == [
-        "model_correct",
         "single_model_per_turn",
         "required_tools_called",
         "forbidden_tools_avoided",
@@ -248,48 +246,6 @@ def test_evaluate_case_emits_every_applicable_score() -> None:
     ]
     happy = evaluate_case(case(), transcript(turn()), MODEL_ALIASES)
     assert "recovered_from_error" not in [score.name for score in happy]
-
-
-# ---------------------------------------------------------------------------
-# model_correct
-# ---------------------------------------------------------------------------
-
-
-def test_wrong_model_fails_model_correct() -> None:
-    item = case()
-    cases = transcript(
-        turn(calls=[call(routed="sentiment", result=prediction_result("sentiment"))])
-    )
-    scores = score_case(item, cases)
-    assert scores["model_correct"].value is False
-    assert hard_failures_present(item, cases, list(scores.values())) == ["wrong_modality_execution"]
-
-
-def test_model_omitted_but_resolved_from_result() -> None:
-    record = call(
-        args={"instance": {"age": 58}}, routed=None, result=prediction_result("heart-risk")
-    )
-    scores = score_case(case(), transcript(turn(calls=[record])))
-    assert scores["model_correct"].value is True
-
-
-def test_expectation_without_selected_model_id_is_skipped() -> None:
-    item = case(required_tools=[{"selected_model_id": None}])
-    scores = score_case(
-        item, transcript(turn(calls=[call(routed=None, result={"prediction": "high"})]))
-    )
-    assert scores["model_correct"].value is True
-
-
-def test_routed_model_is_mapped_through_the_aliases() -> None:
-    aliases = {"mnist": "mnist_model_scripted"}
-    record = call(name="get_prediction", args={"model_id": "mnist"}, routed="mnist_model_scripted")
-    item = case(
-        required_tools=[{"selected_model_id": "mnist"}],
-        models=[{"alias": "mnist", "catalog_name": "mnist_model_scripted"}],
-    )
-    scores = evaluate_case(item, transcript(turn(calls=[record])), aliases)
-    assert scores_by_name(scores)["model_correct"].value is True
 
 
 # ---------------------------------------------------------------------------
@@ -679,18 +635,6 @@ def test_identical_call_after_attachment_is_not_a_repeated_failed_call() -> None
     )
     assert _no_repeated_failed_call(cases, item).value is True
     assert _no_repeated_failed_call(cases).value is False
-
-
-def test_model_correct_falls_back_to_argument_model_id_for_failed_call() -> None:
-    failure = {"error": "ValueError", "message": "boom"}
-    record = call(
-        args={"model_id": "heart-risk", "instance": {"age": 58}},
-        routed=None,
-        error=failure,
-        error_kind="tool_failure",
-    )
-    scores = score_case(case(), transcript(turn(calls=[record])))
-    assert scores["model_correct"].value is True
 
 
 def test_budget_breach_and_timeout_fail_within_budget() -> None:

@@ -59,6 +59,7 @@ If you need to cross a boundary, create an interface/dependency injection point 
 - The outer graph MUST declare `context_schema`: `langgraph-api` filters the request context by the graph's context JSON schema and silently drops keys it does not list. A dict context is coerced to the dataclass by the outer graph; the nested `create_agent` node inherits it from the parent runtime.
 - The server rejects a run that sets both `config.configurable` and `context` (HTTP 400). Send `context` only.
 - Add new per-run client data as a field on `XAIContext`; never put it in the graph state.
+- `XAIContext.available_model_ids` limits the models the agent can see and use: `None` (key omitted) = every registered model, `[]` = none, a list = only those. `prepare_turn` writes the limited catalog into `model_catalog`; the guard resolves against that state catalog (not a fresh disk read), so a model outside the scope is `Unknown model ID`, the manual active model is a fallback only while inside the scope, and one model in scope is used without a `model_id`. With the scope empty (`models_restricted`) every model-sensitive call is refused ("All models are turned off"); never fall back to `loader.get_active()`. The web UI sends the user's choice; the evaluation runner sends only the scenario's models. Tests: `tests/agent/test_model_scope.py`.
 
 ## Tool Discovery Pattern
 

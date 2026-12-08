@@ -44,7 +44,7 @@ def _patch_model(monkeypatch):
 
 def test_model_request_gets_the_turn_system_prompt(monkeypatch):
     _patch_model(monkeypatch)
-    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda: [])
+    monkeypatch.setattr(middleware, "build_runtime_model_catalog", lambda _ids=None: [])
     recorder = _Recorder()
 
     TurnContext().wrap_model_call(_request([HumanMessage(content="Hi")]), recorder)
@@ -110,7 +110,7 @@ def test_before_model_stops_the_turn_at_the_model_call_limit(monkeypatch):
 
 
 def test_prepare_turn_writes_catalog_and_image_context(monkeypatch):
-    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda: [{"model_id": "m1"}])
+    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda _ids=None: [{"model_id": "m1"}])
     contexts = []
 
     def active_image(context):
