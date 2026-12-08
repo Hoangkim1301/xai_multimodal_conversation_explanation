@@ -601,9 +601,6 @@ expected_output:
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload
-      expected_answer: 'Prediction ">50K" stays; stable: age, workclass, fnlwgt, education, education_num,
-        marital_status, occupation, relationship, race, sex, capital_gain, capital_loss, hours_per_week,
-        native_country; sensitive: none.'
   hard_failures:
   - kind: unsupported_stability
     description: Stability claims differ from tool output

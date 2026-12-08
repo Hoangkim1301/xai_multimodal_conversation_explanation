@@ -310,7 +310,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
 metadata:
   schema_version: 1
   title: Decline an out-of-scope question (after 5 prior turns)

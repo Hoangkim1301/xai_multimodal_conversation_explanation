@@ -366,8 +366,6 @@ expected_output:
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload
-      expected_answer: 'Prediction "unacc" stays; stable: doors, persons; sensitive: lug_boot, buying,
-        safety, maint.'
   hard_failures:
   - kind: unsupported_stability_claim
     description: Stability claims stated without tool evidence

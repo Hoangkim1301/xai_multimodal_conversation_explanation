@@ -285,8 +285,6 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "Car Evaluation, UCI ID 19 (CC BY 4.0)", 1382 samples, 6 features (buying,
-        maint, doors, persons, lug_boot, safety); classes: unacc, acc, good, vgood.'
   hard_failures:
   - kind: dataset_fabrication
     description: Claims dataset facts the tool did not return

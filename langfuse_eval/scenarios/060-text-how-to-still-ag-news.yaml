@@ -31,7 +31,6 @@ expected_output:
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload.current_prediction
-      expected_answer: 'Prediction "Sci/Tech" stays; stable: none; sensitive: study, satellite, launched.'
   hard_failures:
   - kind: wrong_model_routing
     description: The explanation uses another text model instead of ag-news.

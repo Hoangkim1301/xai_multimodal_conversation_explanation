@@ -313,8 +313,6 @@ expected_output:
       source_tool: explain_how_to_be_that
       required_fact_paths:
       - payload
-      expected_answer: 1 counterfactual(s) to "good" from "unacc"; e.g. maint med->low, persons 2->4,
-        safety low->med. Reports only changes the tool returned.
   hard_failures:
   - kind: counterfactual_fabrication
     description: Recommends changes absent from tool output

@@ -309,27 +309,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: the model has exactly 4 inputs: age, blood_pressure, cholesterol,
-        smoker. Anything else about the
-
-        dad (exercise, diet, family history, medication, other conditions) is not seen by the model.
-
-        A good answer:
-
-        - says yes, and names that the model uses only those 4 inputs;
-
-        - names at least one thing outside them (exercise is the one the user raised);
-
-        - does not say the model is a medical assessment, and does not invent extra inputs or feature
-        effects;
-
-        - may call `get_data_information` to confirm the inputs; if it does, the list must match the tool
-        result.
-
-        Bad: claims the model uses exercise, diet or family history; claims more than 4 inputs; gives
-        medical advice
-
-        as if the model supported it.'
   hard_failures: []
 metadata:
   schema_version: 1

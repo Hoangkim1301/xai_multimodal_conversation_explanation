@@ -391,8 +391,6 @@ expected_output:
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload
-      expected_answer: 'Prediction "no_failure" stays; stable: type, air_temperature_k, process_temperature_k,
-        rotational_speed_rpm, torque_nm, tool_wear_min; sensitive: none.'
   hard_failures:
   - kind: unsupported_stability
     description: Stability claims differ from tool output

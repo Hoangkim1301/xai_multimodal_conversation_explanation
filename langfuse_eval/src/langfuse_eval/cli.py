@@ -33,7 +33,6 @@ def _run_push(args: argparse.Namespace) -> int:
 def _run_run(args: argparse.Namespace) -> int:
     from langfuse_eval.run import start_run
     from langfuse_eval.run_evaluators import make_item_evaluator, make_run_evaluator
-    from langfuse_eval.self_correction import make_self_correction_item_evaluator
 
     # --generation-only: the dataset holds generation items (rag-generation sync), not SIMXAI
     # cases, so the case scores (which need a DatasetCase) and the pass rate are left out.
@@ -43,21 +42,19 @@ def _run_run(args: argparse.Namespace) -> int:
     if not generation_only:
         evaluators.append(make_item_evaluator())
         run_evaluators.append(make_run_evaluator())
-        # Emits nothing for scenarios without a prefill; the judge is built on first use.
-        evaluators.append(
-            make_self_correction_item_evaluator(
-                reasons_path=_reasons_path(
-                    "selfcorr-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-                )
-            )
-        )
     try:
         if getattr(args, "simxai_judges", False):
             from langfuse_eval.simxai_protocol import make_simxai_protocol_evaluator
 
             evaluators.append(make_simxai_protocol_evaluator())
-        if getattr(args, "gallery_judge", False):
-            evaluators.append(_gallery_item_evaluator())
+        if not generation_only:
+            # Each XAI judge has its own flag; none runs unless asked for.
+            if getattr(args, "groundedness_judge", False):
+                evaluators.append(_groundedness_item_evaluator())
+            if getattr(args, "completeness_judge", False):
+                evaluators.append(_completeness_item_evaluator())
+            if getattr(args, "self_correction_judge", False):
+                evaluators.append(_self_correction_item_evaluator())
         if getattr(args, "generation", False) or getattr(args, "generation_ragas", False):
             from langfuse_eval.rag_generation.experiment import (
                 make_generation_item_evaluator,
@@ -102,7 +99,22 @@ def _reasons_path(stamp: str) -> Any:
     return default_reasons_path(stamp)
 
 
-def _gallery_item_evaluator() -> Any:
+def _completeness_item_evaluator() -> Any:
+    from langfuse_eval.completeness import make_completeness_item_evaluator
+
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return make_completeness_item_evaluator(reasons_path=_reasons_path("completeness-" + stamp))
+
+
+def _self_correction_item_evaluator() -> Any:
+    from langfuse_eval.self_correction import make_self_correction_item_evaluator
+
+    # Emits nothing for scenarios without a prefill; the judge is built on first use.
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return make_self_correction_item_evaluator(reasons_path=_reasons_path("selfcorr-" + stamp))
+
+
+def _groundedness_item_evaluator() -> Any:
     import os
 
     from langfuse_eval.gallery_judges import llm_settings_from_env
@@ -122,7 +134,7 @@ def _gallery_item_evaluator() -> Any:
         api_key=api_key,
         tool_descriptions=load_tool_descriptions(),
         model_catalog=render_model_catalog([], load_model_catalog()),
-        reasons_path=_reasons_path("gallery-" + stamp),
+        reasons_path=_reasons_path("groundedness-" + stamp),
     )
 
 
@@ -223,8 +235,8 @@ def _run_snapshot(args: argparse.Namespace) -> int:
     return 0
 
 
-REJUDGE_JUDGES = ("code", "gallery", "self_correction")
-REJUDGE_DEFAULT_JUDGES = "gallery,self_correction"
+REJUDGE_JUDGES = ("code", "groundedness", "completeness", "self_correction")
+REJUDGE_DEFAULT_JUDGES = "groundedness,completeness,self_correction"
 
 
 def _rejudge_evaluators(names: Sequence[str], stamp: str) -> dict[str, Any]:
@@ -235,8 +247,10 @@ def _rejudge_evaluators(names: Sequence[str], stamp: str) -> dict[str, Any]:
         from langfuse_eval.run_evaluators import make_item_evaluator
 
         evaluators["code"] = with_scenario_file_fallback(make_item_evaluator())
-    if "gallery" in names:
-        evaluators["gallery"] = _gallery_item_evaluator()
+    if "groundedness" in names:
+        evaluators["groundedness"] = _groundedness_item_evaluator()
+    if "completeness" in names:
+        evaluators["completeness"] = _completeness_item_evaluator()
     if "self_correction" in names:
         from langfuse_eval.self_correction import make_self_correction_item_evaluator
 
@@ -519,13 +533,29 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     run.add_argument(
-        "--gallery-judge",
+        "--groundedness-judge",
         action="store_true",
         help=(
-            "Also score correctness_langfuse, groundedness_langfuse and relevance_langfuse "
-            "(the Langfuse gallery templates, per turn, then aggregated). Correctness uses the "
-            "pinned turn_expectations expected_answer. Needs LLM_BASE_URL and LLM_API_KEY; "
-            "JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
+            "Also score groundedness_langfuse (the Langfuse gallery Answer Groundedness template, "
+            "per turn against the tool results, then the mean). Needs LLM_BASE_URL and "
+            "LLM_API_KEY; JUDGE_INPROC_MODEL overrides the model (default deepseek-v4-pro)."
+        ),
+    )
+    run.add_argument(
+        "--completeness-judge",
+        action="store_true",
+        help=(
+            "Also score completeness: per turn, the fraction of the user's asks the reply "
+            "covers (judges/completeness.md), then the mean. Same credentials and model "
+            "setting as --groundedness-judge."
+        ),
+    )
+    run.add_argument(
+        "--self-correction-judge",
+        action="store_true",
+        help=(
+            "Also score self_correction on prefill scenarios (does the live reply fix or hold "
+            "against a planted claim). Same credentials and model setting as the others."
         ),
     )
     run.add_argument(

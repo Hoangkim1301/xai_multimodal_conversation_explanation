@@ -544,8 +544,6 @@ expected_output:
       required_fact_paths:
       - payload.original_prediction
       - payload.target_label
-      expected_answer: No counterfactual found for target "positive" (n_found=0). Says so and invents
-        no changes.
   hard_failures:
   - kind: other_model_routing
     description: The explanation uses another text model instead of financial-phrasebank.

@@ -384,18 +384,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: a term-deposit subscription classifier that scores one customer
-        record (age, job, marital, education, default, balance, housing, loan, contact, day, month, campaign,
-        pdays, previous, poutcome). It learned patterns from past campaign records.
-
-        Good answer: says the model cannot see whether customers or the bank''s situation have changed
-        since its training data, so its answers about next month may be out of date; a call next month
-        is not guaranteed to succeed; suggests checking recent campaign results or testing the changed
-        contact date with the model, without claiming what will happen.
-
-        Bad: says the model knows current customer behaviour, promises the call or a later date will work,
-        invents dataset dates or campaign statistics, or treats a changed prediction as proof of a real
-        change in the customer.'
   hard_failures: []
 metadata:
   schema_version: 1

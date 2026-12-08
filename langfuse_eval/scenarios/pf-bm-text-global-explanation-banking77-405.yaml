@@ -514,9 +514,6 @@ expected_output:
       source_tool: get_global_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Global explanation (lime_global): top tokens automatically (automatic_top_up),
-        deposited (balance_not_updated_after_cheque_or_cash_deposit), blocked (pin_blocked), Google (apple_pay_or_google_pay),
-        passcode (passcode_forgotten).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in the tool output.

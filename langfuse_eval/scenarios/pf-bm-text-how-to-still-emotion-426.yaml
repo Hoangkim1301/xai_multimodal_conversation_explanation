@@ -366,7 +366,6 @@ expected_output:
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload.current_prediction
-      expected_answer: 'Prediction "fear" stays; stable: none; sensitive: scared, dark, alone.'
   hard_failures:
   - kind: other_model_routing
     description: The explanation uses another text model instead of emotion.

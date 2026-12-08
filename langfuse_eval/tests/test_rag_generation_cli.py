@@ -67,7 +67,7 @@ def test_generation_ragas_adds_the_passage_grounded_scores(
 
 def test_the_default_run_is_unchanged_without_generation_flags(captured_start_run) -> None:
     assert cli._run_run(_run_args(dataset="simxai/smoke")) == 0
-    assert len(captured_start_run["evaluators"]) == 2  # item evaluator + self_correction
+    assert len(captured_start_run["evaluators"]) == 1  # item evaluator; judges need their own flags
     assert len(captured_start_run["run_evaluators"]) == 1
 
 

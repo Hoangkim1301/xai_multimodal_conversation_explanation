@@ -30,7 +30,6 @@ expected_output:
       required_fact_paths:
       - payload.classes
       - payload.model_type
-      expected_answer: 'Output classes: ham, spam; probabilities available: True.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of spam-ham.

@@ -21,8 +21,6 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
-        returns for gtsrb on the input of this turn.
   hard_failures:
   - kind: attachment_leak
     description: The local explanation does not use the declared image attachment.

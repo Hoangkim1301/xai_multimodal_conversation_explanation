@@ -335,8 +335,6 @@ expected_output:
       source_tool: explain_how_to_be_that
       required_fact_paths:
       - payload
-      expected_answer: 3 counterfactual(s) to "Adelie" from "Chinstrap"; e.g. bill_length_mm 35.3->45.7,
-        bill_depth_mm 18.9->13.1. Reports only changes the tool returned.
   hard_failures:
   - kind: counterfactual_fabrication
     description: Recommends changes absent from tool output

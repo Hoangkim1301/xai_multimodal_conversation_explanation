@@ -389,8 +389,6 @@ expected_output:
       source_tool: get_global_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Global importance (shap_global): customer_reference (+0.187), contact (+0.034),
-        month (+0.0229), housing (+0.00971).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in tool output

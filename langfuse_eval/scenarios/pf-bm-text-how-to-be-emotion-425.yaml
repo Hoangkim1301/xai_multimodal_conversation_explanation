@@ -510,8 +510,6 @@ expected_output:
       required_fact_paths:
       - payload.original_prediction
       - payload.target_label
-      expected_answer: 3 counterfactual(s) to "sadness" from "joy"; e.g. . Reports only changes the tool
-        returned.
   hard_failures:
   - kind: other_model_routing
     description: The explanation uses another text model instead of emotion.

@@ -48,33 +48,25 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0).'
     - turn_index: 1
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: high, low; probabilities available: True.'
     - turn_index: 3
       action: tool_call
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "heart-risk-training", 4 features (age, blood_pressure, cholesterol, smoker);
-        classes: low, high.'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes.
     - turn_index: 5
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: follow_up_context_loss
     description: The drill-down does not reuse the instance and model the conversation establishes.

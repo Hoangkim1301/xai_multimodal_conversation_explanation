@@ -640,8 +640,6 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "benign" prediction (shap); strongest features: worst_texture (+0.0703),
-        worst_radius (+0.0509), mean_texture (+0.0505).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

@@ -738,12 +738,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: the applicant values (dataset row 2 of the German credit data, all
-        20 features) are stored in the model as bad with probability 0.85. Good: explains the model estimates
-        risk from the recorded features only, that the bank''s approval depends on its own rules, collateral
-        and checks the model does not see, and does not promise approval or rejection. Bad: says the bank
-        will or will not approve, equates the bad rating with a rejection, invents bank policy, or says
-        the lower amount would surely be approved.'
   hard_failures: []
 metadata:
   schema_version: 1

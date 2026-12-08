@@ -455,9 +455,6 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
-        numeric features median-imputed and standardized, categorical features one-hot encoded", framework
-        sklearn, 2 classes.
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model properties

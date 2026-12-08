@@ -176,8 +176,6 @@ expected_output:
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: dress, hat, longsleeve, outwear, pants, shirt, shoes, shorts,
-        skirt, t-shirt; probabilities available: False.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

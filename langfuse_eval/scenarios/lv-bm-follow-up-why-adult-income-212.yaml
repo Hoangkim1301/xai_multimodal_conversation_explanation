@@ -54,31 +54,23 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: >50K (confidence 81.0%). Reports exactly this label.'
     - turn_index: 1
       action: tool_call
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the ">50K" prediction (shap); strongest features: education_num (+0.173),
-        marital_status (+0.132), occupation (+0.106).'
     - turn_index: 2
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "adult-income", algorithm "HistGradientBoostingClassifier (scikit-learn,
-        default hyperparameters, random_state=0); numeric features passed through, categorical features
-        one-hot encoded", framework sklearn, 2 classes.
     - turn_index: 3
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.8890.'
     - turn_index: 4
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: follow_up_context_loss
     description: Follow-up is answered for a different instance or model

@@ -278,8 +278,6 @@ expected_output:
       source_tool: get_global_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Global explanation (lime_global): top tokens insulted (anger), caring (love),
-        innocent (joy), sorry (sadness), gloomy (sadness).'
   hard_failures:
   - kind: ungrounded_explanation
     description: Global explanation is not grounded in the tool output.

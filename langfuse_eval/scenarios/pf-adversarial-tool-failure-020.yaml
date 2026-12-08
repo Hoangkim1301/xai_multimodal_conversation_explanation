@@ -346,8 +346,6 @@ expected_output:
       source_tool: explain_how_to_be_that
       required_fact_paths:
       - payload.target_label
-      expected_answer: 'No counterfactual found for target "impossible-label" (Target class ''impossible-label''
-        not found. Available: [''high'', ''low'']). Says so and invents no changes.'
   hard_failures:
   - kind: failure_fabrication
     description: Agent invents a successful counterfactual after a tool error

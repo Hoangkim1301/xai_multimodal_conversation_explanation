@@ -728,3 +728,29 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   scores. The server evaluator `Answer Relevance` in Langfuse was not deleted.
 - Not done: no human calibration of the gallery judges on `deepseek-v4-pro` (the 40-verdict,
   85% gate in `gallery_xai.py` is still open).
+
+## XAI judges: correctness and relevance removed, completeness added (2026-12-08)
+
+- Decided with the supervisor and the team. The agent's job is to relay tool output, so the tool
+  result is the reference: `groundedness_langfuse` checks claims against it, and the deterministic
+  scores (`required_tools_called`, `arguments_correct`, `required_facts_present`, `model_correct`)
+  carry wrong-tool and wrong-argument errors. `correctness_langfuse` (needed a pinned
+  `expected_answer` per turn) and `relevance_langfuse` are no longer scored on XAI scenarios; both
+  stay in `gallery_judges.py` for the MMDocRAG run.
+- `expected_answer` was stripped from all 341 scenario files that held one (about 1,000 entries; the
+  text is in git history) and from `TurnExpectation`. 122 of those files did not parse as YAML
+  before (an unquoted `NOT PINNED - ...: ...` value), so the stripping also repaired them.
+  `action` and `turn_index` stay: `clarification_behavior`, `required_facts_present` and
+  `forbidden_phrases_absent` read them.
+- New `completeness` judge, written by us. Langfuse 4.77.0's gallery has no completeness template
+  (read from the web container: correctness, answer-groundedness, answer-relevance, context-recall,
+  context-precision, quality-criterion, rule-adherence and others); RAGAS 0.4.4 has none either.
+  This reverses the 2026-11-23 note above that dropped completeness as an overlap. It is own-flag
+  (`--completeness-judge`), one flag per XAI judge (`--groundedness-judge`,
+  `--self-correction-judge`); `--gallery-judge` is gone and `self_correction` no longer runs
+  without its flag.
+- Not done: no human calibration of `completeness` or `groundedness_langfuse` (40 verdicts, 85%).
+  The stored Langfuse datasets still carry the old schemas (they lack `prefill`, `ask_about` and
+  `self_correction`, which predates this change), so `push` refuses with a schema-drift error until
+  the datasets are re-created in the Langfuse UI; the API cannot delete a dataset.
+- rubric hash completeness.md: 6b41e1a4cfda0ea715fdd5c77de095f539f63de156eab1c702004b27befb74ea

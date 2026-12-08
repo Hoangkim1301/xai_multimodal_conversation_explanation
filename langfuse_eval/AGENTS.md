@@ -11,17 +11,35 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   prompt text lives in `langfuse_eval/judges/*.md` as the source of record;
   the API-created evaluators wrap that file text plus fixed variable slots.
   `langfuse_eval/judges/README.md` is the decisions/calibration record.
-- XAI scenario judges (since 2026-12-08): `correctness_langfuse`, `groundedness_langfuse` and
-  `relevance_langfuse` (`run --gallery-judge`, `gallery_xai.py`), plus `self_correction` (in-process,
-  emitted only for scenarios with a `prefill`; prompt `judges/self_correction.md`). The earlier
-  judges (`answer_relevance`, `scope_adherence`, the RAGAS `groundedness_ragas` and
-  `goal_accuracy_ragas` XAI scorers, `correctness_inproc`) and their flags (`--inprocess-judge`,
-  `--ragas-judge`) were removed; `judges/README.md` keeps their history. None of the four is a
-  hard score. The SIMXAI paper-protocol judges (`--simxai-judges`) are separate and unchanged.
+- XAI scenario judges, one flag each, none on by default (2026-12-08): `--groundedness-judge`
+  (`groundedness_langfuse`, `gallery_xai.py`), `--completeness-judge` (`completeness`, our own
+  judge: `completeness.py`, prompt `judges/completeness.md`) and `--self-correction-judge`
+  (`self_correction`, emitted only for scenarios with a `prefill`; prompt
+  `judges/self_correction.md`). `rejudge --judges` takes `code,groundedness,completeness,
+  self_correction`. `correctness_langfuse` and `relevance_langfuse` are no longer scored on XAI
+  scenarios (the tool result is the reference; completeness covers unanswered asks); they stay in
+  `gallery_judges.py` for MMDocRAG. `expected_answer` was removed from every scenario file and
+  from `TurnExpectation`; `action` and `turn_index` stay, because the deterministic scores read
+  them. The earlier judges (`answer_relevance`, `scope_adherence`, the RAGAS `groundedness_ragas`
+  and `goal_accuracy_ragas` XAI scorers, `correctness_inproc`) and their flags
+  (`--inprocess-judge`, `--ragas-judge`, `--gallery-judge`) were removed; `judges/README.md`
+  keeps their history. None of the three is a hard score. The SIMXAI paper-protocol judges
+  (`--simxai-judges`) are separate and unchanged.
+- `completeness`: per turn the judge lists the distinct asks in the user message and marks each
+  covered or not (an explicit, reasoned decline counts as covered). Turn score = covered / asks,
+  scenario score = mean, `completeness_turn_<n>` for multi-turn scenarios. Skipped: `clarify`
+  turns, empty or missing answers, messages with no ask. A judge failure gives no score and a
+  line in the reasons log.
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
   an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
   model sometimes degenerates into "Oops â€¦ ..." text). `final_answer_present` only checks the last
   turn. A degenerate answer passed every judge, so judges are not a substitute for this check.
+- Model scope (2026-12-08): `runner.run_case` sends `available_model_ids` (the scenario's resolved
+  `input.models`) in the run context, so the agent sees only the correct model(s); the other uploaded
+  models stay out of its catalog and prompt. The `model_correct` score and the `wrong_modality_execution`
+  hard-failure kind (both compared the routed id with `selected_model_id`) were removed, since the paper
+  does not require the check and a wrong model can no longer be reached. `selected_model_id` stays in the
+  scenario schema as data. Old snapshots still carry `model_correct`; the report ignores it.
 - `within_budget` is a **soft** score since 2026-11-25: it is still emitted, but it is not in
   `HARD_SCORES` / `HARD_SCORE_NAMES` and the runner no longer stops a case after a budget overrun.
   The budgets (212 of 300 scenarios allow 1 call) were written around `gpt-oss-120b`, so a model that
@@ -34,12 +52,6 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `load_converted_scenario`).
 - Ask-back cases (2026-11-25): a `clarify` turn passes when it ends with a non-empty answer and no
   *successful* tool call, so "call the tool, get `Missing required features`, then ask the user" is
-- Model scope (2026-12-08): `runner.run_case` sends `available_model_ids` (the scenario's resolved
-  `input.models`) in the run context, so the agent sees only the correct model(s); the other uploaded
-  models stay out of its catalog and prompt. The `model_correct` score and the `wrong_modality_execution`
-  hard-failure kind (both compared the routed id with `selected_model_id`) were removed, since the paper
-  does not require the check and a wrong model can no longer be reached. `selected_model_id` stays in the
-  scenario schema as data. Old snapshots still carry `model_correct`; the report ignores it.
   accepted (the agent never asks before calling; the guard checks only that `instance` exists).
   `clarification.forbid_tools_before_clarification: true` keeps the old strict rule (no tool call
   at all) for the older cases. `clarification.ask_about` (optional, groups of synonyms) also needs
@@ -492,16 +504,12 @@ machine (a permission-denied junction); set
   reasons log. Scores: correctness `true` 1 / `false` 0; groundedness `Grounded` 1, `Somewhat
   grounded` 0.5, `Not grounded` 0; relevance `Relevant` 1, `Somewhat relevant` 0.5, `Not relevant` 0.
   An item without a gold reference gets no correctness score.
-- The same three judges score the XAI benchmark: `run --gallery-judge` (`gallery_xai.py`), per
-  turn, then aggregated. Correctness uses each turn's pinned `turn_expectations[].expected_answer`
-  (no pin or `NOT PINNED`: no score); groundedness is skipped for `clarify` turns and when there
-  is no evidence, and otherwise sees this turn's tool results, the earlier ones (prefill and
-  earlier live turns) and, when no tool ran, the tool descriptions and model catalog. Scenario
-  score: correctness = minimum over turns, groundedness and relevance = mean; multi-turn
-  scenarios also get `<score>_turn_<n>`. Report signals only until a 40-verdict human spot-check
-  of correctness reaches 85% agreement. The old XAI judges (`answer_relevance`,
-  `scope_adherence`, `groundedness_ragas`, `goal_accuracy_ragas`, `correctness_inproc`) were
-  removed on 2026-12-08, before a full gallery run. Accepted gap: nothing now checks injected instructions or off-topic answers except relevance.
+- Groundedness also scores the XAI benchmark: `run --groundedness-judge` (`gallery_xai.py`), per
+  turn, then the mean. It is skipped for `clarify` turns and when there is no evidence, and
+  otherwise sees this turn's tool results, the earlier ones (prefill and earlier live turns) and,
+  when no tool ran, the tool descriptions and model catalog. Multi-turn scenarios also get
+  `groundedness_langfuse_turn_<n>`. Report signal only until a 40-verdict human spot-check reaches
+  85% agreement. Correctness and relevance are not scored on XAI scenarios (2026-12-08).
 - Not used in phase B: the server evaluators named `Check Answer Groundedness` and `Answer Relevance`
   (they hold older SIMXAI rubrics and are bound to `deepseek-v4.1-flash`). The earlier note that no
   Check Correctness template was available was wrong: the template is in the 4.77.0 gallery.

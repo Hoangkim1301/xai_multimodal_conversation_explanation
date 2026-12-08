@@ -46,8 +46,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
-        values or which model to use before doing anything; calls no tool and does not guess a value.
     - turn_index: 1
       action: tool_call
       source_tool: get_local_explanation
@@ -55,23 +53,18 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
-      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null.'
     - turn_index: 2
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 3
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: negative, positive; probabilities available: True.'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_performance
       required_fact_paths:
       - payload
-      expected_answer: 'Performance (in-sample, 49582 samples): accuracy 0.9418, f1_macro 0.9418, precision_macro
-        0.9419, recall_macro 0.9418, roc_auc 0.9855.'
   hard_failures:
   - kind: execution_before_required_clarification
     description: An XAI tool executes before the user supplies the missing movie review.

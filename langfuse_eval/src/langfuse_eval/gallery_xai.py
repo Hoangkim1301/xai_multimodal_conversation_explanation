@@ -1,22 +1,20 @@
-"""The three Langfuse gallery judges for XAI scenarios, scored per turn.
+"""The Langfuse gallery groundedness judge for XAI scenarios, scored per turn.
 
-Same templates, labels and scores as ``gallery_judges`` (the document-RAG run); only the inputs
-differ, because an XAI scenario has several turns and no single gold answer:
+Same template, labels and score as ``gallery_judges`` (the document-RAG run); only the inputs
+differ, because an XAI scenario has several turns:
 
-* ``correctness_langfuse``: each turn's answer against that turn's human-pinned
-  ``expected_answer`` (``expected_output.response.turn_expectations``). A turn with no pin, or a
-  ``NOT PINNED`` placeholder, gets no correctness score. A pinned turn that never ran, or ran
-  with an empty answer, scores 0.
 * ``groundedness_langfuse``: skipped for ``clarify`` turns (nothing to ground). Otherwise the
   context is this turn's tool results, then the earlier tool results (prefilled history and
   earlier live turns), then, when this turn called no tool, the tool descriptions and the model
   catalog. Skipped when that context is empty.
-* ``relevance_langfuse``: every turn that has an answer.
 
-Scenario scores: correctness is the minimum over the scored turns, groundedness and relevance
-the mean. Scenarios with more than one turn also get ``<score>_turn_<n>`` per turn. All three
-are report signals; none is in ``report.HARD_SCORES`` until a human spot-check passes (40
-verdicts, 85% agreement).
+The scenario score is the mean over the scored turns. Scenarios with more than one turn also get
+``groundedness_langfuse_turn_<n>`` per turn. It is a report signal, not in ``report.HARD_SCORES``
+until a human spot-check passes (40 verdicts, 85% agreement).
+
+Correctness and relevance are not scored on XAI scenarios (removed 2026-12-08, see
+``judges/README.md``): the tool result is the reference, and completeness (``completeness``) covers
+whether every ask was answered. Both gallery judges stay in ``gallery_judges`` for the MMDocRAG run.
 """
 
 from __future__ import annotations
@@ -28,13 +26,10 @@ from typing import Any
 
 from langfuse import Evaluation
 
-from langfuse_eval.correctness import NO_TOOL_RESULTS, pinned_expectations
 from langfuse_eval.gallery_judges import (
-    CORRECTNESS_SCORE,
     GALLERY_LABEL,
     GROUNDEDNESS_SCORE,
     JUDGES,
-    RELEVANCE_SCORE,
     GalleryJudge,
     judge_label,
 )
@@ -48,6 +43,8 @@ from langfuse_eval.judge_inprocess import (
 )
 from langfuse_eval.self_correction import prefilled_tool_result_lines
 
+NO_TOOL_RESULTS = "(no tool results)"
+GROUNDEDNESS_JUDGES = tuple(spec for spec in JUDGES if spec.score_name == GROUNDEDNESS_SCORE)
 CLARIFY = "clarify"
 TOOL_CALL = "tool_call"
 ANSWER = "answer"
@@ -97,9 +94,9 @@ def groundedness_context(
     return "\n\n".join(parts) if (this_turn or history) else ""
 
 
-def aggregate(score_name: str, values: Sequence[float]) -> float:
-    """Scenario score from per-turn scores: correctness is the minimum, the others the mean."""
-    return min(values) if score_name == CORRECTNESS_SCORE else sum(values) / len(values)
+def aggregate(values: Sequence[float]) -> float:
+    """Scenario score from per-turn scores: the mean."""
+    return sum(values) / len(values)
 
 
 def make_xai_gallery_evaluator(
@@ -107,13 +104,13 @@ def make_xai_gallery_evaluator(
     model: str,
     base_url: str,
     api_key: str,
-    judges: tuple[GalleryJudge, ...] = JUDGES,
+    judges: tuple[GalleryJudge, ...] = GROUNDEDNESS_JUDGES,
     tool_descriptions: Mapping[str, str] | None = None,
     model_catalog: str = "",
     reasons_path: Path | None = None,
     judge: Callable[..., str] = call_judge,
 ) -> Callable[..., list[Evaluation]]:
-    """Item evaluator for XAI scenarios: the gallery judges, per turn, then aggregated."""
+    """Item evaluator for XAI scenarios: the groundedness judge, per turn, then aggregated."""
     if not model:
         raise RuntimeError("the gallery judge needs JUDGE_INPROC_MODEL")
     specs = {spec.score_name: spec for spec in judges}
@@ -126,7 +123,6 @@ def make_xai_gallery_evaluator(
         input_turns = [_as_mapping(t) for t in case_input.get("turns") or []]
         transcript = _as_mapping(_as_mapping(output).get("transcript"))
         turns = transcript.get("turns") or []
-        pins = pinned_expectations(expected_output)
         actions = turn_actions(expected_output)
         fingerprint = _input_fingerprint(input)
         per_turn: dict[str, list[tuple[int, float, str]]] = {name: [] for name in specs}
@@ -138,7 +134,6 @@ def make_xai_gallery_evaluator(
             value: float | None,
             reason: str,
             question: str,
-            extra: dict[str, str] | None = None,
         ) -> None:
             if value is not None and label is not None:
                 per_turn[name].append((index, value, f"{label}; {reason}"))
@@ -156,7 +151,6 @@ def make_xai_gallery_evaluator(
                         "label": label,
                         "verdict": value,
                         "reason": reason,
-                        **(extra or {}),
                     },
                 )
 
@@ -165,51 +159,18 @@ def make_xai_gallery_evaluator(
             label, reason, error = judge_label(
                 spec, values, model=model, base_url=base_url, api_key=api_key, judge=judge
             )
-            extra = (
-                {"answer": values["answer"], "reference": values["reference"]}
-                if name == CORRECTNESS_SCORE
-                else None
-            )
             if label is None:
-                record(name, index, None, None, error, values["question"], extra)
+                record(name, index, None, None, error, values["question"])
             else:
-                record(
-                    name, index, label, spec.scores[label], reason, values["question"], extra
-                )
+                record(name, index, label, spec.scores[label], reason, values["question"])
 
         for index, input_turn in enumerate(input_turns):
             question = str(input_turn.get("text", ""))
             turn = turns[index] if index < len(turns) else None
             answer = str(_as_mapping(turn).get("answer") or "").strip() if turn else ""
 
-            if CORRECTNESS_SCORE in specs and index in pins:
-                if not answer:
-                    reason = "the turn never ran" if turn is None else "empty answer"
-                    record(CORRECTNESS_SCORE, index, "false", 0.0, reason, question)
-                else:
-                    run(
-                        CORRECTNESS_SCORE,
-                        index,
-                        {
-                            "question": question,
-                            "answer": answer,
-                            "context": "",
-                            "reference": pins[index],
-                        },
-                    )
             if not answer:
                 continue
-            if RELEVANCE_SCORE in specs:
-                run(
-                    RELEVANCE_SCORE,
-                    index,
-                    {
-                        "question": question,
-                        "answer": answer,
-                        "context": "",
-                        "reference": "",
-                    },
-                )
             action = actions.get(index) or (
                 TOOL_CALL if _as_mapping(turn).get("tool_calls") else ANSWER
             )
@@ -240,7 +201,7 @@ def make_xai_gallery_evaluator(
             results.append(
                 Evaluation(
                     name=name,
-                    value=aggregate(name, [value for _, value, _ in rows]),
+                    value=aggregate([value for _, value, _ in rows]),
                     comment="; ".join(f"turn {i}: {text}" for i, _, text in rows)[:500],
                     metadata={"model": model, "judge": GALLERY_LABEL, "turns": len(rows)},
                 )

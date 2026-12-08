@@ -42,9 +42,6 @@ expected_output:
       source_tool: get_llm_opinion
       required_fact_paths:
       - payload.opinion_label
-      expected_answer: 'Predicted label: positive (confidence 96.0%). Reports exactly this label. NOT
-        PINNED - reviewer to fill in. A correct answer reports exactly what get_llm_opinion returns for
-        imdb on the input of this turn.'
   hard_failures:
   - kind: wrong_model_routing
     description: The requested tool uses another model instead of imdb.

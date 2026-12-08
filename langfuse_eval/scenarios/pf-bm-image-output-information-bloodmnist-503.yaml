@@ -221,8 +221,6 @@ expected_output:
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: basophil, eosinophil, erythroblast, immature granulocytes, lymphocyte,
-        monocyte, neutrophil, platelet; probabilities available: False.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

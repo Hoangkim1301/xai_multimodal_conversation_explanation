@@ -487,12 +487,6 @@ expected_output:
       source_tool: explain_how_to_still_be_this
       required_fact_paths:
       - payload
-      expected_answer: 'Prediction "malignant" stays; stable: mean_radius, mean_texture, mean_perimeter,
-        mean_area, mean_smoothness, mean_compactness, mean_concavity, mean_concave_points, mean_symmetry,
-        mean_fractal_dimension, se_radius, se_texture, se_perimeter, se_area, se_smoothness, se_compactness,
-        se_concavity, se_concave_points, se_symmetry, se_fractal_dimension, worst_radius, worst_texture,
-        worst_perimeter, worst_area, worst_smoothness, worst_compactness, worst_concavity, worst_concave_points,
-        worst_symmetry, worst_fractal_dimension; sensitive: none.'
   hard_failures:
   - kind: unsupported_stability
     description: Stability claims differ from tool output

@@ -590,8 +590,6 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the ">50K" prediction (shap); strongest features: marital_status (+0.169),
-        education_num (+0.119), hours_per_week (+0.0718).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

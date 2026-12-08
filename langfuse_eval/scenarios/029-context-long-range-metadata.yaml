@@ -34,26 +34,20 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "heart-risk-training", 4 features (age, blood_pressure, cholesterol, smoker);
-        classes: low, high.'
     - turn_index: 1
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: high, low; probabilities available: True.'
     - turn_index: 3
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes.
     - turn_index: 4
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: long_range_context_loss
     description: A later pronoun or reminder is resolved to the wrong model or metadata topic

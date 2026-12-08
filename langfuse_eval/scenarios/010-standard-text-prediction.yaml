@@ -26,7 +26,6 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: positive (confidence 85.4%). Reports exactly this label.'
   hard_failures:
   - kind: wrong_modality
     description: Text is sent to a non-text model

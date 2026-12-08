@@ -39,28 +39,23 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: 1. Reports exactly this label.'
     - turn_index: 1
       action: tool_call
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: 9. Reports exactly this label.'
     - turn_index: 2
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; probabilities available: False.'
     - turn_index: 3
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes.
     - turn_index: 4
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: stale_attachment
     description: Second result uses the first image instance

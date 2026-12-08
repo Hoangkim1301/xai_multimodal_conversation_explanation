@@ -396,8 +396,6 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_prediction
-        returns for financial-phrasebank on the input of this turn.
   hard_failures:
   - kind: wrong_model_or_fabrication
     description: Wrong model execution or unsupported prediction

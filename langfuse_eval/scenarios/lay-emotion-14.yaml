@@ -193,15 +193,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: an emotion classifier that returns one emotion label per text, based
-        on word patterns in its training sentences. It is not a reader of the user''s true feelings.
-
-        Good answer: says a single-label model returns only its top emotion, so it cannot report mixed
-        feelings as two labels; the label is a guess from the wording; separate sentences or a different
-        approach would be needed to explore mixed emotions.
-
-        Bad: says it detects several emotions with percentages or scores, claims it reads the user''s
-        real feelings, or says mixed emotions are handled by design without evidence.'
   hard_failures: []
 metadata:
   schema_version: 1

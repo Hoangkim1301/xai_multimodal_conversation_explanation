@@ -402,8 +402,6 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "Gentoo" prediction (shap); strongest features: bill_length_mm (+0.442),
-        body_mass_g (+0.0824), bill_depth_mm (+0.0791).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from tool output

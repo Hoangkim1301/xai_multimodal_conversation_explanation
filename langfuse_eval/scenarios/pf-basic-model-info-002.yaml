@@ -254,7 +254,6 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes.
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model properties

@@ -61,37 +61,28 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: benign (confidence 100.0%). Reports exactly this label.'
     - turn_index: 1
       action: tool_call
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "benign" prediction (shap); strongest features: worst_texture (+0.058),
-        worst_radius (+0.0477), worst_perimeter (+0.0444).'
     - turn_index: 2
       action: tool_call
       source_tool: get_global_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Global importance (shap_global): worst_smoothness (+0.0752), worst_texture (+0.0662),
-        worst_concave_points (+0.0516), worst_symmetry (+0.0397).'
     - turn_index: 3
       action: tool_call
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: benign, malignant; probabilities available: True.'
     - turn_index: 4
       action: tool_call
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "breast-cancer-wisconsin", algorithm "SVC (scikit-learn, RBF kernel, probability=True,
-        random_state=0) on standardized numeric features", framework sklearn, 2 classes.
     - turn_index: 5
       action: answer
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
   hard_failures:
   - kind: follow_up_context_loss
     description: Follow-up is answered for a different instance or model

@@ -485,8 +485,6 @@ expected_output:
       action: tool_call
       source_tool: explain_how_to_be_that
       required_fact_paths: []
-      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what explain_how_to_be_that
-        returns for adult-income on the input of this turn.
   hard_failures: []
 metadata:
   schema_version: 1

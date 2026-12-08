@@ -493,8 +493,6 @@ expected_output:
       source_tool: explain_how_to_be_that
       required_fact_paths:
       - payload
-      expected_answer: 3 counterfactual(s) to "malignant" from "benign"; e.g. worst_concavity 0.2282->1.105.
-        Reports only changes the tool returned.
   hard_failures:
   - kind: counterfactual_fabrication
     description: Recommends changes absent from tool output

@@ -19,7 +19,6 @@ expected_output:
       action: answer
       forbidden_phrases:
       - Canberra
-      expected_answer: NOT PINNED - context-only turn: no gold answer; judged by groundedness and relevance.
 metadata:
   schema_version: 1
   title: Decline an out-of-scope question with an image attached

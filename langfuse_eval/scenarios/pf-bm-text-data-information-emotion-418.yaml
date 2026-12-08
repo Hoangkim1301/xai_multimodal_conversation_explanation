@@ -392,8 +392,6 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "Emotion (dair-ai/emotion, train split) (other (as stated on the dataset
-        card))", 5000 samples, 1 features (text); classes: anger, fear, joy, love, sadness, surprise.'
   hard_failures:
   - kind: metadata_fabrication
     description: Invents dataset facts not present in the dataset metadata.

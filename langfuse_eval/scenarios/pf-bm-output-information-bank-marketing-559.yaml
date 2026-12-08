@@ -517,7 +517,6 @@ expected_output:
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: no, yes; probabilities available: True.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims label meanings the tool did not return

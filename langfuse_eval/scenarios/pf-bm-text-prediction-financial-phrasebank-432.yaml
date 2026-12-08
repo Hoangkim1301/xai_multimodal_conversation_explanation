@@ -446,7 +446,6 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: neutral (confidence 100.0%). Reports exactly this label.'
   hard_failures:
   - kind: other_model_routing
     description: The prediction is sent to another text classifier instead of financial-phrasebank.

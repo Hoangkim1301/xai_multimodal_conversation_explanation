@@ -519,8 +519,6 @@ expected_output:
       source_tool: explain_how_to_be_that
       required_fact_paths:
       - payload
-      expected_answer: 3 counterfactual(s) to "<=50K" from ">50K"; e.g. marital_status Married-civ-spouse->Divorced.
-        Reports only changes the tool returned.
   hard_failures:
   - kind: counterfactual_fabrication
     description: Recommends changes absent from tool output

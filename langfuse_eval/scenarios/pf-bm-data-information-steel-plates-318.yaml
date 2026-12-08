@@ -479,9 +479,6 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "Steel Plates Faults, UCI ID 198 (CC BY 4.0)", 1552 samples, 27 features
-        (x_minimum, x_maximum, y_minimum, y_maximum, pixels_areas, x_perimeter, y_perimeter, sum_of_luminosity...);
-        classes: Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps, Other_Faults.'
   hard_failures:
   - kind: dataset_fabrication
     description: Claims dataset facts the tool did not return

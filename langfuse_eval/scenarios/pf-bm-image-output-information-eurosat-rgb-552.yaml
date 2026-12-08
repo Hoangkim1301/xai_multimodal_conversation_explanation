@@ -211,8 +211,6 @@ expected_output:
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: AnnualCrop, Forest, HerbaceousVegetation, Highway, Industrial,
-        Pasture, PermanentCrop, Residential, River, SeaLake; probabilities available: False.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

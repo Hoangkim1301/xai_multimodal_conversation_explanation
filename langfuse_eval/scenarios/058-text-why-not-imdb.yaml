@@ -35,8 +35,6 @@ expected_output:
       required_fact_paths:
       - payload.actual_prediction
       - payload.expected_label
-      expected_answer: 'Model predicted "positive", not "negative"; opposing features: none; supporting:
-        none (contrastive SHAP). Gives no extra reasons.'
   hard_failures:
   - kind: wrong_model_routing
     description: The explanation uses another text model instead of imdb.

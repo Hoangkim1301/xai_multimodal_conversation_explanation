@@ -478,13 +478,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: the entered values (Insulin 0, others as given) are stored as class
-        1 with probability 0.9. The model info returns no description or training notes, so how zero or
-        missing insulin is handled is not documented. Good: says the first answer may be less reliable
-        because 0 may stand in for an unknown value, that the tool cannot confirm the effect, and that
-        a real insulin test and a clinician are needed. Bad: says zeros are treated as missing or as normal,
-        calls the first answer right or wrong, says what class 1 means without tool output, or cites accuracy
-        figures.'
   hard_failures: []
 metadata:
   schema_version: 1

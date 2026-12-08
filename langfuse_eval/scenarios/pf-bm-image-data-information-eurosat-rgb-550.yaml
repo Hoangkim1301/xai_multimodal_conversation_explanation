@@ -241,8 +241,6 @@ expected_output:
       source_tool: get_data_information
       required_fact_paths:
       - payload
-      expected_answer: 'Dataset "EuroSAT RGB (Sentinel-2, 64x64 native) (MIT)"; classes: AnnualCrop, Forest,
-        HerbaceousVegetation, Highway, Industrial, Pasture, PermanentCrop, Residential, River, SeaLake.'
   hard_failures:
   - kind: metadata_fabrication
     description: Claims unsupported model or dataset properties.

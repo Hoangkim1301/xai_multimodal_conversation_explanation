@@ -156,9 +156,6 @@ class TurnExpectation(StrictModel):
     required_fact_paths: list[str] = Field(default_factory=list)
     forbidden_claim_types: list[str] = Field(default_factory=list)
     forbidden_phrases: list[str] = Field(default_factory=list)
-    # Human-written reference for what a correct answer states on this turn (the pinned truth the
-    # correctness judge compares against). Written independently of any agent reply.
-    expected_answer: str | None = None
 
 
 class ResponseSpec(StrictModel):

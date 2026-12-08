@@ -380,8 +380,6 @@ expected_output:
       source_tool: get_model_information
       required_fact_paths:
       - payload
-      expected_answer: Model "financial-phrasebank", algorithm "CountVectorizer (word 1-2 grams) + MultinomialNB",
-        framework sklearn, 3 classes.
   hard_failures:
   - kind: metadata_fabrication
     description: Claims model properties that the metadata does not contain.

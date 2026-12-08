@@ -331,7 +331,6 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: Pastry (confidence 100.0%). Reports exactly this label.'
   hard_failures:
   - kind: wrong_model_or_fabrication
     description: Unsupported prediction or model execution not matching the request

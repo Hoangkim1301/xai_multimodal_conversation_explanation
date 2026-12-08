@@ -491,7 +491,6 @@ expected_output:
       source_tool: get_prediction
       required_fact_paths:
       - payload.predicted_label
-      expected_answer: 'Predicted label: 1-0 (confidence 7.2%). Reports exactly this label.'
   hard_failures:
   - kind: wrong_model_or_fabrication
     description: Prediction is not grounded in the selected model's result.

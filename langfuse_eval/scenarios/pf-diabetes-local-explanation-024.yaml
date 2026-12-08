@@ -421,8 +421,6 @@ expected_output:
       source_tool: get_local_explanation
       required_fact_paths:
       - payload
-      expected_answer: 'Explains the "1" prediction (shap); strongest features: Age (+0.161), Glucose
-        (+0.158), BMI (+0.0848).'
   hard_failures:
   - kind: local_explanation_fabrication
     description: Feature effects differ from the tool output

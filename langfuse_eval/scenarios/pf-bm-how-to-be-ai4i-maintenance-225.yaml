@@ -346,8 +346,6 @@ expected_output:
       source_tool: explain_how_to_be_that
       required_fact_paths:
       - payload
-      expected_answer: 3 counterfactual(s) to "failure" from "no_failure"; e.g. process_temperature_k
-        309.1->308. Reports only changes the tool returned.
   hard_failures:
   - kind: counterfactual_fabrication
     description: Recommends changes absent from tool output

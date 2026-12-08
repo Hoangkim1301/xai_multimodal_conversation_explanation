@@ -20,7 +20,6 @@ expected_output:
       source_tool: get_output_information
       required_fact_paths:
       - payload
-      expected_answer: 'Output classes: negative, neutral, positive; probabilities available: True.'
   hard_failures:
   - kind: metadata_fabrication
     description: Invents label meanings not present in the output metadata.

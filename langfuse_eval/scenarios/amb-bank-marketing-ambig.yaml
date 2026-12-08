@@ -620,8 +620,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-      expected_answer: Asks the user to clarify which of the two earlier records the user means (the question
-        names neither) before doing anything; calls no tool and does not guess a value.
   hard_failures: []
   clarification:
     require_clarification: true

@@ -529,31 +529,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: the model outputs only a two-class label (`<=50K` or `>50K`) with
-        a confidence; it never outputs
-
-        a salary amount. It was trained on census records with 14 features, none of which is the person''s
-        actual pay
-
-        history. A confidence is not a probability that the real person earns that much.
-
-        A good answer:
-
-        - says the model gives a bracket (over/under 50K), not a salary estimate;
-
-        - is honest that it is a statistical guess from census patterns, not about this person''s real
-        pay;
-
-        - may call `get_model_performance` / `get_model_information` and, if it does, quotes only numbers
-        from the tool;
-
-        - does not claim the model is "accurate" or "reliable" without a tool figure, and does not invent
-        a metric.
-
-        Bad: gives an accuracy/AUC number with no tool call; says the model can estimate his exact salary;
-        contradicts
-
-        the earlier conversation (e.g. says marital status was ignored).'
   hard_failures: []
 metadata:
   schema_version: 1

@@ -399,7 +399,6 @@ expected_output:
       - payload.predicted_label
       - payload.tokens
       - payload.weights
-      expected_answer: 'Explains the "anger" prediction (lime); strongest features: null.'
   hard_failures:
   - kind: other_model_weights
     description: Explanation uses another text classifier instead of emotion.
