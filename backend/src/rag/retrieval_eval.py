@@ -226,16 +226,13 @@ def _serve_main() -> int:
 def _ingest_main(args: argparse.Namespace) -> int:
     from src.config.settings import settings
     from src.rag import service
-    from src.rag.plugins.chunking import build_chunker
     from src.rag.plugins.parsers import build_parser
 
     current = service.runtime()
     if current.embedder is None:
         print("error: ingest needs an embedding model (RAG_EMBED_MODEL)", file=sys.stderr)
         return 1
-    chunker = build_chunker(
-        args.chunker, chunk_size=settings.rag_chunk_size, chunk_overlap=settings.rag_chunk_overlap
-    )
+    chunker = service.build_chunker_named(args.chunker)
 
     def parser_for(name: str) -> Parser:
         return build_parser(
@@ -341,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
         "--scope", required=True, help="Eval scope, for example eval-text-structure."
     )
     ingest.add_argument("--parser", required=True, choices=["vlm", "pdfplumber", "text"])
-    ingest.add_argument("--chunker", required=True, choices=["fixed", "structure"])
+    ingest.add_argument("--chunker", required=True, choices=["fixed", "structure", "contextual"])
     ingest.add_argument("--manifest", required=True, type=Path)
     args = parser.parse_args(argv)
     if args.command == "serve":

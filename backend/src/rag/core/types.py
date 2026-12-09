@@ -94,6 +94,8 @@ class Span:
     end: int
     section: str = ""
     """Section path (``"4 Method > 4.2 DeepLIFT"``) the span sits under; empty when none."""
+    context: str = ""
+    """Short LLM-written note placing the span in its document (contextual chunker); else empty."""
 
 
 @dataclass(frozen=True)

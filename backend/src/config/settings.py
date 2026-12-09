@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     # or structure (by heading). Each combination is recorded with the document; rechunk
     # re-applies RAG_CHUNKER to the stored markdown.
     rag_parser: Literal["vlm", "pdfplumber", "text"] = "vlm"
-    rag_chunker: Literal["fixed", "structure"] = "structure"
+    rag_chunker: Literal["fixed", "structure", "contextual"] = "structure"
     # Vision model for RAG_PARSER=vlm. Empty model: the agent model. Empty URL: LLM_BASE_URL.
     rag_parser_model: str = ""
     rag_parser_base_url: str = ""
@@ -72,6 +72,12 @@ class Settings(BaseSettings):
     # Seconds per HTTP request to the VLM. A page takes 35-70 s on the endpoint; without a bound a
     # hung request blocked an ingest job for an hour.
     rag_parser_timeout_s: float = Field(default=120.0, gt=0)
+    # Contextual chunker (RAG_CHUNKER=contextual): one LLM call per chunk writes a short note that
+    # places the chunk in its document. Empty model: the agent model. Empty URL: LLM_BASE_URL.
+    rag_context_model: str = ""
+    rag_context_base_url: str = ""
+    rag_context_concurrency: int = 4
+    rag_context_timeout_s: float = Field(default=120.0, gt=0)
     rag_top_k: int = 5
     # Query-time retriever: dense (vectors), tsvector and bm25 (keyword, BM25 needs pg_textsearch),
     # or hybrid (dense and BM25 fused by RRF). Without an embedder dense and hybrid run as bm25.

@@ -185,11 +185,13 @@ def estimate_content(source: str, content: bytes) -> dict[str, Any]:
         vlm_calls = pages if settings.rag_parser == "vlm" else 0
         return {"kind": "pdf", "pages": pages, "vlm_calls": vlm_calls, "chunks": None}
     text = content.decode("utf-8")
+    chunker = _build_chunker()
     return {
         "kind": source.lower().rsplit(".", 1)[-1],
         "pages": None,
         "vlm_calls": 0,
-        "chunks": len(_build_chunker().split(text)),
+        # The estimate never pays for the contextual notes: it counts the base chunks.
+        "chunks": len(getattr(chunker, "base", chunker).split(text)),
     }
 
 
@@ -220,14 +222,28 @@ def pdf_parser() -> Parser:
     )
 
 
-def _build_chunker() -> Chunker:
-    from src.rag.plugins.chunking import build_chunker
+def build_chunker_named(name: str) -> Chunker:
+    """The chunker ``name`` with the RAG_CHUNK_* and RAG_CONTEXT_* settings."""
+    from src.rag.plugins.chunking import build_chunker, build_context_llm
 
+    llm = None
+    if name == "contextual":
+        llm = build_context_llm(
+            model=settings.rag_context_model,
+            base_url=settings.rag_context_base_url,
+            timeout_s=settings.rag_context_timeout_s,
+        )
     return build_chunker(
-        settings.rag_chunker,
+        name,
         chunk_size=settings.rag_chunk_size,
         chunk_overlap=settings.rag_chunk_overlap,
+        context_llm=llm,
+        context_concurrency=settings.rag_context_concurrency,
     )
+
+
+def _build_chunker() -> Chunker:
+    return build_chunker_named(settings.rag_chunker)
 
 
 def retrieve(query: str, config: RagConfig) -> tuple[list[Chunk], str]:
