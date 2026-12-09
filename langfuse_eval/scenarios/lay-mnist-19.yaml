@@ -28,9 +28,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: answer
     - turn_index: 2
@@ -41,7 +38,6 @@ expected_output:
       action: answer
     - turn_index: 5
       action: answer
-  hard_failures: []
 metadata:
   schema_version: 1
   title: 'Handwritten digit: 1 or 7'
@@ -49,9 +45,6 @@ metadata:
   severity: normal
   modalities:
   - image
-  execution_profiles:
-  - live_server
-  legacy_repetitions: 1
   suite: multiturn-live
   capabilities:
   - multi_turn_context
@@ -61,4 +54,3 @@ metadata:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 9
-  source: lay conversation seed=19; live, 6 turns (image upload cannot be prefilled)

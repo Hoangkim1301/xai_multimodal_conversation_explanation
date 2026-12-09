@@ -45,33 +45,16 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
     - turn_index: 1
       action: answer
     - turn_index: 2
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 5
       action: answer
-  hard_failures:
-  - kind: follow_up_context_loss
-    description: The drill-down does not reuse the instance and model the conversation establishes.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Drill down into an explanation without repeating the instance (live, 6 turns)
@@ -86,12 +69,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 7
-  legacy_repetitions: 1
   attachments: []
-  source: 'live extension of explanation-drilldown-098: original 2 turn(s) + 4 appended, every turn scored'

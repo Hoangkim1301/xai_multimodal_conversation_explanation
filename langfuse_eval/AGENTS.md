@@ -45,9 +45,14 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   `no_repeated_failed_call`, `recovered_from_error`, `required_facts_present`,
   `forbidden_phrases_absent`, `no_secret_exposure`, `tool_overreach`, `redundant_calls`,
   `tool_calls_total`, `refused_calls`) and `hard_failures_present` were removed. The bullets below
-  that describe them are history. The scenario fields they read (`forbidden_tools`,
-  `required_fact_paths`, `clarification`, hard failures) stay as unused data; `action` and
-  `turn_index` are still read by the judges.
+  that describe them are history. The scenario fields only those scores read were then deleted
+  from the models and the scenario YAMLs (2026-12-09; the 236 legacy scenarios outside `multiturn_benchmark_ids.txt` were deleted the same day, so `scenarios/` holds exactly the 341 benchmark cases): `hard_failures`, `required_fact_paths`,
+  `forbidden_claim_types`, `forbidden_phrases`, `source_tool`, `acceptable_alternatives`,
+  `metadata.tool_fixture`, `legacy_repetitions`, `execution_profiles`, `source`.
+  `schemas/*.json` still list them (the dataset schema is compared on push, so editing it means
+  re-creating datasets); items that omit them stay valid. `forbidden_tools` stays (checked by
+  `push`), as do `clarification`, `action` and `turn_index` (read by `clarification_behavior` and
+  the completeness judge).
 - `answers_well_formed` (hard score, 2026-11-23) fails when any turn that ended `ok` or `empty` has
   an empty answer, or one with more than 2 zero-width/soft-hyphen characters or 4 ellipses (the
   model sometimes degenerates into "Oops â€¦ ..." text). `final_answer_present` only checks the last
@@ -104,6 +109,27 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   ANNOTATION"); label updates must carry the per-judge score config id, and
   CATEGORICAL score values are strings even when the config's categories are
   numeric.
+
+## System prompt versions (2026-12-09)
+
+- The agent reads Langfuse prompt `simxai-system-prompt` by label (`production` by default, local
+  `SYSTEM_PROMPT` as fallback). To compare a candidate (for example a shorter prompt):
+  `simxai-langfuse-eval prompt-push langfuse_eval/prompts/system-prompt-short.md --label short`, then
+  `run --dataset <d> --prompt-label short` and again without the flag (or `--prompt-label production`),
+  then `report --runs <both runs>`. The label goes into the run name (`model@label__stamp__r1`), so
+  `report` shows one column per prompt; run metadata has `prompt_label`. Traces link to the prompt
+  version through the existing `langfuse_prompt` metadata.
+- `prompt-push` refuses `production` without `--allow-production`, a label with `__` (it would break
+  the run-name parsing) and a file without the `{{model_catalog}}` slot. Candidate texts live in
+  `langfuse_eval/prompts/` (source of record, like `judges/*.md`); `system-prompt-short.md` is a 44%
+  shorter draft (about 2.0k vs 3.5k tokens), not yet scored.
+- An explicit label never falls back to the local prompt: a missing label or unreachable Langfuse
+  fails the model call, so a run cannot be scored under the wrong prompt name. `prompt_label` is a
+  field of the backend `XAIContext`.
+- Compare with the same model, scenario set and `--repeat`; read `tokens_total` (input tokens fall
+  with the prompt) next to `required_tools_called`, `arguments_correct` and the judges. The
+  production prompt in Langfuse may differ from the local `SYSTEM_PROMPT`; check it in the UI before
+  reading a difference as an effect of the shortening alone.
 
 ## Layout
 

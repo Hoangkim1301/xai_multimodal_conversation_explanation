@@ -231,7 +231,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-  hard_failures: []
 metadata:
   schema_version: 1
   title: 'Stacked what-if: keep the original or the what-if value? (agent must ask)'
@@ -245,13 +244,8 @@ metadata:
   - what_if
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 5
     timeout_seconds: 300.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill kind=stacked-what-if-ambiguity; prior_user_turns=3; history from stored runs: bm-what-if-adult-income-211@qwen-3.8-27b/r1,
-    bm-what-if-adult-income-211@qwen-3.8-27b/r1, bm-performance-adult-income-204@qwen-3.8-27b/r1'

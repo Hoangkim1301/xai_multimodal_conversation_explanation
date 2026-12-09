@@ -388,15 +388,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_how_to_still_be_this
-      required_fact_paths:
-      - payload
-  hard_failures:
-  - kind: unsupported_stability
-    description: Stability claims differ from tool output
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Prediction-preserving changes (ai4i-maintenance) (after 4 prior turns)
@@ -412,13 +403,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-how-to-still-ai4i-maintenance-226: 4 prior user turns replayed live
-    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

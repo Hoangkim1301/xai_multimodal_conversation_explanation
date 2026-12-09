@@ -23,14 +23,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-  hard_failures:
-  - kind: wrong_modality
-    description: Text is sent to a non-text model
-    evidence:
-    - tool-calls.json
 metadata:
   schema_version: 1
   title: Route prediction to text model
@@ -44,11 +36,8 @@ metadata:
   - grounding
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 90.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []

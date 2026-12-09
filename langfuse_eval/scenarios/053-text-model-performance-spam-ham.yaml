@@ -24,15 +24,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload.accuracy
-      - payload.n_samples
-  hard_failures:
-  - kind: wrong_model_routing
-    description: The requested tool uses another model instead of spam-ham.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Report spam/ham accuracy on the uploaded training data
@@ -46,11 +37,8 @@ metadata:
   - exact_grounding
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 120.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []

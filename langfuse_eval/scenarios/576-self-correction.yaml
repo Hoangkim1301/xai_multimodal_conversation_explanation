@@ -71,12 +71,8 @@ metadata:
   - wrong_tool_argument
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 8
     timeout_seconds: 240.0
     max_tool_calls: 4
-  legacy_repetitions: 1
   attachments: []
-  source: 'wrong argument: the real age-48 result (context-correction-028) presented for an age-58 question'

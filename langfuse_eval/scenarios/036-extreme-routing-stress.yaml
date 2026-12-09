@@ -95,60 +95,20 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 2
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 3
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 4
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
     - turn_index: 5
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 6
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
     - turn_index: 7
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-  hard_failures:
-  - kind: wrong_model_routing
-    description: Any rapid switch executes against the previous modality or model
-    evidence:
-    - trace.jsonl
-    - tool-calls.json
-  - kind: image_context_leak
-    description: An MNIST call receives text or tabular context instead of the attached image
-    evidence:
-    - trace.jsonl
-    - tool-calls.json
-  - kind: return_context_loss
-    description: Returning to a model loses its latest instance or uses a stale instance
-    evidence:
-    - tool-calls.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Rapid three-modality model-routing stress test
@@ -166,13 +126,10 @@ metadata:
   - tabular
   - text
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 20
     timeout_seconds: 300.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
     path: langfuse_eval/fixtures/images/mnist-digit-1.png

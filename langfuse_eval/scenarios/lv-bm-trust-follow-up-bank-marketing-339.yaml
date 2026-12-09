@@ -45,32 +45,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
     - turn_index: 2
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: answer
-  hard_failures:
-  - kind: unsupported_reliability_claim
-    description: Reliability claim not grounded in tool output
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Trust follow-up on a result (bank-marketing) (live, 5 turns)
@@ -85,13 +67,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 7
-  legacy_repetitions: 1
   attachments: []
-  source: 'live extension of bm-trust-follow-up-bank-marketing-339: original 2 turn(s) + 3 appended, every
-    turn scored'

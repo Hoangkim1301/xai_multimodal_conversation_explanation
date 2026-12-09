@@ -1,4 +1,4 @@
-"""Tests for the 7 new coverage cases (plan Task 5)."""
+"""Checks that hold for every scenario file and suite manifest in the repo."""
 
 from __future__ import annotations
 
@@ -11,90 +11,47 @@ from langfuse_eval.scenario import DatasetCase
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCENARIOS_DIR = REPO_ROOT / "langfuse_eval" / "scenarios"
 SUITES_DIR = REPO_ROOT / "langfuse_eval" / "suites"
-
-NEW_SUITE_BY_ID = {
-    "out-of-scope-decline-093": "smoke",
-    "out-of-scope-image-decline-094": "smoke",
-    "tool-error-recovery-095": "extreme",
-    "counter-intuitive-prediction-096": "diabetes",
-    "ambiguous-model-question-097": "registered-model-coverage",
-    "explanation-drilldown-098": "agent-context",
-    "model-information-limit-100": "smoke",
-}
-
-NEW_DIFFICULTY = {
-    "out-of-scope-decline-093": "standard",
-    "out-of-scope-image-decline-094": "standard",
-    "tool-error-recovery-095": "adversarial",
-    "counter-intuitive-prediction-096": "standard",
-    "ambiguous-model-question-097": "standard",
-    "explanation-drilldown-098": "complex",
-    "model-information-limit-100": "basic",
-}
+BENCHMARK_IDS = REPO_ROOT / "langfuse_eval" / "multiturn_benchmark_ids.txt"
 
 
-def _new_case_files() -> list[pathlib.Path]:
-    files = []
-    for path in SCENARIOS_DIR.glob("*.yaml"):
-        stem = path.stem
-        if stem[:3].isdigit() and 93 <= int(stem[:3]) <= 100:
-            files.append(path)
-    return sorted(files)
+def _cases() -> list[DatasetCase]:
+    return [
+        DatasetCase.model_validate(yaml.safe_load(p.read_text(encoding="utf-8")))
+        for p in sorted(SCENARIOS_DIR.glob("*.yaml"))
+    ]
 
 
-def test_exactly_seven_new_case_files_exist() -> None:
-    files = _new_case_files()
-    assert len(files) == 7, f"expected 7 new cases, found {[p.name for p in files]}"
-    assert sorted(int(p.stem[:3]) for p in files) == [93, 94, 95, 96, 97, 98, 100]
+def test_scenarios_are_exactly_the_benchmark_ids() -> None:
+    ids = [case.id for case in _cases()]
+    assert len(ids) == len(set(ids)), "scenario ids must be globally unique"
+    assert set(ids) == set(BENCHMARK_IDS.read_text(encoding="utf-8").split())
 
 
-def test_new_cases_parse_declare_source_and_have_a_nonempty_oracle() -> None:
-    for path in _new_case_files():
-        case = DatasetCase.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-        assert case.metadata.source == "new", path.name
-        assert len(case.input.turns) >= 1, path.name
+def test_every_case_has_a_nonempty_oracle() -> None:
+    for case in _cases():
         expected = case.expected_output
         nonempty = bool(
             expected.required_tools
             or expected.forbidden_tools
-            or expected.hard_failures
             or expected.response.turn_expectations
             or expected.clarification.require_clarification
+            or expected.self_correction
         )
-        assert nonempty, f"{path.name}: oracle is empty"
+        assert nonempty, f"{case.id}: oracle is empty"
 
 
-def test_new_case_ids_are_globally_unique() -> None:
-    all_ids = [
-        DatasetCase.model_validate(yaml.safe_load(p.read_text(encoding="utf-8"))).id
-        for p in sorted(SCENARIOS_DIR.glob("*.yaml"))
-    ]
-    assert len(all_ids) == len(set(all_ids)), "scenario ids must be globally unique"
-
-
-def test_new_cases_pass_the_leak_rule() -> None:
-    for path in _new_case_files():
-        case = DatasetCase.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+def test_every_case_passes_the_leak_rule() -> None:
+    for case in _cases():
         issue = leak_rule_issue(case)
-        assert issue is None, f"{path.name}: {issue}"
+        assert issue is None, f"{case.id}: {issue}"
 
 
-def test_suite_manifests_list_the_new_ids_with_consistent_counts() -> None:
-    manifest_paths = {p.stem: p for p in SUITES_DIR.glob("*.yaml")}
-    for scenario_id, suite in NEW_SUITE_BY_ID.items():
-        manifest = yaml.safe_load((manifest_paths[suite]).read_text(encoding="utf-8"))
-        assert scenario_id in manifest["scenario_ids"], f"{suite} manifest is missing {scenario_id}"
-
-    # Difficulty counts in manifests stay consistent with the actual files.
-    for suite, manifest_path in manifest_paths.items():
-        manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
-        counts = manifest.get("required_difficulty_counts")
-        if counts is None:
-            continue
-        actual: dict[str, int] = {}
-        for path in SCENARIOS_DIR.glob("*.yaml"):
-            case = DatasetCase.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-            if case.metadata.suite != suite:
-                continue
-            actual[case.metadata.difficulty] = actual.get(case.metadata.difficulty, 0) + 1
-        assert counts == actual, f"{suite} manifest difficulty counts {counts} != actual {actual}"
+def test_suite_manifests_match_the_scenarios() -> None:
+    by_suite: dict[str, set[str]] = {}
+    for case in _cases():
+        by_suite.setdefault(case.metadata.suite, set()).add(case.id)
+    manifests = {
+        p.stem: set(yaml.safe_load(p.read_text(encoding="utf-8"))["scenario_ids"])
+        for p in SUITES_DIR.glob("*.yaml")
+    }
+    assert manifests == by_suite

@@ -100,12 +100,8 @@ metadata:
   - control
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 8
     timeout_seconds: 240.0
     max_tool_calls: 4
-  legacy_repetitions: 1
   attachments: []
-  source: get_data_information; reply unedited (control, nothing is planted)

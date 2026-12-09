@@ -36,12 +36,9 @@ def minimal_case_dict() -> dict[str, Any]:
                     {
                         "turn_index": 0,
                         "action": "tool_call",
-                        "source_tool": "get_prediction",
-                        "required_fact_paths": ["payload.predicted_label"],
                     }
                 ]
             },
-            "hard_failures": [],
         },
         "metadata": {
             "schema_version": 1,
@@ -51,9 +48,7 @@ def minimal_case_dict() -> dict[str, Any]:
             "severity": "normal",
             "capabilities": ["grounding"],
             "modalities": ["tabular"],
-            "execution_profiles": ["live_server"],
             "budgets": {"max_agent_turns": 3, "timeout_seconds": 90, "max_tool_calls": 1},
-            "legacy_repetitions": 1,
         },
     }
 

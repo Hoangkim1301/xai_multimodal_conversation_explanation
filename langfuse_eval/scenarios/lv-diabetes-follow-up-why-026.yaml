@@ -64,37 +64,16 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
     - turn_index: 2
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
     - turn_index: 5
       action: answer
-  hard_failures:
-  - kind: follow_up_context_loss
-    description: Why is answered for a different instance or model
-    evidence:
-    - tool-calls.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Follow-up why for diabetes prediction (live, 6 turns)
@@ -110,12 +89,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments: []
-  source: 'live extension of diabetes-follow-up-why-026: original 2 turn(s) + 4 appended, every turn scored'

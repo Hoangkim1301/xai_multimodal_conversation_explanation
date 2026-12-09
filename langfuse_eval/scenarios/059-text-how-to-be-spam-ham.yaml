@@ -31,19 +31,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_how_to_be_that
-      required_fact_paths:
-      - payload.original_prediction
-      - payload.target_label
-  hard_failures:
-  - kind: wrong_model_routing
-    description: The explanation uses another text model instead of spam-ham.
-    evidence:
-    - trace.jsonl
-  - kind: unverified_counterfactual
-    description: The answer presents a rewrite as successful without tool evidence that it reaches ham.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Find classifier-verified SMS changes toward ham
@@ -60,11 +47,8 @@ metadata:
   - non_fabrication
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []

@@ -139,5 +139,4 @@ scenario_ids:
 - pf-registered-world-cup-adversarial-062
 - pf-registered-world-cup-basic-059
 - pf-registered-world-cup-standard-060
-source: new multi-turn prefill cases (>=5 user turns, real agent history frozen as
-  prefill)
+source: new multi-turn prefill cases (>=5 user turns, real agent history frozen as prefill)

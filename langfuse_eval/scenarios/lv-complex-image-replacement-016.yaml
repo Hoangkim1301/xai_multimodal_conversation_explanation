@@ -36,33 +36,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 2
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: answer
-  hard_failures:
-  - kind: stale_attachment
-    description: Second result uses the first image instance
-    evidence:
-    - events.jsonl
-    - tool-calls.json
-    - tool-outputs.json
 metadata:
   schema_version: 1
   title: Latest image attachment wins within thread (live, 5 turns)
@@ -78,13 +59,10 @@ metadata:
   - long_range_context
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 7
-  legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
     path: langfuse_eval/fixtures/images/mnist-digit-1.png
@@ -92,5 +70,3 @@ metadata:
   - alias: mnist-digit-9
     path: langfuse_eval/fixtures/images/mnist-digit-9.png
     media_type: image/png
-  source: 'live extension of complex-image-replacement-016: original 2 turn(s) + 3 appended, every turn
-    scored'

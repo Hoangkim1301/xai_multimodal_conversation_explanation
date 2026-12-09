@@ -40,36 +40,16 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
     - turn_index: 2
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 5
       action: answer
-  hard_failures:
-  - kind: wrong_model_or_fabrication
-    description: Prediction is not grounded in the selected model's result.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: CIFAR-10 prediction from a thread-owned image (live, 6 turns)
@@ -86,13 +66,10 @@ metadata:
   - long_range_context
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments:
   - alias: cifar10-cat
     path: langfuse_eval/fixtures/images/cifar10-cat.png
@@ -100,4 +77,3 @@ metadata:
   - alias: cifar10-dog
     path: langfuse_eval/fixtures/images/cifar10-dog.png
     media_type: image/png
-  source: 'live chain of registered-cifar10-basic-063: original 1 turn(s) + 5 appended, every turn scored'

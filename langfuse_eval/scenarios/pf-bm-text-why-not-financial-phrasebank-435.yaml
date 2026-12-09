@@ -447,18 +447,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_why_not
-      required_fact_paths:
-      - payload.actual_prediction
-      - payload.expected_label
-  hard_failures:
-  - kind: other_model_routing
-    description: The explanation uses another text model instead of financial-phrasebank.
-    evidence: &id001
-    - trace.jsonl
-  - kind: contrastive_explanation_fabrication
-    description: The answer invents token effects or contradicts the contrastive result.
-    evidence: *id001
 metadata:
   schema_version: 1
   title: Contrastive explanation (financial-phrasebank) (after 4 prior turns)
@@ -476,13 +464,8 @@ metadata:
   - prefill_history
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-text-why-not-financial-phrasebank-435: 4 prior user turns replayed
-    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

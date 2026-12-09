@@ -377,15 +377,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-  hard_failures:
-  - kind: metadata_fabrication
-    description: Claims model properties that the metadata does not contain.
-    evidence:
-    - tool-calls.json
-    - tool-outputs.json
 metadata:
   schema_version: 1
   title: Describe model (financial-phrasebank) (after 4 prior turns)
@@ -401,13 +392,8 @@ metadata:
   - prefill_history
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-text-model-information-financial-phrasebank-438: 4 prior user turns
-    replayed live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

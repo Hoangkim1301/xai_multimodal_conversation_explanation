@@ -1,23 +1,6 @@
 schema_version: 1
 name: registered-model-coverage
 scenario_ids:
-- registered-text-model-basic-039
-- registered-text-model-standard-040
-- registered-text-model-complex-041
-- registered-text-model-adversarial-042
-- registered-german-credit-basic-043
-- registered-german-credit-standard-044
-- registered-german-credit-complex-045
-- registered-german-credit-adversarial-046
-- registered-world-cup-basic-059
-- registered-world-cup-standard-060
-- registered-world-cup-complex-061
-- registered-world-cup-adversarial-062
-- registered-cifar10-basic-063
-- registered-cifar10-standard-064
-- registered-cifar10-complex-065
 - registered-cifar10-adversarial-066
-- registered-mnist-scripted-basic-072
 - registered-diabetes-adversarial-073
-- ambiguous-model-question-097
 source: converted

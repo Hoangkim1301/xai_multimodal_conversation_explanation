@@ -1,13 +1,7 @@
 schema_version: 1
 name: agent-context
 scenario_ids:
-- context-follow-up-reuse-027
-- context-correction-028
 - context-long-range-metadata-029
-- context-model-switch-return-030
-- context-clarification-recovery-031
-- context-cross-modal-032
-- explanation-drilldown-098
 required_difficulty_counts:
   standard: 3
   complex: 4

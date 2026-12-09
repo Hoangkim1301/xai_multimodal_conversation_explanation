@@ -208,8 +208,6 @@ def build_item(case: DatasetCase, repo_root: Path) -> dict[str, Any]:
         "severity": case.metadata.severity,
         "capabilities": list(case.metadata.capabilities),
         "modalities": list(case.metadata.modalities),
-        "execution_profiles": list(case.metadata.execution_profiles),
-        "legacy_repetitions": case.metadata.legacy_repetitions,
         # The runner and the item evaluator both read budgets from the item
         # metadata; the dataset schema leaves metadata free-form.
         "budgets": {
@@ -222,8 +220,6 @@ def build_item(case: DatasetCase, repo_root: Path) -> dict[str, Any]:
             ),
         },
     }
-    if case.metadata.source is not None:
-        metadata["source"] = case.metadata.source
 
     item_input: dict[str, Any] = {
         "models": [

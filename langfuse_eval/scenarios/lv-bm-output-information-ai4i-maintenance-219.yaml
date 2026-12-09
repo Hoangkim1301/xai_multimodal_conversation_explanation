@@ -39,37 +39,16 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
     - turn_index: 1
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
     - turn_index: 2
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 5
       action: answer
-  hard_failures:
-  - kind: metadata_fabrication
-    description: Claims label meanings the tool did not return
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Output label meaning (ai4i-maintenance) (live, 6 turns)
@@ -85,13 +64,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments: []
-  source: 'live chain of bm-output-information-ai4i-maintenance-219: original 1 turn(s) + 5 appended,
-    every turn scored'

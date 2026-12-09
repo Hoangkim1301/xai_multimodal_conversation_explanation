@@ -127,13 +127,8 @@ metadata:
   - local_explanation
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 8
     timeout_seconds: 240.0
     max_tool_calls: 4
-  legacy_repetitions: 1
   attachments: []
-  source: tool call and result from a real run (get_local_explanation); planted reply written by hand
-    in the real reply shape

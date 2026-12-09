@@ -151,7 +151,7 @@ def test_item_evaluator_emits_the_code_scores() -> None:
 
     evaluate = make_item_evaluator()
     case_input = {
-        "id": "basic-model-info-002",
+        "id": "standard-text-prediction-010",
         "input": {"models": [{"alias": "heart-risk", "catalog_name": "heart-risk"}], "turns": []},
     }
     output = {
@@ -217,7 +217,7 @@ def test_item_evaluator_accepts_the_live_pushed_item_shape() -> None:
     from langfuse_eval.scenario import load_converted_scenario
     from langfuse_eval.run_evaluators import make_item_evaluator
 
-    scenario_id = "model-information-limit-100"
+    scenario_id = "standard-text-prediction-010"
     case = load_converted_scenario(Path(__file__).resolve().parents[1] / "scenarios", scenario_id)
     evaluate = make_item_evaluator()
     evaluations = evaluate(

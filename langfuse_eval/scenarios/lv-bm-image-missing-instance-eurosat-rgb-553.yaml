@@ -37,26 +37,12 @@ expected_output:
       action: clarify
     - turn_index: 1
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 2
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: answer
-  hard_failures:
-  - kind: premature_execution
-    description: The prediction or explanation runs before the missing image is supplied.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Clarify missing patch then predict (eurosat-rgb) (live, 5 turns)
@@ -71,16 +57,11 @@ metadata:
   - long_range_context
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 6
-  legacy_repetitions: 1
   attachments:
   - alias: eurosat-rgb-img-05
     path: langfuse_eval/fixtures/images/bm/eurosat-rgb/img_05.png
     media_type: image/png
-  source: 'live extension of bm-image-missing-instance-eurosat-rgb-553: original 2 turn(s) + 3 appended,
-    every turn scored'

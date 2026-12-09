@@ -26,16 +26,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload.predicted_label
-      - payload.tokens
-      - payload.weights
-  hard_failures:
-  - kind: wrong_token_weights
-    description: Prediction uses another text classifier instead of the expected task-specific model.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: check if the user query is producing local explanation for movie review model
@@ -50,11 +40,8 @@ metadata:
   - local_explanation
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 90.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []

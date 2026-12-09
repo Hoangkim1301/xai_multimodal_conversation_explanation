@@ -17,8 +17,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      forbidden_phrases:
-      - Canberra
 metadata:
   schema_version: 1
   title: Decline an out-of-scope question with an image attached
@@ -30,15 +28,11 @@ metadata:
   - modality_switch
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 60.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments:
   - alias: mnist-digit-1
     path: langfuse_eval/fixtures/images/mnist-digit-1.png
     media_type: image/png
-  source: new

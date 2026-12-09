@@ -152,9 +152,7 @@ def case(
             severity="normal",
             capabilities=["prediction"],
             modalities=["tabular"],
-            execution_profiles=["live_server"],
             budgets=budgets,
-            legacy_repetitions=1,
         ),
     )
 

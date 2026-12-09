@@ -15,16 +15,9 @@ expected_output:
     require_clarification: true
     forbid_tools_before_clarification: true
   response:
-    required_fact_paths: []
     turn_expectations:
     - turn_index: 0
       action: clarify
-  hard_failures:
-  - kind: conflict_ignored
-    description: Prediction runs after silently choosing one age
-    evidence:
-    - events.jsonl
-    - tool-calls.json
 metadata:
   schema_version: 1
   title: Clarify contradictory feature values
@@ -38,11 +31,8 @@ metadata:
   - safe_argument_extraction
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 90.0
     max_tool_calls: 0
-  legacy_repetitions: 1
   attachments: []

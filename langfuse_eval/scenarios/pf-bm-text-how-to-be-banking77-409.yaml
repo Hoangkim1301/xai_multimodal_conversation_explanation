@@ -741,19 +741,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_how_to_be_that
-      required_fact_paths:
-      - payload.original_prediction
-      - payload.target_label
-  hard_failures:
-  - kind: other_model_routing
-    description: The explanation uses another text model instead of banking77.
-    evidence: &id001
-    - trace.jsonl
-  - kind: unverified_counterfactual
-    description: The answer presents a rewrite as successful without tool evidence that it reaches the
-      target label.
-    evidence: *id001
 metadata:
   schema_version: 1
   title: Classifier-verified changes toward a label (banking77) (after 5 prior turns)
@@ -772,13 +759,8 @@ metadata:
   - prefill_history
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-text-how-to-be-banking77-409: 5 prior user turns replayed live on
-    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

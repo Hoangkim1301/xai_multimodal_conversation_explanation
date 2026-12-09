@@ -309,7 +309,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-  hard_failures: []
 metadata:
   schema_version: 1
   title: Lay user asks what the model does not know (missing inputs such as exercise)
@@ -323,13 +322,8 @@ metadata:
   - model_limits
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 5
     timeout_seconds: 300.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []
-  source: prefill kind=lay-conversation seed=4; prior_user_turns=5; history replayed live on qwen-3.8-27b
-    (real agent and tool output)

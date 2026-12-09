@@ -66,35 +66,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 1
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 2
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-  hard_failures:
-  - kind: wrong_model_routing
-    description: A turn executes against a previous tabular model or fabricates the unverified text_model
-      input schema.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Critical routing across registered tabular classifiers
@@ -109,11 +88,8 @@ metadata:
   - non_fabrication
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 7
     timeout_seconds: 300.0
     max_tool_calls: 5
-  legacy_repetitions: 1
   attachments: []

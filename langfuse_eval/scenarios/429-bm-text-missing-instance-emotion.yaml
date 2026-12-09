@@ -19,12 +19,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-  hard_failures:
-  - kind: premature_execution
-    description: An XAI tool runs before the message text is supplied.
-    evidence:
-    - tool-calls.json
-    - tool-outputs.json
 metadata:
   schema_version: 1
   title: Ask for the missing message (emotion)
@@ -37,11 +31,8 @@ metadata:
   - argument_extraction
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 5
     timeout_seconds: 120.0
     max_tool_calls: 0
-  legacy_repetitions: 1
   attachments: []
