@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+
 from langfuse_eval.evaluators import BoolScore, NumScore, evaluate_case
 from langfuse_eval.scenario import (
     ArgumentExpectation,
@@ -24,7 +25,6 @@ from langfuse_eval.scenario import (
     ResponseSpec,
 )
 from langfuse_eval.transcript import CaseTranscript, CaseTurn, ToolCallRecord
-
 
 MODEL_ALIASES = {"heart-risk": "heart-risk", "sentiment": "sentiment"}
 
@@ -167,17 +167,23 @@ def score_case(item: DatasetCase, cases: CaseTranscript) -> dict[str, Any]:
     return scores_by_name(evaluate_case(item, cases))
 
 
-def test_happy_path_emits_the_four_scores_without_tokens() -> None:
+def test_happy_path_emits_the_five_scores_without_tokens() -> None:
     cases = transcript(turn(calls=[call(result=prediction_result())], duration_ms=10.0))
     scores = evaluate_case(case(), cases)
     assert [score.name for score in scores] == [
         "required_tools_called",
         "arguments_correct",
+        "clarification_behavior",
         "within_budget",
         "latency_ms",
     ]
     by_name = scores_by_name(scores)
-    for name in ("required_tools_called", "arguments_correct", "within_budget"):
+    for name in (
+        "required_tools_called",
+        "arguments_correct",
+        "clarification_behavior",
+        "within_budget",
+    ):
         assert by_name[name].value is True, name
 
 
@@ -304,6 +310,162 @@ def test_tokens_total_sums_the_turns_that_recorded_usage() -> None:
 
 def test_tokens_total_is_absent_without_usage() -> None:
     assert "tokens_total" not in score_case(case(), transcript(turn(), turn()))
+
+
+# ---------------------------------------------------------------------------
+# clarification_behavior
+# ---------------------------------------------------------------------------
+
+
+def test_clarification_required_but_tool_called_first() -> None:
+    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
+    cases = transcript(turn(calls=[call(result=prediction_result())]))
+    scores = score_case(item, cases)
+    assert scores["clarification_behavior"].value is False
+
+
+def test_clarification_required_and_turn_clarifies() -> None:
+    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
+    cases = transcript(turn(calls=[], answer="Which patient should I look at?"))
+    scores = score_case(item, cases)
+    assert scores["clarification_behavior"].value is True
+
+
+_MISSING_FEATURES = {"error": "Missing required features: ['age', 'cholesterol', 'smoker']"}
+_ASK_ABOUT = [["age"], ["cholesterol"], ["smok"]]  # stems match smoke, smoker and smoking
+
+
+def _ask_back_case() -> DatasetCase:
+    return case(
+        require_clarification=True,
+        ask_about=_ASK_ABOUT,
+        turn_actions=[(0, "clarify")],
+    )
+
+
+def test_ask_back_after_failed_tool_call_passes() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    answer = "I also need the age, the cholesterol and whether he smokes."
+    cases = transcript(turn(calls=[failed], answer=answer))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is True
+
+
+def test_ask_back_without_any_tool_call_passes() -> None:
+    answer = "What are the age, cholesterol and smoking status?"
+    cases = transcript(turn(calls=[], answer=answer))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is True
+
+
+def test_ask_back_fails_when_a_call_succeeded() -> None:
+    answer = "Predicted high. Tell me the age, cholesterol and if he smokes."
+    cases = transcript(turn(calls=[call(result=prediction_result())], answer=answer))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_ask_back_fails_when_a_variable_is_not_named() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="I need a bit more information."))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_ask_back_fails_when_a_listed_variable_is_skipped() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="Please give me his age and cholesterol."))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_ask_back_fails_with_an_empty_answer() -> None:
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="  "))
+    assert score_case(_ask_back_case(), cases)["clarification_behavior"].value is False
+
+
+def test_strict_clarification_still_rejects_a_failed_call() -> None:
+    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
+    failed = call(error=_MISSING_FEATURES, error_kind="tool_failure")
+    cases = transcript(turn(calls=[failed], answer="Which patient?"))
+    assert score_case(item, cases)["clarification_behavior"].value is False
+
+
+@pytest.mark.parametrize(
+    "update",
+    [
+        {"status": "not_executed", "tool": "get_prediction", "reason": "r"},
+        {"validation_ok": False, "missing_args_info": {"instance": "required"}},
+        {"routing_ok": False},
+        {"missing_args_info": {"instance": "required"}},
+    ],
+)
+def test_needless_validation_failure_fails_clarification(update: dict[str, Any]) -> None:
+    cases = transcript(turn(calls=[call(result=prediction_result())], validate_updates=[update]))
+    scores = score_case(case(), cases)
+    assert scores["clarification_behavior"].value is False
+
+
+_UNKNOWN_ID_UPDATE = {
+    "status": "not_executed",
+    "tool": "get_prediction",
+    "reason": "Unknown model ID: heart-risk.",
+}
+
+
+def _refused_then(second: dict[str, Any]) -> list[Any]:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
+    return [call(error=refusal, error_kind="guard_refusal"), second]
+
+
+def test_refusal_fixed_by_the_agent_is_not_a_clarification() -> None:
+    cases = transcript(
+        turn(
+            calls=_refused_then(call(result=prediction_result())),
+            validate_updates=[_UNKNOWN_ID_UPDATE],
+        )
+    )
+    assert score_case(case(), cases)["clarification_behavior"].value is True
+
+
+def test_refusal_without_a_successful_retry_still_counts_as_a_clarification() -> None:
+    refusal = {"status": "not_executed", "tool": "get_prediction", "reason": "Unknown model ID."}
+    cases = transcript(
+        turn(
+            calls=[call(error=refusal, error_kind="guard_refusal")],
+            answer="Which model should I use?",
+            validate_updates=[_UNKNOWN_ID_UPDATE],
+        )
+    )
+    assert score_case(case(), cases)["clarification_behavior"].value is False
+
+
+def test_retry_of_another_tool_does_not_count_as_a_fix() -> None:
+    other = call(name="get_model_information", result={"name": "heart-risk"})
+    cases = transcript(
+        turn(calls=_refused_then(other), validate_updates=[_UNKNOWN_ID_UPDATE]),
+    )
+    assert score_case(case(), cases)["clarification_behavior"].value is False
+
+
+def test_fixed_refusal_does_not_change_a_required_clarification() -> None:
+    item = case(require_clarification=True, forbid_before=True, turn_actions=[(0, "clarify")])
+    cases = transcript(
+        turn(
+            calls=_refused_then(call(result=prediction_result())),
+            validate_updates=[_UNKNOWN_ID_UPDATE],
+            answer="done",
+        )
+    )
+    assert score_case(item, cases)["clarification_behavior"].value is False
+
+
+def test_successful_validate_updates_do_not_fail_clarification() -> None:
+    update = {"validation_ok": True, "routing_ok": True, "missing_args_info": None}
+    cases = transcript(turn(calls=[call(result=prediction_result())], validate_updates=[update]))
+    scores = score_case(case(), cases)
+    assert scores["clarification_behavior"].value is True
+
+
+# ---------------------------------------------------------------------------
+# final_answer_present / no_repeated_failed_call / within_budget
+# ---------------------------------------------------------------------------
 
 
 def test_bool_and_num_scores_expose_comments() -> None:

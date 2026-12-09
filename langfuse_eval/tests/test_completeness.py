@@ -85,15 +85,33 @@ def test_multi_turn_mean_per_turn_scores_and_history_in_the_prompt():
     assert "User: first q\nAgent: first a" in judge.users[1]
 
 
-def test_clarify_empty_and_missing_turns_are_not_judged():
+def test_empty_and_missing_turns_are_not_judged():
     judge = FakeJudge(_reply(True))
     result = _evaluator(judge)(
-        input={"turns": [{"text": "q1"}, {"text": "q2"}, {"text": "q3"}, {"text": "q4"}]},
-        output={"transcript": {"turns": [_turn("which?"), _turn(""), _turn("ok")]}},
-        expected_output=_expected("clarify", "answer", "answer", "answer"),
+        input={"turns": [{"text": "q1"}, {"text": "q2"}, {"text": "q3"}]},
+        output={"transcript": {"turns": [_turn(""), _turn("ok")]}},
+        expected_output=_expected("answer", "answer", "answer"),
     )
-    assert len(judge.users) == 1  # only turn 2: clarify, empty answer and the missing turn skip
-    assert _scores(result) == {"completeness": 1.0, "completeness_turn_2": 1.0}
+    assert len(judge.users) == 1  # only turn 1: turn 0 has an empty answer, turn 2 is missing
+    assert _scores(result) == {"completeness": 1.0, "completeness_turn_1": 1.0}
+
+
+def test_clarify_turn_is_judged_with_the_missing_input_hint():
+    judge = FakeJudge(_reply(True, False), _reply(True))
+    expected = _expected("clarify", "answer")
+    expected["clarification"] = {"ask_about": [["age"], ["smoke", "smoker"]]}
+    result = _evaluator(judge)(
+        input={"turns": [{"text": "explain"}, {"text": "why"}]},
+        output={"transcript": {"turns": [_turn("what age?"), _turn("because")]}},
+        expected_output=expected,
+    )
+    assert "<missing_input>\nage; smoke / smoker\n</missing_input>" in judge.users[0]
+    assert "<missing_input>" not in judge.users[1]
+    assert _scores(result) == {
+        "completeness": 0.75,
+        "completeness_turn_0": 0.5,
+        "completeness_turn_1": 1.0,
+    }
 
 
 def test_message_with_no_ask_and_judge_failures_give_no_score():

@@ -1,9 +1,11 @@
 """Deterministic code scores for the SIMXAI benchmark.
 
-Five scores, all pure (no LLM, no Langfuse, transcript only):
+Six scores, all pure (no LLM, no Langfuse, transcript only):
 
 * ``required_tools_called``: the scenario's required tools were called, in order (parsing).
 * ``arguments_correct``: the arguments of the required calls match the expectation (parsing).
+* ``clarification_behavior``: the agent asks when a clarify turn is expected, without guessing
+  first, and does not ask otherwise (soft score).
 * ``within_budget``: the tool-call count stays inside the scenario budget (soft score).
 * ``latency_ms``: wall-clock time of the case, summed over its turns.
 * ``tokens_total``: tokens the agent's own model calls used, summed over the turns.
@@ -24,7 +26,12 @@ from typing import Any
 from pydantic import BaseModel
 
 from langfuse_eval.scenario import DatasetCase
-from langfuse_eval.transcript import CaseTranscript, CaseTurn, ToolCallRecord
+from langfuse_eval.transcript import (
+    NOT_EXECUTED_STATUS,
+    CaseTranscript,
+    CaseTurn,
+    ToolCallRecord,
+)
 
 _MISSING = object()
 
@@ -56,9 +63,7 @@ def _canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
 
 
-_MONTHS = (
-    "january february march april may june july august september october november december"
-).split()
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
 
 
 def _month_number(value: Any) -> int | None:
@@ -329,14 +334,99 @@ def _tokens_total(transcript: CaseTranscript) -> NumScore | None:
     return NumScore(name="tokens_total", value=float(sum(counts)))
 
 
+def _validation_failure(update: Mapping[str, Any]) -> bool:
+    """A refusal or validation failure, in either adapter's update shape."""
+    return (
+        update.get("status") == NOT_EXECUTED_STATUS
+        or update.get("validation_ok") is False
+        or update.get("routing_ok") is False
+        or update.get("missing_args_info") is not None
+    )
+
+
+def _turn_refusals_fixed(turn: CaseTurn) -> bool:
+    """Every guard refusal in the turn was followed by a successful call to the same tool.
+
+    The agent fixed its own call (for example a display name instead of the model id), so the
+    user was never asked anything. This is not a clarification, and a turn without refusals
+    returns False.
+    """
+    refused = False
+    for index, record in enumerate(turn.tool_calls):
+        if record.error_kind != "guard_refusal":
+            continue
+        refused = True
+        if not any(
+            later.name == record.name and later.error_kind not in {"guard_refusal", "tool_failure"}
+            for later in turn.tool_calls[index + 1 :]
+        ):
+            return False
+    return refused
+
+
+def _clarify_turn_calls_ok(turn: CaseTurn, *, strict: bool) -> bool:
+    """A clarify turn must end with a non-empty answer and must not have guessed.
+
+    Strict cases (``forbid_tools_before_clarification``) allow no tool call at all. Otherwise a
+    call that failed (guard refusal or ``Missing required features``) is fine, because the agent
+    then asked the user; only a call that succeeded means it answered without the missing input.
+    """
+    if not turn.answer.strip():
+        return False
+    if strict:
+        return not turn.tool_calls
+    return all(record.error_kind != "none" for record in turn.tool_calls)
+
+
+def _asks_about(answer: str, item: DatasetCase) -> bool:
+    """Every ``ask_about`` group has a synonym in the answer (no groups: always True)."""
+    groups = item.expected_output.clarification.ask_about or []
+    text = answer.lower()
+    return all(any(word.lower() in text for word in group) for group in groups)
+
+
+def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
+    """The agent asks exactly when a clarification is expected, and does not guess first."""
+    expected = item.expected_output.clarification.require_clarification or any(
+        expectation.action == "clarify"
+        for expectation in item.expected_output.response.turn_expectations
+    )
+    clarification_turns = [
+        expectation.turn_index
+        for expectation in item.expected_output.response.turn_expectations
+        if expectation.action == "clarify"
+    ]
+    if clarification_turns:
+        strict = item.expected_output.clarification.forbid_tools_before_clarification
+        actual = all(
+            turn_index < len(transcript.turns)
+            and _clarify_turn_calls_ok(transcript.turns[turn_index], strict=strict)
+            and _asks_about(transcript.turns[turn_index].answer, item)
+            for turn_index in clarification_turns
+        )
+    else:
+        actual = any(
+            _validation_failure(update)
+            for turn in transcript.turns
+            if not (not expected and _turn_refusals_fixed(turn))
+            for update in turn.validate_updates
+        )
+    return BoolScore(
+        name="clarification_behavior",
+        value=expected == actual,
+        comment=f"expected={expected} actual={actual} clarification_turns={clarification_turns}",
+    )
+
+
 def evaluate_case(
     item: DatasetCase,
     transcript: CaseTranscript,
 ) -> list[BoolScore | NumScore]:
-    """Emit the five scores; ``tokens_total`` only when the transcript has token usage."""
+    """Emit the six scores; ``tokens_total`` only when the transcript has token usage."""
     scores: list[BoolScore | NumScore] = [
         _required_tools_called(item, transcript),
         _arguments_correct(item, transcript),
+        _clarification_behavior(item, transcript),
         _within_budget(item, transcript),
         _latency_ms(transcript),
     ]

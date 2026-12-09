@@ -27,17 +27,21 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
   (`--simxai-judges`) are separate and unchanged.
 - `completeness`: per turn the judge lists the distinct asks in the user message and marks each
   covered or not (an explicit, reasoned decline counts as covered). Turn score = covered / asks,
-  scenario score = mean, `completeness_turn_<n>` for multi-turn scenarios. Skipped: `clarify`
-  turns, empty or missing answers, messages with no ask. A judge failure gives no score and a
+  scenario score = mean, `completeness_turn_<n>` for multi-turn scenarios. On a `clarify` turn
+  (since 2026-12-09) the judge also gets `clarification.ask_about` as `<missing_input>`, and the
+  ask is covered only when the reply asks for that specific input without guessing. Skipped:
+  empty or missing answers, messages with no ask. A judge failure gives no score and a
   line in the reasons log.
 - Deterministic scores (since 2026-12-09, `evaluators.py`): `required_tools_called` and
   `arguments_correct` (the parsing aspect; the only hard scores, so `pass_rate` means both pass),
-  `within_budget` (soft), `latency_ms` and `tokens_total`. `tokens_total` sums
+  `clarification_behavior` (soft; restored 2026-12-09: no tool call before asking on a clarify turn,
+  the answer names every `ask_about` group, no question when none is needed), `within_budget`
+  (soft), `latency_ms` and `tokens_total`. `tokens_total` sums
   `usage_metadata.total_tokens` of every AI message a turn produced (`CaseTurn.tokens_total`, set
   from the thread state in `transcript.py`); it counts the agent's calls only, not the judges', and
   is absent for transcripts without usage (old snapshots, timed-out turns). Every other
   deterministic score (`single_model_per_turn`, `forbidden_tools_avoided`,
-  `clarification_behavior`, `final_answer_present`, `answers_well_formed`,
+  `final_answer_present`, `answers_well_formed`,
   `no_repeated_failed_call`, `recovered_from_error`, `required_facts_present`,
   `forbidden_phrases_absent`, `no_secret_exposure`, `tool_overreach`, `redundant_calls`,
   `tool_calls_total`, `refused_calls`) and `hard_failures_present` were removed. The bullets below

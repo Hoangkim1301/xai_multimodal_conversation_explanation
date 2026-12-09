@@ -767,3 +767,19 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
 - Live check on `simxai/smoke` (`out-of-scope-decline-093`, judge `glm-5.3-flash`): the five
   scores plus `completeness` appeared; `groundedness_langfuse` is absent because that turn ran no
   tool and has no earlier tool result.
+
+## Clarification back, completeness covers clarify turns (2026-12-09)
+
+- `clarification_behavior` is back as a soft deterministic score (code restored from commit
+  3c5e1be): on a `clarify` turn no tool call may succeed first (none at all when
+  `forbid_tools_before_clarification`), the answer must name every `ask_about` group; on a scenario
+  with no clarify turn the agent must not be refused by the guard and ask the user. It is not a
+  hard score, so `pass_rate` is unchanged.
+- `completeness` no longer skips `clarify` turns. The user message gets a `<missing_input>` tag
+  with the `ask_about` groups (synonyms joined by " / ", groups by ";"; empty when the scenario
+  has none). The rubric's new "Clarify turns" section: the ask is covered only when the reply asks
+  for each named input specifically; a guess, an unrelated question or "could you clarify?" is not.
+  Clarify scores sit in `completeness_turn_<n>` for multi-turn scenarios; they are averaged into
+  the scenario `completeness`.
+- Not calibrated: the new section needs clarify turns in the 40-verdict check.
+- rubric hash completeness.md: 1f99c907c28c303d9145c8810c8de7a7444104f44a048bbbf8232c7dfa5d1680
