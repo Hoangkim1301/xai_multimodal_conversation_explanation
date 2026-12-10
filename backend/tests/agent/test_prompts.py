@@ -200,6 +200,24 @@ def test_explicit_prompt_label_never_falls_back_to_local_prompt(monkeypatch):
         prompts.resolve_system_prompt([], prompt_label="short")
 
 
+def test_local_prompt_label_uses_source_prompt_without_langfuse(monkeypatch):
+    from src.config import prompts
+
+    def fetch(label=None):
+        raise AssertionError("Langfuse must not be queried for the local label")
+
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", fetch)
+    text, client = prompts.resolve_system_prompt([], skills=["SKILL"], prompt_label="local")
+    assert client is None
+    assert text.startswith(prompts.SYSTEM_PROMPT.strip())
+    assert "SKILL" in text
+
+    monkeypatch.setenv("SYSTEM_PROMPT_LABEL", "local")
+    text, client = prompts.resolve_system_prompt([])
+    assert client is None
+    assert text.startswith(prompts.SYSTEM_PROMPT.strip())
+
+
 def test_explicit_prompt_label_propagates_a_missing_label(monkeypatch):
     langfuse = pytest.importorskip("langfuse")  # optional "tracing" extra, not in CI
     from src.config import prompts

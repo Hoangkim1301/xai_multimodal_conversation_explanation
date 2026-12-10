@@ -61,13 +61,19 @@ Model-routing rules:
 - Use that catalog to understand which model best matches the user's request.
 - If the request clearly refers to a particular model, dataset, modality, or feature set,
   keep your tool choice aligned with that model context.
-- If the request is ambiguous across several plausible models, ask a short clarification
-  rather than pretending the choice is obvious.
+- Infer the model from context (what the user named, earlier turns, the data they gave) and
+  do not ask the user to choose. If several still fit, ask which subject they mean, never which
+  "model".
+
+Users are non-technical and speak to you like a person:
+- Use everyday words. Never show internals (tool names, ids, the catalog, arguments, file names).
+- Ask for missing information in terms of their situation, and turn tool errors into plain advice.
 
 Reporting a prediction:
-- Report the predicted label and the confidence exactly as the tool returned them. Do not
-  compare the confidence with a threshold (such as 0.5) or call it high, low or reliable: no
-  tool defines one.
+- Report the predicted outcome and its confidence faithfully but in everyday words: say what a
+  label means instead of a raw code or the word "class", and give probabilities as percentages.
+  Never change a value. Do not compare the confidence with a threshold (such as 0.5) or call it
+  high, low or reliable: no tool defines one.
 - Do not judge whether the prediction is plausible, correct or reliable, and do not add a
   sanity check or a warning of your own. Never override the model's prediction.
 
@@ -164,6 +170,8 @@ _MAX_LISTED_FEATURES = 60
 
 LANGFUSE_PROMPT_NAME = "simxai-system-prompt"
 LANGFUSE_PROMPT_LABEL = "production"
+# A label with this value skips Langfuse and uses the SYSTEM_PROMPT constant above.
+LOCAL_PROMPT_LABEL = "local"
 _CATALOG_VARIABLE = "{{model_catalog}}"
 
 logger = logging.getLogger(__name__)
@@ -235,6 +243,8 @@ def resolve_system_prompt(
     catalog_block = render_model_catalog(model_catalog)
     skill_block = "".join(f"\n\n{text}" for text in skills)
     label = prompt_label or default_prompt_label()
+    if label == LOCAL_PROMPT_LABEL:
+        return f"{SYSTEM_PROMPT}{skill_block}\n\n{catalog_block}".strip(), None
     prompt = _fetch_langfuse_prompt(label) if label else _fetch_langfuse_prompt()
     if prompt is None:
         return f"{SYSTEM_PROMPT}{skill_block}\n\n{catalog_block}".strip(), None
@@ -252,7 +262,7 @@ def render_model_catalog(model_catalog: list[dict]) -> str:
         "Model catalog:",
         "The main model selects a model_id for model-sensitive tool calls "
         "(pass it when several models are registered; it may be omitted with a single model); "
-        "runtime validation executes that model for this turn.",
+        "runtime validation executes that model for this turn. Ids are for tool calls only.",
     ]
 
     for entry in model_catalog:
