@@ -9,7 +9,11 @@ param(
 
     [string]$LlmBaseUrl = $env:LLM_BASE_URL,
 
-    [string]$LlmProvider = $env:LLM_PROVIDER
+    [string]$LlmProvider = $env:LLM_PROVIDER,
+
+    # Langfuse label of simxai-system-prompt the agent uses (for example short or simple).
+    # Empty keeps the production prompt.
+    [string]$PromptLabel = $env:SYSTEM_PROMPT_LABEL
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,13 +27,14 @@ foreach ($parameterName in $PSBoundParameters.Keys) {
 }
 
 $dotenvPath = Join-Path $repoRoot ".env"
-$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED")
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL")
 if (Test-Path $dotenvPath) {
     $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
     foreach ($line in Get-Content $dotenvPath) {
         if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
             $name = $Matches["name"]
-            if ($name -notin $dotenvSettings -or $processEnvironment.Contains($name)) {
+            # RAG_* (document RAG) settings are read from .env too; the shell still wins.
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*") -or $processEnvironment.Contains($name)) {
                 continue
             }
 
@@ -53,6 +58,7 @@ $environmentParameters = @{
     ApiKey = "LLM_API_KEY"
     LlmBaseUrl = "LLM_BASE_URL"
     LlmProvider = "LLM_PROVIDER"
+    PromptLabel = "SYSTEM_PROMPT_LABEL"
 }
 foreach ($parameterName in $environmentParameters.Keys) {
     if (-not $explicitParameters.ContainsKey($parameterName)) {
@@ -78,6 +84,14 @@ if (Test-Path $langfuseEnvPath) {
         }
     }
     $env:LANGFUSE_HOST = "http://localhost:3000"
+}
+
+if ($PromptLabel) {
+    $env:SYSTEM_PROMPT_LABEL = $PromptLabel.Trim()
+    Write-Host "System prompt label: $($env:SYSTEM_PROMPT_LABEL)"
+}
+elseif (Test-Path Env:\SYSTEM_PROMPT_LABEL) {
+    Remove-Item Env:\SYSTEM_PROMPT_LABEL
 }
 
 if (-not $LlmBaseUrl -and -not $ApiKey) {

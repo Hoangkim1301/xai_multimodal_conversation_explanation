@@ -19,7 +19,7 @@ from langgraph.config import get_stream_writer
 from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
-from src.agent.context import available_model_ids
+from src.agent.context import available_model_ids, prompt_label
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import (
     add_llm_name_metadata,
@@ -136,7 +136,9 @@ class TurnContext(AgentMiddleware):
         if catalog is None:
             catalog = build_runtime_model_catalog(available_model_ids(request.runtime.context))
         turn = turn_plugins(self._plugins)
-        prompt_text, langfuse_prompt = resolve_system_prompt(catalog, turn.skills)
+        prompt_text, langfuse_prompt = resolve_system_prompt(
+            catalog, turn.skills, prompt_label(request.runtime.context)
+        )
         view = without_image_payloads(messages)
         for plugin in self._plugins:
             if plugin.history is not None:

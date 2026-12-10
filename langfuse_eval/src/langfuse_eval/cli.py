@@ -83,6 +83,7 @@ def _run_run(args: argparse.Namespace) -> int:
             ids=args.ids.split(",") if args.ids else None,
             evaluators=evaluators,
             run_evaluators=run_evaluators,
+            prompt_label=getattr(args, "prompt_label", None),
         )
     except (RuntimeError, ValueError) as exc:
         print(f"run failed: {exc}", file=sys.stderr)
@@ -90,6 +91,29 @@ def _run_run(args: argparse.Namespace) -> int:
     for outcome in outcomes:
         print(f"experiment {outcome.name}: {outcome.experiment_url}")
         print(outcome.result.format())
+    return 0
+
+
+def _run_prompt_push(args: argparse.Namespace) -> int:
+    from langfuse_eval.langfuse_client import get_client
+    from langfuse_eval.prompt_versions import PromptPushError, push_prompt
+
+    try:
+        pushed = push_prompt(
+            get_client(),
+            Path(args.file),
+            args.label,
+            commit_message=args.message,
+            allow_production=args.allow_production,
+        )
+    except (PromptPushError, RuntimeError, OSError) as exc:
+        print(f"prompt-push failed: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"created version {pushed.version} labelled {pushed.label!r}: "
+        f"{pushed.characters} characters, {pushed.words} words (without the catalog)"
+    )
+    print(f"compare with: run --dataset <dataset> --prompt-label {pushed.label}")
     return 0
 
 
@@ -582,7 +606,30 @@ def build_parser() -> argparse.ArgumentParser:
             "the pass rate, which need a SIMXAI case."
         ),
     )
+    run.add_argument(
+        "--prompt-label",
+        default=None,
+        help=(
+            "Run the agent with this Langfuse label of its system prompt (see prompt-push) "
+            "instead of production. The label goes into the run name (model@label), so report "
+            "compares the prompts side by side. A missing label fails the run."
+        ),
+    )
     run.set_defaults(handler=_run_run)
+
+    prompt_push = subparsers.add_parser(
+        "prompt-push",
+        help="Create a labelled version of the agent's system prompt in Langfuse.",
+    )
+    prompt_push.add_argument("file", help="Markdown/text file holding the prompt.")
+    prompt_push.add_argument("--label", required=True, help="Label to give the new version.")
+    prompt_push.add_argument("--message", default=None, help="Commit message for the version.")
+    prompt_push.add_argument(
+        "--allow-production",
+        action="store_true",
+        help="Allow the label 'production', which changes the live prompt.",
+    )
+    prompt_push.set_defaults(handler=_run_prompt_push)
 
     from langfuse_eval.rag_generation.questions import (
         FIXTURE_QUESTIONS as FIXTURE_GENERATION_QUESTIONS,

@@ -169,19 +169,41 @@ _CATALOG_VARIABLE = "{{model_catalog}}"
 logger = logging.getLogger(__name__)
 
 
-def _fetch_langfuse_prompt() -> Any | None:
-    """The managed system prompt client, or None when Langfuse is off or unreachable.
-
-    The Langfuse SDK caches the prompt, so calling this on every model call does not hit
-    the network each time. Any failure returns None so the caller uses SYSTEM_PROMPT.
-    """
+def _langfuse_configured() -> bool:
     host = os.environ.get("LANGFUSE_HOST", "") or os.environ.get("LANGFUSE_BASE_URL", "")
-    configured = (
+    return bool(
         os.environ.get("LANGFUSE_PUBLIC_KEY", "").strip()
         and os.environ.get("LANGFUSE_SECRET_KEY", "").strip()
         and host.strip()
     )
-    if not configured:
+
+
+def default_prompt_label() -> str | None:
+    """The label the whole process uses when a run names none (``SYSTEM_PROMPT_LABEL``).
+
+    Set by ``scripts/start-system.ps1 -PromptLabel``. Empty means the ``production`` default.
+    """
+    return os.environ.get("SYSTEM_PROMPT_LABEL", "").strip() or None
+
+
+def _fetch_langfuse_prompt(label: str | None = None) -> Any | None:
+    """The managed system prompt client, or None when Langfuse is off or unreachable.
+
+    The Langfuse SDK caches the prompt per name and label, so calling this on every model call
+    does not hit the network each time. Without ``label`` the ``production`` version is used and
+    any failure returns None, so the caller uses SYSTEM_PROMPT. With an explicit ``label`` (a
+    prompt comparison) there is no fallback: a missing server, label or version raises, because
+    the local prompt would be scored under the wrong name.
+    """
+    if label is not None:
+        if not _langfuse_configured():
+            raise RuntimeError(
+                f"Prompt label {label!r} was requested but Langfuse is not configured."
+            )
+        from langfuse import get_client
+
+        return get_client().get_prompt(LANGFUSE_PROMPT_NAME, label=label, type="text")
+    if not _langfuse_configured():
         return None
     try:
         from langfuse import get_client
@@ -196,12 +218,15 @@ def _fetch_langfuse_prompt() -> Any | None:
 
 
 def resolve_system_prompt(
-    model_catalog: list[dict], skills: Sequence[str] = ()
+    model_catalog: list[dict], skills: Sequence[str] = (), prompt_label: str | None = None
 ) -> tuple[str, Any | None]:
     """The system prompt text and the Langfuse prompt client it came from (None if local).
 
     ``skills`` are plugin skill texts for this call, placed after the base prompt and before the
     catalog. With none, the text is exactly the prompt without plugins.
+
+    ``prompt_label`` picks another Langfuse version of the prompt (see ``_fetch_langfuse_prompt``);
+    a per-run label wins over the process-wide ``SYSTEM_PROMPT_LABEL``.
 
     The client lets the caller attach it to the LangChain run as
     ``metadata={"langfuse_prompt": client}``, which links the generation to the prompt
@@ -209,7 +234,8 @@ def resolve_system_prompt(
     """
     catalog_block = render_model_catalog(model_catalog)
     skill_block = "".join(f"\n\n{text}" for text in skills)
-    prompt = _fetch_langfuse_prompt()
+    label = prompt_label or default_prompt_label()
+    prompt = _fetch_langfuse_prompt(label) if label else _fetch_langfuse_prompt()
     if prompt is None:
         return f"{SYSTEM_PROMPT}{skill_block}\n\n{catalog_block}".strip(), None
     template = f"{prompt.prompt}{skill_block}"

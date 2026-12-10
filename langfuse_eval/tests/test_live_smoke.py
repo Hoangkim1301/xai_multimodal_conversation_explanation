@@ -144,10 +144,13 @@ def test_live_smoke_end_to_end() -> None:
     sliced = SlicedClient(client)
     sliced._smoke = smoke
 
+    # Optional: SIMXAI_PROMPT_LABEL=short|simple|... runs the smoke on that Langfuse prompt version.
+    prompt_label = os.environ.get("SIMXAI_PROMPT_LABEL", "").strip() or None
     outcomes = start_run(
         dataset_name=DATASET_NAME,
         repeat=1,
-        deps=default_deps(),
+        deps=default_deps(prompt_label=prompt_label),
+        prompt_label=prompt_label,
         client=sliced,
         evaluators=[make_item_evaluator()],
         run_evaluators=[make_run_evaluator()],

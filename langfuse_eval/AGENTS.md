@@ -114,15 +114,18 @@ The Langfuse-based evaluation pipeline lives here. It is a standalone Python
 
 - The agent reads Langfuse prompt `simxai-system-prompt` by label (`production` by default, local
   `SYSTEM_PROMPT` as fallback). To compare a candidate (for example a shorter prompt):
-  `simxai-langfuse-eval prompt-push langfuse_eval/prompts/system-prompt-short.md --label short`, then
-  `run --dataset <d> --prompt-label short` and again without the flag (or `--prompt-label production`),
+  `simxai-langfuse-eval prompt-push langfuse_eval/prompts/system-prompt-simple.md --label simple`, then
+  `run --dataset <d> --prompt-label simple` and again without the flag (or `--prompt-label production`),
   then `report --runs <both runs>`. The label goes into the run name (`model@label__stamp__r1`), so
   `report` shows one column per prompt; run metadata has `prompt_label`. Traces link to the prompt
   version through the existing `langfuse_prompt` metadata.
 - `prompt-push` refuses `production` without `--allow-production`, a label with `__` (it would break
   the run-name parsing) and a file without the `{{model_catalog}}` slot. Candidate texts live in
-  `langfuse_eval/prompts/` (source of record, like `judges/*.md`); `system-prompt-short.md` is a 44%
-  shorter draft (about 2.0k vs 3.5k tokens), not yet scored.
+  `langfuse_eval/prompts/` (source of record, like `judges/*.md`); `system-prompt-simple.md` keeps
+  every rule of the local prompt in about half the size (about 2k vs 3.5k tokens), plus one intro sentence asking for a natural, everyday tone for non-technical readers (no
+  step-by-step style rules, on purpose); about 2k tokens, push it as `--label simple`. Judge it on
+  `completeness` and `groundedness`, and read some answers by hand: the code scores do not measure
+  readability.
 - An explicit label never falls back to the local prompt: a missing label or unreachable Langfuse
   fails the model call, so a run cannot be scored under the wrong prompt name. `prompt_label` is a
   field of the backend `XAIContext`.

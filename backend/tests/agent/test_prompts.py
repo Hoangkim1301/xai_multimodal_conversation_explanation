@@ -145,6 +145,90 @@ def test_fetch_failure_falls_back_to_local_prompt(monkeypatch):
     assert prompts.resolve_system_prompt([])[0].startswith(prompts.SYSTEM_PROMPT[:50])
 
 
+def test_explicit_prompt_label_selects_that_langfuse_version(monkeypatch):
+    from src.config import prompts
+
+    seen = []
+
+    def fetch(label=None):
+        seen.append(label)
+        return SimpleNamespace(prompt=f"LABEL-{label}\n{{{{model_catalog}}}}")
+
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", fetch)
+    text, client = prompts.resolve_system_prompt([], prompt_label="short")
+    assert text.startswith("LABEL-short") and client is not None
+    assert seen == ["short"]
+
+
+def test_process_prompt_label_is_the_default_and_a_run_label_wins(monkeypatch):
+    from src.config import prompts
+
+    seen = []
+
+    def fetch(label=None):
+        seen.append(label)
+        return SimpleNamespace(prompt=f"LABEL-{label}\n{{{{model_catalog}}}}")
+
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", fetch)
+    monkeypatch.setenv("SYSTEM_PROMPT_LABEL", " simple ")
+    text, _ = prompts.resolve_system_prompt([])
+    assert text.startswith("LABEL-simple")
+    prompts.resolve_system_prompt([], prompt_label="short")
+    assert seen == ["simple", "short"]
+
+
+def test_blank_process_prompt_label_keeps_production(monkeypatch):
+    from src.config import prompts
+
+    monkeypatch.setenv("SYSTEM_PROMPT_LABEL", "  ")
+    assert prompts.default_prompt_label() is None
+    monkeypatch.delenv("SYSTEM_PROMPT_LABEL")
+    assert prompts.default_prompt_label() is None
+
+
+def test_explicit_prompt_label_never_falls_back_to_local_prompt(monkeypatch):
+    from src.config import prompts
+
+    for name in (
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "LANGFUSE_BASE_URL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(RuntimeError, match="short"):
+        prompts.resolve_system_prompt([], prompt_label="short")
+
+
+def test_explicit_prompt_label_propagates_a_missing_label(monkeypatch):
+    langfuse = pytest.importorskip("langfuse")  # optional "tracing" extra, not in CI
+    from src.config import prompts
+
+    for name, value in (
+        ("LANGFUSE_PUBLIC_KEY", "pk"),
+        ("LANGFUSE_SECRET_KEY", "sk"),
+        ("LANGFUSE_HOST", "http://localhost:1"),
+    ):
+        monkeypatch.setenv(name, value)
+
+    class Client:
+        def get_prompt(self, *args, **kwargs):
+            raise LookupError("no such label")
+
+    monkeypatch.setattr(langfuse, "get_client", lambda: Client())
+    with pytest.raises(LookupError):
+        prompts.resolve_system_prompt([], prompt_label="short")
+
+
+def test_prompt_label_context_helper():
+    from src.agent.context import XAIContext, prompt_label
+
+    assert prompt_label(None) is None
+    assert prompt_label(XAIContext(thread_id="t")) is None
+    assert prompt_label(XAIContext(prompt_label="  ")) is None
+    assert prompt_label(XAIContext(prompt_label=" short ")) == "short"
+
+
 def test_langfuse_off_without_keys_uses_local_prompt(monkeypatch):
     from src.config import prompts
 

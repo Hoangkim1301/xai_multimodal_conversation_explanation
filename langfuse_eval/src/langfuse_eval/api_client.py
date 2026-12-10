@@ -45,13 +45,17 @@ class RunnerClient:
         api: Any,
         graph: Any,
         assistant_id: str = "xai_agent",
+        prompt_label: str | None = None,
     ) -> None:
         """``api`` is an object exposing ``get_models``/``upload_instance``/
         ``delete_thread_instance`` (``FastApiClient``); ``graph`` is the
-        LangGraph SDK client."""
+        LangGraph SDK client. ``prompt_label`` selects the Langfuse version of the agent's
+        system prompt for every run (run context ``prompt_label``); ``None`` keeps
+        ``production``."""
         self._api = api
         self._graph = graph
         self._assistant_id = assistant_id
+        self._prompt_label = prompt_label
 
     async def aclose(self) -> None:
         close = getattr(self._api, "aclose", None)
@@ -128,6 +132,8 @@ class RunnerClient:
         context: dict[str, Any] = {"thread_id": thread_id}
         if available_model_ids is not None:
             context["available_model_ids"] = list(available_model_ids)
+        if self._prompt_label:
+            context["prompt_label"] = self._prompt_label
         stream = self._graph.runs.stream(
             thread_id,
             self._assistant_id,

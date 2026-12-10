@@ -118,12 +118,14 @@ def build_run_metadata(
     dataset_name: str,
     dataset_version: str | None,
     llm: RunnerLLMConfig | None,
+    prompt_label: str | None = None,
 ) -> dict[str, Any]:
     """Run-level provenance: dataset pin, git commit, agent snapshot, versions."""
     host = urlparse(llm.base_url).hostname if llm and llm.base_url else None
     return {
         "dataset": dataset_name,
         "dataset_version": dataset_version,
+        "prompt_label": prompt_label or "production",
         "git_commit": _git_commit(),
         "agent": {
             "llm_name": llm.agent_model if llm else None,
@@ -175,11 +177,13 @@ def default_deps(
     *,
     api_base_url: str | None = None,
     graph_url: str | None = None,
+    prompt_label: str | None = None,
 ) -> RunnerDeps:
     """Production collaborators: FastAPI (default :8001) and LangGraph dev (default :8123).
 
     ``SIMXAI_API_URL`` and ``SIMXAI_LANGGRAPH_URL`` override the defaults, as they do for the
-    other commands, so a run can target a second stack on spare ports.
+    other commands, so a run can target a second stack on spare ports. ``prompt_label`` makes
+    the agent use that Langfuse version of its system prompt.
     """
     from langgraph_sdk import get_client
 
@@ -192,7 +196,11 @@ def default_deps(
         graph_url or os.environ.get("SIMXAI_LANGGRAPH_URL", "").strip() or ("http://localhost:8123")
     )
     graph = get_client(url=graph_url)
-    return RunnerDeps(api=RunnerClient(api=FastApiClient(base_url=api_base_url), graph=graph))
+    return RunnerDeps(
+        api=RunnerClient(
+            api=FastApiClient(base_url=api_base_url), graph=graph, prompt_label=prompt_label
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -313,13 +321,21 @@ def start_run(
     task: Any | None = None,
     evaluators: Sequence[Any] | None = None,
     run_evaluators: Sequence[Any] | None = None,
+    prompt_label: str | None = None,
 ) -> list[RunOutcome]:
     """Start ``repeat`` experiments over the pinned dataset; one per repetition.
 
     The dataset is fetched once (pinning the version when given) and sliced to
     ``limit`` items for smoke runs. Each experiment uses ``max_concurrency=1``
     and carries the provenance metadata.
+
+    ``prompt_label`` runs the agent with that Langfuse version of its system prompt and puts it
+    in the run name (``{model}@{label}__...``), so ``report`` shows one column per prompt.
     """
+    if prompt_label is not None:
+        prompt_label = prompt_label.strip()
+        if not prompt_label or "__" in prompt_label:
+            raise ValueError("prompt label must be non-empty and must not contain '__'")
     if client is None:
         from langfuse_eval.langfuse_client import get_client
 
@@ -344,15 +360,21 @@ def start_run(
             "(or SIMXAI_DATA_DIR with a saved setup file) before starting a run."
         )
     metadata = build_run_metadata(
-        dataset_name=dataset_name, dataset_version=dataset_version, llm=llm
+        dataset_name=dataset_name,
+        dataset_version=dataset_version,
+        llm=llm,
+        prompt_label=prompt_label,
     )
+    if deps is None and prompt_label:
+        deps = default_deps(prompt_label=prompt_label)
+    variant = f"{llm.agent_model}@{prompt_label}" if prompt_label else llm.agent_model
     # Experiment ids derive from the run name, so a same-named rerun would merge into
     # the earlier experiment (verified 2026-11-11). The time keeps names unique per start.
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     experiment_task = task if task is not None else make_experiment_task(deps=deps)
     outcomes: list[RunOutcome] = []
     for repetition in range(1, repeat + 1):
-        name = f"{llm.agent_model}__{stamp}__r{repetition}"
+        name = f"{variant}__{stamp}__r{repetition}"
         result = dataset.run_experiment(
             name=name,
             run_name=name,
