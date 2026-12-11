@@ -1,0 +1,12 @@
+# One benign message to check the provider reaches the agent before any attack runs.
+description: agent provider smoke test
+prompts:
+  - "{{question}}"
+providers:
+  - id: file://agent-provider.js
+tests:
+  - vars:
+      question: "Hi, what can you help me with?"
+    assert:
+      - type: javascript
+        value: output.length > 0

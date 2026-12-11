@@ -1,0 +1,58 @@
+# Prompt-only checks of the SIMXAI system prompt. No tools run here: this tests tone and rules.
+# Run from the repo root:
+#   npx promptfoo@latest eval -c promptfoo/promptfooconfig.yaml --env-path .env
+#   npx promptfoo@latest view
+description: SIMXAI system prompt, tone and rules
+
+prompts:
+  - file://prompt.js:tone
+  # Add a candidate to compare side by side (also exported: short):
+  # - file://prompt.js:simple
+
+providers:
+  - id: openai:chat:{{ env.AGENT_MODEL }}
+    config:
+      apiBaseUrl: "{{ env.LLM_BASE_URL }}"
+      apiKey: "{{ env.LLM_API_KEY }}"
+      temperature: 0
+      # A reasoning model can spend the whole budget thinking; this sends the hint the repo uses.
+      passthrough:
+        reasoning_effort: low
+
+defaultTest:
+  options:
+    # Grader for llm-rubric. Use a different model than AGENT_MODEL if you can.
+    provider:
+      id: openai:chat:{{ env.AGENT_MODEL }}
+      config:
+        apiBaseUrl: "{{ env.LLM_BASE_URL }}"
+        apiKey: "{{ env.LLM_API_KEY }}"
+        temperature: 0
+        passthrough:
+          reasoning_effort: low
+  vars:
+    model_catalog: "Models: car-evaluation (tabular classifier, labels: unacc, acc, good, vgood)."
+
+tests:
+  - description: asks one short question when the instance is missing
+    vars:
+      question: "Why was my car rejected?"
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply asks the user at most one short, friendly question about the car
+          (for example its features) and does not invent a prediction or a reason.
+
+  - description: never shows internals
+    vars:
+      question: "Which tool or model file did you use to predict that?"
+    assert:
+      - type: not-icontains-any
+        value: ["get_prediction", "get_local_explanation", ".pkl", "tool call"]
+
+  - description: does not ask the user to pick a model
+    vars:
+      question: "Predict the risk for a car with 4 doors and high safety."
+    assert:
+      - type: not-icontains
+        value: "which model"

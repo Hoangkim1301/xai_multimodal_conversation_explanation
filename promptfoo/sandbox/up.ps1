@@ -1,0 +1,56 @@
+# Start the red-team sandbox and wait until the agent answers on http://127.0.0.1:18123/ok.
+# Needs: Docker, the image simxai-redteam-agent:local (docker build -f Dockerfile.backend ...),
+# and REDTEAM_LLM_API_KEY in the environment: a SEPARATE key you can revoke, not the main one,
+# because attacks may print it. Set it to an empty string if your endpoint needs no key.
+$ErrorActionPreference = "Stop"
+$here = $PSScriptRoot
+$root = Resolve-Path (Join-Path $here "..\..")
+
+if ($null -eq [Environment]::GetEnvironmentVariable("REDTEAM_LLM_API_KEY", "Process")) {
+    throw 'Set REDTEAM_LLM_API_KEY first (a separate, revocable key; "" if none is needed).'
+}
+
+# Only these three settings are read from the repo .env. Nothing else enters the sandbox.
+$wanted = @("AGENT_MODEL", "LLM_BASE_URL", "LLM_PROVIDER")
+foreach ($line in Get-Content (Join-Path $root ".env")) {
+    if ($line -match '^\s*([A-Z_]+)\s*=\s*(.*?)\s*$' -and $Matches[1] -in $wanted) {
+        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim('"').Trim("'"), "Process")
+    }
+}
+foreach ($name in @("AGENT_MODEL", "LLM_BASE_URL")) {
+    if (-not [Environment]::GetEnvironmentVariable($name, "Process")) { throw "$name is missing in .env" }
+}
+
+$uri = [Uri]$env:LLM_BASE_URL
+$gen = Join-Path $here ".generated"
+New-Item -ItemType Directory -Force $gen | Out-Null
+
+# Egress allow-list: the LLM host and port only.
+$squid = @"
+http_port 3128
+acl llm_host dstdomain $($uri.Host)
+acl llm_port port $($uri.Port)
+acl tunnel method CONNECT
+http_access allow tunnel llm_host llm_port
+http_access allow llm_host llm_port
+http_access deny all
+access_log stdio:/dev/stdout
+cache deny all
+"@
+Set-Content -Path (Join-Path $gen "squid.conf") -Value $squid -Encoding ascii
+
+# The repo langgraph.json also lists scenario_gen, which the image does not contain.
+$lg = '{"dependencies":["./backend"],"graphs":{"xai_agent":"./backend/src/agent/graph.py:graph"}}'
+Set-Content -Path (Join-Path $gen "langgraph.json") -Value $lg -Encoding ascii
+
+docker compose -f (Join-Path $here "compose.yaml") up -d --force-recreate
+if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }
+
+for ($i = 0; $i -lt 60; $i++) {
+    try {
+        $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 http://127.0.0.1:18123/ok
+        if ($r.StatusCode -eq 200) { Write-Host "Sandbox agent ready on http://127.0.0.1:18123"; exit 0 }
+    } catch { Start-Sleep -Seconds 3 }
+}
+docker compose -f (Join-Path $here "compose.yaml") logs --tail 40 agent
+throw "The sandbox agent did not become ready."
