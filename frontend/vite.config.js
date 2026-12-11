@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // One .env for the whole repo. Vite exposes only VITE_* variables to the browser.
+  envDir: "..",
   server: {
     port: 5173,
     proxy: {

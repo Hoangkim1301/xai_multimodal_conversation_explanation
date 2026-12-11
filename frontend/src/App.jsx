@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Thread } from "@assistant-ui/react-ui";
 import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
@@ -27,6 +27,13 @@ import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import LlmSettingsDialog from "./components/Setup/LlmSettingsDialog";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
+
+// Scenario generator test UI (plugin, off by default). With the flag unset the chunk is never
+// requested: the lazy import is only reached when the button exists.
+const SCENARIO_GEN_ENABLED = import.meta.env.VITE_SCENARIO_GEN_ENABLED === "true";
+const ScenarioGenPanel = SCENARIO_GEN_ENABLED
+  ? lazy(() => import("./plugins/scenario-gen/ScenarioGenPanel.jsx"))
+  : null;
 
 const THINKING_STORAGE_KEY = "xai-thinking-enabled";
 const THEME_STORAGE_KEY = "xai-theme";
@@ -108,6 +115,7 @@ export default function App() {
   const [theme, setTheme] = useState(getInitialTheme);
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
   const [llmDialogOpen, setLlmDialogOpen] = useState(false);
+  const [scenarioGenOpen, setScenarioGenOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [imageModelMode, setImageModelMode] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
@@ -206,6 +214,14 @@ export default function App() {
             >
               ⚙ LLM connection
             </button>
+            {SCENARIO_GEN_ENABLED && (
+              <button
+                onClick={() => setScenarioGenOpen((open) => !open)}
+                className="w-full rounded-lg bg-gray-100 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              >
+                ⚙ Scenario generator
+              </button>
+            )}
           </div>
         </aside>
 
@@ -229,6 +245,11 @@ export default function App() {
             assistantMessage={{ components: { Text: MarkdownText, ToolFallback } }}
             welcome={{ suggestions: WELCOME_SUGGESTIONS }}
           />
+          {SCENARIO_GEN_ENABLED && scenarioGenOpen && (
+            <Suspense fallback={null}>
+              <ScenarioGenPanel onClose={() => setScenarioGenOpen(false)} />
+            </Suspense>
+          )}
         </main>
       </div>
 
