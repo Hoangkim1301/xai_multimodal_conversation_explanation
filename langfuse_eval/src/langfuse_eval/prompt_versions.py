@@ -70,12 +70,20 @@ def push_prompt(
     *,
     commit_message: str | None = None,
     allow_production: bool = False,
+    name: str = PROMPT_NAME,
 ) -> PromptPush:
-    """Create a new version of the system prompt from ``path`` and give it ``label``."""
-    label = validate_label(label, allow_production=allow_production)
+    """Create a new version of the prompt ``name`` from ``path`` and give it ``label``.
+
+    With another ``name`` the prompt is a separate one (for example the coding prompt, selected
+    by ``SYSTEM_PROMPT_NAME``), so ``production`` is allowed: it is not the live system prompt.
+    """
+    name = name.strip()
+    if not name:
+        raise PromptPushError("the prompt name is empty")
+    label = validate_label(label, allow_production=allow_production or name != PROMPT_NAME)
     text = read_prompt_file(path)
     created = client.create_prompt(
-        name=PROMPT_NAME,
+        name=name,
         prompt=text,
         labels=[label],
         type="text",

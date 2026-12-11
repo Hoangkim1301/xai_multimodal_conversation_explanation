@@ -81,6 +81,12 @@ from the repo-root `.env` when they are not already set in the process environme
 Explicit script parameters take precedence. Do not configure local startup through
 `start-system.local.ps1`; `.env.example` is the template.
 
+One start script, `scripts/start-system.ps1`, no flags needed: settings come from `.env`. XAI mode
+is the default. `CODING_ENABLED=true` is coding mode for technical users: it uses the Langfuse
+prompt `simxai-system-prompt-coding` (a separate prompt, not a label of the XAI one; source
+`langfuse_eval/prompts/system-prompt-coding.md`) unless `SYSTEM_PROMPT_NAME` is set, and the script exits before starting anything when the Slack gateway
+is not disabled (`SLACK_GATEWAY_ENABLED=false`), because the coding tool runs commands on the host.
+
 ## Core Function Set (10 Functions)
 
 All functions are **data and model-agnostic** — they apply across datasets and models.

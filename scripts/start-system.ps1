@@ -33,8 +33,9 @@ if (Test-Path $dotenvPath) {
     foreach ($line in Get-Content $dotenvPath) {
         if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
             $name = $Matches["name"]
-            # RAG_* (document RAG) settings are read from .env too; the shell still wins.
-            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*") -or $processEnvironment.Contains($name)) {
+            # RAG_* (document RAG) and CODING_* (coding tool) settings are read from .env too; the
+            # shell still wins.
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*") -or $processEnvironment.Contains($name)) {
                 continue
             }
 
@@ -51,6 +52,21 @@ if (Test-Path $dotenvPath) {
             [Environment]::SetEnvironmentVariable($name, $value, "Process")
         }
     }
+}
+
+# Coding tool (CODING_ENABLED in .env). It runs commands on this machine, so it must never run
+# next to the Slack gateway. Stop before starting anything if both are on.
+$codingFlag = [Environment]::GetEnvironmentVariable("CODING_ENABLED", "Process")
+$codingEnabled = [bool]$codingFlag -and ($codingFlag.Trim().ToLower() -in @("true", "1", "yes", "on"))
+$env:CODING_ENABLED = if ($codingEnabled) { "true" } else { "false" }
+
+$slackFlag = [Environment]::GetEnvironmentVariable("SLACK_GATEWAY_ENABLED", "Process")
+$slackDisabled = [bool]$slackFlag -and ($slackFlag.Trim().ToLower() -in @("false", "0", "no", "off"))
+
+if ($codingEnabled -and -not $slackDisabled) {
+    Write-Host "CODING_ENABLED=true cannot run together with the Slack gateway." -ForegroundColor Red
+    Write-Host "Change one variable in .env: SLACK_GATEWAY_ENABLED=false (keep coding), or CODING_ENABLED=false (keep Slack)." -ForegroundColor Red
+    exit 1
 }
 
 $environmentParameters = @{
@@ -87,6 +103,12 @@ if (Test-Path $langfuseEnvPath) {
 }
 
 if ($env:SYSTEM_PROMPT_NAME) {
+    Write-Host "System prompt name: $($env:SYSTEM_PROMPT_NAME)"
+}
+
+# Coding mode reads its own Langfuse prompt unless SYSTEM_PROMPT_NAME names another one.
+if ($codingEnabled -and -not $env:SYSTEM_PROMPT_NAME) {
+    $env:SYSTEM_PROMPT_NAME = "simxai-system-prompt-coding"
     Write-Host "System prompt name: $($env:SYSTEM_PROMPT_NAME)"
 }
 
@@ -191,9 +213,8 @@ Write-Host "Started 3 services: LangGraph Server (8123), FastAPI ($BackendPort),
 # 4. Slack gateway (optional). Starts unless SLACK_GATEWAY_ENABLED is false in .env or the
 # environment. It reads its own Slack tokens from the repo-root .env and refuses to start
 # without them, so it never needs the tokens passed here.
-$gatewayFlag = [Environment]::GetEnvironmentVariable("SLACK_GATEWAY_ENABLED", "Process")
-if ($gatewayFlag -and $gatewayFlag.Trim().ToLower() -in @("false", "0", "no", "off")) {
-    Write-Host "Slack gateway: disabled (SLACK_GATEWAY_ENABLED=$gatewayFlag)."
+if ($slackDisabled) {
+    Write-Host "Slack gateway: disabled (SLACK_GATEWAY_ENABLED=$slackFlag)."
 }
 else {
     # Wait for the LangGraph Server first: the gateway checks it once at startup.

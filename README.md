@@ -84,23 +84,40 @@ npm --prefix frontend install
 ### 2. Configure the LLM
 
 ```powershell
-Copy-Item scripts\start-system.local.ps1.example scripts\start-system.local.ps1
+Copy-Item .env.example .env
 ```
 
-Edit `scripts/start-system.local.ps1` (Git-ignored, so credentials stay local):
+Edit `.env` (Git-ignored, so credentials stay local) and set at least:
 
-```powershell
-$ModelName   = "your-served-model-name"
-$ApiKey      = ""
-$LlmBaseUrl  = "http://localhost:8000/v1"
-$LlmProvider = "openai-compatible"
 ```
+LLM_PROVIDER=openai-compatible
+LLM_BASE_URL=http://localhost:8000/v1
+LLM_API_KEY=
+AGENT_MODEL=your-served-model-name
+```
+
+The start script reads its settings from `.env`; you do not pass flags. A variable already set
+in your shell wins over `.env`.
 
 ### 3. Run
 
 ```powershell
 .\scripts\start-system.ps1
 ```
+
+What runs is decided by `.env`:
+
+| Mode | `.env` | Result |
+|------|--------|--------|
+| XAI (default) | `CODING_ENABLED=false` | Plain-language prompt (`SYSTEM_PROMPT_LABEL`, default `production`). Slack gateway starts unless `SLACK_GATEWAY_ENABLED=false`. Document RAG is on when `RAG_ENABLED=true` and the other `RAG_*` settings are set. |
+| Coding, for technical users | `CODING_ENABLED=true` and `SLACK_GATEWAY_ENABLED=false` | The same agent plus the bash coding tool, reading its own Langfuse prompt `simxai-system-prompt-coding` (unless `SYSTEM_PROMPT_NAME` names another). |
+
+The coding tool runs commands on this machine, so use it only where you trust everyone who can
+reach the app. If `CODING_ENABLED=true` while Slack is on, the script stops before starting
+anything and tells you which variable to change. Push the coding prompt once (Langfuse must be
+running, see `langfuse/README.md`):
+`simxai-langfuse-eval prompt-push langfuse_eval/prompts/system-prompt-coding.md --name simxai-system-prompt-coding --label production`.
+This creates a separate prompt; it does not touch `simxai-system-prompt`.
 
 Then open **http://localhost:5173** and upload your first model. 🎉
 

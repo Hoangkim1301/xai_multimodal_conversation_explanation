@@ -105,6 +105,7 @@ def _run_prompt_push(args: argparse.Namespace) -> int:
             args.label,
             commit_message=args.message,
             allow_production=args.allow_production,
+            name=args.name,
         )
     except (PromptPushError, RuntimeError, OSError) as exc:
         print(f"prompt-push failed: {exc}", file=sys.stderr)
@@ -623,6 +624,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     prompt_push.add_argument("file", help="Markdown/text file holding the prompt.")
     prompt_push.add_argument("--label", required=True, help="Label to give the new version.")
+    prompt_push.add_argument(
+        "--name",
+        default="simxai-system-prompt",
+        help=(
+            "Langfuse prompt name. The default is the agent's system prompt; give another name "
+            "to create a separate prompt (the agent reads it with SYSTEM_PROMPT_NAME)."
+        ),
+    )
     prompt_push.add_argument("--message", default=None, help="Commit message for the version.")
     prompt_push.add_argument(
         "--allow-production",
