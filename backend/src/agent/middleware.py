@@ -38,6 +38,8 @@ from src.agent.thread_context import (
     with_thread_image,
 )
 from src.config.prompts import resolve_system_prompt
+from src.config.runtime_config import coding_enabled
+from src.config.settings import settings
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
 
@@ -48,6 +50,16 @@ MAX_REJECTED_TOOL_CALLS = 3
 
 MAX_MODEL_CALLS = 15
 """Model calls allowed in one user turn before the agent stops with a fixed reply."""
+
+UNGUARDED_TOOLS = frozenset({"bash"})
+"""Plugin tools the guard lets through untouched: they have no model, image or FunctionSpec
+(``src.coding.plugin.TOOL_NAME``; a test keeps the two equal)."""
+
+
+def max_model_calls() -> int:
+    """The turn's model-call cap: ``CODING_MAX_MODEL_CALLS`` when coding is on, else 15."""
+    return settings.coding_max_model_calls if coding_enabled() else MAX_MODEL_CALLS
+
 
 STEP_LIMIT_REPLY = (
     "I could not finish that request within the tool-step limit. "
@@ -116,7 +128,7 @@ class TurnContext(AgentMiddleware):
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state, runtime):
-        if _turn_model_calls(list(state.get("messages", []))) >= MAX_MODEL_CALLS:
+        if _turn_model_calls(list(state.get("messages", []))) >= max_model_calls():
             return {"messages": [AIMessage(content=STEP_LIMIT_REPLY)], "jump_to": "end"}
         return None
 
@@ -312,6 +324,15 @@ class XAIToolGuard(AgentMiddleware):
         messages = list(request.state.get("messages", []))
         active_image_id = request.state.get("active_image_id")
         writer = stream_writer()
+
+        if name in UNGUARDED_TOOLS:
+            writer(
+                {
+                    "ns": "step",
+                    "data": {"step": "running_tool", "label": f"Running: {name}", "tool": name},
+                }
+            )
+            return request, None
 
         scope = available_model_ids(getattr(request.runtime, "context", None))
         catalog = request.state.get("model_catalog")

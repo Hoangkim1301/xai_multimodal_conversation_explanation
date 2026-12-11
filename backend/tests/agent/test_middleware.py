@@ -549,3 +549,15 @@ async def test_async_graph_interrupt_from_a_tool_still_propagates(monkeypatch):
             ),
             interrupting_handler,
         )
+
+
+def test_bash_passes_the_guard_untouched_even_when_all_models_are_off(monkeypatch):
+    # Coding does not depend on the model catalog: no routing, no image, no FunctionSpec.
+    _routing(monkeypatch, routing_ok=False, routing_reason="All models are turned off")
+    handler = _Handler()
+    call = _tc("bash", {"command": "ls"})
+
+    result = XAIToolGuard().wrap_tool_call(_request(call, [HumanMessage(content="run ls")]), handler)
+
+    assert handler.calls == [call]
+    assert _payload(result) == {"ok": True, "args": {"command": "ls"}}

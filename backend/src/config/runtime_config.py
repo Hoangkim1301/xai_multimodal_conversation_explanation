@@ -62,6 +62,11 @@ def rag_enabled() -> bool:
     return settings.rag_enabled
 
 
+def coding_enabled() -> bool:
+    """Whether the coding plugin (bash tool) is on (``CODING_ENABLED``, default false)."""
+    return settings.coding_enabled
+
+
 def normalize_provider(value: str) -> str:
     """Return the canonical provider name or raise ``ValueError``."""
     cleaned = (value or "").strip().lower()

@@ -47,6 +47,18 @@ class Settings(BaseSettings):
     simxai_data_dir: str = ""
     # Comma-separated tool names to leave out of the agent (see agent/tools/registry.py).
     disabled_tools: str = ""
+    # Coding plugin switch (bash tool). Off: src.coding is never imported. It runs commands on
+    # this machine, so keep it off unless every user is trusted (scripts/start-system.ps1 refuses
+    # to start it together with the Slack gateway).
+    coding_enabled: bool = False
+    # Folder that holds one working subfolder per chat thread. Required when coding is on.
+    coding_workspace: str = ""
+    # Path of the bash executable. Empty: /bin/bash on Linux, Git Bash on Windows.
+    coding_shell: str = ""
+    # Seconds one bash call may run before its process tree is killed.
+    coding_command_timeout_s: float = Field(default=30.0, gt=0)
+    # Model calls allowed in one coding turn (MAX_MODEL_CALLS applies when coding is off).
+    coding_max_model_calls: int = Field(default=100, ge=1)
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.

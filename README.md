@@ -112,6 +112,11 @@ What runs is decided by `.env`:
 | XAI (default) | `CODING_ENABLED=false` | Plain-language prompt (`SYSTEM_PROMPT_LABEL`, default `production`). Slack gateway starts unless `SLACK_GATEWAY_ENABLED=false`. Document RAG is on when `RAG_ENABLED=true` and the other `RAG_*` settings are set. |
 | Coding, for technical users | `CODING_ENABLED=true` and `SLACK_GATEWAY_ENABLED=false` | The same agent plus the bash coding tool, reading its own Langfuse prompt `simxai-system-prompt-coding` (unless `SYSTEM_PROMPT_NAME` names another). |
 
+The coding tool is one `bash` tool. Set `CODING_WORKSPACE` in `.env` to an absolute folder
+outside `UPLOAD_DIR`: each chat gets its own subfolder there, and commands start in it. On Windows it
+needs Git for Windows (Git Bash). Without a workspace or a bash, the agent starts without the tool
+and the log says why.
+
 The coding tool runs commands on this machine, so use it only where you trust everyone who can
 reach the app. If `CODING_ENABLED=true` while Slack is on, the script stops before starting
 anything and tells you which variable to change. Push the coding prompt once (Langfuse must be
