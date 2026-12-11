@@ -21,11 +21,7 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 
 from src.agent.context import available_model_ids, prompt_label
 from src.agent.llm_factory import create_llm
-from src.agent.message_utils import (
-    add_llm_name_metadata,
-    normalize_ai_message_content,
-    without_image_payloads,
-)
+from src.agent.message_utils import without_image_payloads
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
     TURN_SCOPED_TOOLS,
@@ -42,7 +38,6 @@ from src.agent.thread_context import (
     with_thread_image,
 )
 from src.config.prompts import resolve_system_prompt
-from src.config.runtime_config import llm_config
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
 
@@ -109,7 +104,7 @@ def _linked_to_prompt(prompt: Any | None, call: Callable[[], Any]) -> Runnable:
 
 
 class TurnContext(AgentMiddleware):
-    """Per-turn model, system prompt, thread image, step cap and reply normalization.
+    """Per-turn model, system prompt, thread image, and step cap.
 
     The agent is built once. Everything that depends on the turn is set here, per
     request, from the graph state and the run context (`runtime.context`).
@@ -122,10 +117,7 @@ class TurnContext(AgentMiddleware):
     @hook_config(can_jump_to=["end"])
     def before_model(self, state, runtime):
         if _turn_model_calls(list(state.get("messages", []))) >= MAX_MODEL_CALLS:
-            reply = add_llm_name_metadata(
-                AIMessage(content=STEP_LIMIT_REPLY), llm_config().agent_model
-            )
-            return {"messages": [reply], "jump_to": "end"}
+            return {"messages": [AIMessage(content=STEP_LIMIT_REPLY)], "jump_to": "end"}
         return None
 
     def _model_request(self, request, messages):
@@ -184,16 +176,6 @@ class TurnContext(AgentMiddleware):
             )
             run_request, prompt = await asyncio.to_thread(self._model_request, request, fallback)
             return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
-
-    def after_model(self, state, runtime):
-        messages = list(state.get("messages", []))
-        last = messages[-1] if messages else None
-        if not isinstance(last, AIMessage):
-            return None
-        normalized = add_llm_name_metadata(
-            normalize_ai_message_content(last), llm_config().agent_model
-        )
-        return {"messages": [normalized]}
 
 
 def _tool_name(tool: Any) -> str | None:

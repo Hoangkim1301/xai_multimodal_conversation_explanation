@@ -5,6 +5,17 @@ export async function supportsThinkingToggle(signal) {
   return response.ok && (await response.json()).supports_thinking_toggle === true;
 }
 
+let llmNamePromise = null;
+
+/** The configured agent model name (`AGENT_MODEL`), fetched once; null when unavailable. */
+export function fetchLlmName() {
+  llmNamePromise ??= fetch(`${API_BASE}/health`)
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => (typeof data?.llm_name === "string" && data.llm_name.trim() ? data.llm_name : null))
+    .catch(() => null);
+  return llmNamePromise;
+}
+
 // ---------------------------------------------------------------------------
 // LLM switcher (cluster deployment only; the controller sits behind /modelctl)
 // ---------------------------------------------------------------------------

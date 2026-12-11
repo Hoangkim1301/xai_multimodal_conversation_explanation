@@ -82,17 +82,6 @@ def test_wrap_model_call_does_not_retry_unrelated_provider_errors(monkeypatch):
     assert len(recorder.requests) == 1
 
 
-def test_after_model_adds_llm_name_to_the_reply(monkeypatch):
-    monkeypatch.setattr(settings, "agent_model", "gpt-oss:120b")
-    state = {"messages": [HumanMessage(content="Hi"), AIMessage(content="51", id="ai-1")]}
-
-    update = TurnContext().after_model(state, None)
-
-    reply = update["messages"][0]
-    assert reply.id == "ai-1"
-    assert reply.additional_kwargs["metadata"]["llm_name"] == "gpt-oss:120b"
-
-
 def test_before_model_stops_the_turn_at_the_model_call_limit(monkeypatch):
     monkeypatch.setattr(middleware, "MAX_MODEL_CALLS", 2)
     state = {

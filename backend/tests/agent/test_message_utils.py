@@ -1,59 +1,5 @@
 from langchain_core.messages import AIMessage
-from src.agent.message_utils import (
-    add_llm_name_metadata,
-    message_content_to_text,
-    normalize_ai_message_content,
-)
-
-
-def test_add_llm_name_metadata_preserves_existing_metadata():
-    message = AIMessage(
-        content="Answer",
-        additional_kwargs={"metadata": {"source": "test"}, "provider_key": "value"},
-    )
-
-    updated = add_llm_name_metadata(message, "gpt-oss:120b")
-
-    assert updated.additional_kwargs == {
-        "metadata": {"source": "test", "llm_name": "gpt-oss:120b"},
-        "provider_key": "value",
-    }
-    assert message.additional_kwargs == {
-        "metadata": {"source": "test"},
-        "provider_key": "value",
-    }
-
-
-def test_normalize_ai_message_content_leaves_plain_text_unchanged():
-    message = AIMessage(content="Plain answer")
-
-    normalized = normalize_ai_message_content(message)
-
-    assert normalized.content == "Plain answer"
-
-
-def test_normalize_ai_message_content_keeps_reasoning_and_text_parts():
-    message = AIMessage(
-        content=[
-            {"type": "reasoning", "summary": [{"text": "Check the features"}]},
-            {"type": "text", "text": "The model predicts class A."},
-        ],
-    )
-
-    normalized = normalize_ai_message_content(message)
-
-    assert normalized.content == [
-        {"type": "thinking", "thinking": "Check the features"},
-        {"type": "text", "text": "The model predicts class A."},
-    ]
-
-
-def test_normalize_ai_message_content_ignores_empty_reasoning_payloads():
-    message = AIMessage(content="Answer", additional_kwargs={"reasoning": []})
-
-    normalized = normalize_ai_message_content(message)
-
-    assert normalized.content == "Answer"
+from src.agent.message_utils import message_content_to_text
 
 
 def test_message_content_to_text_ignores_reasoning_parts():
@@ -65,22 +11,6 @@ def test_message_content_to_text_ignores_reasoning_parts():
     flattened = message_content_to_text(content)
 
     assert flattened == "Visible answer"
-
-
-def test_normalize_keeps_one_thinking_block_for_streamed_message():  # Review focus 5
-    from langchain_core.messages import AIMessage
-    from src.agent.llm.reasoning import text_block, thinking_block
-    from src.agent.message_utils import message_content_to_text, normalize_ai_message_content
-
-    message = AIMessage(content=[thinking_block("Plan done."), text_block("51")])
-
-    normalized = normalize_ai_message_content(message)
-
-    assert normalized.content == [
-        {"type": "thinking", "thinking": "Plan done."},
-        {"type": "text", "text": "51"},
-    ]
-    assert message_content_to_text(normalized.content) == "51"
 
 
 def test_without_image_payloads_replaces_base64_fields_and_keeps_the_stored_message():

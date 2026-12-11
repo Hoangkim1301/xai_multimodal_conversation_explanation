@@ -8,6 +8,7 @@ import {
   useThreadConfig,
 } from "@assistant-ui/react-ui";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
+import { fetchLlmName } from "../../services/api";
 import { formatDuration } from "../../utils/formatDuration";
 import RunningIndicator from "./RunningIndicator";
 
@@ -101,10 +102,9 @@ function TurnTrace({ parts, lastId }) {
   const live = useAuiState(
     (s) => s.thread.isRunning && s.thread.messages[s.thread.messages.length - 1]?.id === lastId,
   );
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    setOpen(live);
-  }, [live]);
+  // null until the user toggles the block; then their choice wins over the running state.
+  const [userOpen, setUserOpen] = useState(null);
+  const open = userOpen ?? live;
 
   const steps = parts.filter((part) => part.type === "reasoning" || part.type === "tool-call");
   if (steps.length === 0) return null;
@@ -113,7 +113,9 @@ function TurnTrace({ parts, lastId }) {
   return (
     <details
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        if (event.currentTarget.open !== open) setUserOpen(event.currentTarget.open);
+      }}
       className="mb-2 rounded-lg border border-slate-200 bg-slate-50/60 text-sm dark:border-slate-700 dark:bg-slate-900/40"
     >
       <summary className="cursor-pointer px-3 py-2 font-medium text-slate-600 dark:text-slate-300">
@@ -195,7 +197,10 @@ function AssistantReasoningContent({ components: componentsProp, ...rest }) {
 }
 
 function AssistantMessageActions({ hidden }) {
-  const llmName = useMessage((state) => state.metadata?.custom?.llm_name);
+  const [llmName, setLlmName] = useState(null);
+  useEffect(() => {
+    fetchLlmName().then(setLlmName);
+  }, []);
   const messageId = useMessage((state) => state.id);
   const durationMs = useSyncExternalStore(subscribeToRunDuration, () =>
     getRunDuration(messageId),
@@ -207,7 +212,7 @@ function AssistantMessageActions({ hidden }) {
   return (
     <div className="flex items-center gap-2">
       <AssistantActionBar />
-      {typeof llmName === "string" && llmName.trim() ? (
+      {llmName ? (
         <span
           className="text-xs text-slate-400 dark:text-slate-500"
           title={`Language model: ${llmName}`}
