@@ -177,13 +177,6 @@ def test_startup_needs_an_absolute_workspace(monkeypatch, clean_settings):
         plugin._startup_check()
 
 
-@pytest.mark.parametrize("where", ["uploads", "uploads/inner", "."])
-def test_workspace_must_not_overlap_the_upload_store(monkeypatch, clean_settings, tmp_path, where):
-    monkeypatch.setattr(settings, "coding_workspace", str(tmp_path / where))
-    with pytest.raises(PluginUnavailable, match="UPLOAD_DIR"):
-        plugin._startup_check()
-
-
 def test_startup_without_bash_is_unavailable(monkeypatch, clean_settings, tmp_path):
     monkeypatch.setattr(settings, "coding_workspace", str(tmp_path / "work"))
     monkeypatch.setattr(settings, "coding_shell", str(tmp_path / "missing-bash"))

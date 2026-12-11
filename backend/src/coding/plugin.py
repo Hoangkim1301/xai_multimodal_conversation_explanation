@@ -98,7 +98,7 @@ def bash(command: str, runtime: ToolRuntime) -> str:
 
 
 def _startup_check() -> None:
-    """Enable the tool only when it can run: a workspace, outside the upload store, and bash."""
+    """Enable the tool only when it can run: a workspace and bash."""
     raw = settings.coding_workspace.strip()
     if not raw:
         raise PluginUnavailable("CODING_WORKSPACE is not set")
@@ -106,9 +106,6 @@ def _startup_check() -> None:
     if not workspace.is_absolute():
         raise PluginUnavailable(f"CODING_WORKSPACE must be an absolute path, got {raw!r}")
     workspace = workspace.resolve()
-    uploads = Path(settings.upload_dir).resolve()
-    if workspace == uploads or uploads in workspace.parents or workspace in uploads.parents:
-        raise PluginUnavailable("CODING_WORKSPACE must not contain or sit inside UPLOAD_DIR")
     try:
         shell = resolve_shell(settings.coding_shell)
     except ShellNotFound as exc:
