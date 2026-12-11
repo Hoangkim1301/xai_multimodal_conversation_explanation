@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MessagePrimitive, groupPartByType, useAuiState, useMessage } from "@assistant-ui/react";
 import {
   AssistantActionBar,
@@ -102,20 +102,21 @@ function TurnTrace({ parts, lastId }) {
   const live = useAuiState(
     (s) => s.thread.isRunning && s.thread.messages[s.thread.messages.length - 1]?.id === lastId,
   );
-  // null until the user toggles the block; then their choice wins over the running state.
-  const [userOpen, setUserOpen] = useState(null);
-  const open = userOpen ?? live;
-
+  // Opens when the run starts and is never closed by code; only the user closes it.
   const steps = parts.filter((part) => part.type === "reasoning" || part.type === "tool-call");
-  if (steps.length === 0) return null;
+  const hasSteps = steps.length > 0;
+  const detailsRef = useRef(null);
+  useEffect(() => {
+    // `hasSteps`: the box is not mounted until the first step arrives.
+    if (live && hasSteps && detailsRef.current) detailsRef.current.open = true;
+  }, [live, hasSteps]);
+
+  if (!hasSteps) return null;
   const toolCount = steps.filter((part) => part.type === "tool-call").length;
 
   return (
     <details
-      open={open}
-      onToggle={(event) => {
-        if (event.currentTarget.open !== open) setUserOpen(event.currentTarget.open);
-      }}
+      ref={detailsRef}
       className="mb-2 rounded-lg border border-slate-200 bg-slate-50/60 text-sm dark:border-slate-700 dark:bg-slate-900/40"
     >
       <summary className="cursor-pointer px-3 py-2 font-medium text-slate-600 dark:text-slate-300">
