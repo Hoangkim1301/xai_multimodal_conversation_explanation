@@ -369,3 +369,26 @@ def test_text_weight_formatting_rules_appear_exactly_once():
         "a larger mean absolute weight indicates stronger average influence",
     ):
         assert prompt.count(phrase) == 1, phrase
+
+
+def test_prompt_name_env_selects_langfuse_prompt(monkeypatch):
+    """SYSTEM_PROMPT_NAME picks another Langfuse prompt, read at its latest version."""
+    from src.config import prompts
+
+    seen = {}
+
+    class _Client:
+        def get_prompt(self, name, label=None, type=None):
+            seen["name"], seen["label"] = name, label
+            return type_ns(prompt="mini {{model_catalog}}")
+
+    from types import SimpleNamespace as type_ns
+
+    monkeypatch.setenv("SYSTEM_PROMPT_NAME", "simxai-system-prompt-mini")
+    monkeypatch.delenv("SYSTEM_PROMPT_LABEL", raising=False)
+    monkeypatch.setattr(prompts, "_langfuse_configured", lambda: True)
+    monkeypatch.setattr("langfuse.get_client", lambda: _Client())
+    text, client = prompts.resolve_system_prompt([])
+    assert text.startswith("mini")
+    assert client is not None
+    assert seen == {"name": "simxai-system-prompt-mini", "label": "latest"}

@@ -194,6 +194,11 @@ def default_prompt_label() -> str | None:
     return os.environ.get("SYSTEM_PROMPT_LABEL", "").strip() or None
 
 
+def default_prompt_name() -> str:
+    """The Langfuse prompt name (``SYSTEM_PROMPT_NAME``); empty means ``simxai-system-prompt``."""
+    return os.environ.get("SYSTEM_PROMPT_NAME", "").strip() or LANGFUSE_PROMPT_NAME
+
+
 def _fetch_langfuse_prompt(label: str | None = None) -> Any | None:
     """The managed system prompt client, or None when Langfuse is off or unreachable.
 
@@ -210,14 +215,14 @@ def _fetch_langfuse_prompt(label: str | None = None) -> Any | None:
             )
         from langfuse import get_client
 
-        return get_client().get_prompt(LANGFUSE_PROMPT_NAME, label=label, type="text")
+        return get_client().get_prompt(default_prompt_name(), label=label, type="text")
     if not _langfuse_configured():
         return None
     try:
         from langfuse import get_client
 
         prompt = get_client().get_prompt(
-            LANGFUSE_PROMPT_NAME, label=LANGFUSE_PROMPT_LABEL, type="text"
+            default_prompt_name(), label=LANGFUSE_PROMPT_LABEL, type="text"
         )
         return None if getattr(prompt, "is_fallback", False) else prompt
     except Exception:
@@ -245,6 +250,9 @@ def resolve_system_prompt(
     label = prompt_label or default_prompt_label()
     if label == LOCAL_PROMPT_LABEL:
         return f"{SYSTEM_PROMPT}{skill_block}\n\n{catalog_block}".strip(), None
+    if label is None and default_prompt_name() != LANGFUSE_PROMPT_NAME:
+        # A chosen prompt name must not silently fall back to the local prompt.
+        label = "latest"
     prompt = _fetch_langfuse_prompt(label) if label else _fetch_langfuse_prompt()
     if prompt is None:
         return f"{SYSTEM_PROMPT}{skill_block}\n\n{catalog_block}".strip(), None

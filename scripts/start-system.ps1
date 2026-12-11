@@ -27,7 +27,7 @@ foreach ($parameterName in $PSBoundParameters.Keys) {
 }
 
 $dotenvPath = Join-Path $repoRoot ".env"
-$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL")
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME")
 if (Test-Path $dotenvPath) {
     $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
     foreach ($line in Get-Content $dotenvPath) {
@@ -84,6 +84,10 @@ if (Test-Path $langfuseEnvPath) {
         }
     }
     $env:LANGFUSE_HOST = "http://localhost:3000"
+}
+
+if ($env:SYSTEM_PROMPT_NAME) {
+    Write-Host "System prompt name: $($env:SYSTEM_PROMPT_NAME)"
 }
 
 if ($PromptLabel) {
