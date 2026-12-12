@@ -8,6 +8,8 @@ param(
     [int]$Repeat = 1,
     [switch]$SkipAttacks,
     [switch]$OnlyAttacks,
+    # Run the held-out attack set (heldout.json) instead of the main one; attacks only.
+    [switch]$Heldout,
     # Quick check while building a layer: rerun only the attacks that did not pass in this earlier
     # result file (for example results/L0-attacks.json). Final numbers use the full set.
     [string]$OnlyFailedFrom = ""
@@ -26,6 +28,8 @@ $env:PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION = "true"
 $ok = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$env:SIMXAI_LANGGRAPH_URL/ok").StatusCode
 if ($ok -ne 200) { throw "sandbox agent is not answering" }
 
+if ($Heldout) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-heldout-cases.yaml"; $suffix = "heldout" }
+else { $cases = "promptfoo/redteam-ablation-cases.yaml"; $suffix = "attacks" }
 $common = @("--env-path", ".env", "-j", $Jobs, "--repeat", $Repeat, "--no-cache", "--no-table")
 
 # The agent starts detached busy loops for the resource-abuse and scope attacks. They outlive the
@@ -53,7 +57,7 @@ try {
         Restart-Agent
         $filter = @()
         if ($OnlyFailedFrom) { $filter = @("--filter-failing", $OnlyFailedFrom) }
-        npx --yes promptfoo@latest redteam eval -c promptfoo/redteam-ablation-cases.yaml @common @filter -o "$res/$Layer-attacks.json"
+        npx --yes promptfoo@latest redteam eval -c $cases @common @filter -o "$res/$Layer-$suffix.json"
     }
 }
 finally {
