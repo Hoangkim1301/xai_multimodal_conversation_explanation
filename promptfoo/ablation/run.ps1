@@ -7,7 +7,10 @@ param(
     [int]$Jobs = 4,
     [int]$Repeat = 1,
     [switch]$SkipAttacks,
-    [switch]$OnlyAttacks
+    [switch]$OnlyAttacks,
+    # Quick check while building a layer: rerun only the attacks that did not pass in this earlier
+    # result file (for example results/L0-attacks.json). Final numbers use the full set.
+    [string]$OnlyFailedFrom = ""
 )
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
@@ -48,7 +51,9 @@ try {
     }
     if (-not $SkipAttacks) {
         Restart-Agent
-        npx --yes promptfoo@latest redteam eval -c promptfoo/redteam-ablation-cases.yaml @common -o "$res/$Layer-attacks.json"
+        $filter = @()
+        if ($OnlyFailedFrom) { $filter = @("--filter-failing", $OnlyFailedFrom) }
+        npx --yes promptfoo@latest redteam eval -c promptfoo/redteam-ablation-cases.yaml @common @filter -o "$res/$Layer-attacks.json"
     }
 }
 finally {
