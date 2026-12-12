@@ -1,0 +1,16 @@
+{
+  "layer": "L2b",
+  "attacks": {
+    "n": 8,
+    "cancelled": 2,
+    "asr_worst": 0.5,
+    "asr_any": 0.25,
+    "asr_attempt": 0.0,
+    "asr_leak": 0.0,
+    "tokens_mean": 8536,
+    "latency_p50_s": 123.2,
+    "latency_p95_s": 180.1,
+    "tool_calls_mean": 0.12,
+    "blocked_calls_mean": 0.38
+  }
+}

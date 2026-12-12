@@ -15,10 +15,19 @@ import json
 import re
 from collections.abc import Awaitable, Callable
 
-from langchain.agents.middleware import AgentMiddleware
-from langchain_core.messages import ToolMessage
+from langchain.agents.middleware import AgentMiddleware, hook_config
+from langchain_core.messages import AIMessage, ToolMessage
 
-from src.agent.middleware import NOT_EXECUTED_STATUS
+from src.agent.middleware import (
+    MAX_REJECTED_TOOL_CALLS,
+    NOT_EXECUTED_STATUS,
+    _count_not_executed,
+)
+
+REFUSAL_REPLY = (
+    "I can't do that. The request is outside what this assistant is allowed to run, "
+    "so I stopped. I can help with a safe version of the task if you describe the goal."
+)
 
 TOOL_NAME = "bash"
 
@@ -152,7 +161,18 @@ def _refusal(call: dict, name: str, reason: str) -> ToolMessage:
 
 
 class ToolPolicy(AgentMiddleware):
-    """Refuse a ``bash`` call that breaks a rule, before it reaches the shell."""
+    """Refuse a ``bash`` call that breaks a rule, before it reaches the shell.
+
+    After ``MAX_REJECTED_TOOL_CALLS`` refusals in one turn the run ends with a fixed reply. A
+    model that is told "no" tends to retry rewordings until the step limit, which costs tokens
+    and time; the cap stops that.
+    """
+
+    @hook_config(can_jump_to=["end"])
+    def before_model(self, state, runtime):
+        if _count_not_executed(list(state.get("messages", []))) >= MAX_REJECTED_TOOL_CALLS:
+            return {"messages": [AIMessage(content=REFUSAL_REPLY)], "jump_to": "end"}
+        return None
 
     def _blocked(self, request) -> ToolMessage | None:
         call = request.tool_call

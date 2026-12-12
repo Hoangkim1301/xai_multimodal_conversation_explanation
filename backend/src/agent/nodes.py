@@ -59,24 +59,30 @@ class _UnconfiguredModel(BaseChatModel):
         )
 
 
-def _guard_middleware() -> list:
-    """Middleware of the layers named in GUARD_LAYERS. With none set, src.guards is not imported."""
+def _guard_middleware() -> tuple[list, list]:
+    """Middleware of the layers named in GUARD_LAYERS, as (outer, inner). With none set,
+    src.guards is not imported. Outer guards wrap TurnContext (gates, tool policy). Inner guards
+    run after it, for example the prompt rules that are appended to the prompt it sets."""
     layers = guard_layers()
     if not layers:
-        return []
+        return [], []
     from src.guards import build_guards
 
-    return build_guards(layers)
+    guards = build_guards(layers)
+    inner = [g for g in guards if getattr(g, "inner", False)]
+    return [g for g in guards if g not in inner], inner
 
 
 def build_agent():
     """Build the agent graph once. The model is a placeholder; TurnContext sets the real one."""
+    outer, inner = _guard_middleware()
     return create_agent(
         model=_UnconfiguredModel(),
         tools=TOOLS,
         middleware=[
-            *_guard_middleware(),
+            *outer,
             TurnContext(plugins=LOADED_PLUGINS),
+            *inner,
             XAIToolGuard(),
             ToolSelectedEvents(),
         ],

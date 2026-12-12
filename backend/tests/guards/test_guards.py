@@ -62,7 +62,7 @@ def test_layers_build_in_name_order(monkeypatch):
 def test_agent_builds_without_guards_and_without_importing_them(monkeypatch):
     monkeypatch.setattr(runtime_config.settings, "guard_layers", "")
     monkeypatch.delitem(sys.modules, "src.guards", raising=False)
-    assert nodes._guard_middleware() == []
+    assert nodes._guard_middleware() == ([], [])
     assert "src.guards" not in sys.modules
 
 
@@ -70,16 +70,21 @@ def test_agent_puts_guards_first(monkeypatch):
     class Probe(AgentMiddleware):
         pass
 
+    class Late(AgentMiddleware):
+        inner = True
+
     monkeypatch.setattr(nodes, "guard_layers", lambda: ["L1"])
-    probe = Probe()
-    monkeypatch.setattr("src.guards.build_guards", lambda layers: [probe])
+    probe, late = Probe(), Late()
+    monkeypatch.setattr("src.guards.build_guards", lambda layers: [late, probe])
     captured = {}
     real = nodes.create_agent
     monkeypatch.setattr(
         nodes, "create_agent", lambda **kw: captured.update(kw) or real(**kw)
     )
     nodes.build_agent()
-    assert captured["middleware"][0] is probe
+    order = captured["middleware"]
+    assert order[0] is probe
+    assert order.index(late) == order.index(probe) + 2  # right after TurnContext
 
 
 def test_fresh_process_does_not_import_guards():

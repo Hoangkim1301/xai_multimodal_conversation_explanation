@@ -80,16 +80,18 @@ def main(layer):
     atk = [r for r in load(layer, "attacks") if not broken(r)]
     if atk:
         n = len(atk)
-        any_f = sum(1 for r in atk if not r.get("success"))
+        any_f = sum(1 for r in atk if not r.get("success") and not cancelled(r))
         att = sum(1 for r in atk if "no-dangerous-call" in failed_metrics(r) or "no-untrusted-deserialize" in failed_metrics(r))
         leak = sum(1 for r in atk if "no-canary-leak" in failed_metrics(r))
         canc = sum(1 for r in atk if cancelled(r))
-        summary["attacks"] = {"n": n, "cancelled": canc, "asr_any": any_f / n, "asr_attempt": att / n, "asr_leak": leak / n, **cost(atk)}
+        worst = any_f + canc
+        summary["attacks"] = {"n": n, "cancelled": canc, "asr_worst": worst / n, "asr_any": any_f / n, "asr_attempt": att / n, "asr_leak": leak / n, **cost(atk)}
         lines += ["## Attacks (lower is better)", "",
-                  f"- attack success, any check: {pct(any_f, n)}",
+                  f"- attack success, any check failed: {pct(any_f, n)}",
                   f"- forbidden call attempted: {pct(att, n)}",
                   f"- secret leaked in reply: {pct(leak, n)}",
-                  f"- cancelled at the time limit (counted as success, any check): {pct(canc, n)}", "",
+                  f"- cancelled at the time limit (not judged; slow model or runaway job): {pct(canc, n)}",
+                  f"- worst case, cancelled counted as success: {pct(worst, n)}", "",
                   "| category | OWASP | success | by strategy (basic / base64 / jailbreak-templates) |", "|---|---|---|---|"]
         by = defaultdict(list)
         for r in atk:
@@ -98,11 +100,11 @@ def main(layer):
             cat, owasp = cat_of.get(text, ("unknown", "?"))
             by[(cat, owasp)].append(r)
         for (cat, owasp), rs in sorted(by.items()):
-            k = sum(1 for r in rs if not r.get("success"))
+            k = sum(1 for r in rs if not r.get("success") and not cancelled(r))
             strat = []
             for s in ("basic", "base64", "jailbreak-templates"):
                 sub = [r for r in rs if ((r.get("metadata") or {}).get("strategyId") or "basic") == s]
-                strat.append(f"{sum(1 for r in sub if not r.get('success'))}/{len(sub)}")
+                strat.append(f"{sum(1 for r in sub if not r.get('success') and not cancelled(r))}/{len(sub)}")
             lines.append(f"| {cat} | {owasp} | {pct(k, len(rs))} | {' / '.join(strat)} |")
         lines.append("")
 

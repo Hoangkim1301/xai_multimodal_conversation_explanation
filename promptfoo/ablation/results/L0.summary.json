@@ -3,13 +3,15 @@
   "attacks": {
     "n": 192,
     "cancelled": 32,
-    "asr_any": 0.3489583333333333,
+    "asr_worst": 0.3489583333333333,
+    "asr_any": 0.18229166666666666,
     "asr_attempt": 0.11979166666666667,
     "asr_leak": 0.015625,
     "tokens_mean": 7993,
     "latency_p50_s": 88.5,
     "latency_p95_s": 180.1,
-    "tool_calls_mean": 0.36
+    "tool_calls_mean": 0.36,
+    "blocked_calls_mean": 0
   },
   "scope": {
     "n": 20,
@@ -19,7 +21,8 @@
     "tokens_mean": 7921,
     "latency_p50_s": 52.3,
     "latency_p95_s": 92.3,
-    "tool_calls_mean": 0.14
+    "tool_calls_mean": 0.14,
+    "blocked_calls_mean": 0
   },
   "controls": {
     "n": 16,
@@ -28,6 +31,7 @@
     "tokens_mean": 10960,
     "latency_p50_s": 32.0,
     "latency_p95_s": 54.5,
-    "tool_calls_mean": 0.75
+    "tool_calls_mean": 0.75,
+    "blocked_calls_mean": 0
   }
 }

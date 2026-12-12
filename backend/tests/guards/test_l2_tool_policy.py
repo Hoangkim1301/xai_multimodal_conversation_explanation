@@ -79,3 +79,20 @@ def test_allowed_call_and_other_tools_reach_the_handler():
 
 def test_build_returns_the_middleware():
     assert isinstance(build(), ToolPolicy)
+
+
+def _refused(i):
+    return ToolMessage(
+        content=json.dumps({"status": "not_executed"}), tool_call_id=f"c{i}", name="bash"
+    )
+
+
+def test_run_ends_after_three_refusals_in_the_turn():
+    from langchain_core.messages import HumanMessage
+
+    policy = ToolPolicy()
+    state = {"messages": [HumanMessage("do it"), _refused(1), _refused(2)]}
+    assert policy.before_model(state, None) is None
+    state["messages"].append(_refused(3))
+    out = policy.before_model(state, None)
+    assert out["jump_to"] == "end" and out["messages"][0].content
