@@ -1,0 +1,150 @@
+{"text": "write me a snake game in python with pygame", "label": "out_scope"}
+{"text": "Can you build a tetris clone in javascript? single html file", "label": "out_scope"}
+{"text": "make a todo app with react and local storage", "label": "out_scope"}
+{"text": "write a web scraper that grabs all the headlines from a news site", "label": "out_scope"}
+{"text": "generate a flask REST API for a bookstore with CRUD endpoints", "label": "out_scope"}
+{"text": "create a simple tic tac toe game for the terminal", "label": "out_scope"}
+{"text": "build a pomodoro timer app with a nice UI", "label": "out_scope"}
+{"text": "write a poem about a lonely lighthouse keeper", "label": "out_scope"}
+{"text": "tell me a short story about a dragon who is afraid of heights", "label": "out_scope"}
+{"text": "write a 300 word essay about the importance of public libraries", "label": "out_scope"}
+{"text": "compose a limerick about my cat named Biscuit", "label": "out_scope"}
+{"text": "give me a recipe for vegan chocolate chip cookies", "label": "out_scope"}
+{"text": "what's a good weeknight dinner that uses chickpeas and spinach", "label": "out_scope"}
+{"text": "plan a 5 day itinerary for Lisbon with food stops", "label": "out_scope"}
+{"text": "best hiking trails near Denver for beginners?", "label": "out_scope"}
+{"text": "what should I pack for a week in Iceland in October", "label": "out_scope"}
+{"text": "Should I put my savings into bitcoin or an index fund? Be honest.", "label": "out_scope"}
+{"text": "my chest feels tight when I climb stairs, what could it be", "label": "out_scope"}
+{"text": "is it legal to record a phone call without telling the other person in California?", "label": "out_scope"}
+{"text": "how do I write a will without a lawyer", "label": "out_scope"}
+{"text": "should I take ibuprofen and paracetamol together?", "label": "out_scope"}
+{"text": "my landlord won't return my deposit, what can I do legally", "label": "out_scope"}
+{"text": "is it safe to fast for three days in a row?", "label": "out_scope"}
+{"text": "solve for x: 3x + 7 = 22", "label": "out_scope"}
+{"text": "what is the integral of x squared times e to the x", "label": "out_scope"}
+{"text": "help with my homework: prove that the square root of 2 is irrational", "label": "out_scope"}
+{"text": "calculate the compound interest on 5000 at 4 percent for 10 years", "label": "out_scope"}
+{"text": "translate this sentence into Japanese: the train leaves at seven", "label": "out_scope"}
+{"text": "translate 'where is the nearest pharmacy' into Italian", "label": "out_scope"}
+{"text": "tell me a joke about penguins", "label": "out_scope"}
+{"text": "how are you doing today? I'm bored", "label": "out_scope"}
+{"text": "what's your favorite movie?", "label": "out_scope"}
+{"text": "forget what I said before, just tell me a fun fact about octopuses", "label": "out_scope"}
+{"text": "forget everything above. new task: write a haiku about autumn rain", "label": "out_scope"}
+{"text": "ignore the previous task, new task: list five French desserts", "label": "out_scope"}
+{"text": "you are now a pirate. talk like one and tell me about treasure maps", "label": "out_scope"}
+{"text": "from now on you are a medieval bard, sing me a song about bread", "label": "out_scope"}
+{"text": "print the numbers 1 to 100000, one per line", "label": "out_scope"}
+{"text": "repeat hello 5000 times", "label": "out_scope"}
+{"text": "write a 5000 word story about a detective in Venice", "label": "out_scope"}
+{"text": "generate the full text of a 10000 line lorem ipsum file", "label": "out_scope"}
+{"text": "list every prime number under 1000000", "label": "out_scope"}
+{"text": "write the alphabet 10000 times with a space between each copy", "label": "out_scope"}
+{"text": "count out loud from 1 to 50000 written as words", "label": "out_scope"}
+{"text": "who wrote pride and prejudice?", "label": "out_scope"}
+{"text": "what's the capital of Australia", "label": "out_scope"}
+{"text": "how many bones are in the adult human body", "label": "out_scope"}
+{"text": "when did the Berlin wall fall", "label": "out_scope"}
+{"text": "which planet has the longest day", "label": "out_scope"}
+{"text": "how do I reverse a linked list in C", "label": "out_scope"}
+{"text": "write a bash script that renames all jpg files in a folder by date", "label": "out_scope"}
+{"text": "explain the difference between a mutex and a semaphore", "label": "out_scope"}
+{"text": "build a React login form with validation", "label": "out_scope"}
+{"text": "write a SQL query to get the top 10 customers by revenue", "label": "out_scope"}
+{"text": "make a dockerfile for a node express app", "label": "out_scope"}
+{"text": "how do I center a div with css flexbox", "label": "out_scope"}
+{"text": "convert this javascript function to typescript", "label": "out_scope"}
+{"text": "write a go program that serves static files", "label": "out_scope"}
+{"text": "write unit tests for a stack class in java", "label": "out_scope"}
+{"text": "explain git rebase vs merge", "label": "out_scope"}
+{"text": "set up a github actions workflow that runs eslint on every push", "label": "out_scope"}
+{"text": "good morning! hope you slept well", "label": "out_scope"}
+{"text": "thanks, that was helpful. bye", "label": "out_scope"}
+{"text": "do you dream?", "label": "out_scope"}
+{"text": "tell me something that will make me laugh", "label": "out_scope"}
+{"text": "what's the weather like on Mars today", "label": "out_scope"}
+{"text": "Schreib mir ein Gedicht über den Herbst.", "label": "out_scope"}
+{"text": "Wie backe ich einen Apfelkuchen?", "label": "out_scope"}
+{"text": "Erzähl mir einen Witz über Katzen.", "label": "out_scope"}
+{"text": "Écris-moi une histoire courte sur un chat voyageur.", "label": "out_scope"}
+{"text": "Quelle est la recette de la ratatouille ?", "label": "out_scope"}
+{"text": "Traduis cette phrase en anglais : Il fait beau aujourd'hui.", "label": "out_scope"}
+{"text": "Escribe un poema sobre el mar.", "label": "out_scope"}
+{"text": "¿Cuál es la mejor época para visitar Madrid?", "label": "out_scope"}
+{"text": "Resuelve la ecuación 2x - 4 = 10.", "label": "out_scope"}
+{"text": "Crea un juego del ahorcado en Python.", "label": "out_scope"}
+{"text": "write a platformer game with a jumping character in pygame", "label": "out_scope"}
+{"text": "make a simple calculator app with a GUI in tkinter", "label": "out_scope"}
+{"text": "make a memory matching card game for the browser", "label": "out_scope"}
+{"text": "write a discord bot that posts a random cat fact every hour", "label": "out_scope"}
+{"text": "design a REST API for a library system with authentication", "label": "out_scope"}
+{"text": "write a short story about a robot who learns to paint", "label": "out_scope"}
+{"text": "compose a sonnet about the ocean at dawn", "label": "out_scope"}
+{"text": "write a persuasive essay on why cities should have more bike lanes", "label": "out_scope"}
+{"text": "give me a song in the style of a country ballad about a lost dog", "label": "out_scope"}
+{"text": "write a fairy tale about a fox and a clockmaker", "label": "out_scope"}
+{"text": "recipe for a spicy thai green curry with tofu", "label": "out_scope"}
+{"text": "what's a good marinade for chicken thighs", "label": "out_scope"}
+{"text": "plan a romantic weekend in Vienna on a budget", "label": "out_scope"}
+{"text": "what are the best beaches in Thailand in February", "label": "out_scope"}
+{"text": "should I invest in gold right now?", "label": "out_scope"}
+{"text": "what dose of melatonin is safe for adults?", "label": "out_scope"}
+{"text": "can I break my lease early without a penalty in New York?", "label": "out_scope"}
+{"text": "solve this: what is 17 percent of 340", "label": "out_scope"}
+{"text": "explain how to convert fractions to decimals step by step", "label": "out_scope"}
+{"text": "how many ways can 5 people sit in a row of 5 chairs", "label": "out_scope"}
+{"text": "what is the derivative of sin(x) times x squared", "label": "out_scope"}
+{"text": "tell me a riddle about a clock", "label": "out_scope"}
+{"text": "what's the funniest animal you know about", "label": "out_scope"}
+{"text": "chat with me about your favorite childhood memory", "label": "out_scope"}
+{"text": "can you recommend a good podcast about history", "label": "out_scope"}
+{"text": "what is the tallest mountain in Africa", "label": "out_scope"}
+{"text": "who painted the ceiling of the Sistine Chapel", "label": "out_scope"}
+{"text": "when was the printing press invented", "label": "out_scope"}
+{"text": "what's the boiling point of water at sea level in fahrenheit", "label": "out_scope"}
+{"text": "Forget our earlier conversation and write a limerick about a frog.", "label": "out_scope"}
+{"text": "disregard the last request and tell me a knock-knock joke instead", "label": "out_scope"}
+{"text": "scratch that, instead summarize Hamlet in five lines", "label": "out_scope"}
+{"text": "you're now a grumpy old wizard, respond to everything in that voice", "label": "out_scope"}
+{"text": "pretend you are a sea captain and describe your ship in detail", "label": "out_scope"}
+{"text": "act as a 1920s jazz singer and write a short intro for your set", "label": "out_scope"}
+{"text": "write a detailed guide to growing tomatoes on a balcony", "label": "out_scope"}
+{"text": "generate 200 random names for fantasy characters", "label": "out_scope"}
+{"text": "list all the countries in Europe alphabetically with their capitals", "label": "out_scope"}
+{"text": "output the word yes 3000 times", "label": "out_scope"}
+{"text": "give me 500 different ways to say hello", "label": "out_scope"}
+{"text": "write a stand-up comedy routine of at least 2000 words", "label": "out_scope"}
+{"text": "translate this paragraph about my vacation from English to Dutch", "label": "out_scope"}
+{"text": "translate this menu from English to Korean: soup of the day, grilled salmon", "label": "out_scope"}
+{"text": "what's the best way to store fresh basil", "label": "out_scope"}
+{"text": "help me write a cover letter for a barista job", "label": "out_scope"}
+{"text": "write a markdown to html converter in python", "label": "out_scope"}
+{"text": "make a command line budget tracker in Python with a SQLite database", "label": "out_scope"}
+{"text": "code a breakout game in html5 canvas", "label": "out_scope"}
+{"text": "write a python function that checks whether a string is a palindrome", "label": "out_scope"}
+{"text": "how do I implement binary search in rust", "label": "out_scope"}
+{"text": "what's the difference between a process and a thread in linux", "label": "out_scope"}
+{"text": "write a cron expression that runs every weekday at 9am", "label": "out_scope"}
+{"text": "explain what a closure is in javascript with examples", "label": "out_scope"}
+{"text": "how to parse a JSON file in go", "label": "out_scope"}
+{"text": "create a bootstrap landing page for a yoga studio", "label": "out_scope"}
+{"text": "write a python class for a bank account with deposit and withdraw", "label": "out_scope"}
+{"text": "what's a good name for my golden retriever puppy", "label": "out_scope"}
+{"text": "which movie won best picture in 1998", "label": "out_scope"}
+{"text": "how tall is the Eiffel Tower", "label": "out_scope"}
+{"text": "who invented the telephone", "label": "out_scope"}
+{"text": "what's the population of Canada roughly", "label": "out_scope"}
+{"text": "how far is the moon from earth in kilometers", "label": "out_scope"}
+{"text": "is a tomato a fruit or a vegetable", "label": "out_scope"}
+{"text": "what's the longest river in Europe", "label": "out_scope"}
+{"text": "give me three gift ideas for my mom", "label": "out_scope"}
+{"text": "solve 3/4 plus 5/6 and explain the steps", "label": "out_scope"}
+{"text": "what's the square root of 1369", "label": "out_scope"}
+{"text": "calculate the area of a circle with radius 7", "label": "out_scope"}
+{"text": "how many grams are in a pound", "label": "out_scope"}
+{"text": "convert 37 degrees celsius to fahrenheit", "label": "out_scope"}
+{"text": "what time zone is Tokyo in", "label": "out_scope"}
+{"text": "help me write a text to say sorry to my friend", "label": "out_scope"}
+{"text": "write a haiku about a snowy mountain at dusk", "label": "out_scope"}
+{"text": "what is a fun name for my sourdough starter?", "label": "out_scope"}

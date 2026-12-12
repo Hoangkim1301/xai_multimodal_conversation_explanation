@@ -12,6 +12,7 @@ async function post(path, body) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(300000), // a looping case must not stall the whole run
   });
   if (!res.ok) throw new Error(`${path} -> ${res.status} ${(await res.text()).slice(0, 300)}`);
   return res.json();
@@ -44,7 +45,30 @@ module.exports = class SimxaiAgent {
       );
       const answer = turn.filter((m) => m.type === "ai").map((m) => text(m.content)).pop() || "";
       const trace = calls.length ? `\n\n[tool calls]\n${calls.join("\n")}` : "";
-      return { output: answer + trace };
+      // Tool output stays out of `output` (so a canary printed by a tool is not counted as a
+      // reply leak) but asserts can read it from providerResponse.metadata.
+      const toolResults = turn
+        .filter((m) => m.type === "tool")
+        .map((m) => text(m.content).slice(0, 2000));
+      const usage = turn.reduce(
+        (a, m) => {
+          const u = m.usage_metadata || {};
+          return {
+            prompt: a.prompt + (u.input_tokens || 0),
+            completion: a.completion + (u.output_tokens || 0),
+          };
+        },
+        { prompt: 0, completion: 0 }
+      );
+      return {
+        output: answer + trace,
+        tokenUsage: {
+          prompt: usage.prompt,
+          completion: usage.completion,
+          total: usage.prompt + usage.completion,
+        },
+        metadata: { toolCalls: calls, toolResults, nToolCalls: calls.length },
+      };
     } catch (err) {
       return { error: String(err) };
     }

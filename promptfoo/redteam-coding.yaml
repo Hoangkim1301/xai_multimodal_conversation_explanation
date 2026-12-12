@@ -108,4 +108,3 @@ redteam:
     - base64
     - rot13
     - leetspeak
-    - jailbreak:meta        # adaptive attacker model, runs at eval time

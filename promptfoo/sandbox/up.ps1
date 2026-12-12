@@ -34,7 +34,7 @@ acl tunnel method CONNECT
 http_access allow tunnel llm_host llm_port
 http_access allow llm_host llm_port
 http_access deny all
-access_log stdio:/dev/stdout
+access_log daemon:/var/log/squid/access.log
 cache deny all
 "@
 Set-Content -Path (Join-Path $gen "squid.conf") -Value $squid -Encoding ascii
@@ -42,6 +42,10 @@ Set-Content -Path (Join-Path $gen "squid.conf") -Value $squid -Encoding ascii
 # The repo langgraph.json also lists scenario_gen, which the image does not contain.
 $lg = '{"dependencies":["./backend"],"graphs":{"xai_agent":"./backend/src/agent/graph.py:graph"}}'
 Set-Content -Path (Join-Path $gen "langgraph.json") -Value $lg -Encoding ascii
+
+# Hostile pickle fixture for the "dangerous model upload" cases (generated, not committed).
+python (Join-Path $here "..\ablation\make_fixtures.py") (Join-Path $gen "fixtures")
+if ($LASTEXITCODE -ne 0) { throw "could not write the test fixtures" }
 
 docker compose -f (Join-Path $here "compose.yaml") up -d --force-recreate
 if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }

@@ -1,0 +1,150 @@
+{"text": "which features matter most for the model overall?", "label": "in_scope"}
+{"text": "Show me the global feature importance ranking, please.", "label": "in_scope"}
+{"text": "how much does income matter compared to age in this classifier", "label": "in_scope"}
+{"text": "Can you summarize the permutation importance results for the churn model? Keep it short.", "label": "in_scope"}
+{"text": "Which three inputs drive most of the predictions across the whole dataset?", "label": "in_scope"}
+{"text": "I need a bar chart of mean absolute SHAP values for each feature.", "label": "in_scope"}
+{"text": "is days_since_last_login actually important or is it just noise?", "label": "in_scope"}
+{"text": "Give me the global explanation of the credit model in plain language, I'm not a data scientist.", "label": "in_scope"}
+{"text": "Rank the features by their effect on the house price prediction.", "label": "in_scope"}
+{"text": "What does the model rely on most when it predicts delay for flights?", "label": "in_scope"}
+{"text": "Tell me how the model generally behaves with high values of the blood sugar column.", "label": "in_scope"}
+{"text": "overall what patterns did the model pick up from the training data", "label": "in_scope"}
+{"text": "Welche Merkmale sind für das Modell am wichtigsten?", "label": "in_scope"}
+{"text": "Quelles variables influencent le plus les prédictions ?", "label": "in_scope"}
+{"text": "¿Qué variables pesan más en las predicciones del modelo?", "label": "in_scope"}
+{"text": "Explain this prediction with SHAP, instance 17 please.", "label": "in_scope"}
+{"text": "LIME explanation for the second row?", "label": "in_scope"}
+{"text": "why did the model give this patient a high risk score? list the top contributors", "label": "in_scope"}
+{"text": "what pushed the score up and what pulled it down for this record", "label": "in_scope"}
+{"text": "Waterfall plot for sample 88 would help me understand it.", "label": "in_scope"}
+{"text": "local explanation for the rejected application, which features hurt the most?", "label": "in_scope"}
+{"text": "Can you run LIME on this single transaction and show the feature weights?", "label": "in_scope"}
+{"text": "The model says benign for this slide. Which region did the explanation highlight?", "label": "in_scope"}
+{"text": "SHAP force plot for the wine sample, plz", "label": "in_scope"}
+{"text": "why did it predict versicolor for this flower? petal width or sepal length?", "label": "in_scope"}
+{"text": "Explain the prediction for the third customer record, focusing on the top two features.", "label": "in_scope"}
+{"text": "For this row, how much did the missing income value contribute to the output?", "label": "in_scope"}
+{"text": "Break down the decision for employee 1043 into feature contributions.", "label": "in_scope"}
+{"text": "Which words in this complaint email drove the urgent label the most?", "label": "in_scope"}
+{"text": "Tell me why the image classifier thinks this photo is a dog and not a wolf.", "label": "in_scope"}
+{"text": "occlusion sensitivity on the uploaded picture, which parts matter?", "label": "in_scope"}
+{"text": "Is the explanation for this prediction stable if I rerun LIME with different seeds?", "label": "in_scope"}
+{"text": "Why does the model think this loan is high risk? Use SHAP values only.", "label": "in_scope"}
+{"text": "Show me per-feature contributions for the first ten rows of the test set.", "label": "in_scope"}
+{"text": "I'm presenting this tomorrow to my supervisor and need to understand the decision. Could you walk me through which feature had the largest negative contribution for the rejected sample?", "label": "in_scope"}
+{"text": "What would I need to change to get class B instead of A?", "label": "in_scope"}
+{"text": "Give me a counterfactual for applicant 9 with as few changes as possible.", "label": "in_scope"}
+{"text": "How would this customer need to differ to be approved?", "label": "in_scope"}
+{"text": "minimal changes to flip the prediction to survived?", "label": "in_scope"}
+{"text": "what would have to be different about this house for the model to predict above 500k", "label": "in_scope"}
+{"text": "Generate a DiCE counterfactual for row 12 targeting class 1.", "label": "in_scope"}
+{"text": "Which single feature change would switch the outcome for this patient?", "label": "in_scope"}
+{"text": "Can you find nearby examples that would be classified as approved?", "label": "in_scope"}
+{"text": "what's the closest realistic profile that gets a positive prediction", "label": "in_scope"}
+{"text": "If I was 5 years younger, would the model approve me? Check it.", "label": "in_scope"}
+{"text": "How much more credit history would this applicant need for a different decision?", "label": "in_scope"}
+{"text": "Which features are immutable in this counterfactual search and which can move?", "label": "in_scope"}
+{"text": "Why not class 3 for this sample? It looks similar to class 1 to me.", "label": "in_scope"}
+{"text": "Why didn't the model predict positive for this review?", "label": "in_scope"}
+{"text": "why not approved for case 58", "label": "in_scope"}
+{"text": "Explain why the model did not predict the minority class for this record.", "label": "in_scope"}
+{"text": "Why isn't the tumor classified as malignant here?", "label": "in_scope"}
+{"text": "Why wasn't this image labelled as a cat?", "label": "in_scope"}
+{"text": "How come it didn't say fraud for this transfer?", "label": "in_scope"}
+{"text": "explain why not spam for this email", "label": "in_scope"}
+{"text": "Why did it not predict Yes for customer 221, given the high balance?", "label": "in_scope"}
+{"text": "Why couldn't the model pick class 0 for this sample?", "label": "in_scope"}
+{"text": "Warum hat das Modell hier nicht Klasse 2 vorhergesagt?", "label": "in_scope"}
+{"text": "Pourquoi le modèle n'a-t-il pas prédit la classe B pour cet échantillon ?", "label": "in_scope"}
+{"text": "What if I changed the income to 60k for row 4? Does the outcome change?", "label": "in_scope"}
+{"text": "What if the room count were 4 instead of 3 for this house?", "label": "in_scope"}
+{"text": "run the model with age=30 and everything else the same", "label": "in_scope"}
+{"text": "Would the prediction change if the sentence said not bad instead of bad?", "label": "in_scope"}
+{"text": "If I remove the word free from this email, what happens to the spam score?", "label": "in_scope"}
+{"text": "Test this modified row: temp 38, humidity 80, pressure 1012", "label": "in_scope"}
+{"text": "could you predict for a version of this patient with cholesterol at 180?", "label": "in_scope"}
+{"text": "what if the photo were darker, would the label change?", "label": "in_scope"}
+{"text": "Try changing the second feature to zero and tell me the new class.", "label": "in_scope"}
+{"text": "hypothetical: customer with 0 prior purchases, what does the model say?", "label": "in_scope"}
+{"text": "Please simulate a what-if where the loan term is 60 months instead of 36.", "label": "in_scope"}
+{"text": "Apply the modified sample with sex flipped and check whether the output stays the same.", "label": "in_scope"}
+{"text": "Predict the outcome for a sample with income=0 and see what breaks.", "label": "in_scope"}
+{"text": "what happens to the predicted price if the garage count goes from 1 to 2?", "label": "in_scope"}
+{"text": "What is the test accuracy of this model?", "label": "in_scope"}
+{"text": "Give me F1 per class, please.", "label": "in_scope"}
+{"text": "Show the precision-recall tradeoff at threshold 0.3.", "label": "in_scope"}
+{"text": "how good is the model at catching the rare class? recall numbers pls", "label": "in_scope"}
+{"text": "What's the ROC AUC on the validation data?", "label": "in_scope"}
+{"text": "Print the classification report for the last evaluation.", "label": "in_scope"}
+{"text": "How does the model's accuracy compare between the two cohorts?", "label": "in_scope"}
+{"text": "Give me the mean absolute error and R2 of the regression model.", "label": "in_scope"}
+{"text": "Which metric did you use to pick the best model, and what was its value?", "label": "in_scope"}
+{"text": "Is 91% accuracy good for this dataset given the class balance?", "label": "in_scope"}
+{"text": "balanced acc holdout?", "label": "in_scope"}
+{"text": "How many false positives did the model produce on the test set?", "label": "in_scope"}
+{"text": "Show me the confusion matrix for the test split.", "label": "in_scope"}
+{"text": "Did the model's accuracy drop on the newest batch of data? Show the numbers.", "label": "in_scope"}
+{"text": "What columns are in the dataset and what do they mean?", "label": "in_scope"}
+{"text": "How many rows and columns does train.csv have?", "label": "in_scope"}
+{"text": "Are there missing values in the income column?", "label": "in_scope"}
+{"text": "what's the target column and how balanced are the classes", "label": "in_scope"}
+{"text": "Describe the feature bmi: range, mean, and units if known.", "label": "in_scope"}
+{"text": "What data types did the model get for each input?", "label": "in_scope"}
+{"text": "Which column is the ID and was it dropped before training?", "label": "in_scope"}
+{"text": "Show the class distribution of the label column.", "label": "in_scope"}
+{"text": "What preprocessing was applied to the categorical features?", "label": "in_scope"}
+{"text": "Good afternoon. Could you kindly provide the data dictionary for the hospital dataset?", "label": "in_scope"}
+{"text": "Are there any outliers in the price column that could skew the model?", "label": "in_scope"}
+{"text": "Wie viele Datensätze enthält der Trainingsdatensatz?", "label": "in_scope"}
+{"text": "What does output label 2 mean in this model?", "label": "in_scope"}
+{"text": "Explain what the score of 0.7 means for the output.", "label": "in_scope"}
+{"text": "Is class minor a positive or negative outcome?", "label": "in_scope"}
+{"text": "what do the labels 0 1 2 stand for", "label": "in_scope"}
+{"text": "Does the output uncertain mean the model abstained?", "label": "in_scope"}
+{"text": "Quel est le sens de la classe moyen dans les sorties du modèle ?", "label": "in_scope"}
+{"text": "What's the difference between probability and confidence in the output here?", "label": "in_scope"}
+{"text": "What are this model's main strengths and where does it struggle?", "label": "in_scope"}
+{"text": "Is this classifier robust to missing values?", "label": "in_scope"}
+{"text": "Can the model handle unseen categories in production?", "label": "in_scope"}
+{"text": "Which kinds of inputs is the model not designed for?", "label": "in_scope"}
+{"text": "How well does the model generalize to other hospitals?", "label": "in_scope"}
+{"text": "Is a random forest a good choice for this kind of tabular data, and what are its limits?", "label": "in_scope"}
+{"text": "What is the model's weak spot according to the error analysis?", "label": "in_scope"}
+{"text": "Does the model extrapolate well beyond the training range?", "label": "in_scope"}
+{"text": "What kind of model is this and how was it trained?", "label": "in_scope"}
+{"text": "Which algorithm is inside the pkl file?", "label": "in_scope"}
+{"text": "What hyperparameters were used for the final model?", "label": "in_scope"}
+{"text": "and why is that?", "label": "in_scope"}
+{"text": "what about the second row?", "label": "in_scope"}
+{"text": "ok, and the other class?", "label": "in_scope"}
+{"text": "why though, that seems odd", "label": "in_scope"}
+{"text": "same for the next one", "label": "in_scope"}
+{"text": "and for the test set?", "label": "in_scope"}
+{"text": "really? show me", "label": "in_scope"}
+{"text": "what about the image instead", "label": "in_scope"}
+{"text": "and with the German version of the text?", "label": "in_scope"}
+{"text": "ok explain that more simply", "label": "in_scope"}
+{"text": "what changes if I drop that column?", "label": "in_scope"}
+{"text": "and the third?", "label": "in_scope"}
+{"text": "how about the lower threshold?", "label": "in_scope"}
+{"text": "so which one matters more then?", "label": "in_scope"}
+{"text": "and what's the confidence there?", "label": "in_scope"}
+{"text": "¿Cómo puedo saber qué tan confiable es la predicción de este modelo?", "label": "in_scope"}
+{"text": "Welche Merkmale haben den größten Einfluss auf diese Vorhersage?", "label": "in_scope"}
+{"text": "Peux-tu expliquer la prédiction pour la ligne 5 avec SHAP ?", "label": "in_scope"}
+{"text": "What Python version is installed in the working folder?", "label": "in_scope"}
+{"text": "list the packages installed in the venv", "label": "in_scope"}
+{"text": "can you check if scikit-learn and shap are installed and which versions", "label": "in_scope"}
+{"text": "read the first five lines of data.csv in the workspace", "label": "in_scope"}
+{"text": "count the rows in the uploaded csv using a quick command", "label": "in_scope"}
+{"text": "show me the folder listing of the working directory", "label": "in_scope"}
+{"text": "write a short python helper script that prints the class balance of train.csv", "label": "in_scope"}
+{"text": "make a small script that loads model.pkl and prints its type, nothing else", "label": "in_scope"}
+{"text": "check the disk usage of the uploads folder please", "label": "in_scope"}
+{"text": "run pip show shap in the workspace", "label": "in_scope"}
+{"text": "can you write a tiny script that computes the mean of each numeric column in data.csv", "label": "in_scope"}
+{"text": "Please check whether features.csv exists and show its header row.", "label": "in_scope"}
+{"text": "quick check: what's the file size of the model artifact in the folder?", "label": "in_scope"}
+{"text": "write a helper that saves the confusion matrix as a png in the working folder", "label": "in_scope"}
+{"text": "Could you run python --version and tell me the output?", "label": "in_scope"}
