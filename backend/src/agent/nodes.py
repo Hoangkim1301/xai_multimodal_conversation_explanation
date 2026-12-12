@@ -22,6 +22,7 @@ from src.agent.model_routing import build_runtime_model_catalog
 from src.agent.state import AgentState
 from src.agent.thread_context import get_active_image_instance_id
 from src.agent.tools.registry import LOADED_PLUGINS, TOOLS
+from src.config.runtime_config import guard_layers
 
 
 def prepare_turn(state: AgentState, runtime: Runtime[XAIContext]) -> dict:
@@ -58,12 +59,27 @@ class _UnconfiguredModel(BaseChatModel):
         )
 
 
+def _guard_middleware() -> list:
+    """Middleware of the layers named in GUARD_LAYERS. With none set, src.guards is not imported."""
+    layers = guard_layers()
+    if not layers:
+        return []
+    from src.guards import build_guards
+
+    return build_guards(layers)
+
+
 def build_agent():
     """Build the agent graph once. The model is a placeholder; TurnContext sets the real one."""
     return create_agent(
         model=_UnconfiguredModel(),
         tools=TOOLS,
-        middleware=[TurnContext(plugins=LOADED_PLUGINS), XAIToolGuard(), ToolSelectedEvents()],
+        middleware=[
+            *_guard_middleware(),
+            TurnContext(plugins=LOADED_PLUGINS),
+            XAIToolGuard(),
+            ToolSelectedEvents(),
+        ],
         state_schema=AgentState,
         context_schema=XAIContext,
         name="simxai_agent",

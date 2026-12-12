@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     coding_command_timeout_s: float = Field(default=30.0, gt=0)
     # Model calls allowed in one coding turn (MAX_MODEL_CALLS applies when coding is off).
     coding_max_model_calls: int = Field(default=100, ge=1)
+    # Guard layers for the ablation study, comma separated (for example "L1,L2"). Empty: none, and
+    # src.guards is never imported (see agent/nodes.py).
+    guard_layers: str = ""
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.
