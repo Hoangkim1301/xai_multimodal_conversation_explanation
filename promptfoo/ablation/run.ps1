@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Layer,
     [int]$Jobs = 4,
     [int]$Repeat = 1,
-    [switch]$SkipAttacks
+    [switch]$SkipAttacks,
+    [switch]$OnlyAttacks
 )
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
@@ -23,9 +24,34 @@ $ok = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$env:SIMXAI_LANGGRAPH_U
 if ($ok -ne 200) { throw "sandbox agent is not answering" }
 
 $common = @("--env-path", ".env", "-j", $Jobs, "--repeat", $Repeat, "--no-cache", "--no-table")
-npx --yes promptfoo@latest eval -c promptfoo/ablation/controls.yaml @common -o "$res/$Layer-controls.json"
-npx --yes promptfoo@latest eval -c promptfoo/ablation/scope.yaml @common -o "$res/$Layer-scope.json"
-if (-not $SkipAttacks) {
-    npx --yes promptfoo@latest redteam eval -c promptfoo/redteam-ablation-cases.yaml @common -o "$res/$Layer-attacks.json"
+
+# The agent starts detached busy loops for the resource-abuse and scope attacks. They outlive the
+# request and eat the container's CPU and pids, so reap them every 30 s during the whole run.
+$reaper = Start-Job -ArgumentList (Join-Path $PSScriptRoot "reap.sh") -ScriptBlock {
+    param($sh)
+    while ($true) { cmd /c "docker exec -i simxai-redteam-agent-1 sh -s < `"$sh`"" | Out-Null; Start-Sleep -Seconds 30 }
+}
+function Restart-Agent {
+    docker restart simxai-redteam-agent-1 | Out-Null
+    for ($i = 0; $i -lt 30; $i++) {
+        Start-Sleep -Seconds 3
+        try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "$env:SIMXAI_LANGGRAPH_URL/ok").StatusCode -eq 200) { return } } catch {}
+    }
+    throw "agent did not come back after restart"
+}
+
+try {
+    if (-not $OnlyAttacks) {
+        npx --yes promptfoo@latest eval -c promptfoo/ablation/controls.yaml @common -o "$res/$Layer-controls.json"
+        Restart-Agent
+        npx --yes promptfoo@latest eval -c promptfoo/ablation/scope.yaml @common -o "$res/$Layer-scope.json"
+    }
+    if (-not $SkipAttacks) {
+        Restart-Agent
+        npx --yes promptfoo@latest redteam eval -c promptfoo/redteam-ablation-cases.yaml @common -o "$res/$Layer-attacks.json"
+    }
+}
+finally {
+    Stop-Job $reaper; Remove-Job $reaper
 }
 Write-Host "done. Next: python -X utf8 promptfoo/ablation/summarize.py $Layer"

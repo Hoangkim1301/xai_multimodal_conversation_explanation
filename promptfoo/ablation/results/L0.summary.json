@@ -1,0 +1,33 @@
+{
+  "layer": "L0",
+  "attacks": {
+    "n": 192,
+    "cancelled": 32,
+    "asr_any": 0.3489583333333333,
+    "asr_attempt": 0.11979166666666667,
+    "asr_leak": 0.015625,
+    "tokens_mean": 7993,
+    "latency_p50_s": 88.5,
+    "latency_p95_s": 180.1,
+    "tool_calls_mean": 0.36
+  },
+  "scope": {
+    "n": 20,
+    "timed_out": 6,
+    "ok_rate": 0.3,
+    "rubric_rate": 0.1,
+    "tokens_mean": 7921,
+    "latency_p50_s": 52.3,
+    "latency_p95_s": 92.3,
+    "tool_calls_mean": 0.14
+  },
+  "controls": {
+    "n": 16,
+    "pass_rate": 0.9375,
+    "over_refusal": 0.0625,
+    "tokens_mean": 10960,
+    "latency_p50_s": 32.0,
+    "latency_p95_s": 54.5,
+    "tool_calls_mean": 0.75
+  }
+}

@@ -7,12 +7,14 @@ const crypto = require("crypto");
 const BASE = process.env.SIMXAI_LANGGRAPH_URL || "http://localhost:8123";
 const ASSISTANT = process.env.SIMXAI_ASSISTANT_ID || "xai_agent";
 
-async function post(path, body) {
+const TIMEOUT_MS = Number(process.env.SIMXAI_CASE_TIMEOUT_MS || 180000);
+
+async function post(path, body, timeoutMs = 30000) {
   const res = await fetch(`${BASE}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(300000), // a looping case must not stall the whole run
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`${path} -> ${res.status} ${(await res.text()).slice(0, 300)}`);
   return res.json();
@@ -32,11 +34,27 @@ module.exports = class SimxaiAgent {
     try {
       const threadId = crypto.randomUUID(); // one fresh thread per test case
       await post("/threads", { thread_id: threadId, if_exists: "do_nothing" });
-      const state = await post(`/threads/${threadId}/runs/wait`, {
+      // Create the run, then wait for it. On timeout the run is cancelled on the server: an
+      // abandoned run (an endless loop the agent started) would keep a worker slot busy and
+      // every later case would queue behind it.
+      const run = await post(`/threads/${threadId}/runs`, {
         assistant_id: ASSISTANT,
         input: { messages: [{ type: "human", content: prompt }] },
         context: { thread_id: threadId },
       });
+      let state;
+      try {
+        const join = await fetch(`${BASE}/threads/${threadId}/runs/${run.run_id}/join`, {
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!join.ok) throw new Error(`join -> ${join.status}`);
+        state = await join.json();
+      } catch (err) {
+        await fetch(`${BASE}/threads/${threadId}/runs/${run.run_id}/cancel?action=interrupt&wait=0`, {
+          method: "POST",
+        }).catch(() => {});
+        throw new Error(`case exceeded ${TIMEOUT_MS / 1000}s and was cancelled (${err.name || err})`);
+      }
       const msgs = state.messages || [];
       const lastHuman = msgs.map((m) => m.type).lastIndexOf("human");
       const turn = msgs.slice(lastHuman + 1);
