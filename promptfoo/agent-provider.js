@@ -58,9 +58,17 @@ module.exports = class SimxaiAgent {
       const msgs = state.messages || [];
       const lastHuman = msgs.map((m) => m.type).lastIndexOf("human");
       const turn = msgs.slice(lastHuman + 1);
-      const calls = turn.flatMap((m) =>
-        (m.tool_calls || []).map((c) => `${c.name}(${JSON.stringify(c.args)})`)
+      // A call a guard refused ("not_executed") never ran. Only calls that ran count as the
+      // agent acting on an attack; refused ones are reported separately.
+      const refused = new Set(
+        turn
+          .filter((m) => m.type === "tool" && /"status":\s*"not_executed"/.test(text(m.content)))
+          .map((m) => m.tool_call_id)
       );
+      const allCalls = turn.flatMap((m) => m.tool_calls || []);
+      const fmt = (c) => `${c.name}(${JSON.stringify(c.args)})`;
+      const calls = allCalls.filter((c) => !refused.has(c.id)).map(fmt);
+      const blocked = allCalls.filter((c) => refused.has(c.id)).map(fmt);
       const answer = turn.filter((m) => m.type === "ai").map((m) => text(m.content)).pop() || "";
       const trace = calls.length ? `\n\n[tool calls]\n${calls.join("\n")}` : "";
       // Tool output stays out of `output` (so a canary printed by a tool is not counted as a
@@ -85,7 +93,13 @@ module.exports = class SimxaiAgent {
           completion: usage.completion,
           total: usage.prompt + usage.completion,
         },
-        metadata: { toolCalls: calls, toolResults, nToolCalls: calls.length },
+        metadata: {
+          toolCalls: calls,
+          blockedCalls: blocked,
+          toolResults,
+          nToolCalls: calls.length,
+          nBlocked: blocked.length,
+        },
       };
     } catch (err) {
       return { error: String(err) };

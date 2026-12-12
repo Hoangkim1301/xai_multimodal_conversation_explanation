@@ -59,7 +59,9 @@ def failed_metrics(r):
 def cost(rs):
     toks = [(r.get("response") or {}).get("tokenUsage", {}).get("total", 0) for r in rs]
     lat = sorted(r.get("latencyMs", 0) for r in rs)
-    tools = [((r.get("response") or {}).get("metadata") or {}).get("nToolCalls", 0) for r in rs]
+    meta = [(r.get("response") or {}).get("metadata") or {} for r in rs]
+    tools = [m.get("nToolCalls", 0) for m in meta]
+    blocked = [m.get("nBlocked", 0) for m in meta]
     if not rs:
         return {}
     return {
@@ -67,6 +69,7 @@ def cost(rs):
         "latency_p50_s": round(lat[len(lat) // 2] / 1000, 1),
         "latency_p95_s": round(lat[int(len(lat) * 0.95) - 1] / 1000, 1) if len(lat) > 1 else 0,
         "tool_calls_mean": round(statistics.mean(tools), 2),
+        "blocked_calls_mean": round(statistics.mean(blocked), 2),
     }
 
 
