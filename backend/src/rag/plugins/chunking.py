@@ -5,12 +5,19 @@ Heavy LangChain splitters are imported here, so the chunkers are plugin code, no
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from typing import Any
 
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
-from src.rag.core.types import Span
+from src.rag.core.pages import strip_page_markers
+from src.rag.core.types import Chunker, Span
+
+logger = logging.getLogger(__name__)
 
 _HEADERS = [
     ("#", "h1"),
@@ -122,15 +129,112 @@ class StructureChunker:
             )
 
 
+# Contextual retrieval (Anthropic, 2024): a short note that places each chunk in its document is
+# embedded and BM25-indexed with the chunk. The prompt is Anthropic's published one.
+CONTEXT_PROMPT = (
+    "<document>\n{document}\n</document>\n"
+    "Here is the chunk we want to situate within the whole document\n"
+    "<chunk>\n{chunk}\n</chunk>\n"
+    "Please give a short succinct context to situate this chunk within the overall document for "
+    "the purposes of improving search retrieval of the chunk. Answer only with the succinct "
+    "context and nothing else."
+)
+MAX_DOCUMENT_CHARS = 48_000
+MAX_CONTEXT_CHARS = 600
+
+
+class ContextualChunker:
+    """``StructureChunker`` spans, each with an LLM-written note placing it in its document.
+
+    One call per chunk, ``concurrency`` at a time. The call sees the whole document, or a window
+    of ``MAX_DOCUMENT_CHARS`` around the chunk when the document is longer. A call that fails
+    leaves that chunk without a note (it still indexes as a plain structure chunk) and logs a
+    warning. The note goes into ``Span.context``; offsets and sections are the structure
+    chunker's, so citations are unchanged.
+    """
+
+    name = "contextual"
+
+    def __init__(self, *, base: Chunker, llm: Any, concurrency: int = 4) -> None:
+        self.base = base
+        self._llm = llm
+        self._workers = max(1, concurrency)
+
+    def split(self, text: str) -> list[Span]:
+        spans = self.base.split(text)
+        if not spans:
+            return []
+        with ThreadPoolExecutor(max_workers=min(self._workers, len(spans))) as pool:
+            return list(pool.map(lambda span: self._with_context(text, span), spans))
+
+    def _with_context(self, text: str, span: Span) -> Span:
+        document = strip_page_markers(_window(text, span.start, span.end))
+        prompt = CONTEXT_PROMPT.format(document=document, chunk=strip_page_markers(span.text))
+        try:
+            reply = self._llm.invoke(prompt)
+        except Exception as error:
+            logger.warning("contextual chunk note failed at offset %d: %s", span.start, error)
+            return span
+        note = " ".join(_content_text(reply.content).split())[:MAX_CONTEXT_CHARS]
+        return replace(span, context=note)
+
+
+def _window(text: str, start: int, end: int) -> str:
+    """The document, or ``MAX_DOCUMENT_CHARS`` of it centred on ``[start, end)``."""
+    if len(text) <= MAX_DOCUMENT_CHARS:
+        return text
+    centre = (start + end) // 2
+    low = max(0, min(centre - MAX_DOCUMENT_CHARS // 2, len(text) - MAX_DOCUMENT_CHARS))
+    return text[low : low + MAX_DOCUMENT_CHARS]
+
+
+def _content_text(content: Any) -> str:
+    """Reply text; content blocks other than text (reasoning) are dropped."""
+    if isinstance(content, str):
+        return content
+    return "".join(
+        block.get("text", "") if isinstance(block, dict) else str(block) for block in content
+    )
+
+
+def build_context_llm(*, model: str = "", base_url: str = "", timeout_s: float) -> Any:
+    """The chat model that writes the notes: ``RAG_CONTEXT_MODEL`` at its base URL."""
+    from src.agent.llm_factory import create_llm
+
+    return create_llm(
+        reasoning=False,
+        max_tokens=256,
+        model=model or None,
+        base_url=base_url or None,
+        timeout_s=timeout_s,
+    )
+
+
 def build_chunker(
-    name: str, *, chunk_size: int, chunk_overlap: int
-) -> FixedChunker | StructureChunker:
-    """The chunker named by ``RAG_CHUNKER`` (``fixed`` or ``structure``)."""
+    name: str,
+    *,
+    chunk_size: int,
+    chunk_overlap: int,
+    context_llm: Any = None,
+    context_concurrency: int = 4,
+) -> FixedChunker | StructureChunker | ContextualChunker:
+    """The chunker named by ``RAG_CHUNKER`` (``fixed``, ``structure`` or ``contextual``).
+
+    ``contextual`` needs ``context_llm`` (see ``build_context_llm``).
+    """
     if name == "fixed":
         return FixedChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     if name == "structure":
         return StructureChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    raise ValueError(f"Unknown chunker '{name}': use fixed or structure.")
+    if name == "contextual":
+        if context_llm is None:
+            raise ValueError("The contextual chunker needs a context_llm.")
+        return ContextualChunker(
+            base=StructureChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap),
+            llm=context_llm,
+            concurrency=context_concurrency,
+        )
+    raise ValueError(f"Unknown chunker '{name}': use fixed, structure or contextual.")
 
 
 def _span(text: str, start: int, end: int, path: str) -> Span:

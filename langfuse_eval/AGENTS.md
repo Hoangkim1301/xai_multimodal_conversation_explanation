@@ -582,3 +582,15 @@ machine (a permission-denied junction); set
 - `correctness.py` (the SIMXAI scenario correctness judge) has a `CHECK_CORRECTNESS_TEMPLATE`
   labelled as the 4.77.0 text, but it uses single braces (`{assistant_output}`) and so differs from
   the extracted gallery text (`{{assistant_output}}`). Phase B does not use it; it is unchanged here.
+
+- Running the retrieval eval locally (2026-12-08): start the stored-index container (`docker start
+  rag-pg-255` holds the #255 scopes; `rag-pg-260` held MMDocRAG), put `RAG_DATABASE_URL`,
+  `RAG_EMBED_MODEL`, `LLM_*` and `LANGFUSE_PUBLIC_KEY`/`SECRET_KEY`/`HOST` in a git-ignored file outside
+  the repo and `source` it; never in the root `.env` (`RAG_ENABLED=true` there turns the plugin on for
+  `start-system.ps1`). Do not `source` the root `.env` itself (it breaks the `CORS_ORIGINS` JSON). Pass
+  `ingest` an absolute directory (the backend subprocess runs in `backend/`); `fetch-corpus` writes to
+  `langfuse_eval/rag_retrieval/corpus-pdf/`. Use the `.venv` python (it has `psycopg`) with
+  `PYTHONPATH=langfuse_eval/src`.
+- `ingest --parser vlm` into a new scope re-parses every PDF (about an hour). To try another chunker on a
+  stored VLM parse, copy it with `scripts/rag_clone_scope.py SRC DST CHUNKER` (`PYTHONPATH=backend`); the
+  ablation results are in `rag_retrieval/contextual_results.md`.

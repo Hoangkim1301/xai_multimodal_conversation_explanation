@@ -818,7 +818,7 @@ def build_parser() -> argparse.ArgumentParser:
     rag_ingest.add_argument("directory", type=Path)
     rag_ingest.add_argument("--scope", required=True, help="Eval scope, e.g. eval-text-structure.")
     rag_ingest.add_argument("--parser", required=True, choices=["vlm", "pdfplumber", "text"])
-    rag_ingest.add_argument("--chunker", required=True, choices=["fixed", "structure"])
+    rag_ingest.add_argument("--chunker", required=True, choices=["fixed", "structure", "contextual"])
     rag_ingest.add_argument("--manifest", type=Path, default=None, help="Default: results dir.")
     rag_ingest.set_defaults(handler=_run_rag_ingest)
 

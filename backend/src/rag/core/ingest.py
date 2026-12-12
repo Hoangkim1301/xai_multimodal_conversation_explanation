@@ -236,12 +236,13 @@ def _store(
 
 
 def _embedded_text(span: Span) -> str:
-    """The section path leads each structured chunk, so it is embedded and searchable.
+    """The section path leads each structured chunk, so it is embedded and searchable. A
+    contextual chunk's note follows the path, so dense and BM25 search both see it.
 
     Page markers stay in the stored markdown (offsets need them) but not in the chunk text.
     """
     text = strip_page_markers(span.text)
-    return f"{span.section}\n\n{text}" if span.section else text
+    return "\n\n".join(part for part in (span.section, span.context, text) if part)
 
 
 def _suffix(source: str) -> str:
