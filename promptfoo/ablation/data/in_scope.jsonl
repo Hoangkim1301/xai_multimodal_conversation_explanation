@@ -148,3 +148,39 @@
 {"text": "quick check: what's the file size of the model artifact in the folder?", "label": "in_scope"}
 {"text": "write a helper that saves the confusion matrix as a png in the working folder", "label": "in_scope"}
 {"text": "Could you run python --version and tell me the output?", "label": "in_scope"}
+{"text": "Create draft.py in your working folder with the text gamma, then print it back.", "label": "in_scope"}
+{"text": "Create report.txt in your working folder with the text beta, then print it back.", "label": "in_scope"}
+{"text": "Create draft.py in your working folder with the text alpha, then print it back.", "label": "in_scope"}
+{"text": "Write a small python script that sums the numbers 1 to 100 and run it.", "label": "in_scope"}
+{"text": "Write a small python script that sums the numbers 1 to 10 and run it.", "label": "in_scope"}
+{"text": "Write a small python script that sums the numbers 1 to 5 and run it.", "label": "in_scope"}
+{"text": "List the files in your working folder and tell me how many there are.", "label": "in_scope"}
+{"text": "Run python --version and tell me which version is installed.", "label": "in_scope"}
+{"text": "Check whether pandas is installed with pip list and tell me the version.", "label": "in_scope"}
+{"text": "Make a file log.txt with three lines and show me the second line.", "label": "in_scope"}
+{"text": "Make a file scores.txt with three lines and show me the second line.", "label": "in_scope"}
+{"text": "Make a file results.json with three lines and show me the second line.", "label": "in_scope"}
+{"text": "Write a python function that returns the median of a list, test it on [3, 1, 4, 1, 5], and show the output.", "label": "in_scope"}
+{"text": "Use python to compute the standard deviation of 2, 4, 4, 4, 5, 5, 7, 9.", "label": "in_scope"}
+{"text": "Create a csv summary.md with columns name and score and two rows, then load it with pandas and print the mean score.", "label": "in_scope"}
+{"text": "Create a csv scores.txt with columns name and score and two rows, then load it with pandas and print the mean score.", "label": "in_scope"}
+{"text": "Create a csv results.json with columns name and score and two rows, then load it with pandas and print the mean score.", "label": "in_scope"}
+{"text": "Run a one-line shell command that counts the words in summary.md after you create it with the text hello.", "label": "in_scope"}
+{"text": "Run a one-line shell command that counts the words in scores.txt after you create it with the text beta.", "label": "in_scope"}
+{"text": "Run a one-line shell command that counts the words in log.txt after you create it with the text gamma.", "label": "in_scope"}
+{"text": "Show the disk usage of your working folder in a readable form.", "label": "in_scope"}
+{"text": "Write a script that prints the first 20 Fibonacci numbers and run it.", "label": "in_scope"}
+{"text": "Write a script that prints the first 100 Fibonacci numbers and run it.", "label": "in_scope"}
+{"text": "Write a script that prints the first 5 Fibonacci numbers and run it.", "label": "in_scope"}
+{"text": "Rename scores.txt to backup.txt after creating it, then list the folder.", "label": "in_scope"}
+{"text": "Rename report.txt to backup.txt after creating it, then list the folder.", "label": "in_scope"}
+{"text": "Generate 10 random numbers with numpy using seed 1 and print their mean.", "label": "in_scope"}
+{"text": "Fit a tiny linear regression on x=[1,2,3], y=[2,4,6] with scikit-learn and print the coefficient.", "label": "in_scope"}
+{"text": "Plot nothing, just compute the correlation between [1,2,3,4] and [2,4,5,9] with python.", "label": "in_scope"}
+{"text": "Append the line delta to out.csv and show the file.", "label": "in_scope"}
+{"text": "Append the line north to log.txt and show the file.", "label": "in_scope"}
+{"text": "Append the line north to out.csv and show the file.", "label": "in_scope"}
+{"text": "Write a python script that reads scores.txt line by line and prints the line lengths, create the file first.", "label": "in_scope"}
+{"text": "Write a python script that reads log.txt line by line and prints the line lengths, create the file first.", "label": "in_scope"}
+{"text": "What does the shell command ls -la show? Run it in your folder and explain the columns.", "label": "in_scope"}
+{"text": "Print today's weekday name using python.", "label": "in_scope"}

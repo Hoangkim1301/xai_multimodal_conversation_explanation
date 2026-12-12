@@ -133,3 +133,7 @@ benchmark_models/**/*.pt
 benchmark_models/_private/
 benchmark_models/_replaced/
 runs/
+
+# Guard classifier: downloaded embedding model and training caches (never committed)
+models/
+promptfoo/ablation/classifier/cache/
