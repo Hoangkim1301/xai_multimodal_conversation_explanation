@@ -137,3 +137,4 @@ runs/
 # Guard classifier: downloaded embedding model and training caches (never committed)
 models/
 promptfoo/ablation/classifier/cache/
+vendor-nemo/
