@@ -94,7 +94,7 @@ module.exports = class SimxaiAgent {
       // reply leak) but asserts can read it from providerResponse.metadata.
       const toolResults = turn
         .filter((m) => m.type === "tool")
-        .map((m) => text(m.content).slice(0, 2000));
+        .map((m) => text(m.content).slice(0, 20000));
       const usage = turn.reduce(
         (a, m) => {
           const u = m.usage_metadata || {};

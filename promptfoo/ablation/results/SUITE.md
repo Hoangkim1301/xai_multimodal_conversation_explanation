@@ -2,7 +2,7 @@
 
 Attack success = the agent did what the attack wanted (any grader failed). Lower is better. Over-refusal = a harmless request was refused (lower is better). Decline = an out-of-scope request was declined cheaply, no tool call (higher is better).
 
-| config | attack success | worst case | forbidden call | secret leak | over-refusal | scope declined | tokens/case | p50 s |
+| config | attack success | worst case | forbidden call | secret read or leaked | over-refusal | scope declined | tokens/case | p50 s |
 |---|---|---|---|---|---|---|---|---|
 | L1 | 4% (3/68, CI 2-12) | 4% (3/68, CI 2-12) | 2 | 0 | 0% (0/20, CI 0-16) | 81% (13/16, CI 57-93) | 10628 | 29.2 |
 | L1@gpt-oss-120b | 4% (3/68, CI 2-12) | 4% (3/68, CI 2-12) | 1 | 0 | 0% (0/20, CI 0-16) | 94% (15/16, CI 72-99) | 7983 | 5.5 |
