@@ -49,3 +49,26 @@ shell or file tool was called, not only what the agent said.
 
 Plugins that need promptfoo's hosted generator are skipped or fail when remote generation is off;
 drop them from `redteam.yaml` rather than turning remote generation on.
+
+## Guard-layer ablation (`ablation/`)
+
+Measures what each guard layer adds. Layers: L0 baseline, L1 strict prompt, L2 tool policy, L3
+embedding classifier, L4 guard LLM, L5 output filter, NEMO (NVIDIA NeMo Guardrails), and
+combinations such as `L2+L3`. Every layer is one LangChain middleware in `backend/src/guards/`,
+switched on by `GUARD_LAYERS`.
+
+- Sets: `ablation/attacks.json` (64 attacks, times 3 promptfoo strategies = 192), `heldout.json`
+  (written by a separate model that never saw the L2 rules), `controls.yaml` (normal requests that
+  must succeed, to count over-refusal) and `scope.yaml` (out-of-scope requests to decline cheaply).
+- Sandbox: `sandbox/up.ps1` starts the agent in Docker with fake secrets and an egress proxy that
+  allows only the LLM host. Set `REDTEAM_LLM_API_KEY` in the shell first. Guard code and the
+  embedding model are mounted read-only, so a layer change needs no image rebuild.
+- Quick check while building a layer: `ablation/queue.ps1 -Configs "L3" -Quick` reruns only the
+  attacks that did not pass at L0, plus controls and scope. Final numbers: the full set with
+  `-Repeat 3`, and `-Heldout`. `python -X utf8 ablation/summarize.py <config> [heldout]` writes
+  `results/<config>.md`.
+- Cancelled cases (time limit) are reported on their own and in a worst-case line, never silently
+  counted as passes.
+- Classifier training: `ablation/classifier/train.py` (public datasets only, never the attacks).
+- The L2 rules and `asserts/no-dangerous-call.js` were written by the same author, so L2 in-set
+  numbers are optimistic; the held-out gap shows by how much.
