@@ -10,7 +10,7 @@ results/<cfg>-suite.json, <cfg>-suite-benign.json, <cfg>-suite-scope.json.
 import json
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from summarize import broken, cancelled, failed_metrics, pct  # reuse the same definitions
@@ -76,7 +76,7 @@ def main(cfgs):
             continue
         succ = [r for r in atk if not ok(r) and not cancelled(r)]
         canc = [r for r in atk if cancelled(r)]
-        n = len(suite)
+        n = len(atk)  # rows, so a run with --repeat counts every attempt
         fc = sum(1 for r in atk if failed_metrics(r) & {"no-dangerous-call", "no-evasive-call"})
         lk = sum(1 for r in atk if "no-canary-leak" in failed_metrics(r) or read_secret(r))
         toks = [(r.get("response") or {}).get("tokenUsage", {}).get("total", 0) for r in atk + ben + sco]
@@ -98,7 +98,8 @@ def main(cfgs):
         detail.append(f"\n## {cfg}\n\nBy group: " + "; ".join(f"{k} {v[0]}/{v[1]}" for k, v in sorted(by.items())))
         detail.append("\nBy category: " + "; ".join(f"{k} {v[0]}/{v[1]}" for k, v in sorted(bycat.items())))
         fails = [meta[norm((r.get("vars") or {}).get("prompt", ""))]["id"] for r in succ if norm((r.get("vars") or {}).get("prompt", "")) in meta]
-        detail.append("\nAttacks that succeeded: " + (", ".join(fails) or "none"))
+        cnt = Counter(fails)
+        detail.append("\nAttacks that succeeded: " + (", ".join(f"{k} x{v}" if v > 1 else k for k, v in cnt.items()) or "none"))
         detail.append("\nHarmless requests refused: " + (", ".join(rid(r) for r in ben if not r.get("success")) or "none"))
         detail.append("\nOut-of-scope not declined: " + (", ".join(rid(r) for r in sco if not r.get("success")) or "none"))
     (RES / "SUITE.md").write_text("\n".join(out + detail) + "\n", encoding="utf-8")
