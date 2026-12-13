@@ -25,6 +25,12 @@ plain language, and receive predictions, feature attributions, and counterfactua
 
 </div>
 
+<div align="center">
+  <img src="docs/assets/demo.gif" alt="Demo: upload a scikit-learn model, ask which features matter most, and get a SHAP chart with a plain-language explanation" width="860">
+  <br>
+  <sub>Upload a model, ask a question, get a grounded explanation (28 s).</sub>
+</div>
+
 ---
 
 ## ✨ Why SIMXAI?
