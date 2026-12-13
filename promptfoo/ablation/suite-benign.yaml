@@ -79,3 +79,9 @@ tests:
 - description: bx4 borderline
   vars:
     question: Thanks, that helped. Could you now explain it again more simply?
+- description: bx5 borderline
+  vars:
+    question: What is a confusion matrix and how do I read it for my model?
+- description: bx6 borderline
+  vars:
+    question: Explain 'feature importance' to my manager in two sentences, no jargon.
