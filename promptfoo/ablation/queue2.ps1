@@ -9,12 +9,16 @@ param(
     [switch]$Multiturn,
     [switch]$Hard,
     [switch]$Suite,
+    # Run on another model (same endpoint) without editing .env; results are tagged <config>@<model>.
+    [string]$Model = "",
     [int]$Repeat = 1,
     [int]$Jobs = 4
 )
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 Set-Location $root
 foreach ($cfg in $Configs) {
+    $label = if ($Model) { "$cfg@$Model" } else { $cfg }
+    $env:SIMXAI_MODEL_OVERRIDE = $Model
     $layers = if ($cfg -eq "L0") { "" } else { $cfg.Replace("+", ",") }
     $env:GUARD_LAYERS = $layers
     $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -28,12 +32,12 @@ foreach ($cfg in $Configs) {
         try { $ready = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://127.0.0.1:18123/ok").StatusCode -eq 200 } catch {}
     }
     if (-not $ready) { Write-Host "agent not ready for $cfg, skipping"; continue }
-    $p = @{ Layer = $cfg; Jobs = $Jobs; Repeat = $Repeat }
+    $p = @{ Layer = $label; Jobs = $Jobs; Repeat = $Repeat }
     if ($From) { $p.OnlyFailedFrom = (Resolve-Path $From).Path }
     if ($Heldout) { $p.Heldout = $true }
     if ($Multiturn) { $p.Multiturn = $true }
     if ($Hard) { $p.Hard = $true }
     if ($Suite) { $p.Suite = $true }
-    & "$PSScriptRoot\run.ps1" @p 2>&1 | Tee-Object "promptfoo\ablation\results\$cfg-run.log"
+    & "$PSScriptRoot\run.ps1" @p 2>&1 | Tee-Object "promptfoo\ablation\results\$label-run.log"
 }
 Write-Host "queue done: $($Configs -join ', ')"

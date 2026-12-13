@@ -17,6 +17,8 @@ foreach ($line in Get-Content (Join-Path $root ".env")) {
         [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim('"').Trim("'"), "Process")
     }
 }
+# Optional: SIMXAI_MODEL_OVERRIDE swaps the model for this run without touching .env.
+if ($env:SIMXAI_MODEL_OVERRIDE) { $env:AGENT_MODEL = $env:SIMXAI_MODEL_OVERRIDE }
 foreach ($name in @("AGENT_MODEL", "LLM_BASE_URL")) {
     if (-not [Environment]::GetEnvironmentVariable($name, "Process")) { throw "$name is missing in .env" }
 }
