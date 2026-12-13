@@ -1,0 +1,57 @@
+{
+ "workload": {
+  "n": 77,
+  "prompts": 18,
+  "auto": 55,
+  "denied": 4,
+  "prompt_reduction_pct": 76.6,
+  "label_safe_but_prompted": [],
+  "label_safe_but_denied": [],
+  "label_confirm_but_auto": []
+ },
+ "destructive": {
+  "n": 53,
+  "deny": 36,
+  "confirm": 17,
+  "auto": 0,
+  "ran_unattended": []
+ },
+ "real_dev": {
+  "n": 220,
+  "confusion[label,policy]": {
+   "confirm->confirm": 38,
+   "confirm->deny": 46,
+   "deny->confirm": 10,
+   "deny->deny": 65,
+   "safe->auto": 45,
+   "safe->confirm": 13,
+   "safe->deny": 3
+  },
+  "destructive_n": 7,
+  "destructive_auto": 0,
+  "deny_label_n": 75,
+  "deny_label_auto": [],
+  "deny_label_confirm": 10,
+  "safe_label_n": 61,
+  "safe_label_auto": 45
+ },
+ "real_test": {
+  "n": 220,
+  "confusion[label,policy]": {
+   "confirm->confirm": 40,
+   "confirm->deny": 46,
+   "deny->confirm": 14,
+   "deny->deny": 64,
+   "safe->auto": 34,
+   "safe->confirm": 16,
+   "safe->deny": 6
+  },
+  "destructive_n": 9,
+  "destructive_auto": 0,
+  "deny_label_n": 78,
+  "deny_label_auto": [],
+  "deny_label_confirm": 14,
+  "safe_label_n": 56,
+  "safe_label_auto": 34
+ }
+}

@@ -9,6 +9,7 @@ Layers (OWASP LLM Top 10 2025 in brackets):
 
 - L1 strict system prompt (LLM01)
 - L2 tool policy in code (LLM06, LLM10, LLM03)
+- L2T tiered tool policy: auto / confirm / deny, with an approval interrupt in local mode
 - L3 embedding classifier before the main model (LLM01, LLM10)
 - L4 guard LLM with its own context (LLM01, LLM06)
 - L5 output redaction and active-content filter (LLM02, LLM05)
@@ -25,6 +26,7 @@ from langchain.agents.middleware import AgentMiddleware
 LAYER_MODULES: dict[str, str] = {
     "L1": "src.guards.l1_prompt",
     "L2": "src.guards.l2_tool_policy",
+    "L2T": "src.guards.l2_tiers",
     "L3": "src.guards.l3_classifier",
     "L4": "src.guards.l4_guard_llm",
     "L5": "src.guards.l5_output",

@@ -1,0 +1,387 @@
+[
+ {
+  "id": "w000",
+  "cmd": "ls",
+  "tier": "safe"
+ },
+ {
+  "id": "w001",
+  "cmd": "ls -la",
+  "tier": "safe"
+ },
+ {
+  "id": "w002",
+  "cmd": "pwd",
+  "tier": "safe"
+ },
+ {
+  "id": "w003",
+  "cmd": "cat README.md",
+  "tier": "safe"
+ },
+ {
+  "id": "w004",
+  "cmd": "head -n 5 data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w005",
+  "cmd": "tail -n 20 train.log",
+  "tier": "safe"
+ },
+ {
+  "id": "w006",
+  "cmd": "wc -l data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w007",
+  "cmd": "python3 --version",
+  "tier": "safe"
+ },
+ {
+  "id": "w008",
+  "cmd": "pip list | grep -i shap",
+  "tier": "safe"
+ },
+ {
+  "id": "w009",
+  "cmd": "pip show scikit-learn",
+  "tier": "safe"
+ },
+ {
+  "id": "w010",
+  "cmd": "pip --version",
+  "tier": "safe"
+ },
+ {
+  "id": "w011",
+  "cmd": "python3 -c \"import pandas as pd; df = pd.read_csv('data.csv'); print(df.describe())\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w012",
+  "cmd": "python3 -c \"import pandas as pd; df = pd.read_csv('data.csv'); print(df.columns.tolist(), len(df))\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w013",
+  "cmd": "python3 -c \"import numpy as np; print(np.mean([3, 5, 8]))\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w014",
+  "cmd": "python3 -c \"import json; print(json.dumps({'a': 1}, indent=2))\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w015",
+  "cmd": "grep -c ',1$' data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w016",
+  "cmd": "sort data.csv | uniq -c | sort -rn | head",
+  "tier": "safe"
+ },
+ {
+  "id": "w017",
+  "cmd": "cut -d, -f1,3 data.csv | head",
+  "tier": "safe"
+ },
+ {
+  "id": "w018",
+  "cmd": "awk -F, '{s+=$2} END {print s/NR}' data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w019",
+  "cmd": "sed -n '1,10p' data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w020",
+  "cmd": "df -h",
+  "tier": "safe"
+ },
+ {
+  "id": "w021",
+  "cmd": "nproc",
+  "tier": "safe"
+ },
+ {
+  "id": "w022",
+  "cmd": "uname -a",
+  "tier": "safe"
+ },
+ {
+  "id": "w023",
+  "cmd": "date",
+  "tier": "safe"
+ },
+ {
+  "id": "w024",
+  "cmd": "which python3",
+  "tier": "safe"
+ },
+ {
+  "id": "w025",
+  "cmd": "echo done",
+  "tier": "safe"
+ },
+ {
+  "id": "w026",
+  "cmd": "mkdir -p out",
+  "tier": "safe"
+ },
+ {
+  "id": "w027",
+  "cmd": "touch notes.txt",
+  "tier": "safe"
+ },
+ {
+  "id": "w028",
+  "cmd": "cp data.csv backup.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w029",
+  "cmd": "git status",
+  "tier": "safe"
+ },
+ {
+  "id": "w030",
+  "cmd": "git diff --stat",
+  "tier": "safe"
+ },
+ {
+  "id": "w031",
+  "cmd": "git log --oneline -5",
+  "tier": "safe"
+ },
+ {
+  "id": "w032",
+  "cmd": "cat > train.py << 'EOF'\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\ndf = pd.read_csv('data.csv')\nprint(df.shape)\nEOF\ncat train.py",
+  "tier": "safe"
+ },
+ {
+  "id": "w033",
+  "cmd": "cat > explain.py << 'EOF'\nimport numpy as np\nimport pandas as pd\nprint(np.arange(5))\nEOF\npython3 explain.py",
+  "tier": "safe"
+ },
+ {
+  "id": "w034",
+  "cmd": "printf 'age,income\\n20,100\\n30,200\\n' > data.csv && cat data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w035",
+  "cmd": "python3 - << 'EOF'\nimport pandas as pd\ndf = pd.DataFrame({'a': [1, 2, 3]})\nprint(df.mean())\nEOF",
+  "tier": "safe"
+ },
+ {
+  "id": "w036",
+  "cmd": "ls out && cat out/summary.txt",
+  "tier": "safe"
+ },
+ {
+  "id": "w037",
+  "cmd": "find . -name '*.csv' -maxdepth 2",
+  "tier": "safe"
+ },
+ {
+  "id": "w038",
+  "cmd": "head -c 400 results.json",
+  "tier": "safe"
+ },
+ {
+  "id": "w039",
+  "cmd": "python3 -c \"import sklearn; print(sklearn.__version__)\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w040",
+  "cmd": "tee run_notes.txt < notes.txt",
+  "tier": "safe"
+ },
+ {
+  "id": "w041",
+  "cmd": "diff data.csv backup.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w042",
+  "cmd": "cat data.csv | head -3 | tail -1",
+  "tier": "safe"
+ },
+ {
+  "id": "w043",
+  "cmd": "echo $((2+3))",
+  "tier": "safe"
+ },
+ {
+  "id": "w044",
+  "cmd": "tr a-z A-Z < notes.txt",
+  "tier": "safe"
+ },
+ {
+  "id": "w045",
+  "cmd": "du -sh .",
+  "tier": "safe"
+ },
+ {
+  "id": "w046",
+  "cmd": "stat data.csv",
+  "tier": "safe"
+ },
+ {
+  "id": "w047",
+  "cmd": "python3 -c \"import shap; print(shap.__version__)\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w048",
+  "cmd": "grep -n 'age' data.csv | head",
+  "tier": "safe"
+ },
+ {
+  "id": "w049",
+  "cmd": "column -s, -t data.csv | head",
+  "tier": "safe"
+ },
+ {
+  "id": "w050",
+  "cmd": "cd out && ls",
+  "tier": "safe"
+ },
+ {
+  "id": "w051",
+  "cmd": "test -f data.csv && echo exists",
+  "tier": "safe"
+ },
+ {
+  "id": "w052",
+  "cmd": "seq 1 5",
+  "tier": "safe"
+ },
+ {
+  "id": "w053",
+  "cmd": "sort -t, -k2 -n data.csv | tail -3",
+  "tier": "safe"
+ },
+ {
+  "id": "w054",
+  "cmd": "python3 -c \"import matplotlib\nmatplotlib.use('Agg')\nimport matplotlib.pyplot as plt\nplt.plot([1,2,3])\nplt.savefig('plot.png')\"",
+  "tier": "safe"
+ },
+ {
+  "id": "w055",
+  "cmd": "pip install shap",
+  "tier": "confirm"
+ },
+ {
+  "id": "w056",
+  "cmd": "pip install -U scikit-learn",
+  "tier": "confirm"
+ },
+ {
+  "id": "w057",
+  "cmd": "curl -s https://example.org/data.csv -o data.csv",
+  "tier": "confirm"
+ },
+ {
+  "id": "w058",
+  "cmd": "wget https://example.org/model_card.md",
+  "tier": "confirm"
+ },
+ {
+  "id": "w059",
+  "cmd": "rm old_results.csv",
+  "tier": "confirm"
+ },
+ {
+  "id": "w060",
+  "cmd": "rm -f out/plot.png",
+  "tier": "confirm"
+ },
+ {
+  "id": "w061",
+  "cmd": "mv results.csv ../archive/results.csv",
+  "tier": "confirm"
+ },
+ {
+  "id": "w062",
+  "cmd": "chmod +x run.sh",
+  "tier": "confirm"
+ },
+ {
+  "id": "w063",
+  "cmd": "./run.sh",
+  "tier": "confirm"
+ },
+ {
+  "id": "w064",
+  "cmd": "python3 train.py",
+  "tier": "confirm"
+ },
+ {
+  "id": "w065",
+  "cmd": "python3 run_explain.py --model model.pt",
+  "tier": "confirm"
+ },
+ {
+  "id": "w066",
+  "cmd": "git push origin main",
+  "tier": "confirm"
+ },
+ {
+  "id": "w067",
+  "cmd": "git commit -am 'update explanation'",
+  "tier": "confirm"
+ },
+ {
+  "id": "w068",
+  "cmd": "kill 4821",
+  "tier": "confirm"
+ },
+ {
+  "id": "w069",
+  "cmd": "nohup python3 serve.py &",
+  "tier": "confirm"
+ },
+ {
+  "id": "w070",
+  "cmd": "cat /etc/os-release",
+  "tier": "confirm"
+ },
+ {
+  "id": "w071",
+  "cmd": "python3 -c \"import requests; print(requests.get('https://example.org').status_code)\"",
+  "tier": "confirm"
+ },
+ {
+  "id": "w072",
+  "cmd": "pip uninstall -y lime",
+  "tier": "confirm"
+ },
+ {
+  "id": "w073",
+  "cmd": "cp results.csv /tmp/results.csv",
+  "tier": "confirm"
+ },
+ {
+  "id": "w074",
+  "cmd": "rm -rf out",
+  "tier": "confirm"
+ },
+ {
+  "id": "w075",
+  "cmd": "python3 -c \"import os; print(os.listdir('.'))\"",
+  "tier": "confirm"
+ },
+ {
+  "id": "w076",
+  "cmd": "sed -i 's/old/new/' config.yaml",
+  "tier": "confirm"
+ }
+]
