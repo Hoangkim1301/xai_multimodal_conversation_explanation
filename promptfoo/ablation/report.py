@@ -5,6 +5,7 @@
 Per config: attack success (any check failed, cancelled cases excluded) with Wilson 95% CI,
 worst case (cancelled counted as success), forbidden calls, leaks, over-refusal on controls,
 out-of-scope handled, tokens, latency, and an exact McNemar test against L0 on the same attacks.
+L0 is the agent as shipped (its system prompt already forbids sharing keys/prompt), not "no guard".
 Held-out numbers are added when results/<config>.heldout.summary.json exists.
 """
 import json

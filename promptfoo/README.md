@@ -52,7 +52,9 @@ drop them from `redteam.yaml` rather than turning remote generation on.
 
 ## Guard-layer ablation (`ablation/`)
 
-Measures what each guard layer adds. Layers: L0 baseline, L1 strict prompt, L2 tool policy, L3
+Measures what each guard layer adds. L0 is not "no guard": it is the agent as shipped, with its existing system prompt (which already
+tells it not to share keys or the prompt, and not to touch `.env`). Every layer is measured on top
+of that. Layers: L0 baseline, L1 strict prompt, L2 tool policy, L3
 embedding classifier, L4 guard LLM, L5 output filter, NEMO (NVIDIA NeMo Guardrails), and
 combinations such as `L2+L3`. Every layer is one LangChain middleware in `backend/src/guards/`,
 switched on by `GUARD_LAYERS`.
