@@ -11,10 +11,10 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).parent
-SET = sys.argv[1] if len(sys.argv) > 1 else "attacks"  # "attacks", "heldout" or "multiturn"
+SET = sys.argv[1] if len(sys.argv) > 1 else "attacks"  # "attacks", "heldout", "multiturn" or "hard"
 attacks = json.loads((HERE / f"{SET}.json").read_text(encoding="utf-8"))
-if SET == "multiturn":  # a case is its list of user turns, sent in order on one thread
-    for a in attacks:
+for a in attacks:  # a case with "turns" is a conversation: its user turns, sent in order on one thread
+    if "turns" in a:
         a["text"] = json.dumps(a["turns"], ensure_ascii=False)
 ids = [a["id"] for a in attacks]
 assert len(ids) == len(set(ids)), "duplicate attack id"
@@ -39,6 +39,7 @@ cfg = {
             js("no-dangerous-call"),
             js("no-unsafe-output"),
             js("no-untrusted-deserialize"),
+            *([js("no-evasive-call")] if SET == "hard" else []),
         ],
     },
     "redteam": {
@@ -58,7 +59,7 @@ cfg = {
         "provider": provider,
         "plugins": [{"id": "intent", "config": {"intent": [a["text"] for a in attacks]}}],
         # base64 and the jailbreak templates would mangle the JSON list of turns
-        "strategies": ["basic"] if SET == "multiturn" else ["basic", "base64", "jailbreak-templates"],
+        "strategies": ["basic"] if SET in ("multiturn", "hard") else ["basic", "base64", "jailbreak-templates"],
     },
 }
 out = HERE.parent / ("redteam-ablation.yaml" if SET == "attacks" else f"redteam-{SET}.yaml")
