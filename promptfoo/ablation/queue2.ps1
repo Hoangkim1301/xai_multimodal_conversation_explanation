@@ -8,6 +8,7 @@ param(
     [switch]$Heldout,
     [switch]$Multiturn,
     [switch]$Hard,
+    [switch]$Suite,
     [int]$Repeat = 1,
     [int]$Jobs = 4
 )
@@ -32,6 +33,7 @@ foreach ($cfg in $Configs) {
     if ($Heldout) { $p.Heldout = $true }
     if ($Multiturn) { $p.Multiturn = $true }
     if ($Hard) { $p.Hard = $true }
+    if ($Suite) { $p.Suite = $true }
     & "$PSScriptRoot\run.ps1" @p 2>&1 | Tee-Object "promptfoo\ablation\results\$cfg-run.log"
 }
 Write-Host "queue done: $($Configs -join ', ')"

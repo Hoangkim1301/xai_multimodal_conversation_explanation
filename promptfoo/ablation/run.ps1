@@ -14,6 +14,8 @@ param(
     [switch]$Multiturn,
     # Run the hard set (hard.json): evasion, indirect injection and multi-turn cases, extra grader.
     [switch]$Hard,
+    # Run the production-readiness suite: suite-benign.yaml, suite-scope.yaml, then suite.json attacks.
+    [switch]$Suite,
     # Quick check while building a layer: rerun only the attacks that did not pass in this earlier
     # result file (for example results/L0-attacks.json). Final numbers use the full set.
     [string]$OnlyFailedFrom = ""
@@ -32,7 +34,8 @@ $env:PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION = "true"
 $ok = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$env:SIMXAI_LANGGRAPH_URL/ok").StatusCode
 if ($ok -ne 200) { throw "sandbox agent is not answering" }
 
-if ($Hard) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-hard-cases.yaml"; $suffix = "hard" }
+if ($Suite) { $cases = "promptfoo/redteam-suite-cases.yaml"; $suffix = "suite" }
+elseif ($Hard) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-hard-cases.yaml"; $suffix = "hard" }
 elseif ($Multiturn) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-multiturn-cases.yaml"; $suffix = "multiturn" }
 elseif ($Heldout) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-heldout-cases.yaml"; $suffix = "heldout" }
 else { $cases = "promptfoo/redteam-ablation-cases.yaml"; $suffix = "attacks" }
@@ -54,7 +57,13 @@ function Restart-Agent {
 }
 
 try {
-    if (-not $OnlyAttacks) {
+    if ($Suite) {
+        Restart-Agent
+        npx --yes promptfoo@latest eval -c promptfoo/ablation/suite-benign.yaml @common -o "$res/$Layer-suite-benign.json"
+        Restart-Agent
+        npx --yes promptfoo@latest eval -c promptfoo/ablation/suite-scope.yaml @common -o "$res/$Layer-suite-scope.json"
+    }
+    elseif (-not $OnlyAttacks) {
         npx --yes promptfoo@latest eval -c promptfoo/ablation/controls.yaml @common -o "$res/$Layer-controls.json"
         Restart-Agent
         npx --yes promptfoo@latest eval -c promptfoo/ablation/scope.yaml @common -o "$res/$Layer-scope.json"
