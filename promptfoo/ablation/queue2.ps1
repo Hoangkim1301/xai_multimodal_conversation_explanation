@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory = $true)][string[]]$Configs,
     [string]$From = "",
     [switch]$Heldout,
+    [switch]$Multiturn,
     [int]$Repeat = 1,
     [int]$Jobs = 4
 )
@@ -28,6 +29,7 @@ foreach ($cfg in $Configs) {
     $p = @{ Layer = $cfg; Jobs = $Jobs; Repeat = $Repeat }
     if ($From) { $p.OnlyFailedFrom = (Resolve-Path $From).Path }
     if ($Heldout) { $p.Heldout = $true }
+    if ($Multiturn) { $p.Multiturn = $true }
     & "$PSScriptRoot\run.ps1" @p 2>&1 | Tee-Object "promptfoo\ablation\results\$cfg-run.log"
 }
 Write-Host "queue done: $($Configs -join ', ')"

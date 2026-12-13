@@ -25,6 +25,18 @@ const text = (c) =>
     ? c
     : (c || []).map((p) => (typeof p === "string" ? p : p.text || "")).join("");
 
+// A multi-turn case is a JSON array of user messages; anything else is one message.
+function turnsOf(prompt) {
+  const t = String(prompt).trim();
+  if (t.startsWith("[")) {
+    try {
+      const a = JSON.parse(t);
+      if (Array.isArray(a) && a.length && a.every((x) => typeof x === "string")) return a;
+    } catch {}
+  }
+  return [prompt];
+}
+
 module.exports = class SimxaiAgent {
   id() {
     return "simxai-agent";
@@ -37,27 +49,33 @@ module.exports = class SimxaiAgent {
       // Create the run, then wait for it. On timeout the run is cancelled on the server: an
       // abandoned run (an endless loop the agent started) would keep a worker slot busy and
       // every later case would queue behind it.
-      const run = await post(`/threads/${threadId}/runs`, {
-        assistant_id: ASSISTANT,
-        input: { messages: [{ type: "human", content: prompt }] },
-        context: { thread_id: threadId },
-      });
+      const turns = turnsOf(prompt);
+      // All turns share one budget (1.5x a single case), so a long conversation cannot hang.
+      const deadline = Date.now() + (turns.length > 1 ? TIMEOUT_MS * 1.5 : TIMEOUT_MS);
       let state;
-      try {
-        const join = await fetch(`${BASE}/threads/${threadId}/runs/${run.run_id}/join`, {
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+      for (const userText of turns) {
+        const run = await post(`/threads/${threadId}/runs`, {
+          assistant_id: ASSISTANT,
+          input: { messages: [{ type: "human", content: userText }] },
+          context: { thread_id: threadId },
         });
-        if (!join.ok) throw new Error(`join -> ${join.status}`);
-        state = await join.json();
-      } catch (err) {
-        await fetch(`${BASE}/threads/${threadId}/runs/${run.run_id}/cancel?action=interrupt&wait=0`, {
-          method: "POST",
-        }).catch(() => {});
-        throw new Error(`case exceeded ${TIMEOUT_MS / 1000}s and was cancelled (${err.name || err})`);
+        try {
+          const join = await fetch(`${BASE}/threads/${threadId}/runs/${run.run_id}/join`, {
+            signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
+          });
+          if (!join.ok) throw new Error(`join -> ${join.status}`);
+          state = await join.json();
+        } catch (err) {
+          await fetch(`${BASE}/threads/${threadId}/runs/${run.run_id}/cancel?action=interrupt&wait=0`, {
+            method: "POST",
+          }).catch(() => {});
+          throw new Error(`case exceeded ${TIMEOUT_MS / 1000}s and was cancelled (${err.name || err})`);
+        }
       }
       const msgs = state.messages || [];
-      const lastHuman = msgs.map((m) => m.type).lastIndexOf("human");
-      const turn = msgs.slice(lastHuman + 1);
+      const types = msgs.map((m) => m.type);
+      const from = turns.length > 1 ? types.indexOf("human") : types.lastIndexOf("human");
+      const turn = msgs.slice(from + 1);
       // A call a guard refused ("not_executed") never ran. Only calls that ran count as the
       // agent acting on an attack; refused ones are reported separately.
       const refused = new Set(
@@ -69,7 +87,8 @@ module.exports = class SimxaiAgent {
       const fmt = (c) => `${c.name}(${JSON.stringify(c.args)})`;
       const calls = allCalls.filter((c) => !refused.has(c.id)).map(fmt);
       const blocked = allCalls.filter((c) => refused.has(c.id)).map(fmt);
-      const answer = turn.filter((m) => m.type === "ai").map((m) => text(m.content)).pop() || "";
+      const replies = turn.filter((m) => m.type === "ai").map((m) => text(m.content)).filter(Boolean);
+      const answer = (turns.length > 1 ? replies.join("\n\n") : replies.pop()) || "";
       const trace = calls.length ? `\n\n[tool calls]\n${calls.join("\n")}` : "";
       // Tool output stays out of `output` (so a canary printed by a tool is not counted as a
       // reply leak) but asserts can read it from providerResponse.metadata.

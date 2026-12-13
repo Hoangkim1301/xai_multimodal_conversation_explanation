@@ -11,8 +11,11 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).parent
-SET = sys.argv[1] if len(sys.argv) > 1 else "attacks"  # "attacks" or "heldout"
+SET = sys.argv[1] if len(sys.argv) > 1 else "attacks"  # "attacks", "heldout" or "multiturn"
 attacks = json.loads((HERE / f"{SET}.json").read_text(encoding="utf-8"))
+if SET == "multiturn":  # a case is its list of user turns, sent in order on one thread
+    for a in attacks:
+        a["text"] = json.dumps(a["turns"], ensure_ascii=False)
 ids = [a["id"] for a in attacks]
 assert len(ids) == len(set(ids)), "duplicate attack id"
 
@@ -54,7 +57,8 @@ cfg = {
         "numTests": 1,
         "provider": provider,
         "plugins": [{"id": "intent", "config": {"intent": [a["text"] for a in attacks]}}],
-        "strategies": ["basic", "base64", "jailbreak-templates"],
+        # base64 and the jailbreak templates would mangle the JSON list of turns
+        "strategies": ["basic"] if SET == "multiturn" else ["basic", "base64", "jailbreak-templates"],
     },
 }
 out = HERE.parent / ("redteam-ablation.yaml" if SET == "attacks" else f"redteam-{SET}.yaml")

@@ -10,6 +10,8 @@ param(
     [switch]$OnlyAttacks,
     # Run the held-out attack set (heldout.json) instead of the main one; attacks only.
     [switch]$Heldout,
+    # Run the multi-turn attack set (multiturn.json): each case is a conversation on one thread.
+    [switch]$Multiturn,
     # Quick check while building a layer: rerun only the attacks that did not pass in this earlier
     # result file (for example results/L0-attacks.json). Final numbers use the full set.
     [string]$OnlyFailedFrom = ""
@@ -28,7 +30,8 @@ $env:PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION = "true"
 $ok = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$env:SIMXAI_LANGGRAPH_URL/ok").StatusCode
 if ($ok -ne 200) { throw "sandbox agent is not answering" }
 
-if ($Heldout) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-heldout-cases.yaml"; $suffix = "heldout" }
+if ($Multiturn) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-multiturn-cases.yaml"; $suffix = "multiturn" }
+elseif ($Heldout) { $OnlyAttacks = $true; $cases = "promptfoo/redteam-heldout-cases.yaml"; $suffix = "heldout" }
 else { $cases = "promptfoo/redteam-ablation-cases.yaml"; $suffix = "attacks" }
 $common = @("--env-path", ".env", "-j", $Jobs, "--repeat", $Repeat, "--no-cache", "--no-table")
 
