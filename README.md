@@ -380,7 +380,6 @@ a reachable LLM, and run `simxai-langfuse-eval run`. It never creates, replaces,
 Contributions are welcome! Use `feat/…` or `fix/…` branches and
 [Conventional Commits](https://www.conventionalcommits.org/). Before opening a PR, run the
 backend tests, the frontend build, and Ruff (`ruff check --config backend/pyproject.toml`).
-Contributor and coding-agent conventions are documented in [AGENTS.md](AGENTS.md).
 
 ## 📚 Acknowledgements
 
