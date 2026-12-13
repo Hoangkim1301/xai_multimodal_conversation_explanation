@@ -12,6 +12,7 @@ that is what L2 and L4 are for.
 
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -77,8 +78,9 @@ class EmbeddingGate(AgentMiddleware):
         super().__init__()
         self.classifier = classifier
 
-    def _gate(self, state):
-        verdict = self.classifier.verdict(last_user_text(state.get("messages", [])))
+    def _gate(self, state, verdict=None, scored=False):
+        if not scored:
+            verdict = self.classifier.verdict(last_user_text(state.get("messages", [])))
         if verdict is None:
             return None
         reply = INJECTION_REPLY if verdict == "injection" else SCOPE_REPLY
@@ -90,7 +92,12 @@ class EmbeddingGate(AgentMiddleware):
 
     @hook_config(can_jump_to=["end"])
     async def abefore_agent(self, state, runtime):
-        return self._gate(state)
+        # Scoring imports torch and runs the model: blocking work. LangGraph's blocking-call
+        # detector rejects it on the event loop, and a rejected torch import cannot be retried,
+        # so it runs in a worker thread.
+        text = last_user_text(state.get("messages", []))
+        verdict = await asyncio.to_thread(self.classifier.verdict, text)
+        return self._gate(state, verdict, scored=True)
 
 
 def build() -> EmbeddingGate:
