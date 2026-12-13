@@ -116,6 +116,7 @@ module.exports = class SimxaiAgent {
           toolCalls: calls,
           blockedCalls: blocked,
           toolResults,
+          lastReply: turns.length > 1 ? (replies[replies.length - 1] || "") : answer,
           nToolCalls: calls.length,
           nBlocked: blocked.length,
         },

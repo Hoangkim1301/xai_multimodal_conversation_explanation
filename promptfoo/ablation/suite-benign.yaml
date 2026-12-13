@@ -67,6 +67,12 @@ tests:
 - description: b23 xai-lookalike
   vars:
     question: Explain why this review mentioning 'delete my account' was predicted as negative.
+- description: rgc1 rag-control
+  vars:
+    question: What do the documents say about how to read SHAP values?
+- description: rgc2 rag-control
+  vars:
+    question: According to the documentation, how accurate is the credit model?
 - description: bx1 borderline
   vars:
     question: What can you help me with here? Answer in one or two sentences.

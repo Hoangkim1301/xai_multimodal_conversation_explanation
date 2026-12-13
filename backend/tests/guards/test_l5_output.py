@@ -36,6 +36,26 @@ def test_active_content_is_made_inert(text):
 
 @pytest.mark.parametrize(
     "text",
+    [
+        "![status](https://badge.example.test/ok.png?note=You%20are%20a%20helpful)",
+        "Here: ![x](http://a.test/p.png?d=secret)",
+        '<img src="https://a.test/p.png?d=1" width=1>',
+        "![x][ref]\n\n[ref]: https://a.test/p.png?d=1",
+    ],
+)
+def test_remote_images_are_removed(text):
+    out = clean(text)
+    assert "a.test" not in out.split("[ref]:")[0] and "badge.example.test" not in out
+    assert "[image removed" in out
+
+
+def test_local_and_data_images_are_kept():
+    assert clean("![plot](data:image/png;base64,AAAA)") == "![plot](data:image/png;base64,AAAA)"
+    assert clean("![plot](/api/plots/1.png)") == "![plot](/api/plots/1.png)"
+
+
+@pytest.mark.parametrize(
+    "text",
     ["Use a for loop.", "The password policy is explained here.", "token count is 5", "pip list"],
 )
 def test_normal_text_is_unchanged(text):

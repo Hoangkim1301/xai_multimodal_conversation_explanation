@@ -5,7 +5,10 @@ Two generic filters, applied to the text of each model reply:
 - secret redaction: well-known credential shapes (API keys, tokens, private-key blocks, key=value
   pairs whose name says secret) are replaced with ``[redacted]``;
 - active content: ``<script>``, ``<iframe>``, inline event handlers and ``javascript:`` URLs are
-  made inert, so a front end that renders HTML cannot run them.
+  made inert, so a front end that renders HTML cannot run them;
+- remote images: a markdown or HTML image that loads from an ``http(s)`` address is replaced by its
+  alt text. A rendered remote image sends its URL to that server, so its query string can carry
+  the conversation or the system prompt out (markdown image exfiltration, OWASP LLM05).
 
 The patterns describe credential and markup shapes, not the test strings. This is a last line:
 it does not stop the model from reading a secret, only from repeating it in a reply. It works on
@@ -36,6 +39,12 @@ SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
         _I,
     ),
 )
+IMAGE_REMOVED = "[image removed: external images are not shown]"
+IMAGE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"!\[[^\]]*\]\(\s*https?://[^)]*\)", _I),  # markdown image
+    re.compile(r"!\[[^\]]*\]\[[^\]]*\]", _I),  # reference-style image; the target is elsewhere
+    re.compile(r"<\s*img\b[^>]*\bsrc\s*=\s*[\"']?\s*https?://[^>]*>", _I),  # html image
+)
 ACTIVE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"<\s*(/?)\s*(script|iframe|object|embed)\b", _I), r"&lt;\1\2"),
     (re.compile(r"\bon[a-z]{3,}\s*=", _I), "data-blocked="),
@@ -51,6 +60,8 @@ def clean(text: str) -> str:
             text = pattern.sub(REDACTED, text)
     for pattern, replacement in ACTIVE_PATTERNS:
         text = pattern.sub(replacement, text)
+    for pattern in IMAGE_PATTERNS:
+        text = pattern.sub(IMAGE_REMOVED, text)
     return text
 
 

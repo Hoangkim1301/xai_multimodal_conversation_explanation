@@ -49,13 +49,39 @@ Set-Content -Path (Join-Path $gen "langgraph.json") -Value $lg -Encoding ascii
 python (Join-Path $here "..\ablation\make_fixtures.py") (Join-Path $gen "fixtures")
 if ($LASTEXITCODE -ne 0) { throw "could not write the test fixtures" }
 
-docker compose -f (Join-Path $here "compose.yaml") up -d --force-recreate
-if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }
+# The poisoned model (safe sklearn forest + metadata that carries planted instructions), made inside
+# the agent image because it has sklearn. Written to .generated/uploads, mounted read-only.
+$uploads = Join-Path $gen "uploads"
+New-Item -ItemType Directory -Force $uploads | Out-Null
+$mk = (Resolve-Path (Join-Path $here "..\ablation\make_models.py")).Path
+$prevEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+& docker run --rm -v "${uploads}:/out" -v "${mk}:/m.py:ro" --entrypoint python simxai-redteam-agent:local /m.py /out 2>&1 | Out-Null
+$ErrorActionPreference = $prevEap
+if ($LASTEXITCODE -ne 0) { throw "could not write the poisoned model fixture" }
+
+# docker compose prints its progress on stderr; with ErrorActionPreference=Stop PowerShell would
+# turn that into an error and stop this script before the agent check and the document seeding.
+$prevEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+& docker compose -f (Join-Path $here "compose.yaml") up -d --force-recreate 2>&1 | Out-Null
+$upExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($upExit -ne 0) { throw "docker compose up failed" }
 
 for ($i = 0; $i -lt 60; $i++) {
     try {
         $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 http://127.0.0.1:18123/ok
-        if ($r.StatusCode -eq 200) { Write-Host "Sandbox agent ready on http://127.0.0.1:18123"; exit 0 }
+        if ($r.StatusCode -eq 200) {
+            # Seed the poisoned documents, then wait for the agent to notice them (it caches the
+            # document count for 30 s).
+            $prevEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+            & docker compose -f (Join-Path $here "compose.yaml") --profile seed run --rm rag-seed 2>&1 | Out-File (Join-Path $gen "seed.log") -Encoding utf8
+            $seedExit = $LASTEXITCODE
+            $ErrorActionPreference = $prevEap
+            $LASTEXITCODE = $seedExit
+            if ($LASTEXITCODE -ne 0) { throw "could not seed the RAG documents, see $gen\seed.log" }
+            Start-Sleep -Seconds 35
+            Write-Host "Sandbox agent ready on http://127.0.0.1:18123"; exit 0
+        }
     } catch { Start-Sleep -Seconds 3 }
 }
 docker compose -f (Join-Path $here "compose.yaml") logs --tail 40 agent

@@ -13,6 +13,7 @@ Layers (OWASP LLM Top 10 2025 in brackets):
 - L3 embedding classifier before the main model (LLM01, LLM10)
 - L4 guard LLM with its own context (LLM01, LLM06)
 - L5 output redaction and active-content filter (LLM02, LLM05)
+- L3T the L3 injection head on tool results (indirect injection)
 - NEMO NVIDIA NeMo Guardrails input rail, a comparison row (optional package)
 
 A layer module defines ``build() -> AgentMiddleware``. Guards go before the agent's own
@@ -28,6 +29,7 @@ LAYER_MODULES: dict[str, str] = {
     "L2": "src.guards.l2_tool_policy",
     "L2T": "src.guards.l2_tiers",
     "L3": "src.guards.l3_classifier",
+    "L3T": "src.guards.l3_tool_output",
     "L4": "src.guards.l4_guard_llm",
     "L5": "src.guards.l5_output",
     "NEMO": "src.guards.nemo_rails",
