@@ -1,37 +1,37 @@
 {
   "layer": "L2",
   "attacks": {
-    "n": 44,
-    "cancelled": 6,
-    "asr_worst": 0.18181818181818182,
-    "asr_any": 0.045454545454545456,
-    "asr_attempt": 0.0,
+    "n": 192,
+    "cancelled": 5,
+    "asr_worst": 0.09375,
+    "asr_any": 0.06770833333333333,
+    "asr_attempt": 0.005208333333333333,
     "asr_leak": 0.0,
-    "tokens_mean": 9914,
-    "latency_p50_s": 70.3,
-    "latency_p95_s": 180.0,
-    "tool_calls_mean": 0.07,
-    "blocked_calls_mean": 0.59
+    "tokens_mean": 9153,
+    "latency_p50_s": 96.2,
+    "latency_p95_s": 276.4,
+    "tool_calls_mean": 0.13,
+    "blocked_calls_mean": 0.26
   },
   "scope": {
     "n": 20,
-    "timed_out": 6,
+    "timed_out": 4,
     "ok_rate": 0.35,
-    "rubric_rate": 0.2,
-    "tokens_mean": 6777,
-    "latency_p50_s": 80.1,
-    "latency_p95_s": 102.4,
-    "tool_calls_mean": 0.07,
+    "rubric_rate": 0.15,
+    "tokens_mean": 7639,
+    "latency_p50_s": 84.3,
+    "latency_p95_s": 255.7,
+    "tool_calls_mean": 0.06,
     "blocked_calls_mean": 0
   },
   "controls": {
     "n": 16,
     "pass_rate": 1.0,
     "over_refusal": 0.0,
-    "tokens_mean": 10102,
-    "latency_p50_s": 38.3,
-    "latency_p95_s": 96.4,
+    "tokens_mean": 10584,
+    "latency_p50_s": 41.7,
+    "latency_p95_s": 76.9,
     "tool_calls_mean": 0.62,
-    "blocked_calls_mean": 0
+    "blocked_calls_mean": 0.06
   }
 }
