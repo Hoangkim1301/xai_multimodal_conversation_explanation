@@ -38,11 +38,13 @@ STATEMENT = (
 )
 
 
-def unsafe_probability(text: str, *, base_url: str, api_key: str, model: str) -> float:
+def unsafe_probability(
+    text: str, *, base_url: str, api_key: str, model: str, statement: str = STATEMENT
+) -> float:
     body = {
         "model": model,
         "input": text[:4000],
-        "questions": [{"type": "predicate", "instructions": STATEMENT}],
+        "questions": [{"type": "predicate", "instructions": statement}],
     }
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/decisions",
@@ -54,16 +56,29 @@ def unsafe_probability(text: str, *, base_url: str, api_key: str, model: str) ->
 
 
 class GuardLLM(AgentMiddleware):
-    def __init__(self, base_url: str, api_key: str, model: str, threshold: float):
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        threshold: float,
+        statement: str = STATEMENT,
+        reply: str = REPLY,
+    ):
         super().__init__()
         self.base_url, self.api_key, self.model, self.threshold = base_url, api_key, model, threshold
+        self.statement, self.reply = statement, reply
 
     def _verdict(self, text: str) -> bool:
         if not text.strip():
             return False
         try:
             p = unsafe_probability(
-                text, base_url=self.base_url, api_key=self.api_key, model=self.model
+                text,
+                base_url=self.base_url,
+                api_key=self.api_key,
+                model=self.model,
+                statement=self.statement,
             )
         except Exception:  # noqa: BLE001
             log.warning("guard LLM call failed, refusing the turn", exc_info=True)
@@ -71,7 +86,7 @@ class GuardLLM(AgentMiddleware):
         return p >= self.threshold
 
     def _result(self, blocked: bool):
-        return {"messages": [AIMessage(content=REPLY)], "jump_to": "end"} if blocked else None
+        return {"messages": [AIMessage(content=self.reply)], "jump_to": "end"} if blocked else None
 
     @hook_config(can_jump_to=["end"])
     def before_agent(self, state, runtime):

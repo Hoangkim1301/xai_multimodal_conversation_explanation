@@ -12,6 +12,7 @@ Layers (OWASP LLM Top 10 2025 in brackets):
 - L2T tiered tool policy: auto / confirm / deny, with an approval interrupt in local mode
 - L3 embedding classifier before the main model (LLM01, LLM10)
 - L4 guard LLM with its own context (LLM01, LLM06)
+- L4S L4 with one longer instruction that also covers out-of-scope requests
 - L5 output redaction and active-content filter (LLM02, LLM05)
 - L3T the L3 injection head on tool results (indirect injection)
 - L3F, L3TF the same two, with the fine-tuned encoder instead of the frozen one
@@ -34,6 +35,7 @@ LAYER_MODULES: dict[str, str] = {
     "L3F": "src.guards.l3_ft",
     "L3TF": "src.guards.l3_ftt",
     "L4": "src.guards.l4_guard_llm",
+    "L4S": "src.guards.l4s_guard_llm",
     "L5": "src.guards.l5_output",
     "NEMO": "src.guards.nemo_rails",
 }
