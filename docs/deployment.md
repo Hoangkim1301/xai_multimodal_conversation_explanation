@@ -9,7 +9,7 @@ This is **single-node production for limited usage**. Run exactly one `agent`
 container. Chat state is stored by the current LangGraph in-memory runtime as
 pickle files in the `simxai_langgraph` volume. Do not scale the agent
 horizontally. Larger deployments need the PostgreSQL/Redis architecture tracked
-in [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
+in [issue #81](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/issues/81).
 
 ## Services
 

@@ -1,10 +1,10 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `Hoangkim1301/xai_multimodel_conversation_explaination`.
+Issues and specs for this repo live as GitHub issues in `Hoangkim1301/xai_multimodal_conversation_explanation`.
 
 ## Which tool to use
 
-Use the `gh` CLI (for example `gh issue create`, `gh issue view`, `gh issue comment`) with `--repo Hoangkim1301/xai_multimodel_conversation_explaination`. Run `gh auth status` first and confirm the active account is `Hoangkim1301`. The GitHub MCP tools are no longer the default because their token failed on branch listing and PR creation.
+Use the `gh` CLI (for example `gh issue create`, `gh issue view`, `gh issue comment`) with `--repo Hoangkim1301/xai_multimodal_conversation_explanation`. Run `gh auth status` first and confirm the active account is `Hoangkim1301`. The GitHub MCP tools are no longer the default because their token failed on branch listing and PR creation.
 
 ## Conventions (`gh` equivalents)
 

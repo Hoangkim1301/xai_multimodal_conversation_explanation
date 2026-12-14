@@ -6,8 +6,8 @@ A web app for asking questions about machine-learning classifiers in plain langu
 tabular, image or text model, and a tool-calling LLM answers by running SHAP, LIME, Grad-CAM or DiCE
 on it.
 
-[![Container images](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/actions/workflows/container-images.yml/badge.svg)](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/actions/workflows/container-images.yml)
-[![Quality & security](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/actions/workflows/quality-security.yml/badge.svg)](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/actions/workflows/quality-security.yml)
+[![Container images](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/container-images.yml/badge.svg)](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/container-images.yml)
+[![Quality & security](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/quality-security.yml/badge.svg)](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/quality-security.yml)
 
 [Quickstart](#quickstart) ·
 [Features](#features) ·
@@ -58,8 +58,8 @@ own guesses.
 ### 1. Install
 
 ```bash
-git clone https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination.git
-cd xai_multimodel_conversation_explaination
+git clone https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation.git
+cd xai_multimodal_conversation_explanation
 
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
@@ -302,7 +302,7 @@ the named volumes.**
 > [!IMPORTANT]
 > The stack is single-node and must run exactly **one** agent container. Horizontal scaling
 > requires the PostgreSQL/Redis work tracked in
-> [issue #81](https://github.com/Hoangkim1301/xai_multimodel_conversation_explaination/issues/81).
+> [issue #81](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/issues/81).
 
 See [docs/deployment.md](docs/deployment.md) for LLM setup, rollback, backups, staging, and
 hardening.
