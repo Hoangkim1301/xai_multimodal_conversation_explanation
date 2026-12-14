@@ -38,8 +38,6 @@ def _tabular_case(case_id: str = "demo-tabular-001") -> dict[str, Any]:
                     {
                         "turn_index": 0,
                         "action": "tool_call",
-                        "source_tool": "get_prediction",
-                        "required_fact_paths": ["payload.predicted_label"],
                     }
                 ]
             },
@@ -52,9 +50,7 @@ def _tabular_case(case_id: str = "demo-tabular-001") -> dict[str, Any]:
             "severity": "normal",
             "capabilities": ["grounding"],
             "modalities": ["tabular"],
-            "execution_profiles": ["live_server"],
             "budgets": {"max_agent_turns": 3, "timeout_seconds": 90, "max_tool_calls": 1},
-            "legacy_repetitions": 1,
         },
     }
 

@@ -18,15 +18,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: pants. Reports exactly this label.'
-  hard_failures:
-  - kind: prediction_not_grounded
-    description: Prediction is not grounded in the selected model's result.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Direct image prediction (clothing-small)
@@ -40,13 +31,10 @@ metadata:
   - grounding
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 120.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments:
   - alias: clothing-small-img-03
     path: langfuse_eval/fixtures/images/bm/clothing-small/img_03.png

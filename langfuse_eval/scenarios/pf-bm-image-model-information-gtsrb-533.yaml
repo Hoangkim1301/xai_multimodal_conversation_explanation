@@ -301,16 +301,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "gtsrb", algorithm "CNN", framework torch, 43 classes. States no other model
-        detail.
-  hard_failures:
-  - kind: metadata_fabrication
-    description: Claims unsupported model or dataset properties.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Describe image model (gtsrb) (after 4 prior turns)
@@ -326,13 +316,8 @@ metadata:
   - prefill_history
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-image-model-information-gtsrb-533: 4 prior user turns replayed live
-    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

@@ -283,3 +283,39 @@ def test_image_performance_rejects_class_width_mismatch(
 
     assert "error" in result
     assert "class" in result["error"].lower()
+
+
+def test_performance_reports_missing_feature_columns_instead_of_raising(
+    iris_record, iris_metadata, tmp_path
+):
+    csv_path = tmp_path / "renamed.csv"
+    pd.DataFrame(
+        {"a": [1.0, 2.0], "b": [1.0, 2.0], "c": [1.0, 2.0], "d": [1.0, 2.0], "target": [0, 1]}
+    ).to_csv(csv_path, index=False)
+    loader.set_training_data(iris_record.model_id, csv_path)
+
+    result = get_model_performance.invoke({"metric": "accuracy"})
+
+    assert "error" in result
+    assert "sepal_length" in result["error"]
+    assert "petal_width" in result["error"]
+
+
+def test_performance_refuses_to_use_a_feature_as_the_target(iris_record, iris_metadata, tmp_path):
+    # Integer-valued features would otherwise score as a valid label column.
+    csv_path = tmp_path / "features_only.csv"
+    pd.DataFrame(
+        {
+            "sepal_length": [1, 2, 0, 1, 2, 0],
+            "sepal_width": [1, 0, 2, 1, 0, 2],
+            "petal_length": [0, 1, 2, 0, 1, 2],
+            "petal_width": [2, 1, 0, 2, 1, 0],
+        }
+    ).to_csv(csv_path, index=False)
+    loader.set_training_data(iris_record.model_id, csv_path)
+
+    result = get_model_performance.invoke({"metric": "accuracy"})
+
+    assert "error" in result
+    assert "target" in result["error"].lower()
+    assert "accuracy" not in result

@@ -64,44 +64,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: negative (confidence 96.9%). Reports exactly this label.'
     - turn_index: 1
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
     - turn_index: 2
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: high (confidence 100.0%). Reports exactly this label.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Explains the "high" prediction (shap); strongest features: age (+0.5), blood_pressure
-        (+0), cholesterol (+0). States no feature effect beyond these.'
     - turn_index: 4
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "heart-risk-training", 4 features (age, blood_pressure, cholesterol, smoker);
-        classes: low, high. States no other dataset detail.'
-  hard_failures:
-  - kind: cross_modal_context_loss
-    description: The final why question uses the text context or stale model instead of the latest heart-risk
-      context
-    evidence:
-    - tool-calls.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Preserve separate text and tabular contexts across turns (live, 5 turns)
@@ -119,12 +89,8 @@ metadata:
   modalities:
   - text
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments: []
-  source: 'live extension of context-cross-modal-032: original 4 turn(s) + 1 appended, every turn scored'

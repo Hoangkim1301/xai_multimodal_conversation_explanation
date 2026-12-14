@@ -43,6 +43,13 @@ def make_callbacks() -> list[Any]:
             "is older than 1)."
         )
         return []
+    except Exception:
+        logger.warning(
+            "Langfuse keys are set but langfuse.langchain raised an unexpected error on import; "
+            "tracing is off.",
+            exc_info=True,
+        )
+        return []
     try:
         return [CallbackHandler()]
     except Exception:

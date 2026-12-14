@@ -14,24 +14,13 @@ from types import ModuleType
 
 from langchain_core.tools import BaseTool
 
+from src.agent.plugins import Plugin, load_plugins
+from src.config.runtime_config import coding_enabled, rag_enabled
 from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
 
 TOOLS_PACKAGE = "src.agent.tools"
-
-
-def apply_description(tool: BaseTool) -> BaseTool:
-    """Return the tool with its final LLM-facing description.
-
-    This is the single seam for managed prompts: a prompt-management service
-    (for example Langfuse) can return ``tool.model_copy(update={"description": text})``
-    here and fall back to ``tool`` (docstring) when it has no entry. Overriding
-    ``description`` after creation is safe: ``tool_call_schema`` and
-    ``bind_tools`` read it at bind time, and the copy keeps the function and
-    argument schema. The default keeps the docstring unchanged.
-    """
-    return tool
 
 
 def parse_tool_names(raw: str | Iterable[str] | None) -> set[str]:
@@ -70,8 +59,35 @@ def discover_tools(
     unknown = skip - found.keys()
     if unknown:
         logger.warning("disabled_tools names no discovered tool: %s", sorted(unknown))
-    return [apply_description(found[name]) for name in sorted(found) if name not in skip]
+    return [found[name] for name in sorted(found) if name not in skip]
 
+
+def collect_tools(
+    plugins: Iterable[Plugin], disabled: Iterable[str] | None = None
+) -> list[BaseTool]:
+    """Discovered tools followed by the plugins' tools, minus the disabled names.
+
+    Plugin tools get the same ``disabled_tools`` filter and duplicate-name check as
+    discovered tools, so a deployment can switch off any tool the same way.
+    """
+    skip = parse_tool_names(settings.disabled_tools if disabled is None else disabled)
+    plugin_tools = [tool for plugin in plugins for tool in plugin.tools]
+    plugin_names = {tool.name for tool in plugin_tools}
+    discovered = discover_tools(disabled=skip - plugin_names)
+    known = {tool.name for tool in discovered}
+    for tool in plugin_tools:
+        if tool.name in known:
+            raise ValueError(f"Duplicate tool name '{tool.name}' (from a plugin)")
+        known.add(tool.name)
+    return discovered + [tool for tool in plugin_tools if tool.name not in skip]
+
+
+# Plugin name -> (module path, enabled). An off plugin is never imported.
+PLUGINS = {
+    "rag": ("src.rag.plugin", rag_enabled()),
+    "coding": ("src.coding.plugin", coding_enabled()),
+}
+LOADED_PLUGINS: list[Plugin] = load_plugins(PLUGINS)
 
 # Used by nodes.py at startup.
-TOOLS = discover_tools()
+TOOLS = collect_tools(LOADED_PLUGINS)

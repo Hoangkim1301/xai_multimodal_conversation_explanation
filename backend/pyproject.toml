@@ -9,7 +9,6 @@ dependencies = [
     "openai>=1.0",
     "pydantic>=2.0",
     "langgraph>=1.2.0",
-    "langchain-ollama>=1.1.0",
     "langchain-openai>=1.2.1",
     "langchain>=1.3.1,<2",
     "langchain-core>=1.4.0",
@@ -25,6 +24,8 @@ dev = [
     "httpx>=0.27.0",
     "pytest-asyncio>=0.23.0",
     "ruff==0.16.7",
+    # Regression test for #258: the store runs inside a loop with blocking calls detected.
+    "blockbuster>=1.5,<2",
 ]
 tracing = [
     # Langfuse SDK v5 needs Python 3.11 or newer (on 3.10 the extra installs nothing),
@@ -48,6 +49,15 @@ xai = [
     "preshed<3.0.14",
 ]
 
+rag = [
+    # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.
+    # The store is plain psycopg (ticket #258); langchain-postgres is no longer a dependency.
+    "langchain-text-splitters>=1.2,<2",
+    "psycopg[binary]>=3.2",
+    # PDF text layer (RAG_PARSER=pdfplumber) and page rendering for the VLM parser.
+    "pdfplumber>=0.11",
+]
+
 [build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
@@ -63,6 +73,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "PERF"]
 "**/tests/**/*.py" = ["S101", "ASYNC240"]
 # These files contain prompt/schema runtime literals; E501 must not reflow their contents.
 "**/config/prompts.py" = ["E501"]
+"**/guards/l1_prompt.py" = ["E501"]
 "**/conv/function_spec.py" = ["E501"]
 # Title-generation prompt literals are runtime data; keep them as single logical lines.
 "**/api/routes/title.py" = ["E501"]
@@ -70,3 +81,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "PERF"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "rag_integration: needs Docker; builds and runs the rag-postgres image (skipped without Docker)",
+]

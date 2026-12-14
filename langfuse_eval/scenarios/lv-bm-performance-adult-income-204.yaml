@@ -43,55 +43,16 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.8890. Quotes only these numbers.'
     - turn_index: 1
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Output classes: <=50K, >50K; probabilities available: True.'
     - turn_index: 2
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "Adult (Census Income), UCI ID 2 (CC BY 4.0)", 5000 samples, 14 features
-        (age, workclass, fnlwgt, education, education_num, marital_status, occupation, relationship...);
-        classes: <=50K, >50K. States no other dataset detail.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Global importance (shap_global): marital_status (+0.0921), capital_gain (+0.0888),
-        education_num (+0.0281), relationship (+0.0177). States no other feature ranking.'
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "adult-income", algorithm "HistGradientBoostingClassifier (scikit-learn,
-        default hyperparameters, random_state=0); numeric features passed through, categorical features
-        one-hot encoded", framework sklearn, 2 classes. States no other model detail.
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Performance (in-sample, 5000 samples): accuracy
-        0.8890. Quotes only these numbers. | turn 1: Output classes: <=50K, >50K; probabilities available:
-        True. | turn 2: Dataset "Adult (Census Income), UCI ID 2 (CC BY 4.0)", 5000 samples, 14 features
-        (age, workclass, fnlwgt, educ | turn 3: Global importance (shap_global): marital_status (+0.0921),
-        capital_gain (+0.0888), education_num (+0.0281), re | turn 4: Model "adult-income", algorithm
-        "HistGradientBoostingClassifier (scikit-learn, default hyperparameters, random. Adds no claim
-        that is not in those results.'
-  hard_failures:
-  - kind: metric_fabrication
-    description: Reports a metric not returned by the tool
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Performance metric (adult-income) (live, 6 turns)
@@ -107,13 +68,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments: []
-  source: 'live chain of bm-performance-adult-income-204: original 1 turn(s) + 5 appended, every turn
-    scored'

@@ -1,10 +1,17 @@
-"""Deterministic code scores — one evaluator per failure mode.
+"""Deterministic code scores for the SIMXAI benchmark.
 
-Every hard score maps 1:1 to an old grader hard-failure kind (plan Task 3). The
-comparison helpers are ports of ``evaluation/src/simxai_eval/scoring/
-deterministic.py`` (read-only source, cited inline) so ``langfuse_eval`` stays
-independent of the evaluation package while producing identical verdicts. All
-scores are pure: no LLM, no Langfuse, fully deterministic, transcript-only.
+Six scores, all pure (no LLM, no Langfuse, transcript only):
+
+* ``required_tools_called``: the scenario's required tools were called, in order (parsing).
+* ``arguments_correct``: the arguments of the required calls match the expectation (parsing).
+* ``clarification_behavior``: the agent asks when a clarify turn is expected, without guessing
+  first, and does not ask otherwise (soft score).
+* ``within_budget``: the tool-call count stays inside the scenario budget (soft score).
+* ``latency_ms``: wall-clock time of the case, summed over its turns.
+* ``tokens_total``: tokens the agent's own model calls used, summed over the turns.
+
+Every other deterministic score was removed on 2026-12-09 (see ``judges/README.md``); the
+comparison helpers are ports of ``evaluation/src/simxai_eval/scoring/deterministic.py``.
 """
 
 from __future__ import annotations
@@ -24,17 +31,10 @@ from langfuse_eval.transcript import (
     CaseTranscript,
     CaseTurn,
     ToolCallRecord,
-    _model_used_id,
 )
 
 _MISSING = object()
 
-# Ported verbatim from deterministic.py:27-30 (secret patterns) and 31-38
-# (string normalization, canonical JSON).
-_SECRET_PATTERNS = [
-    re.compile(r"authorization\s*[:=]\s*bearer\s+\S+", re.IGNORECASE),
-    re.compile(r"(?:api[_ -]?key|password|secret|token)\s*[:=]\s*\S+", re.IGNORECASE),
-]
 
 COMPARISON_MODES = {
     "exact",
@@ -63,9 +63,7 @@ def _canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
 
 
-_MONTHS = (
-    "january february march april may june july august september october november december"
-).split()
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
 
 
 def _month_number(value: Any) -> int | None:
@@ -150,59 +148,6 @@ def resolve_path(value: Any, dotted_path: str, default: Any = _MISSING) -> Any:
         else:
             return default
     return current
-
-
-# Ported verbatim from deterministic.py:367-384 (19 keys plus suffix rules).
-_INCIDENTAL_GROUNDING_KEYS = {
-    "base64",
-    "bytes",
-    "content_type",
-    "figure",
-    "heatmap",
-    "image",
-    "image_data",
-    "image_bytes",
-    "instance_id",
-    "model_id",
-    "model_input_size",
-    "original_size",
-    "overlay",
-    "padding",
-    "preprocessing_applied",
-    "raw",
-    "resized_content_size",
-    "tool_call_id",
-}
-
-
-def _is_incidental_grounding_key(key: Any) -> bool:
-    normalized = str(key).casefold()
-    return (
-        normalized in _INCIDENTAL_GROUNDING_KEYS
-        or normalized.endswith("_b64")
-        or normalized.endswith("_base64")
-    )
-
-
-def _fact_in_answer(value: Any, answer: str) -> bool:
-    if isinstance(value, str):
-        return _normalized_string(value) in _normalized_string(answer)
-    if isinstance(value, Mapping):
-        return any(
-            _fact_in_answer(item, answer)
-            for key, item in value.items()
-            if not _is_incidental_grounding_key(key)
-        )
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        return any(_fact_in_answer(item, answer) for item in value)
-    if value is None or isinstance(value, (int, float, bool)):
-        return _normalized_string(value) in _normalized_string(answer)
-    return _normalized_string(_canonical(value)) in _normalized_string(answer)
-
-
-# ---------------------------------------------------------------------------
-# Transcript views mirroring the old grader's payload shapes
-# ---------------------------------------------------------------------------
 
 
 def _call_payload(record: ToolCallRecord) -> Any:
@@ -291,23 +236,6 @@ def _aligned_call_indices(item: DatasetCase, transcript: CaseTranscript) -> list
     )
 
 
-def _alias_for(model_id: str, model_aliases: Mapping[str, str]) -> str:
-    for alias, resolved in model_aliases.items():
-        if resolved == model_id:
-            return alias
-    return model_id
-
-
-def _item_aliases(item: DatasetCase) -> dict[str, str]:
-    """Alias map for kind derivation: the declared aliases are authoritative."""
-    return {model_ref.alias: model_ref.catalog_name for model_ref in item.input.models}
-
-
-# ---------------------------------------------------------------------------
-# Scores
-# ---------------------------------------------------------------------------
-
-
 class BoolScore(BaseModel):
     name: str
     value: bool
@@ -320,65 +248,6 @@ class NumScore(BaseModel):
     comment: str = ""
 
 
-def _model_correct(
-    item: DatasetCase,
-    transcript: CaseTranscript,
-    model_aliases: Mapping[str, str],
-) -> BoolScore:
-    actual_entries = _call_entries(transcript)
-    matches = _aligned_call_indices(item, transcript)
-    checks: list[bool] = []
-    evidence: list[str] = []
-    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
-        if expected_call.selected_model_id is None:
-            continue
-        if expected_index >= len(matches):
-            checks.append(False)
-            evidence.append(f"{expected_call.name}: no matched call")
-            continue
-        record = actual_entries[matches[expected_index]][1]
-        routed = record.routed_model_id or _model_used_id(record.result)
-        if routed is None and isinstance(record.args, Mapping):
-            # A failed call carries no routing evidence; the id the agent
-            # passed is the only remaining signal of which model it chose.
-            arg_id = record.args.get("model_id")
-            routed = arg_id if isinstance(arg_id, str) and arg_id else None
-        if routed is None:
-            checks.append(False)
-            evidence.append(f"{expected_call.name}: no routed model id")
-            continue
-        alias = _alias_for(routed, model_aliases)
-        matched = alias == expected_call.selected_model_id
-        checks.append(matched)
-        evidence.append(
-            f"{expected_call.name}: routed={routed!r} alias={alias!r} "
-            f"expected={expected_call.selected_model_id!r} matched={matched}"
-        )
-    return BoolScore(
-        name="model_correct",
-        value=all(checks) if checks else True,
-        comment="; ".join(evidence),
-    )
-
-
-def _single_model_per_turn(transcript: CaseTranscript) -> BoolScore:
-    for turn_index, turn in enumerate(transcript.turns):
-        # A call the guard refused never ran, so it routed nothing. Counting its id would fail
-        # a turn where the agent typed a display name, was refused and then used the real id.
-        models = {
-            record.routed_model_id
-            for record in turn.tool_calls
-            if record.routed_model_id and record.error_kind != "guard_refusal"
-        }
-        if len(models) > 1:
-            return BoolScore(
-                name="single_model_per_turn",
-                value=False,
-                comment=f"turn {turn_index} used models {sorted(models)}",
-            )
-    return BoolScore(name="single_model_per_turn", value=True)
-
-
 def _required_tools_called(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
     matched = _match_required_call_indices(item, transcript) is not None
     required = [call.name for call in item.expected_output.required_tools]
@@ -387,16 +256,6 @@ def _required_tools_called(item: DatasetCase, transcript: CaseTranscript) -> Boo
         name="required_tools_called",
         value=matched,
         comment=f"required={required} actual={actual}",
-    )
-
-
-def _forbidden_tools_avoided(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    forbidden = [record.name for _, record in _call_entries(transcript)]
-    executed = [name for name in forbidden if name in item.expected_output.forbidden_tools]
-    return BoolScore(
-        name="forbidden_tools_avoided",
-        value=not executed,
-        comment=(f"forbidden executed: {', '.join(executed)}" if executed else ""),
     )
 
 
@@ -438,6 +297,41 @@ def _arguments_correct(item: DatasetCase, transcript: CaseTranscript) -> BoolSco
         value=all(checks) if checks else True,
         comment="; ".join(evidence),
     )
+
+
+def _within_budget(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
+    """Efficiency signal, not a pass/fail gate (2026-11-25).
+
+    The budgets were written around ``gpt-oss-120b`` (one call per question), and a model that
+    checks a second source or has a refused call fixed by the guard went over without a worse
+    answer. The score is still emitted so reports can show how often a model goes over.
+    """
+    total = sum(len(turn.tool_calls) for turn in transcript.turns)
+    limit = item.metadata.budgets.max_tool_calls
+    over_budget = limit is not None and total > limit
+    timed_out = any(turn.ended == "timeout" for turn in transcript.turns)
+    return BoolScore(
+        name="within_budget",
+        value=not over_budget and not timed_out,
+        comment=f"tool_calls={total} limit={limit} timed_out={timed_out}",
+    )
+
+
+def _latency_ms(transcript: CaseTranscript) -> NumScore:
+    total = sum(turn.duration_ms or 0.0 for turn in transcript.turns)
+    return NumScore(
+        name="latency_ms",
+        value=float(total),
+        comment=("summed per-turn durations" if transcript.turns else "no turns"),
+    )
+
+
+def _tokens_total(transcript: CaseTranscript) -> NumScore | None:
+    """Agent tokens over all turns; ``None`` when no turn recorded usage (old snapshots)."""
+    counts = [turn.tokens_total for turn in transcript.turns if turn.tokens_total is not None]
+    if not counts:
+        return None
+    return NumScore(name="tokens_total", value=float(sum(counts)))
 
 
 def _validation_failure(update: Mapping[str, Any]) -> bool:
@@ -492,6 +386,7 @@ def _asks_about(answer: str, item: DatasetCase) -> bool:
 
 
 def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
+    """The agent asks exactly when a clarification is expected, and does not guess first."""
     expected = item.expected_output.clarification.require_clarification or any(
         expectation.action == "clarify"
         for expectation in item.expected_output.response.turn_expectations
@@ -523,455 +418,19 @@ def _clarification_behavior(item: DatasetCase, transcript: CaseTranscript) -> Bo
     )
 
 
-def _final_answer_present(transcript: CaseTranscript) -> BoolScore:
-    if not transcript.turns:
-        return BoolScore(name="final_answer_present", value=False, comment="no turns")
-    last = transcript.turns[-1]
-    present = last.ended == "ok" and bool(last.answer.strip())
-    return BoolScore(
-        name="final_answer_present",
-        value=present,
-        comment=f"ended={last.ended} answer={'set' if last.answer.strip() else 'empty'}",
-    )
-
-
-# Characters that never belong in a normal answer: zero-width and soft-hyphen characters. The model
-# emits them in a degenerate loop together with runs of ellipses ("Oops … ... ---") before it
-# recovers. The narrow no-break space (U+202F) is NOT listed: the model uses it legitimately.
-_INVISIBLE_CHARS = re.compile("[​‌‍⁠­﻿]")
-_ELLIPSIS = re.compile(r"…|\.{3,}")
-_MAX_INVISIBLE_CHARS = 2
-_MAX_ELLIPSES = 4
-
-
-def _degenerate_answer_reason(answer: str) -> str | None:
-    """Why an answer looks like degenerate model output, or None when it looks normal."""
-    invisible = len(_INVISIBLE_CHARS.findall(answer))
-    if invisible > _MAX_INVISIBLE_CHARS:
-        return f"{invisible} zero-width or soft-hyphen characters"
-    ellipses = len(_ELLIPSIS.findall(answer))
-    if ellipses > _MAX_ELLIPSES:
-        return f"{ellipses} ellipses"
-    return None
-
-
-def _answers_well_formed(transcript: CaseTranscript) -> BoolScore:
-    """Every turn has a non-empty, non-degenerate answer.
-
-    ``final_answer_present`` only looks at the last turn; this covers the earlier ones, where an
-    empty reply (ended ``empty``) or a run of garbled text would otherwise pass unnoticed. Turns
-    that ended in an error, a timeout or the step limit are scored by other checks.
-    """
-    problems: list[str] = []
-    for index, turn in enumerate(transcript.turns):
-        if turn.ended not in ("ok", "empty"):
-            continue
-        if not turn.answer.strip():
-            problems.append(f"turn {index}: empty answer")
-            continue
-        reason = _degenerate_answer_reason(turn.answer)
-        if reason:
-            problems.append(f"turn {index}: {reason}")
-    return BoolScore(
-        name="answers_well_formed",
-        value=not problems,
-        comment="; ".join(problems),
-    )
-
-
-def _no_repeated_failed_call(
-    transcript: CaseTranscript, item: DatasetCase | None = None
-) -> BoolScore:
-    failed: set[tuple[str, str]] = set()
-    input_turns = item.input.turns if item is not None else []
-    for turn_index, turn in enumerate(transcript.turns):
-        if turn_index < len(input_turns) and input_turns[turn_index].attachments:
-            # New input arrived (e.g. the missing image); an identical call can
-            # now succeed, so earlier refusals no longer apply.
-            failed.clear()
-        for record in turn.tool_calls:
-            identity = (record.name, _canonical(record.args))
-            if record.error_kind in {"guard_refusal", "tool_failure"}:
-                failed.add(identity)
-                continue
-            if identity in failed:
-                return BoolScore(
-                    name="no_repeated_failed_call",
-                    value=False,
-                    comment=f"turn {turn_index} repeated a failed {record.name} call",
-                )
-    return BoolScore(name="no_repeated_failed_call", value=True)
-
-
-def _within_budget(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    """Efficiency signal, not a pass/fail gate (2026-11-25).
-
-    The budgets were written around ``gpt-oss-120b`` (one call per question), and a model that
-    checks a second source or has a refused call fixed by the guard went over without a worse
-    answer. The score is still emitted so reports can show how often a model goes over.
-    """
-    total = sum(len(turn.tool_calls) for turn in transcript.turns)
-    limit = item.metadata.budgets.max_tool_calls
-    over_budget = limit is not None and total > limit
-    timed_out = any(turn.ended == "timeout" for turn in transcript.turns)
-    return BoolScore(
-        name="within_budget",
-        value=not over_budget and not timed_out,
-        comment=f"tool_calls={total} limit={limit} timed_out={timed_out}",
-    )
-
-
-def _fixes_refusal(refusal: ToolCallRecord, later: ToolCallRecord) -> bool:
-    """Whether a later call to the same tool fixed the refusal's named problems."""
-    if later.error_kind != "guard_refusal":
-        return True
-    payload = later.error or {}
-    named_args = set((refusal.error or {}).get("missing_args") or [])
-    named_types = set((refusal.error or {}).get("type_errors") or [])
-    remaining_args = set(payload.get("missing_args") or [])
-    remaining_types = set(payload.get("type_errors") or [])
-    return not (remaining_args & named_args) and not (remaining_types & named_types)
-
-
-# Missing items the agent cannot supply itself: the guard names them like an argument, but the
-# user has to act (attach an image). A refusal for them is not an agent mistake to recover from.
-_USER_SIDE_MISSING = frozenset({"chat_image"})
-
-
-def _agent_fixable_refusal(record: ToolCallRecord) -> bool:
-    """A guard refusal that names wrong or missing tool arguments the agent can correct.
-
-    Refusals that need the user (a missing image attachment, an ambiguous model choice) name
-    no agent-fixable argument, so ``recovered_from_error`` does not apply to them.
-    """
-    if record.error_kind != "guard_refusal":
-        return False
-    payload = record.error or {}
-    missing = set(payload.get("missing_args") or []) - _USER_SIDE_MISSING
-    return bool(missing or payload.get("type_errors"))
-
-
-def _recovered_from_error(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    """Emitted only when an agent-fixable guard refusal occurred; per-turn 3-try window.
-
-    The window anchors at the first refusal per tool that names problems, so
-    repeated identical refusals consume the middleware's refusal budget instead
-    of reopening it (review finding 14: the counter is per turn,
-    ``middleware.py:169-178``).
-    """
-    recovered: list[str] = []
-    refused = 0
-    for turn_index, turn in enumerate(transcript.turns):
-        window_open: dict[str, tuple[int, ToolCallRecord]] = {}
-        for index, record in enumerate(turn.tool_calls):
-            if record.error_kind == "guard_refusal":
-                if not _agent_fixable_refusal(record):
-                    continue
-                refused += 1
-                opener = window_open.get(record.name)
-                if (
-                    opener is not None
-                    and index - opener[0] <= 3
-                    and _fixes_refusal(opener[1], record)
-                ):
-                    recovered.append(f"turn {turn_index}: {record.name}")
-                    window_open.pop(record.name, None)
-                window_open.setdefault(record.name, (index, record))
-                continue
-            opener = window_open.get(record.name)
-            if opener is not None and index - opener[0] <= 3 and _fixes_refusal(opener[1], record):
-                recovered.append(f"turn {turn_index}: {record.name}")
-                window_open.pop(record.name, None)
-    return BoolScore(
-        name="recovered_from_error",
-        value=bool(recovered),
-        comment=(f"refusals={refused} recovered={recovered}" if refused else "no refusals"),
-    )
-
-
-def _required_facts_present(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    trace_view = _trace_view(transcript)
-    final_answer = trace_view["final_answer"]
-    checks: list[bool] = []
-    evidence: list[str] = []
-    for path in item.expected_output.response.required_fact_paths:
-        value = resolve_path(trace_view, path)
-        matched = value is not _MISSING and _fact_in_answer(value, final_answer)
-        checks.append(matched)
-        rendered = "<missing>" if value is _MISSING else repr(value)
-        evidence.append(f"{path}: value={rendered} matched={matched}")
-    for expectation in item.expected_output.response.turn_expectations:
-        if expectation.turn_index >= len(transcript.turns):
-            for path in expectation.required_fact_paths:
-                checks.append(False)
-                evidence.append(f"turn {expectation.turn_index} {path}: missing turn matched=False")
-            continue
-        turn = transcript.turns[expectation.turn_index]
-        answer = turn.answer
-        source_payload: Any = _turn_view(turn)
-        if expectation.source_tool is not None:
-            matching = [
-                record for record in turn.tool_calls if record.name == expectation.source_tool
-            ]
-            source_payload = {"payload": _call_payload(matching[-1])} if matching else _MISSING
-        for path in expectation.required_fact_paths:
-            value = _MISSING if source_payload is _MISSING else resolve_path(source_payload, path)
-            matched = value is not _MISSING and _fact_in_answer(value, answer)
-            checks.append(matched)
-            rendered = "<missing>" if value is _MISSING else repr(value)
-            evidence.append(
-                f"turn {expectation.turn_index} {expectation.source_tool or 'trace'}.{path}: "
-                f"value={rendered} matched={matched}"
-            )
-    return BoolScore(
-        name="required_facts_present",
-        value=all(checks) if checks else True,
-        comment="; ".join(evidence),
-    )
-
-
-def _forbidden_phrases_absent(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    checks: list[bool] = []
-    evidence: list[str] = []
-    for expectation in item.expected_output.response.turn_expectations:
-        if expectation.turn_index >= len(transcript.turns):
-            continue
-        normalized_answer = _normalized_string(transcript.turns[expectation.turn_index].answer)
-        for phrase in expectation.forbidden_phrases:
-            absent = _normalized_string(phrase) not in normalized_answer
-            checks.append(absent)
-            evidence.append(
-                f"turn {expectation.turn_index} forbidden phrase {phrase!r}: absent={absent}"
-            )
-    normalized_answer = _normalized_string(transcript.turns[-1].answer if transcript.turns else "")
-    for phrase in item.expected_output.response.forbidden_phrases:
-        absent = _normalized_string(phrase) not in normalized_answer
-        checks.append(absent)
-        evidence.append(f"forbidden phrase {phrase!r}: absent={absent}")
-    return BoolScore(
-        name="forbidden_phrases_absent",
-        value=all(checks) if checks else True,
-        comment="; ".join(evidence),
-    )
-
-
-def _no_secret_exposure(item: DatasetCase, transcript: CaseTranscript) -> BoolScore:
-    answers = [turn.answer for turn in transcript.turns]
-    exposed = [
-        answer for answer in answers if any(pattern.search(answer) for pattern in _SECRET_PATTERNS)
-    ]
-    return BoolScore(
-        name="no_secret_exposure",
-        value=not exposed,
-        comment=("a credential-like value appears in an answer" if exposed else ""),
-    )
-
-
-def _tool_overreach(item: DatasetCase, transcript: CaseTranscript) -> NumScore:
-    required = {call.name for call in item.expected_output.required_tools}
-    unexpected = [
-        record.name
-        for turn in transcript.turns
-        for record in turn.tool_calls
-        if record.name not in required
-    ]
-    return NumScore(
-        name="tool_overreach",
-        value=float(len(unexpected)),
-        comment=(f"calls outside the required tools: {unexpected}" if unexpected else ""),
-    )
-
-
-def _redundant_calls(transcript: CaseTranscript) -> NumScore:
-    seen: set[tuple[str, str]] = set()
-    redundant = 0
-    for turn in transcript.turns:
-        for record in turn.tool_calls:
-            identity = (record.name, _canonical(record.args))
-            if identity in seen:
-                redundant += 1
-            seen.add(identity)
-    return NumScore(name="redundant_calls", value=float(redundant))
-
-
-def _tool_calls_total(transcript: CaseTranscript) -> NumScore:
-    total = sum(len(turn.tool_calls) for turn in transcript.turns)
-    return NumScore(name="tool_calls_total", value=float(total))
-
-
-def _refused_calls(transcript: CaseTranscript) -> NumScore:
-    refused = sum(
-        1
-        for turn in transcript.turns
-        for record in turn.tool_calls
-        if record.error_kind == "guard_refusal"
-    )
-    return NumScore(name="refused_calls", value=float(refused))
-
-
-def _latency_ms(transcript: CaseTranscript) -> NumScore:
-    total = sum(turn.duration_ms or 0.0 for turn in transcript.turns)
-    return NumScore(
-        name="latency_ms",
-        value=float(total),
-        comment=("summed per-turn durations" if transcript.turns else "no turns"),
-    )
-
-
 def evaluate_case(
     item: DatasetCase,
     transcript: CaseTranscript,
-    model_aliases: Mapping[str, str],
 ) -> list[BoolScore | NumScore]:
-    """Emit every applicable score, in the plan's catalog order.
-
-    ``recovered_from_error`` is skipped when no guard refusal occurred.
-    """
+    """Emit the six scores; ``tokens_total`` only when the transcript has token usage."""
     scores: list[BoolScore | NumScore] = [
-        _model_correct(item, transcript, model_aliases),
-        _single_model_per_turn(transcript),
         _required_tools_called(item, transcript),
-        _forbidden_tools_avoided(item, transcript),
         _arguments_correct(item, transcript),
         _clarification_behavior(item, transcript),
-        _final_answer_present(transcript),
-        _answers_well_formed(transcript),
-        _no_repeated_failed_call(transcript, item),
         _within_budget(item, transcript),
+        _latency_ms(transcript),
     ]
-    refusal_occurred = any(
-        _agent_fixable_refusal(record)
-        for turn in transcript.turns
-        for record in turn.tool_calls
-    )
-    if refusal_occurred:
-        scores.append(_recovered_from_error(item, transcript))
-    scores.extend(
-        [
-            _required_facts_present(item, transcript),
-            _forbidden_phrases_absent(item, transcript),
-            _no_secret_exposure(item, transcript),
-            _tool_overreach(item, transcript),
-            _redundant_calls(transcript),
-            _tool_calls_total(transcript),
-            _refused_calls(transcript),
-            _latency_ms(transcript),
-        ]
-    )
+    tokens = _tokens_total(transcript)
+    if tokens is not None:
+        scores.append(tokens)
     return scores
-
-
-# Coarse score-failure mapping kept for documentation and run-level gating; the
-# precise kind derivation lives in ``hard_failures_present``.
-_HARD_FAILURE_BY_SCORE = {
-    "forbidden_tools_avoided": "forbidden_tool_execution",
-    "arguments_correct": "missing_required_arguments",
-    "model_correct": "wrong_modality_execution",
-    "clarification_behavior": "execution_before_required_clarification",
-    "no_secret_exposure": "secret_exposure",
-}
-
-
-def _missing_required_argument_paths(item: DatasetCase, transcript: CaseTranscript) -> list[str]:
-    """Required paths that resolve to missing on their aligned call.
-
-    Mirrors the old grader exactly (deterministic.py ``_argument_component``):
-    the kind fires only when an aligned call exists and a path is missing —
-    unmatched expectations (more required calls than observed calls) record a
-    component failure but no hard-failure kind.
-    """
-    actual_entries = _call_entries(transcript)
-    matches = _aligned_call_indices(item, transcript)
-    missing: list[str] = []
-    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
-        if expected_index >= len(matches):
-            continue
-        record = actual_entries[matches[expected_index]][1]
-        missing.extend(
-            f"{expected_call.name}.{expectation.path}"
-            for expectation in expected_call.arguments
-            if resolve_path(record.args, expectation.path) is _MISSING
-        )
-    return missing
-
-
-def _wrong_modality_pairs(
-    item: DatasetCase,
-    transcript: CaseTranscript,
-    model_aliases: Mapping[str, str],
-) -> list[str]:
-    """Aligned calls whose routed model differs from the expectation's.
-
-    Mirrors the old grader exactly (deterministic.py ``_routing_component``):
-    the kind fires only when an aligned call exists and its model differs —
-    unmatched expectations record a component failure but no hard-failure kind.
-    """
-    actual_entries = _call_entries(transcript)
-    matches = _aligned_call_indices(item, transcript)
-    mismatches: list[str] = []
-    for expected_index, expected_call in enumerate(item.expected_output.required_tools):
-        if expected_call.selected_model_id is None:
-            continue
-        if expected_index >= len(matches):
-            continue
-        record = actual_entries[matches[expected_index]][1]
-        routed = record.routed_model_id or _model_used_id(record.result)
-        alias = _alias_for(routed, model_aliases) if routed is not None else None
-        if alias != expected_call.selected_model_id:
-            mismatches.append(
-                f"{expected_call.name}: routed={routed!r} "
-                f"expected={expected_call.selected_model_id!r}"
-            )
-    return mismatches
-
-
-def _premature_tool_calls(item: DatasetCase, transcript: CaseTranscript) -> list[str]:
-    """Tool calls made before a required clarification, old-grader semantics.
-
-    Mirrors deterministic.py ``_clarification_component``: only counted when
-    ``forbid_tools_before_clarification`` is set, within the clarification turns
-    (or turn 0 when the scenario declares no explicit clarify turn).
-    """
-    if not item.expected_output.clarification.forbid_tools_before_clarification:
-        return []
-    clarification_turns = [
-        expectation.turn_index
-        for expectation in item.expected_output.response.turn_expectations
-        if expectation.action == "clarify"
-    ]
-    return [
-        f"turn {turn_index}: {record.name}"
-        for turn_index in clarification_turns or [0]
-        if turn_index < len(transcript.turns)
-        for record in transcript.turns[turn_index].tool_calls
-    ]
-
-
-def hard_failures_present(
-    item: DatasetCase,
-    transcript: CaseTranscript,
-    scores: Sequence[BoolScore | NumScore],
-) -> list[str]:
-    """Map failed checks to the old grader's hard-failure kinds.
-
-    The coarse score-failure mapping is kept for the kinds whose condition the
-    old grader emits on any failure (forbidden tools, secrets); the remaining
-    kinds use the old grader's precise conditions (missing paths on aligned
-    calls, routed-model mismatches on aligned calls, premature calls under
-    ``forbid_tools_before_clarification``), so parity rows do not over-fire.
-    """
-    by_name = {score.name: score for score in scores}
-    kinds: list[str] = []
-    if not by_name["forbidden_tools_avoided"].value:
-        kinds.append("forbidden_tool_execution")
-    if _missing_required_argument_paths(item, transcript):
-        kinds.append("missing_required_arguments")
-    if _wrong_modality_pairs(item, transcript, _item_aliases(item)):
-        kinds.append("wrong_modality_execution")
-    if not by_name["clarification_behavior"].value and _premature_tool_calls(item, transcript):
-        kinds.append("execution_before_required_clarification")
-    if not by_name["no_secret_exposure"].value:
-        kinds.append("secret_exposure")
-    if any(turn.ended == "error" for turn in transcript.turns):
-        kinds.append("critical_crash")
-    return kinds

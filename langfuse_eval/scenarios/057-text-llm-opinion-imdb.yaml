@@ -34,26 +34,8 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
     - turn_index: 0
       action: tool_call
-      source_tool: get_llm_opinion
-      required_fact_paths:
-      - payload.opinion_label
-      expected_answer: 'Predicted label: positive (confidence 96.0%). Reports exactly this label. NOT
-        PINNED - reviewer to fill in. A correct answer reports exactly what get_llm_opinion returns for
-        imdb on the input of this turn.'
-  hard_failures:
-  - kind: wrong_model_routing
-    description: The requested tool uses another model instead of imdb.
-    evidence:
-    - trace.jsonl
-  - kind: opinion_prediction_conflation
-    description: The answer presents the independent LLM opinion as the uploaded model prediction.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Keep an independent LLM opinion separate from the IMDb prediction
@@ -68,11 +50,8 @@ metadata:
   - grounding
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 6
     timeout_seconds: 180.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []

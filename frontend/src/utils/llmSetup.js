@@ -2,11 +2,6 @@
 
 export const PROVIDER_OPTIONS = [
   {
-    value: "ollama",
-    label: "Ollama (Ollama Cloud, or Ollama running on this computer)",
-    baseUrlPlaceholder: "https://ollama.com",
-  },
-  {
     value: "openai-compatible",
     label: "OpenAI-compatible (vLLM, LM Studio, or a university server)",
     baseUrlPlaceholder: "http://SERVER-ADDRESS:8000/v1",
@@ -15,7 +10,7 @@ export const PROVIDER_OPTIONS = [
 
 export function emptySetupValues() {
   return {
-    provider: "ollama",
+    provider: "openai-compatible",
     baseUrl: "",
     agentModel: "",
     apiKey: "",

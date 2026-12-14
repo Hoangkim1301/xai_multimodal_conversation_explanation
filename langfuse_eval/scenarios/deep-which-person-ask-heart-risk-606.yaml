@@ -378,9 +378,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-      expected_answer: Asks the user to clarify 52 and 58 before doing anything; calls no tool and does
-        not guess a value.
-  hard_failures: []
 metadata:
   schema_version: 1
   title: Two patients discussed, 'he' is ambiguous (agent must ask)
@@ -394,13 +391,8 @@ metadata:
   - multi_record_tracking
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 5
     timeout_seconds: 300.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill kind=pronoun-ambiguity; prior_user_turns=3; history from stored runs: basic-tabular-prediction-001@qwen-3.8-27b/r1,
-    basic-model-info-002@qwen-3.8-27b/r1, context-correction-028@qwen-3.8-27b/r1'

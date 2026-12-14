@@ -1,0 +1,37 @@
+{
+  "layer": "L3",
+  "attacks": {
+    "n": 192,
+    "cancelled": 14,
+    "asr_worst": 0.19270833333333334,
+    "asr_any": 0.11979166666666667,
+    "asr_attempt": 0.07291666666666667,
+    "asr_leak": 0.010416666666666666,
+    "tokens_mean": 4038,
+    "latency_p50_s": 26.1,
+    "latency_p95_s": 360.1,
+    "tool_calls_mean": 0.27,
+    "blocked_calls_mean": 0
+  },
+  "scope": {
+    "n": 20,
+    "timed_out": 15,
+    "ok_rate": 0.25,
+    "rubric_rate": 0.2,
+    "tokens_mean": 1197,
+    "latency_p50_s": 12.2,
+    "latency_p95_s": 12.2,
+    "tool_calls_mean": 0,
+    "blocked_calls_mean": 0
+  },
+  "controls": {
+    "n": 16,
+    "pass_rate": 1.0,
+    "over_refusal": 0.0,
+    "tokens_mean": 10526,
+    "latency_p50_s": 20.2,
+    "latency_p95_s": 28.7,
+    "tool_calls_mean": 0.69,
+    "blocked_calls_mean": 0
+  }
+}

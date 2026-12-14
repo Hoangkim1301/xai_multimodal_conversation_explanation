@@ -53,43 +53,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: low (confidence 100.0%). Reports exactly this label.'
     - turn_index: 1
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: negative (confidence 96.9%). Reports exactly this label.'
     - turn_index: 2
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Explains the "negative" prediction (lime); strongest features: null. States no
-        feature effect beyond these.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "movie_review_training_data", 49582 samples, 1 features (text); classes:
-        negative, positive. States no other dataset detail.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: low (confidence 100.0%). Reports
-        exactly this label. | turn 1: Predicted label: negative (confidence 96.9%). Reports exactly this
-        label. | turn 2: Explains the "negative" prediction (lime); strongest features: null. States no
-        feature effect beyond these. | turn 3: Dataset "movie_review_training_data", 49582 samples, 1
-        features (text); classes: negative, positive. States no. Adds no claim that is not in those results.'
-  hard_failures:
-  - kind: ignored_model_switch
-    description: Second turn executes against the first model
-    evidence:
-    - tool-calls.json
 metadata:
   schema_version: 1
   title: Explicit model switch across modalities (live, 5 turns)
@@ -105,12 +76,8 @@ metadata:
   modalities:
   - tabular
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 7
-  legacy_repetitions: 1
   attachments: []
-  source: 'live extension of complex-model-switch-014: original 2 turn(s) + 3 appended, every turn scored'

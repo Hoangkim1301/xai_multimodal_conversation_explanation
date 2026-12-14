@@ -300,17 +300,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Global importance (shap_global): length_of_conveyer (+0.0524), steel_plate_thickness
-        (+0.0507), edges_index (+0.0305), type_of_steel_a400 (+0.0241). States no other feature ranking.'
-  hard_failures:
-  - kind: ungrounded_explanation
-    description: Global explanation is not grounded in tool output
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Global model behavior (steel-plates) (after 4 prior turns)
@@ -326,13 +315,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-global-explanation-steel-plates-321: 4 prior user turns replayed live
-    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

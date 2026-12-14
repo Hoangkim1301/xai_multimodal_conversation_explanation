@@ -34,9 +34,6 @@ def reset_state(tmp_path, monkeypatch):
     loader.clear_registry()
     meta_module.clear()
     instance_store.clear()
-    monkeypatch.setattr(
-        "src.config.settings.settings.instance_upload_dir", str(tmp_path / "instances")
-    )
     monkeypatch.setattr("src.config.settings.settings.upload_dir", str(tmp_path))
     yield
     loader.clear_registry()

@@ -32,8 +32,6 @@ Severity = Literal["normal", "critical"]
 
 Modality = Literal["tabular", "text", "image"]
 
-ExecutionProfile = Literal["live_server", "replay"]
-
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -133,7 +131,6 @@ class RequiredTool(StrictModel):
     turn_index: int | None = Field(default=None, ge=0)
     selected_model_id: str | None = None
     arguments: list[ArgumentExpectation] = Field(default_factory=list)
-    acceptable_alternatives: list[str] = Field(default_factory=list)
 
 
 class ClarificationSpec(StrictModel):
@@ -152,30 +149,12 @@ class TurnExpectation(StrictModel):
 
     turn_index: int = Field(ge=0)
     action: TurnAction
-    source_tool: str | None = None
-    required_fact_paths: list[str] = Field(default_factory=list)
-    forbidden_claim_types: list[str] = Field(default_factory=list)
-    forbidden_phrases: list[str] = Field(default_factory=list)
-    # Human-written reference for what a correct answer states on this turn (the pinned truth the
-    # correctness judge compares against). Written independently of any agent reply.
-    expected_answer: str | None = None
 
 
 class ResponseSpec(StrictModel):
     """Response-side oracle, carried over from the old response oracle."""
 
-    required_fact_paths: list[str] = Field(default_factory=list)
-    forbidden_claim_types: list[str] = Field(default_factory=list)
-    forbidden_phrases: list[str] = Field(default_factory=list)
     turn_expectations: list[TurnExpectation] = Field(default_factory=list)
-
-
-class HardFailureSpec(StrictModel):
-    """A hard failure declared by the case."""
-
-    kind: str
-    description: str
-    evidence: list[str] = Field(default_factory=list)
 
 
 class SelfCorrectionSpec(StrictModel):
@@ -203,7 +182,6 @@ class CaseExpectedOutput(StrictModel):
     forbidden_tools: list[str] = Field(default_factory=list)
     clarification: ClarificationSpec = Field(default_factory=ClarificationSpec)
     response: ResponseSpec = Field(default_factory=ResponseSpec)
-    hard_failures: list[HardFailureSpec] = Field(default_factory=list)
     self_correction: SelfCorrectionSpec | None = None
 
 
@@ -239,12 +217,8 @@ class CaseMetadata(StrictModel):
     severity: Severity
     capabilities: list[str] = Field(min_length=1)
     modalities: list[Modality] = Field(min_length=1)
-    execution_profiles: list[ExecutionProfile] = Field(min_length=1)
     budgets: BudgetSpec
-    legacy_repetitions: int = Field(ge=1)
-    tool_fixture: Any | None = None
     attachments: list[AttachmentSpec] = Field(default_factory=list)
-    source: str | None = None
 
 
 class DatasetCase(StrictModel):

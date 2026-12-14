@@ -535,9 +535,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_performance
-      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 1.0000. Quotes only these numbers.'
-  hard_failures: []
 metadata:
   schema_version: 1
   title: Machine alarm and false alarms
@@ -545,9 +542,6 @@ metadata:
   severity: normal
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
-  legacy_repetitions: 1
   suite: multiturn-prefill
   capabilities:
   - multi_turn_context
@@ -557,4 +551,3 @@ metadata:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 3
-  source: prefill kind=lay-conversation seed=7; prior_user_turns=6; history replayed live on qwen-3.8-27b

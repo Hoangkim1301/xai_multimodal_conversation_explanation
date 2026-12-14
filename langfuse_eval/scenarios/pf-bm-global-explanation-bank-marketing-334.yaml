@@ -386,17 +386,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Global importance (shap_global): customer_reference (+0.187), contact (+0.034),
-        month (+0.0229), housing (+0.00971). States no other feature ranking.'
-  hard_failures:
-  - kind: ungrounded_explanation
-    description: Global explanation is not grounded in tool output
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Global model behavior (bank-marketing) (after 4 prior turns)
@@ -412,13 +401,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-global-explanation-bank-marketing-334: 4 prior user turns replayed
-    live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

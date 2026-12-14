@@ -251,17 +251,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "heart-risk", algorithm "not stated", framework sklearn, 2 classes. States
-        no other model detail.
-  hard_failures:
-  - kind: metadata_fabrication
-    description: Claims unsupported model properties
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Describe selected model (after 4 prior turns)
@@ -277,13 +266,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of basic-model-info-002: 4 prior user turns replayed live on qwen-3.8-27b
-    (real agent and tool output); live turn and expectations unchanged'

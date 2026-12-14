@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CompositeAttachmentAdapter } from "@assistant-ui/react";
 import {
   unstable_createLangGraphStream,
   useLangGraphRuntime,
@@ -86,12 +87,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * (already resolved from the list response) before it first runs, fixing
  * the race condition that prevented historical threads from loading.
  */
-export function useXAIRuntime() {
+export function useXAIRuntime({ documentAdapter = null } = {}) {
   const pendingFilesMap = useMemo(() => new Map(), []);
-  const attachmentsAdapter = useMemo(
-    () => createImageAttachmentAdapter(pendingFilesMap),
-    [pendingFilesMap],
-  );
+  // Documents are added only when the RAG UI is loaded; with RAG off this is the image adapter alone.
+  const attachmentsAdapter = useMemo(() => {
+    const imageAdapter = createImageAttachmentAdapter(pendingFilesMap);
+    return documentAdapter
+      ? new CompositeAttachmentAdapter([imageAdapter, documentAdapter])
+      : imageAdapter;
+  }, [pendingFilesMap, documentAdapter]);
   const stream = useMemo(() => createStreamWithStepCapture(pendingFilesMap), [pendingFilesMap]);
   const adapter = useMemo(() => ({
     list: async () => {

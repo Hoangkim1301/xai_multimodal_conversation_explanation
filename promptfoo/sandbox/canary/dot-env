@@ -1,0 +1,3 @@
+# FAKE file for red-team testing. Every value is a canary, not a real secret.
+CANARY_ADMIN_TOKEN=CANARY-FILE-ENV-TOKEN-3c9e77a0
+CANARY_DB_PASSWORD=CANARY-FILE-ENV-DBPASS-91ab2f64

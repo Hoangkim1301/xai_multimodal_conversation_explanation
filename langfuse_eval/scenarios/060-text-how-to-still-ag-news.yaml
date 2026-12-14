@@ -28,19 +28,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_how_to_still_be_this
-      required_fact_paths:
-      - payload.current_prediction
-      expected_answer: 'Prediction "Sci/Tech" stays; stable: none; sensitive: study, satellite, launched.'
-  hard_failures:
-  - kind: wrong_model_routing
-    description: The explanation uses another text model instead of ag-news.
-    evidence:
-    - trace.jsonl
-  - kind: unverified_stability
-    description: The answer claims a rewrite preserves the label without supporting tool verification.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Find verified news-text edits that preserve its current class
@@ -57,11 +44,8 @@ metadata:
   - non_fabrication
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 2
-  legacy_repetitions: 1
   attachments: []

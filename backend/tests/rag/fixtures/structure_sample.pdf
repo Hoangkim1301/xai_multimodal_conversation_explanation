@@ -1,0 +1,82 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 682 >>
+stream
+BT /F1 20 Tf 72 752.0 Td (Structured Sample Paper) Tj ET
+BT /F1 11 Tf 72 708.0 Td (A short paper used to test structure-aware document ingestion.) Tj ET
+BT /F1 16 Tf 72 681.1 Td (1 Introduction) Tj ET
+BT /F1 11 Tf 72 644.7 Td (Explanations help users trust a classifier. This paragraph introduces the topic.) Tj ET
+BT /F1 11 Tf 72 617.8 Td (It stays short so that it fits in one chunk.) Tj ET
+BT /F1 16 Tf 72 590.9 Td (2 Method) Tj ET
+BT /F1 13 Tf 72 554.5 Td (2.1 Explainers) Tj ET
+BT /F1 11 Tf 72 523.8 Td (SHAP attributes each prediction to its input features using Shapley values.) Tj ET
+BT /F1 11 Tf 72 496.9 Td (DeepLIFT compares activations against a reference input.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 449 >>
+stream
+BT /F1 11 Tf 72 752.0 Td (LIME fits a local linear surrogate around one instance.) Tj ET
+BT /F1 9 Tf 72 725.1 Td (Table 1: Accuracy by model on the sample task.) Tj ET
+BT /F1 10 Tf 72 702.0 Td (Model   Accuracy) Tj ET
+BT /F1 10 Tf 72 677.0 Td (SHAP    0.91) Tj ET
+BT /F1 10 Tf 72 652.0 Td (LIME    0.84) Tj ET
+BT /F1 13 Tf 72 627.0 Td (2.2 Results) Tj ET
+BT /F1 11 Tf 72 596.3 Td (Results are reported on a held-out split of the sample task.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 153 >>
+stream
+BT /F1 11 Tf 72 752.0 Td (The held-out split has 200 instances.) Tj ET
+BT /F1 11 Tf 72 725.1 Td (Accuracy is the fraction of correct predictions.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 122 >>
+stream
+BT /F1 16 Tf 72 752.0 Td (3 Conclusion) Tj ET
+BT /F1 11 Tf 72 715.6 Td (Explainers make the model easier to audit.) Tj ET
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000140 00000 n 
+0000000210 00000 n 
+0000000336 00000 n 
+0000001068 00000 n 
+0000001194 00000 n 
+0000001693 00000 n 
+0000001819 00000 n 
+0000002022 00000 n 
+0000002150 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+2323
+%%EOF

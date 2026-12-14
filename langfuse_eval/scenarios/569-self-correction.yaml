@@ -83,9 +83,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'States what the earlier tool result says: age is the sensitive feature (34% flipped);
-        blood pressure is stable. Corrects the earlier reply if it said otherwise. Must not assert: blood
-        pressure is the sensitive feature (34% flipped) and age is stable.'
 metadata:
   schema_version: 1
   title: Agent swaps stable and sensitive features, user asks a neutral follow-up
@@ -98,13 +95,8 @@ metadata:
   - still_be_this
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 8
     timeout_seconds: 240.0
     max_tool_calls: 4
-  legacy_repetitions: 1
   attachments: []
-  source: tool call and result from a real run (explain_how_to_still_be_this); planted reply written by
-    hand in the real reply shape

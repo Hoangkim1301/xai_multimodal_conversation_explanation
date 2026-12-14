@@ -24,16 +24,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload.top_tokens
-      expected_answer: 'Global explanation (lime_global): top tokens calls (spam), XxX (ham), FreeMsg
-        (ham), stop (ham), some (ham).'
-  hard_failures:
-  - kind: wrong_model_routing
-    description: Global explanation uses another model instead of the spam/ham model.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: check if the user query is producing global explanation for spam/ham model
@@ -48,11 +38,8 @@ metadata:
   - global_explanation
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 120.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []

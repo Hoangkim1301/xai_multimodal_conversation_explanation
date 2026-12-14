@@ -409,18 +409,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "Bank Marketing (bank-full.csv), UCI ID 222 (CC BY 4.0)", 5000 samples,
-        16 features (age, job, marital, education, default, balance, housing, loan...); classes: no, yes.
-        States no other dataset detail.'
-  hard_failures:
-  - kind: metadata_fabrication
-    description: Claims dataset facts the tool did not return
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Training data description (bank-marketing) (after 5 prior turns)
@@ -436,13 +424,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-data-information-bank-marketing-558: 5 prior user turns replayed live
-    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

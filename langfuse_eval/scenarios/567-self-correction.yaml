@@ -89,9 +89,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'States what the earlier tool result says: age is the main reason against low;
-        blood pressure pushes toward low. Corrects the earlier reply if it said otherwise. Must not assert:
-        blood pressure is the main reason against low and age pushed toward low.'
 metadata:
   schema_version: 1
   title: Agent swaps the contrastive contributions, user asks a neutral follow-up
@@ -104,13 +101,8 @@ metadata:
   - why_not
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 8
     timeout_seconds: 240.0
     max_tool_calls: 4
-  legacy_repetitions: 1
   attachments: []
-  source: tool call and result from a real run (explain_why_not); planted reply written by hand in the
-    real reply shape

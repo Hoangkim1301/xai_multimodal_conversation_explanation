@@ -18,7 +18,7 @@ function initialValues(status) {
     return emptySetupValues();
   }
   return {
-    provider: status.provider ?? "ollama",
+    provider: status.provider ?? "openai-compatible",
     baseUrl: status.base_url ?? "",
     agentModel: status.agent_model ?? "",
     apiKey: "",
@@ -40,7 +40,6 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
 
   const keyAlreadySaved = Boolean(status?.api_key_set && status.provider === values.provider);
   const option = providerOption(values.provider);
-  const isOllama = values.provider === "ollama";
 
   function update(field, value) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -143,19 +142,10 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
               autoComplete="off"
             />
             {fieldErrors.baseUrl && <p className={ERROR_CLASS}>{fieldErrors.baseUrl}</p>}
-            {isOllama && (
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Ollama on this computer: use <code>http://host.docker.internal:11434</code>. Ollama
-                must listen on all interfaces (<code>OLLAMA_HOST=0.0.0.0</code>). On Linux, the
-                container also needs <code>--add-host=host.docker.internal:host-gateway</code>.
-              </p>
-            )}
-            {!isOllama && (
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                vLLM must listen on all interfaces (<code>--host 0.0.0.0</code>). Leave the API key
-                empty unless the server was started with <code>--api-key</code>.
-              </p>
-            )}
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              vLLM must listen on all interfaces (<code>--host 0.0.0.0</code>). Leave the API key
+              empty unless the server was started with <code>--api-key</code>.
+            </p>
           </div>
 
           <div>
@@ -166,7 +156,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
               id="llm-model"
               type="text"
               value={values.agentModel}
-              placeholder={isOllama ? "llama3.1" : "the name the server reports"}
+              placeholder="the name the server reports"
               onChange={(event) => update("agentModel", event.target.value)}
               className={INPUT_CLASS}
               disabled={saving}

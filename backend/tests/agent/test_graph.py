@@ -7,6 +7,7 @@ registered Iris model.
 
 import json
 import pickle
+from types import SimpleNamespace
 
 import pytest
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -262,6 +263,9 @@ class _RecordingChatModel(ScriptedChatModel):
 class _ImagePath:
     def read_bytes(self) -> bytes:
         return b"image-bytes"
+
+    def stat(self):
+        return SimpleNamespace(st_mtime_ns=1, st_size=len(b"image-bytes"))
 
 
 def _attach_image_to(monkeypatch, thread_id: str) -> list[str]:

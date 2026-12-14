@@ -1,6 +1,7 @@
-"""LLM opinion tool â€” optional second view for text/tabular instances."""
+"""LLM opinion tool — optional second view for text/tabular instances."""
 
 import json
+import math
 import re
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -9,11 +10,9 @@ from langchain_core.tools import tool
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import message_content_to_text
 from src.agent.model_context import resolve_model
-from src.agent.tools.prediction.inputs import (
-    coerce_tabular_instance,
-    normalize_tabular_instance,
-)
+from src.agent.tools.prediction.inputs import missing_feature_names, prepare_tabular_instance
 from src.models import metadata as meta_module
+from src.models.loader import ModelRecord
 
 _SUPPORTED_MODALITIES = {"tabular", "text"}
 _CONFIDENCE_LEVELS = {"low", "medium", "high", "unknown"}
@@ -43,41 +42,33 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
                 f"got '{record.model_type}'."
             )
         }
-
     if record.modality not in _SUPPORTED_MODALITIES:
         return {"error": "LLM opinion is only supported for tabular and text models."}
-
     if record.modality == "tabular" and record.model_type not in {"classifier", "regressor"}:
         return {"error": f"Unsupported tabular model type for LLM opinion: '{record.model_type}'."}
 
     model_meta = meta_module.get(record.model_id)
-    if record.modality == "tabular":
-        instance = normalize_tabular_instance(instance, record)
-        instance = coerce_tabular_instance(instance, record)
-
-        if model_meta and model_meta.dataset.feature_specs:
-            expected = {f.name for f in model_meta.dataset.feature_specs}
-            provided = set(instance.keys())
-            missing = expected - provided
-            missing.discard("instance_id")
-            if missing:
-                return {"error": f"Missing required features: {sorted(missing)}"}
-
     text_input = None
-    if record.modality == "text":
-        text_input = _extract_text_instance(instance)
-        if text_input is None:
+    if record.modality == "tabular":
+        instance = prepare_tabular_instance(instance, record)
+        missing = missing_feature_names(instance, record)
+        if missing:
+            return {"error": f"Missing required features: {missing}"}
+    else:
+        text_input = instance.get("text")
+        if not text_input or not str(text_input).strip():
             return {"error": "Please provide text to classify in instance['text']."}
+        text_input = str(text_input)
 
     try:
         llm = create_llm().with_config({"tags": ["nostream"]})
         response = llm.invoke(_build_messages(record, instance, model_meta, text_input))
         text = message_content_to_text(getattr(response, "content", response))
         payload = _parse_json_payload(text)
+        error = _validate_payload(payload, record)
     except Exception as exc:
         return {"error": f"LLM opinion failed: {exc}"}
 
-    error = _validate_payload(payload, record)
     if error is not None:
         return {"error": error}
 
@@ -87,7 +78,7 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
         "confidence_level": payload["confidence_level"],
         "rationale": payload["rationale"],
         "alternatives": payload.get("alternatives", []),
-        "warning": ("LLM opinion only. This is not the uploaded model's prediction."),
+        "warning": "LLM opinion only. This is not the uploaded model's prediction.",
         "model_id": record.model_id,
         "modality": record.modality,
         "model_type": record.model_type,
@@ -95,16 +86,20 @@ def get_llm_opinion(instance: dict, model_id: str | None = None) -> dict:
     }
 
 
-def _build_messages(record, instance: dict, model_meta, text_input: str | None):
+def _build_messages(
+    record: ModelRecord, instance: dict, model_meta, text_input: str | None
+) -> list:
     classes = ", ".join(record.classes or [])
-    feature_specs = []
-    if model_meta and model_meta.dataset.feature_specs:
-        feature_specs = [f"{spec.name} ({spec.dtype})" for spec in model_meta.dataset.feature_specs]
+    feature_schema = []
+    if model_meta:
+        feature_schema = [
+            f"{spec.name} ({spec.dtype})" for spec in model_meta.dataset.feature_specs
+        ]
 
     instance_summary = (
         json.dumps(instance, ensure_ascii=True, sort_keys=True)
         if record.modality == "tabular"
-        else text_input or ""
+        else text_input
     )
 
     system = (
@@ -119,14 +114,14 @@ def _build_messages(record, instance: dict, model_meta, text_input: str | None):
     )
     if classes:
         system += f" Available classes: {classes}."
-    if feature_specs:
-        system += f" Feature schema: {', '.join(feature_specs)}."
+    if feature_schema:
+        system += f" Feature schema: {', '.join(feature_schema)}."
 
     user = {
         "modality": record.modality,
         "instance": instance_summary,
         "available_classes": record.classes or [],
-        "dataset_name": getattr(model_meta.dataset, "name", None) if model_meta else None,
+        "dataset_name": model_meta.dataset.name if model_meta else None,
     }
     return [
         SystemMessage(content=system),
@@ -134,21 +129,8 @@ def _build_messages(record, instance: dict, model_meta, text_input: str | None):
     ]
 
 
-def _extract_text_instance(instance) -> str | None:
-    text = instance.get("text") if isinstance(instance, dict) else str(instance)
-    if not text or not str(text).strip():
-        return None
-    return str(text)
-
-
-def _parse_json_payload(content) -> dict:
-    if isinstance(content, dict):
-        return content
-
-    if content is None:
-        raise ValueError("Empty LLM response.")
-
-    text = str(content).strip()
+def _parse_json_payload(text: str):
+    text = text.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text)
@@ -162,7 +144,10 @@ def _parse_json_payload(content) -> dict:
         raise
 
 
-def _validate_payload(payload: dict, record) -> str | None:
+def _validate_payload(payload, record: ModelRecord) -> str | None:
+    if not isinstance(payload, dict):
+        return "LLM response must be a JSON object."
+
     required = ["opinion_label", "confidence_level", "rationale"]
     missing = [key for key in required if key not in payload]
     if missing:
@@ -183,10 +168,13 @@ def _validate_payload(payload: dict, record) -> str | None:
         if "opinion_value" not in payload:
             return "LLM response for a regressor must include a numeric opinion_value."
         try:
-            payload["opinion_value"] = float(payload["opinion_value"])
-        except (TypeError, ValueError):
+            opinion_value = float(payload["opinion_value"])
+        except (TypeError, ValueError, OverflowError):
             return "LLM response opinion_value must be numeric for regressors."
-        payload["opinion_label"] = str(payload["opinion_value"])
+        if not math.isfinite(opinion_value):
+            return "LLM response opinion_value must be a finite number."
+        payload["opinion_value"] = opinion_value
+        payload["opinion_label"] = str(opinion_value)
 
     alternatives = payload.get("alternatives", [])
     if alternatives is not None and not isinstance(alternatives, list):
@@ -194,11 +182,14 @@ def _validate_payload(payload: dict, record) -> str | None:
 
     payload["confidence_level"] = confidence
     payload["alternatives"] = [str(item) for item in alternatives] if alternatives else []
-    if "opinion_value" in payload and payload["opinion_value"] is not None:
+    if payload.get("opinion_value") is not None:
         try:
-            payload["opinion_value"] = float(payload["opinion_value"])
-        except (TypeError, ValueError):
-            payload["opinion_value"] = None
+            opinion_value = float(payload["opinion_value"])
+        except (TypeError, ValueError, OverflowError):
+            opinion_value = None
+        if opinion_value is not None and not math.isfinite(opinion_value):
+            return "LLM response opinion_value must be a finite number."
+        payload["opinion_value"] = opinion_value
     payload["opinion_label"] = str(payload["opinion_label"])
     payload["rationale"] = str(payload["rationale"]).strip()
     return None

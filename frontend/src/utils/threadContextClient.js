@@ -1,3 +1,5 @@
+import { scopeForThread } from "../lib/modelScope.js";
+
 /**
  * Wraps the LangGraph SDK client so every `runs.stream` call carries the run
  * context `{ thread_id }`. The backend reads it as `runtime.context.thread_id`
@@ -10,21 +12,31 @@
  * LangGraph Server rejects a run that sets both `config.configurable` and `context`;
  * do not set `runConfig.configurable` on the runtime.
  *
+ * The context also carries `available_model_ids` when the user limited the models the agent may
+ * use (an empty list turns every model off); without a limit the key is left out, so every
+ * registered model is available. The scope is chosen before a chat's first message and fixed
+ * for that chat (`lib/modelScope.js`).
+ *
  * It also sets run metadata `langfuse_session_id` to the thread id, so Langfuse groups
  * each chat conversation into one session (the documented LangChain/LangGraph key).
  */
 export function withThreadContext(client) {
   return {
     runs: {
-      stream: (threadId, assistantId, payload) =>
-        client.runs.stream(threadId, assistantId, {
+      stream: (threadId, assistantId, payload) => {
+        const scope = scopeForThread(threadId);
+        return client.runs.stream(threadId, assistantId, {
           ...payload,
-          context: { thread_id: threadId },
+          context: {
+            thread_id: threadId,
+            ...(scope === null ? {} : { available_model_ids: scope }),
+          },
           metadata: {
             ...payload?.metadata,
             langfuse_session_id: threadId,
           },
-        }),
+        });
+      },
     },
   };
 }

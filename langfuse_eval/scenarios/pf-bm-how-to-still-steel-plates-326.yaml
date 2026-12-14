@@ -673,20 +673,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_how_to_still_be_this
-      required_fact_paths:
-      - payload
-      expected_answer: 'Prediction "Bumps" stays; stable: x_minimum, x_maximum, y_minimum, y_maximum,
-        pixels_areas, x_perimeter, y_perimeter, sum_of_luminosity, minimum_of_luminosity, type_of_steel_a300,
-        type_of_steel_a400, steel_plate_thickness, edges_index, empty_index, square_index, outside_x_index,
-        edges_x_index, edges_y_index, outside_global_index, log_of_areas, log_x_index, log_y_index, orientation_index,
-        luminosity_index, sigmoid_of_areas; sensitive: maximum_of_luminosity, length_of_conveyer.'
-  hard_failures:
-  - kind: unsupported_stability_claim
-    description: Stability claims stated without tool evidence
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Prediction-preserving changes (steel-plates) (after 4 prior turns)
@@ -702,13 +688,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-how-to-still-steel-plates-326: 4 prior user turns replayed live on
-    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

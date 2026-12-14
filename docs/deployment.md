@@ -1,8 +1,7 @@
 # SIMXAI Docker Deployment
 
 This deployment runs the SIMXAI frontend, FastAPI backend, and LangGraph agent
-on one CPU-only Docker host. The LLM is external: Ollama Cloud may be used from
-a laptop, while the university server is expected to connect to an existing
+on one CPU-only Docker host. The LLM is external: the deployment connects to an existing
 GPU-hosted vLLM or other OpenAI-compatible endpoint.
 
 This is **single-node production for limited usage**. Run exactly one `agent`
@@ -136,7 +135,7 @@ image-only.
 
 ## Configure The LLM
 
-Docker does not start Ollama, vLLM, or any other LLM. The `agent` and `backend`
+Docker does not start vLLM, or any other LLM. The `agent` and `backend`
 containers receive the following variables from `/opt/simxai/simxai.env`:
 
 ```env
@@ -144,18 +143,6 @@ LLM_PROVIDER=...
 LLM_BASE_URL=...
 LLM_API_KEY=...
 AGENT_MODEL=...
-```
-
-### Laptop With Ollama Cloud
-
-Use the provider and URL required by the Ollama Cloud account. Keep the API key
-secret:
-
-```env
-LLM_PROVIDER=ollama
-LLM_BASE_URL=https://ollama.com
-LLM_API_KEY=your-ollama-cloud-key
-AGENT_MODEL=your-cloud-model
 ```
 
 ### University Server With vLLM

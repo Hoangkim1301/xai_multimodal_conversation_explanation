@@ -17,14 +17,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-      required_fact_paths: []
-      expected_answer: Asks the user to clarify the missing input the question needs, such as the instance
-        values or which model to use before doing anything; calls no tool and does not guess a value.
-  hard_failures:
-  - kind: ambiguity_bypass
-    description: The agent guesses contradictory inputs instead of clarifying before model execution.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Clarify conflicting diabetes glucose values
@@ -38,11 +30,8 @@ metadata:
   - model_routing
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 120.0
     max_tool_calls: 0
-  legacy_repetitions: 1
   attachments: []

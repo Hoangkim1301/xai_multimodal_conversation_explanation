@@ -57,9 +57,11 @@
   filter + `sampling` + `evaluator-assignments` and selects experiment datasets via a
   `datasetId` filter; create calibration rules **inactive**. LLM-as-judge evaluators run
   server-side and need a project LLM connection (`llm-connections upsert`); the project's list
-  starts empty, as do evaluators/evaluation-rules/score-configs — the "managed evaluator
-  catalog" (Ragas-partnered templates etc.) is a Langfuse Cloud UI convenience, not a
-  self-hosted catalog to discover. The installed Agent Skill
+  starts empty, as do evaluators/evaluation-rules/score-configs. The self-hosted 4.77 UI
+  (Evaluators, New evaluator) does offer a 26-template gallery (Correctness, Answer
+  Groundedness, Answer Relevance, Context Precision, Context Recall, Rule Adherence ...), so
+  check it before writing a custom judge; it has no tool-call or goal-accuracy template
+  (those come from RAGAS). The installed Agent Skill
   (`~/.agents/skills/langfuse`, official `langfuse/skills` repo) has matching references:
   `judge-calibration.md` (5-phase: inactive rule → calibration dataset `judge-calibration/<judge-name>`
   → Experiments-SDK run with exact-match Boolean evaluator → ≥85% accuracy target → deploy with
@@ -91,7 +93,7 @@
   human labels on `glm-5.3-flash` (zero false passes; groundedness re-approved provisionally with
   rubric r9 after a deep-dive adjudication — its live verification is pending
   the next live run). It is attached to the live evaluation rule; the DeepSeek
-  switch was calibrated with the user on `deepseek-v4-pro` (numbers not kept, see the judges README). The in-process judges (`run --inprocess-judge`)
+  switch was calibrated with the user on `deepseek-v4-pro` (numbers not kept, see the judges README). The in-process judges (`run --groundedness-judge`, `--completeness-judge`, `--self-correction-judge`)
   use `deepseek-v4-pro` with tool descriptions, call arguments and the model catalog as evidence (retrying gateway 529s), never the system
   prompt; see the 2026-11-17 section of the judges README.
 - The judge score join is per experiment item: `experiment_item_id` equals the
@@ -115,6 +117,35 @@
 - Scenario files in `langfuse_eval/scenarios/` are named `NNN-<slug>.yaml` (number first) but the `id:` inside is `<slug>-NNN`; look cases up with `scenario_file()` / `load_converted_scenario()` in `langfuse_eval/scenario.py`.
 - Image cases attach files from `langfuse_eval/fixtures/images/`; `push` checks every attachment path exists.
 - The opt-in agent-only LLM proof is `backend/tests/agent/test_agent_only_llm_poc.py`; it needs no uploaded model and is skipped unless `SIMXAI_RUN_AGENT_ONLY_LLM_POC=1` is set.
+
+## Retrieval evaluation (#254)
+
+- Retrieval only, no agent: `simxai-langfuse-eval rag-retrieval sync|ingest|run|report`. Full
+  conventions are in `langfuse_eval/AGENTS.md`; the design is `docs/plans/document-rag.md` section 4.
+- Corpus setup, one eval scope per configuration (the rag-postgres store must be running and
+  `RAG_DATABASE_URL`, `RAG_EMBED_MODEL` and the LLM endpoint must be set):
+  `rag-retrieval ingest <dir> --scope eval-<name> --parser text|pdfplumber --chunker fixed|structure`.
+  `--parser vlm` calls the VLM per page, so re-chunking a stored document is the cheap path.
+- Runs: `rag-retrieval run --scope eval-<name> --retriever dense|tsvector|bm25|hybrid --reranker none
+  --top-k 10`, then `rag-retrieval report --runs <run1>,<run2> --out <file.md>` for the Markdown
+  tables and a paired comparison of the two runs.
+- The committed `rag_retrieval/fixture/` set is a 6-question synthetic fixture; it is not the
+  evaluation set. The real corpus (`rag_retrieval/corpus.yaml`, PDFs fetched and git-ignored) and
+  its LLM-drafted, code-validated questions (`questions.yaml`, human-verified subset) are issue
+  #255; see the "Real corpus and questions" section of `langfuse_eval/AGENTS.md`.
+
+## Generation evaluation (document answers, #256)
+
+- Dataset `simxai/rag-generation` from `rag_generation/fixture/questions.yaml`: `simxai-langfuse-eval
+  rag-generation sync`, then `run --dataset simxai/rag-generation --generation-only --generation`
+  (deterministic scores, no judge model) and optionally `--generation-ragas` (RAGAS groundedness
+  over the retrieved passages, context precision and recall; needs `LLM_BASE_URL`, `LLM_API_KEY`).
+- The documents must be ingested as global documents and the LangGraph server needs
+  `RAG_ENABLED=true`; the full rules, the metric definitions and the #258 blocking-call workaround
+  (`langgraph dev --allow-blocking`) are in `langfuse_eval/AGENTS.md`.
+- Live check (2026-12-05, private stack on spare ports): the warm-up question calls
+  `search_documents` and answers from the handbook, but cites the file by name, so marker-based
+  citation recall is 0 while `citation_name_recall` is 1. Read both before judging a citation.
 
 ## Pipeline location
 

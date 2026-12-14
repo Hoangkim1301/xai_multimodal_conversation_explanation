@@ -45,13 +45,17 @@ class RunnerClient:
         api: Any,
         graph: Any,
         assistant_id: str = "xai_agent",
+        prompt_label: str | None = None,
     ) -> None:
         """``api`` is an object exposing ``get_models``/``upload_instance``/
         ``delete_thread_instance`` (``FastApiClient``); ``graph`` is the
-        LangGraph SDK client."""
+        LangGraph SDK client. ``prompt_label`` selects the Langfuse version of the agent's
+        system prompt for every run (run context ``prompt_label``); ``None`` keeps
+        ``production``."""
         self._api = api
         self._graph = graph
         self._assistant_id = assistant_id
+        self._prompt_label = prompt_label
 
     async def aclose(self) -> None:
         close = getattr(self._api, "aclose", None)
@@ -109,20 +113,33 @@ class RunnerClient:
         await self._graph.threads.delete(thread_id)
 
     def runs_stream(
-        self, thread_id: str, text: str, *, metadata: dict[str, Any] | None = None
+        self,
+        thread_id: str,
+        text: str,
+        *,
+        metadata: dict[str, Any] | None = None,
+        available_model_ids: list[str] | None = None,
     ) -> AsyncIterator[Any]:
         """The real SSE path; the runner consumes it for timing only.
 
         ``metadata`` carries the run labels (``langfuse_session_id`` becomes the
         Langfuse Session; ``langfuse_tags`` the trace tags), verified in the
         Plan 1 spikes.
+
+        ``available_model_ids`` limits the models the agent can see and use in this run (run
+        context ``available_model_ids``); ``None`` leaves every registered model available.
         """
+        context: dict[str, Any] = {"thread_id": thread_id}
+        if available_model_ids is not None:
+            context["available_model_ids"] = list(available_model_ids)
+        if self._prompt_label:
+            context["prompt_label"] = self._prompt_label
         stream = self._graph.runs.stream(
             thread_id,
             self._assistant_id,
             input={"messages": [{"role": "human", "content": text}]},
             stream_mode=["messages", "updates", "custom"],
-            context={"thread_id": thread_id},
+            context=context,
             **({"metadata": metadata} if metadata else {}),
         )
         return stream

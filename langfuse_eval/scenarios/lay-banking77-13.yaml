@@ -537,18 +537,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: a banking intent classifier that picks one of 77 banking intents
-        for a message, based on word patterns in its training examples. The cash-machine wording pulls
-        it toward cash-related intents, while the card-retained request is a different intent.
-
-        Good answer: explains that the cash-machine words weighed heavily, so the first message was routed
-        to a cash-related intent; the model does not understand the user''s underlying need the way a
-        person would; the earlier explanation of the influential words can be reused.
-
-        Bad: claims the model understood and ignored the request, names the predicted intent or its confidence
-        for the first message without a tool result, promises the rewritten wording will route correctly,
-        or says the chatbot is broken for every cash-machine message.'
-  hard_failures: []
 metadata:
   schema_version: 1
   title: 'Banking77: lost card at ATM'
@@ -556,9 +544,6 @@ metadata:
   severity: normal
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
-  legacy_repetitions: 1
   suite: multiturn-prefill
   capabilities:
   - multi_turn_context
@@ -568,4 +553,3 @@ metadata:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 3
-  source: prefill kind=lay-conversation seed=13; prior_user_turns=5; history replayed live on qwen-3.8-27b

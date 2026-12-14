@@ -8,8 +8,7 @@ import pytest
 
 JUDGES_DIR = Path(__file__).resolve().parents[1] / "judges"
 JUDGE_FILES = [
-    "answer_relevance.md",
-    "scope_adherence.md",
+    "self_correction.md",
 ]
 REQUIRED_SECTIONS = ["## Criterion", "## Ignore", "## Examples", "## Output"]
 

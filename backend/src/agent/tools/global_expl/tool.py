@@ -1,8 +1,10 @@
 """get_global_explanation tool — modality-aware dispatch."""
 
+import pandas as pd
 from langchain_core.tools import tool
 from src.agent.model_context import resolve_model
-from src.models import metadata as meta_module
+from src.agent.tools._common import metadata_feature_names
+from src.models.loader import ModelRecord
 from src.xai.image import ImageExplainer
 from src.xai.tabular import TabularExplainer
 from src.xai.text import TextExplainer
@@ -29,66 +31,58 @@ def get_global_explanation(model_id: str | None = None) -> dict:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     if record.modality == "image":
-        explainer = ImageExplainer()
-
-        if record.training_data_path is None:
-            return {
-                "error": (
-                    "Training data required for global image explanation. "
-                    "Upload via POST /upload/training-data."
-                )
-            }
-
-        try:
-            from src.xai.image_training import load_image_training_data
-
-            training_data = load_image_training_data(
-                record.training_data_path,
-                record.preprocessing or {},
-                classes=record.classes,
-            )
-        except Exception as exc:
-            return {"error": f"Failed to read training data CSV: {exc}"}
-
-        samples = (
-            training_data.inputs[index : index + 1] for index in range(training_data.sample_count)
-        )
-        return explainer.global_explain(record.model, samples)
-
+        return _global_image(record)
     if record.modality == "text":
-        explainer = TextExplainer()
+        return _global_text(record)
+    return _global_tabular(record)
 
-        if record.training_data_path is None:
-            return {
-                "error": (
-                    "Training data required for global text explanation. "
-                    "Upload via POST /upload/training-data."
-                )
-            }
 
-        try:
-            import pandas as pd
-
-            df = pd.read_csv(record.training_data_path)
-            text_col = df.columns[0]
-            training_data = df[text_col].tolist()
-        except Exception as exc:
-            return {"error": f"Failed to read training data CSV: {exc}"}
-
-        return explainer.global_explain(record.model, training_data)
-
-    # tabular / unknown
+def _global_image(record: ModelRecord) -> dict:
     if record.training_data_path is None:
-        # Try feature_importances_ fallback
-        if hasattr(record.model, "feature_importances_"):
-            model_meta = meta_module.get(record.model_id)
-            feature_names = (
-                [f.name for f in model_meta.dataset.feature_specs]
-                if model_meta and model_meta.dataset.feature_specs
-                else None
+        return {
+            "error": (
+                "Training data required for global image explanation. "
+                "Upload via POST /upload/training-data."
             )
-            explainer = TabularExplainer()
-            return explainer._feature_importance_fallback(record.model, feature_names)
+        }
+    try:
+        from src.xai.image_training import load_image_training_data
+
+        training_data = load_image_training_data(
+            record.training_data_path,
+            record.preprocessing or {},
+            classes=record.classes,
+        )
+    except Exception as exc:
+        return {"error": f"Failed to read training data CSV: {exc}"}
+
+    samples = (
+        training_data.inputs[index : index + 1] for index in range(training_data.sample_count)
+    )
+    return ImageExplainer().global_explain(record.model, samples)
+
+
+def _global_text(record: ModelRecord) -> dict:
+    if record.training_data_path is None:
+        return {
+            "error": (
+                "Training data required for global text explanation. "
+                "Upload via POST /upload/training-data."
+            )
+        }
+    try:
+        df = pd.read_csv(record.training_data_path)
+        corpus = df[df.columns[0]].tolist()
+    except Exception as exc:
+        return {"error": f"Failed to read training data CSV: {exc}"}
+    return TextExplainer().global_explain(record.model, corpus)
+
+
+def _global_tabular(record: ModelRecord) -> dict:
+    feature_names = metadata_feature_names(record)
+    if record.training_data_path is None:
+        if hasattr(record.model, "feature_importances_"):
+            return TabularExplainer()._feature_importance_fallback(record.model, feature_names)
         return {
             "error": (
                 "Training data required for global explanation. "
@@ -96,24 +90,13 @@ def get_global_explanation(model_id: str | None = None) -> dict:
             )
         }
 
-    import pandas as pd
-
-    model_meta = meta_module.get(record.model_id)
-    feature_names = (
-        [f.name for f in model_meta.dataset.feature_specs]
-        if model_meta and model_meta.dataset.feature_specs
-        else None
-    )
-
     try:
         df = pd.read_csv(record.training_data_path)
-
-        X = df[feature_names] if feature_names else df  # keep DataFrame, do NOT use .values
+        # Keep a DataFrame: pipelines that select columns by name fail on a bare ndarray.
+        X = df[feature_names] if feature_names else df
     except Exception as exc:
         return {"error": f"Failed to read training data CSV: {exc}"}
-
-    explainer = TabularExplainer()
-    return explainer.global_explain(record.model, X, feature_names=feature_names)
+    return TabularExplainer().global_explain(record.model, X, feature_names=feature_names)
 
 
 __all__ = ["get_global_explanation"]

@@ -4,6 +4,9 @@ from langchain_core.tools import tool
 from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 
+# Keep large model cards out of the chat context. The UI links to the complete file.
+_MODEL_CARD_LIMIT = 8000
+
 
 @tool(parse_docstring=True)
 def get_model_information(model_id: str | None = None) -> dict:
@@ -20,7 +23,7 @@ def get_model_information(model_id: str | None = None) -> dict:
         return {"error": "No model loaded. Please upload a .pkl classifier first."}
 
     model_meta = meta_module.get(record.model_id)
-    card = model_meta.model_card if model_meta else None
+    specs = model_meta.dataset.feature_specs if model_meta else []
     result = {
         "name": model_meta.name if model_meta else "Unknown",
         "algorithm": model_meta.algorithm if model_meta else record.framework,
@@ -30,22 +33,14 @@ def get_model_information(model_id: str | None = None) -> dict:
         "n_classes": record.n_classes,
         "classes": record.classes,
         "framework": record.framework,
-        "feature_count": (
-            len(model_meta.dataset.feature_specs)
-            if model_meta and model_meta.dataset.feature_specs
-            else 0
-        ),
-        "features": (
-            [{"name": f.name, "dtype": f.dtype} for f in model_meta.dataset.feature_specs]
-            if model_meta and model_meta.dataset.feature_specs
-            else []
-        ),
+        "feature_count": len(specs),
+        "features": [{"name": f.name, "dtype": f.dtype} for f in specs],
         "model_id": record.model_id,
     }
+    card = model_meta.model_card if model_meta else None
     if card:
-        # Keep large model cards out of the chat context. The UI links to the complete file.
-        result["model_card"] = card[:8000]
-        result["model_card_truncated"] = len(card) > 8000
+        result["model_card"] = card[:_MODEL_CARD_LIMIT]
+        result["model_card_truncated"] = len(card) > _MODEL_CARD_LIMIT
     return result
 
 

@@ -279,6 +279,16 @@ The model upload modal supports optional CSV training-data upload:
 - The model upload form has an explicit image-classifier mode so `.pkl` image classifiers can provide the same contract as `.pt` models. Image mode collects target height/width, color mode, padding value, and optional channel normalization; dimensions are serialized as `[height, width]`.
 - Image result cards share `PreprocessingNotice` and prefer `original_overlay_b64` when the backend projects an explanation back to source-image coordinates. They must still label model-input-space visuals when projection is unavailable.
 
+### Model availability (agent scope)
+
+- `components/Upload/ModelList.jsx` has an All / None control and a checkbox per model. The choice is
+  a user preference in `lib/modelScope.js` (localStorage `simxai.availableModelIds`; `null` = all,
+  `[]` = none, else the ID list; pure helpers in `utils/modelScope.js`). The list edits a draft for
+  NEW chats: the user chooses before a chat's first message, and `scopeForThread()` saves the draft
+  for that chat on its first run (localStorage `simxai.threadModelScopes`). Later edits never change
+  an existing chat (accepted simplification). `withThreadContext()` sends the chat's scope as
+  `available_model_ids` (key omitted for `null`); the backend limits the agent's catalog to it.
+
 ### Persistent Per-Chat Image Attachment
 
 - The image attachment is chat state, not an AssistantUI message attachment: use
@@ -295,3 +305,10 @@ The model upload modal supports optional CSV training-data upload:
   LangGraph thread. Propagate cleanup errors so the chat is retained when the
   attachment cannot be safely removed.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
+
+### Document RAG UI (`components/Rag/`, optional plugin)
+
+- Loaded only when the backend mounts the RAG routes. `App.jsx` calls `checkRagAvailable()` (`services/api.js`: 404 or non-JSON means off) and then `import("./components/Rag/index.js")`. Never import anything from `components/Rag/` statically from `App.jsx`, the runtime hook or the composer. With RAG off, the Rag chunk is never requested (check the network tab).
+- Document attachments use `CompositeAttachmentAdapter` (exported by `@assistant-ui/react` 0.14, not `react-langgraph`) next to the image adapter, passed as `useXAIRuntime({ documentAdapter })`. `add()` uploads with `confirm=false` and fetches the estimate, returning `status: { type: "requires-action", reason: "composer-send" }` (the AssistantUI docs show 0.15 status names). `send()` confirms the job and returns `content: []`: the LangGraph converter flattens attachment `content` into the wire message, so an empty array keeps the file away from the model.
+- 0.14 composer API: there is no `composer().removeAttachment(id)` and no `getAttachmentByIndex`. The composer holds one draft, so `aui.composer().clearAttachments()` is the way to drop it. That call runs the adapter's `remove()`, which cancels an unsent job.
+- Job state is browser-side in `components/Rag/ragJobs.js` (polls `GET /rag/jobs/{id}`; a reload drops the list, not the server jobs). `search_documents` results are plain text; `parseSearchResult.js` is the only parser.

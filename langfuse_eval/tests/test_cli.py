@@ -28,11 +28,10 @@ def test_run_command_attaches_the_item_and_run_evaluators(
         repeat=1,
         limit=None,
         ids=None,
-        inprocess_judge=False,
     )
 
     assert cli._run_run(args) == 0
-    assert len(captured["evaluators"]) == 2  # item evaluator + self_correction
+    assert len(captured["evaluators"]) == 1  # item evaluator; every judge needs its own flag
     assert len(captured["run_evaluators"]) == 1
 
 

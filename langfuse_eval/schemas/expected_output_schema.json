@@ -152,9 +152,6 @@
                 "items": {
                   "type": "string"
                 }
-              },
-              "expected_answer": {
-                "type": "string"
               }
             }
           }

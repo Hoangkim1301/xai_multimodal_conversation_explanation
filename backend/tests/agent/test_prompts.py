@@ -1,25 +1,16 @@
 from types import SimpleNamespace
 
 import pytest
-from src.config.prompts import SYSTEM_PROMPT, build_system_prompt, render_model_catalog
+from src.config.prompts import SYSTEM_PROMPT, render_model_catalog, resolve_system_prompt
 
 
-def test_system_prompt_forbids_cannot_see_answers_for_explicit_image_xai():
-    prompt = build_system_prompt([])
+def test_local_system_prompt_is_the_non_technical_mini_prompt():
+    prompt = resolve_system_prompt([])[0]
 
-    assert "never need to see or describe an image to run image XAI" in prompt
-    assert "ALWAYS call the relevant image tool" in prompt
-    assert "Never say you cannot see or do not have the image" in prompt
-    assert "never ask the user to re-upload or describe it" in prompt
-    assert "Relay that reason and ask the user to attach an image" in prompt
-    assert "This works even when you cannot visually inspect the attachment" not in SYSTEM_PROMPT
-
-
-def test_system_prompt_keeps_supporting_attachment_as_context_only():
-    prompt = build_system_prompt([])
-
-    assert "is only conversational context" in prompt
-    assert "Do not select an image XAI model because an attachment exists" in prompt
+    assert "not a technical expert" in SYSTEM_PROMPT
+    assert "Never show internals" in SYSTEM_PROMPT
+    assert "{{model_catalog}}" not in prompt
+    assert prompt.startswith(SYSTEM_PROMPT.strip())
 
 
 def test_render_model_catalog_includes_image_input_contract():
@@ -93,13 +84,11 @@ def test_render_model_catalog_lists_every_tabular_feature_name():
 
 def test_prompt_and_tool_description_agree_on_single_model_omission():
     from src.agent.tools.registry import discover_tools
-    from src.config.prompts import SYSTEM_PROMPT, build_system_prompt
+    from src.config.prompts import resolve_system_prompt
 
     entry = {"model_id": "m1", "name": "M1", "modality": "tabular"}
-    prompt = build_system_prompt([entry])
+    prompt = resolve_system_prompt([entry])[0]
 
-    assert "more than one model is registered or the user names a model" in SYSTEM_PROMPT
-    assert "With a single registered model it may be omitted" in SYSTEM_PROMPT
     assert "it may be omitted with a single model" in prompt
     for tool in discover_tools(disabled=()):
         description = tool.args["model_id"]["description"]
@@ -111,7 +100,7 @@ def test_langfuse_prompt_is_used_and_catalog_substituted(monkeypatch):
 
     managed = SimpleNamespace(prompt="MANAGED\n{{model_catalog}}")
     monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", lambda: managed)
-    result = prompts.build_system_prompt([])
+    result = prompts.resolve_system_prompt([])[0]
     assert result.startswith("MANAGED")
     assert "no models are currently registered" in result
     assert "{{model_catalog}}" not in result
@@ -123,7 +112,7 @@ def test_langfuse_template_without_variable_gets_catalog_appended(monkeypatch):
     monkeypatch.setattr(
         prompts, "_fetch_langfuse_prompt", lambda: SimpleNamespace(prompt="MANAGED")
     )
-    result = prompts.build_system_prompt([])
+    result = prompts.resolve_system_prompt([])[0]
     assert result.startswith("MANAGED") and "Model catalog:" in result
 
 
@@ -142,7 +131,109 @@ def test_fetch_failure_falls_back_to_local_prompt(monkeypatch):
         raise RuntimeError("unreachable")
 
     monkeypatch.setattr(langfuse, "get_client", boom)
-    assert prompts.build_system_prompt([]).startswith(prompts.SYSTEM_PROMPT[:50])
+    assert prompts.resolve_system_prompt([])[0].startswith(prompts.SYSTEM_PROMPT[:50])
+
+
+def test_explicit_prompt_label_selects_that_langfuse_version(monkeypatch):
+    from src.config import prompts
+
+    seen = []
+
+    def fetch(label=None):
+        seen.append(label)
+        return SimpleNamespace(prompt=f"LABEL-{label}\n{{{{model_catalog}}}}")
+
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", fetch)
+    text, client = prompts.resolve_system_prompt([], prompt_label="short")
+    assert text.startswith("LABEL-short") and client is not None
+    assert seen == ["short"]
+
+
+def test_process_prompt_label_is_the_default_and_a_run_label_wins(monkeypatch):
+    from src.config import prompts
+
+    seen = []
+
+    def fetch(label=None):
+        seen.append(label)
+        return SimpleNamespace(prompt=f"LABEL-{label}\n{{{{model_catalog}}}}")
+
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", fetch)
+    monkeypatch.setenv("SYSTEM_PROMPT_LABEL", " simple ")
+    text, _ = prompts.resolve_system_prompt([])
+    assert text.startswith("LABEL-simple")
+    prompts.resolve_system_prompt([], prompt_label="short")
+    assert seen == ["simple", "short"]
+
+
+def test_blank_process_prompt_label_keeps_production(monkeypatch):
+    from src.config import prompts
+
+    monkeypatch.setenv("SYSTEM_PROMPT_LABEL", "  ")
+    assert prompts.default_prompt_label() is None
+    monkeypatch.delenv("SYSTEM_PROMPT_LABEL")
+    assert prompts.default_prompt_label() is None
+
+
+def test_explicit_prompt_label_never_falls_back_to_local_prompt(monkeypatch):
+    from src.config import prompts
+
+    for name in (
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "LANGFUSE_BASE_URL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(RuntimeError, match="short"):
+        prompts.resolve_system_prompt([], prompt_label="short")
+
+
+def test_local_prompt_label_uses_source_prompt_without_langfuse(monkeypatch):
+    from src.config import prompts
+
+    def fetch(label=None):
+        raise AssertionError("Langfuse must not be queried for the local label")
+
+    monkeypatch.setattr(prompts, "_fetch_langfuse_prompt", fetch)
+    text, client = prompts.resolve_system_prompt([], skills=["SKILL"], prompt_label="local")
+    assert client is None
+    assert text.startswith(prompts.SYSTEM_PROMPT.strip())
+    assert "SKILL" in text
+
+    monkeypatch.setenv("SYSTEM_PROMPT_LABEL", "local")
+    text, client = prompts.resolve_system_prompt([])
+    assert client is None
+    assert text.startswith(prompts.SYSTEM_PROMPT.strip())
+
+
+def test_explicit_prompt_label_propagates_a_missing_label(monkeypatch):
+    langfuse = pytest.importorskip("langfuse")  # optional "tracing" extra, not in CI
+    from src.config import prompts
+
+    for name, value in (
+        ("LANGFUSE_PUBLIC_KEY", "pk"),
+        ("LANGFUSE_SECRET_KEY", "sk"),
+        ("LANGFUSE_HOST", "http://localhost:1"),
+    ):
+        monkeypatch.setenv(name, value)
+
+    class Client:
+        def get_prompt(self, *args, **kwargs):
+            raise LookupError("no such label")
+
+    monkeypatch.setattr(langfuse, "get_client", lambda: Client())
+    with pytest.raises(LookupError):
+        prompts.resolve_system_prompt([], prompt_label="short")
+
+
+def test_prompt_label_context_helper():
+    from src.agent.context import XAIContext, prompt_label
+
+    assert prompt_label(None) is None
+    assert prompt_label(XAIContext(thread_id="t")) is None
+    assert prompt_label(XAIContext(prompt_label="  ")) is None
+    assert prompt_label(XAIContext(prompt_label=" short ")) == "short"
 
 
 def test_langfuse_off_without_keys_uses_local_prompt(monkeypatch):
@@ -248,3 +339,26 @@ def test_model_call_without_langfuse_prompt_adds_no_prompt_metadata():
         None, config={"callbacks": [recorder.handler]}
     )
     assert not any("langfuse_prompt" in meta for _, _, meta in recorder.runs.values())
+
+
+def test_prompt_name_env_selects_langfuse_prompt(monkeypatch):
+    """SYSTEM_PROMPT_NAME picks another Langfuse prompt, read at its latest version."""
+    from src.config import prompts
+
+    seen = {}
+
+    class _Client:
+        def get_prompt(self, name, label=None, type=None):
+            seen["name"], seen["label"] = name, label
+            return type_ns(prompt="mini {{model_catalog}}")
+
+    from types import SimpleNamespace as type_ns
+
+    monkeypatch.setenv("SYSTEM_PROMPT_NAME", "simxai-system-prompt-mini")
+    monkeypatch.delenv("SYSTEM_PROMPT_LABEL", raising=False)
+    monkeypatch.setattr(prompts, "_langfuse_configured", lambda: True)
+    monkeypatch.setattr("langfuse.get_client", lambda: _Client())
+    text, client = prompts.resolve_system_prompt([])
+    assert text.startswith("mini")
+    assert client is not None
+    assert seen == {"name": "simxai-system-prompt-mini", "label": "latest"}

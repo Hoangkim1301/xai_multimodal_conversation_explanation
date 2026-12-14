@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getModelScope, setModelScope, subscribeToModelScope } from "../../lib/modelScope";
 import { activateModel, deleteModel, listModels, renameModel } from "../../services/api";
+import { describeScope, isModelOn, toggleModel } from "../../utils/modelScope";
 
 function EditableName({ modelId, name, onRenamed }) {
   const [editing, setEditing] = useState(false);
@@ -71,6 +73,8 @@ export default function ModelList({ refreshTrigger }) {
   const [data, setData] = useState({ models: [] });
   const [activating, setActivating] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const scope = useSyncExternalStore(subscribeToModelScope, getModelScope);
+  const allIds = data.models.map((model) => model.model_id);
 
   async function fetchModels() {
     try {
@@ -116,14 +120,40 @@ export default function ModelList({ refreshTrigger }) {
     );
   }
 
+  const scopeButton =
+    "rounded border border-gray-200 px-1.5 py-0.5 text-[10px] text-gray-500 transition-colors hover:border-blue-300 hover:text-blue-600 dark:border-gray-700 dark:text-gray-400";
+
   return (
     <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+        <span title="Choose before the first message of a chat; the choice is fixed for that chat. With several models on, the agent still picks the matching one.">
+          New chats: {describeScope(scope, allIds).toLowerCase()}
+        </span>
+        <span className="flex gap-1">
+          <button onClick={() => setModelScope(null)} className={scopeButton}>
+            All
+          </button>
+          <button onClick={() => setModelScope([])} className={scopeButton}>
+            None
+          </button>
+        </span>
+      </div>
       {data.models.map((model) => (
         <div
           key={model.model_id}
-          className="rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors dark:border-gray-700 dark:bg-gray-900"
+          className={`rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors dark:border-gray-700 dark:bg-gray-900 ${
+            isModelOn(scope, model.model_id) ? "" : "opacity-50"
+          }`}
         >
           <div className="flex items-start justify-between gap-2">
+            <input
+              type="checkbox"
+              checked={isModelOn(scope, model.model_id)}
+              onChange={() => setModelScope(toggleModel(scope, allIds, model.model_id))}
+              title="Available to the agent"
+              aria-label={`Make ${model.name} available to the agent`}
+              className="mt-0.5 shrink-0 accent-blue-600"
+            />
             <div className="min-w-0 flex-1">
               <EditableName
                 modelId={model.model_id}

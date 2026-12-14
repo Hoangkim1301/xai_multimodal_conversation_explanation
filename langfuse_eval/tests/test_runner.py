@@ -345,6 +345,17 @@ def test_run_labels_carry_session_id_and_tags(catalog: list[dict[str, Any]]) -> 
     assert metadata["langfuse_tags"] == ["eval", "smoke"]
 
 
+def test_run_context_loads_only_the_scenario_models(catalog: list[dict[str, Any]]) -> None:
+    graph = FakeGraph([turn1_messages(), []])
+    api = FakeApi(catalog)
+    run(case_dict(), make_deps(graph, api))
+
+    # The catalog holds two models; the scenario names one, so only that one is loaded.
+    assert [call["context"] for call in graph.run_calls] == [
+        {"thread_id": "thread-1", "available_model_ids": ["uuid-heart"]}
+    ] * 2
+
+
 def test_missing_model_fails_before_thread_creation(catalog: list[dict[str, Any]]) -> None:
     graph = FakeGraph([])
     api = FakeApi(catalog)

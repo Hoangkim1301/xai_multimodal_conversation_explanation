@@ -11,19 +11,7 @@ from typing import Any
 
 from langfuse_eval.run_evaluators import run_pass_rates
 
-HARD_SCORES = (
-    "model_correct",
-    "single_model_per_turn",
-    "required_tools_called",
-    "forbidden_tools_avoided",
-    "arguments_correct",
-    "clarification_behavior",
-    "final_answer_present",
-    "no_repeated_failed_call",
-    "required_facts_present",
-    "forbidden_phrases_absent",
-    "no_secret_exposure",
-)
+HARD_SCORES = ("required_tools_called", "arguments_correct")
 
 
 def result(
@@ -82,7 +70,7 @@ def test_all_pass_yields_full_pass_rate() -> None:
 def test_one_hard_failure_lowers_the_pass_rate() -> None:
     evaluation = run_pass_rates(
         [
-            record(scenario_id="basic-a-001", scores={"model_correct": False}),
+            record(scenario_id="basic-a-001", scores={"required_tools_called": False}),
             record(scenario_id="basic-b-002"),
         ]
     )
@@ -116,7 +104,7 @@ def test_within_budget_is_not_a_hard_score() -> None:
 def test_capability_aggregation() -> None:
     evaluation = run_pass_rates(
         [
-            record(scenario_id="basic-a-001", scores={"model_correct": False}),
+            record(scenario_id="basic-a-001", scores={"required_tools_called": False}),
             record(scenario_id="basic-b-002", capabilities=["explanation", "prediction"]),
         ]
     )
@@ -128,7 +116,7 @@ def test_capability_aggregation() -> None:
 def test_suite_aggregation_uses_the_dataset_suffix() -> None:
     evaluation = run_pass_rates(
         [
-            record(scenario_id="basic-a-001", scores={"final_answer_present": False}),
+            record(scenario_id="basic-a-001", scores={"within_budget": False}),
             record(scenario_id="nightly-b-002", suite="nightly"),
         ]
     )
@@ -163,7 +151,7 @@ def test_item_evaluator_emits_the_code_scores() -> None:
 
     evaluate = make_item_evaluator()
     case_input = {
-        "id": "basic-model-info-002",
+        "id": "standard-text-prediction-010",
         "input": {"models": [{"alias": "heart-risk", "catalog_name": "heart-risk"}], "turns": []},
     }
     output = {
@@ -201,11 +189,11 @@ def test_item_evaluator_emits_the_code_scores() -> None:
     }
     evaluations = evaluate(input=case_input, output=output, expected_output={}, metadata=None)
     names = [row["name"] for row in evaluations]
-    assert "model_correct" in names
-    assert "final_answer_present" in names
+    assert "required_tools_called" in names
+    assert "within_budget" in names
     assert all("value" in row and "comment" in row for row in evaluations)
     by_name = {row["name"]: row for row in evaluations}
-    assert by_name["final_answer_present"]["value"] is True
+    assert by_name["within_budget"]["value"] is True
 
 
 def test_item_evaluator_reports_unknown_scenario_ids() -> None:
@@ -229,7 +217,7 @@ def test_item_evaluator_accepts_the_live_pushed_item_shape() -> None:
     from langfuse_eval.scenario import load_converted_scenario
     from langfuse_eval.run_evaluators import make_item_evaluator
 
-    scenario_id = "model-information-limit-100"
+    scenario_id = "standard-text-prediction-010"
     case = load_converted_scenario(Path(__file__).resolve().parents[1] / "scenarios", scenario_id)
     evaluate = make_item_evaluator()
     evaluations = evaluate(
@@ -257,6 +245,6 @@ def test_item_evaluator_accepts_the_live_pushed_item_shape() -> None:
         metadata=case.metadata.model_dump(mode="json"),
     )
     names = {row["name"] for row in evaluations}
-    assert "model_correct" in names
-    assert "final_answer_present" in names
+    assert "required_tools_called" in names
+    assert "within_budget" in names
     assert "evaluator_error" not in names

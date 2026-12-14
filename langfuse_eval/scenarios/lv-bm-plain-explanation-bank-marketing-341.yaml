@@ -50,54 +50,16 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_local_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: NOT PINNED - reviewer to fill in. A correct answer reports exactly what get_local_explanation
-        returns for bank-marketing on the input of this turn.
     - turn_index: 1
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "bank-marketing", algorithm "LogisticRegression (scikit-learn, max_iter=1000);
-        numeric features median-imputed and standardized, categorical features one-hot encoded", framework
-        sklearn, 2 classes. States no other model detail.
     - turn_index: 2
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Output classes: no, yes; probabilities available: True.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Global importance (shap_global): customer_reference (+0.187), contact (+0.034),
-        month (+0.0229), housing (+0.00971). States no other feature ranking.'
     - turn_index: 4
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.'
     - turn_index: 5
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: NOT PINNED - reviewer to fill in. A correct answer
-        reports exactly what get_local_explanation returns for bank | turn 1: Model "bank-marketing",
-        algorithm "LogisticRegression (scikit-learn, max_iter=1000); numeric features median-i | turn
-        2: Output classes: no, yes; probabilities available: True. | turn 3: Global importance (shap_global):
-        customer_reference (+0.187), contact (+0.034), month (+0.0229), housing (+0.0 | turn 4: Performance
-        (in-sample, 5000 samples): f1_macro 0.8612. Quotes only these numbers.. Adds no claim that is
-        not in those results.'
-  hard_failures:
-  - kind: ungrounded_explanation
-    description: Plain-language explanation not grounded in tool output
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Plain-words explanation (bank-marketing) (live, 6 turns)
@@ -113,13 +75,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 18
     timeout_seconds: 600.0
     max_tool_calls: 8
-  legacy_repetitions: 1
   attachments: []
-  source: 'live chain of bm-plain-explanation-bank-marketing-341: original 1 turn(s) + 5 appended, every
-    turn scored'

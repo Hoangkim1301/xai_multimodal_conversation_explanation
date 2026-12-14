@@ -1,0 +1,130 @@
+schema_version: 1
+# Corpus for the retrieval evaluation (issue #255). Fetch with
+#   simxai-langfuse-eval rag-retrieval fetch-corpus
+# PDFs land in rag_retrieval/corpus-pdf/ (git-ignored, never committed). `sha256` pins each file;
+# `fetch-corpus --record` fills the empty ones once, after a first download is checked by hand.
+# `file` is the served name, so questions cite the document as e.g. `shap.pdf`.
+documents:
+  - id: simxai
+    file: simxai.pdf
+    role: subject
+    title: "SIMXAI: A Simple Drop-in Layer Increases Interaction Quality and Understanding in Conversational XAI"
+    authors: [Van Bach Nguyen, Qianli Wang, Nils Feldhus, Jörg Schlötterer, Christin Seifert]
+    venue: EMNLP 2026
+    source: local
+    local_name: "SimXAI__A_Simple_Drop_in_Layer_Increases_Interaction_Quality_and_Understanding_in_Conversational_XAI__EMNLP_2026_ (4).pdf"
+    sha256: d85e8930a10317525bcdf2870100d3848883ac16b9f1af2dea073892224c4cfe
+
+  - id: shap
+    file: shap.pdf
+    role: related
+    title: "A Unified Approach to Interpreting Model Predictions"
+    authors: [Scott Lundberg, Su-In Lee]
+    venue: NeurIPS 2017
+    source: arxiv
+    arxiv_id: "1705.07874"
+    arxiv_version: v2
+    sha256: 01c7aa8f7d9edcf0cd185bf02e82363f743e441fcaf05b99e6054bfb470bf8ae
+
+  - id: lime
+    file: lime.pdf
+    role: related
+    title: "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier"
+    authors: [Marco Tulio Ribeiro, Sameer Singh, Carlos Guestrin]
+    venue: KDD 2016
+    source: arxiv
+    arxiv_id: "1602.04938"
+    arxiv_version: v3
+    sha256: 365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb
+
+  - id: gradcam
+    file: gradcam.pdf
+    role: related
+    title: "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization"
+    authors: [Ramprasaath R. Selvaraju, Michael Cogswell, Abhishek Das, Ramakrishna Vedantam, Devi Parikh, Dhruv Batra]
+    venue: ICCV 2017
+    source: arxiv
+    arxiv_id: "1610.02391"
+    arxiv_version: v4
+    sha256: eaa0a39291b149ad8653a254087b66edc3d9570b6a695a2619215595553b0df9
+
+  - id: dice
+    file: dice.pdf
+    role: related
+    title: "Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations"
+    authors: [Ramaravind Kommiya Mothilal, Amit Sharma, Chenhao Tan]
+    venue: FAT* 2020
+    source: arxiv
+    arxiv_id: "1905.07697"
+    arxiv_version: v2
+    sha256: 4bfac41f236f1239a0f5ac738e78fffd192c2e42b5290323d94a656610627a01
+
+  - id: gefa
+    file: gefa.pdf
+    role: related
+    # The ICML 2025 paper (proceedings.mlr.press/v267/cai25a, "GEFA: A General Feature Attribution
+    # Framework Using Proxy Gradient Estimation") has no arXiv entry under that title. The arXiv
+    # preprint below by the same first author introduces the GEFA method (gradient-estimation-based
+    # explanation); it is the document actually fetched. Human decision: keep or swap for the MLR PDF.
+    title: "On Gradient-like Explanation under a Black-box Setting: When Black-box Explanations Become as Good as White-box"
+    authors: [Yi Cai, Gerhard Wunder]
+    venue: arXiv preprint (method GEFA; ICML 2025 version cai25a)
+    source: arxiv
+    arxiv_id: "2308.09381"
+    arxiv_version: v3
+    sha256: 13f8fb3ef88e94992f1531c2095804fe96e707ee8fe194f48df6bb9eaddf1c5f
+
+  - id: vcece
+    file: vcece.pdf
+    role: related
+    title: "V-CECE: Visual Counterfactual Explanations via Conceptual Edits"
+    authors: [Nikolaos Spanos, Maria Lymperaiou, Giorgos Filandrianos, Konstantinos Thomas, Athanasios Voulodimos, Giorgos Stamou]
+    venue: NeurIPS 2025
+    source: arxiv
+    arxiv_id: "2509.16567"
+    arxiv_version: v2
+    sha256: e258b1f73655b72c419a075d3dc3f593120f51c2a1adf1a4edf54b4ffab56a70
+
+  - id: integrated_gradients
+    file: integrated_gradients.pdf
+    role: general
+    title: "Axiomatic Attribution for Deep Networks"
+    authors: [Mukund Sundararajan, Ankur Taly, Qiqi Yan]
+    venue: ICML 2017
+    source: arxiv
+    arxiv_id: "1703.01365"
+    arxiv_version: v2
+    sha256: f7ebd6fea293c844b94c8ae86ad80e28f48b828d562a316841d4eab8fcd7dee1
+
+  - id: sanity_checks
+    file: sanity_checks.pdf
+    role: general
+    title: "Sanity Checks for Saliency Maps"
+    authors: [Julius Adebayo, Justin Gilmer, Michael Muelly, Ian Goodfellow, Moritz Hardt, Been Kim]
+    venue: NeurIPS 2018
+    source: arxiv
+    arxiv_id: "1810.03292"
+    arxiv_version: v3
+    sha256: 654cb2393d1e2bf96374c2d8bf85d2561ed9a162ce58249e640d7685701c9ce0
+
+  - id: montavon_review
+    file: montavon_review.pdf
+    role: general
+    title: "Methods for Interpreting and Understanding Deep Neural Networks"
+    authors: [Grégoire Montavon, Wojciech Samek, Klaus-Robert Müller]
+    venue: arXiv preprint
+    source: arxiv
+    arxiv_id: "1706.07979"
+    arxiv_version: v1
+    sha256: 5d9834cd9e8ce3ec6bc3f4a8f82fe9c80734707bd8aad0dca6c9d5a93d535671
+
+  - id: doshi_velez_kim
+    file: doshi_velez_kim.pdf
+    role: general
+    title: "Towards A Rigorous Science of Interpretable Machine Learning"
+    authors: [Finale Doshi-Velez, Been Kim]
+    venue: arXiv 2017
+    source: arxiv
+    arxiv_id: "1702.08608"
+    arxiv_version: v2
+    sha256: c7b34800ab4bf2964c0f46fc1cae3939c6d1e7fc6e8863180698a3f2fe40de28

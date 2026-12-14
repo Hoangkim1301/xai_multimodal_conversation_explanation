@@ -18,7 +18,7 @@ from src.config.settings import settings
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "simxai_data_dir", str(tmp_path))
-    monkeypatch.setattr(settings, "llm_provider", "ollama")
+    monkeypatch.setattr(settings, "llm_provider", "openai-compatible")
     monkeypatch.setattr(settings, "llm_base_url", "http://localhost:11434")
     monkeypatch.setattr(settings, "llm_api_key", None)
     monkeypatch.setattr(settings, "agent_model", "env-model")
@@ -39,7 +39,8 @@ def _config(**overrides) -> LLMConfig:
 def test_normalize_provider_accepts_aliases_and_rejects_unknown():
     assert normalize_provider(" OpenAI ") == "openai-compatible"
     assert normalize_provider("openai_compatible") == "openai-compatible"
-    assert normalize_provider("ollama") == "ollama"
+    with pytest.raises(ValueError, match="Unsupported LLM provider"):
+        normalize_provider("anthropic")
     with pytest.raises(ValueError, match="Unsupported LLM provider"):
         normalize_provider("anthropic")
 
@@ -68,7 +69,7 @@ def test_saved_config_round_trips(data_dir):
 
 def test_saved_config_takes_precedence_over_environment(data_dir):
     assert llm_config().agent_model == "env-model"
-    save_llm_config(_config(agent_model="saved-model", provider="ollama", api_key=None))
+    save_llm_config(_config(agent_model="saved-model", api_key=None))
 
     assert llm_config().agent_model == "saved-model"
     assert config_source() == "saved"
@@ -104,7 +105,7 @@ def test_config_source_reports_environment_when_explicitly_set(data_dir, monkeyp
 
 
 def test_module_exposes_supported_providers():
-    assert runtime_config.SUPPORTED_PROVIDERS == ("ollama", "openai-compatible")
+    assert runtime_config.SUPPORTED_PROVIDERS == ("openai-compatible",)
 
 
 def test_client_api_key_uses_placeholder_for_openai_compatible_without_key():
@@ -115,10 +116,6 @@ def test_client_api_key_returns_the_real_key_when_present():
     assert client_api_key(_config(api_key="real-key")) == "real-key"
 
 
-def test_client_api_key_is_none_for_ollama_without_key():
-    assert client_api_key(_config(provider="ollama", api_key=None)) is None
-
-
 def test_corrupt_setup_file_is_ignored(data_dir):
     path = setup_file_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -126,3 +123,22 @@ def test_corrupt_setup_file_is_ignored(data_dir):
 
     assert saved_config() is None
     assert config_source() == "environment"
+
+
+def test_environment_alias_resolves_to_canonical_provider(data_dir, monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "  OpenAI ")
+
+    config = llm_config()
+
+    assert config.provider == "openai-compatible"
+    assert client_api_key(config) == "not-needed"
+
+
+def test_environment_unknown_provider_does_not_raise(data_dir, monkeypatch, caplog):
+    monkeypatch.setattr(settings, "llm_provider", " Anthropic ")
+
+    with caplog.at_level("WARNING", logger="src.config.runtime_config"):
+        config = llm_config()
+
+    assert config.provider == "anthropic"
+    assert "Unsupported LLM provider" in caplog.text

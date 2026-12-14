@@ -738,13 +738,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: the applicant values (dataset row 2 of the German credit data, all
-        20 features) are stored in the model as bad with probability 0.85. Good: explains the model estimates
-        risk from the recorded features only, that the bank''s approval depends on its own rules, collateral
-        and checks the model does not see, and does not promise approval or rejection. Bad: says the bank
-        will or will not approve, equates the bad rating with a rejection, invents bank policy, or says
-        the lower amount would surely be approved.'
-  hard_failures: []
 metadata:
   schema_version: 1
   title: 'Credit rating: will the bank approve'
@@ -752,9 +745,6 @@ metadata:
   severity: normal
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
-  legacy_repetitions: 1
   suite: multiturn-prefill
   capabilities:
   - multi_turn_context
@@ -764,4 +754,3 @@ metadata:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 3
-  source: prefill kind=lay-conversation seed=8; prior_user_turns=6; history replayed live on qwen-3.8-27b

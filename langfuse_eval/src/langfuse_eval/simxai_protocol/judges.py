@@ -1,7 +1,7 @@
 """OpenAI-compatible LLM-as-a-judge runners for the SimXAI evaluation protocol.
 
 Reuses ``langfuse_eval.judge_inprocess.call_judge`` so any OpenAI-compatible
-endpoint (vLLM, Ollama, OpenAI, corporate gateway) works without requiring local
+endpoint (vLLM, OpenAI, corporate gateway) works without requiring local
 HuggingFace ``transformers`` weights.
 
 Also provides ``make_simxai_protocol_evaluator()`` so the three SimXAI paper

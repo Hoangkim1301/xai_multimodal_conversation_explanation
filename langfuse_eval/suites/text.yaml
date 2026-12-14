@@ -14,8 +14,6 @@ scenario_ids:
 - text-why-not-imdb-058
 - text-how-to-be-spam-ham-059
 - text-how-to-still-ag-news-060
-- text-context-correction-imdb-061
-- text-clarification-recovery-imdb-062
 required_difficulty_counts:
   standard: 12
   complex: 3

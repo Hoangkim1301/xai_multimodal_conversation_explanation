@@ -26,3 +26,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile.gateway
+  rag-postgres:
+    image: simxai-rag-postgres:local
+    build:
+      context: ../docker/rag-postgres

@@ -121,9 +121,20 @@ paper/*.synctex.gz
 # Local per-run judge reason logs (langfuse_eval --inprocess-judge)
 langfuse_eval/judge-reasons/
 langfuse_eval/snapshots/
+langfuse_eval/results/rag_retrieval/
+# Retrieval corpus PDFs (issue #255): fetched by `rag-retrieval fetch-corpus`, never committed.
+langfuse_eval/rag_retrieval/corpus-pdf/
+# MMDocRAG benchmark download, sampled PDFs and VLM ingest copies (issue #260): never committed.
+langfuse_eval/rag_retrieval/mmdocrag-data/
 
 # benchmark model raw downloads
 benchmark_models/**/_raw/
 benchmark_models/**/*.pt
 benchmark_models/_private/
 benchmark_models/_replaced/
+runs/
+
+# Guard classifier: downloaded embedding model and training caches (never committed)
+models/
+promptfoo/ablation/classifier/cache/
+vendor-nemo/

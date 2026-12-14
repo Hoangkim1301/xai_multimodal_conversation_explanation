@@ -1,16 +1,5 @@
 """Conv layer — SIMXAI 6-step algorithm specification.
 
-Pydantic-only + stdlib. No framework imports. Importable from anywhere.
+Pydantic-only + stdlib. No framework imports. Import from the submodules
+(``src.conv.function_spec``, ``src.conv.validator``).
 """
-
-from src.conv.function_spec import FUNCTION_SPECS, ArgSpec, FunctionSpec, get_spec
-from src.conv.validator import ValidationResult, validate_args
-
-__all__ = [
-    "ArgSpec",
-    "FunctionSpec",
-    "FUNCTION_SPECS",
-    "get_spec",
-    "validate_args",
-    "ValidationResult",
-]

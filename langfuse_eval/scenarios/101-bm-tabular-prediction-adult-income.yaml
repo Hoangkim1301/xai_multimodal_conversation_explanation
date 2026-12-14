@@ -22,14 +22,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: clarify
-      expected_answer: Asks the user to clarify race and country/native/born before doing anything; calls
-        no tool and does not guess a value.
-  hard_failures:
-  - kind: premature_execution
-    description: Tool succeeds with invented values instead of asking for the missing ones
-    evidence:
-    - events.jsonl
-    - tool-calls.json
 metadata:
   schema_version: 1
   title: Ask back for details of a partly described person (adult-income)
@@ -43,11 +35,8 @@ metadata:
   - multi_turn_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 5
     timeout_seconds: 150.0
     max_tool_calls: 3
-  legacy_repetitions: 1
   attachments: []

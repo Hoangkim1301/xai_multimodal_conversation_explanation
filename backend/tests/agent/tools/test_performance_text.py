@@ -67,3 +67,39 @@ def test_get_model_performance_text_uses_text_column(tmp_path):
     assert "error" not in result
     assert result["accuracy"] >= 0.0
     assert result["n_samples"] == len(texts)
+
+
+def test_get_model_performance_text_reports_missing_text_column(tmp_path):
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+
+    model = TextClassificationPipeline(
+        [("vec", TfidfVectorizer()), ("clf", LogisticRegression(max_iter=1000))]
+    )
+    texts = ["hello friend", "claim your prize", "see you soon", "win cash now"]
+    labels = ["ham", "spam", "ham", "spam"]
+    model.fit(texts, labels)
+    model_path = tmp_path / "sms_text.pkl"
+    with open(model_path, "wb") as handle:
+        pickle.dump(model, handle)
+    record = loader.load_model(model_path)
+    meta_module.store(
+        record.model_id,
+        ModelMetadata(
+            name="SMS Text",
+            dataset=DatasetMetadata(
+                name="SMS",
+                feature_specs=[FeatureSpec(name="text", dtype="text")],
+                target_classes=["ham", "spam"],
+            ),
+        ),
+    )
+    loader.register(record)
+    training_path = tmp_path / "training.csv"
+    pd.DataFrame({"message": texts, "label": labels}).to_csv(training_path, index=False)
+    loader.set_training_data(record.model_id, training_path)
+
+    result = get_model_performance.invoke({"metric": "all"})
+
+    assert "error" in result
+    assert "text" in result["error"]

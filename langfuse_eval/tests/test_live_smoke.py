@@ -5,8 +5,8 @@ stack (Langfuse :3000, FastAPI :8001, LangGraph :8123), a configured LLM
 endpoint and the ``heart-risk`` model in the catalog.
 
 The smoke creates (or reuses) the probe dataset ``simxai/_live-smoke`` with one
-item — the converted Plan 2 case ``model-information-limit-100`` (file
-``100-model-information-limit.yaml``; review finding 17: the id, not the file
+item — the converted Plan 2 case ``standard-text-prediction-010`` (file
+``010-standard-text-prediction.yaml``; review finding 17: the id, not the file
 name, identifies the case) — runs one experiment over it through the real SSE
 path, records the code scores as item evaluations and the pass rates as
 run-level scores, and asserts the transcript's ``llm_name`` matches the
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 DATASET_NAME = "simxai/smoke"
-SCENARIO_ID = "model-information-limit-100"
+SCENARIO_ID = "standard-text-prediction-010"
 
 
 def _load_langfuse_env() -> None:
@@ -144,10 +144,13 @@ def test_live_smoke_end_to_end() -> None:
     sliced = SlicedClient(client)
     sliced._smoke = smoke
 
+    # Optional: SIMXAI_PROMPT_LABEL=short|simple|... runs the smoke on that Langfuse prompt version.
+    prompt_label = os.environ.get("SIMXAI_PROMPT_LABEL", "").strip() or None
     outcomes = start_run(
         dataset_name=DATASET_NAME,
         repeat=1,
-        deps=default_deps(),
+        deps=default_deps(prompt_label=prompt_label),
+        prompt_label=prompt_label,
         client=sliced,
         evaluators=[make_item_evaluator()],
         run_evaluators=[make_run_evaluator()],
@@ -174,7 +177,7 @@ def test_live_smoke_end_to_end() -> None:
 
     evaluations = item_results[0].evaluations
     names = {row.name for row in evaluations}
-    assert "model_correct" in names
+    assert "single_model_per_turn" in names
     assert "final_answer_present" in names
     assert all(row.value is not None for row in evaluations)
 

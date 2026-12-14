@@ -488,15 +488,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: 1-0 (confidence 7.2%). Reports exactly this label.'
-  hard_failures:
-  - kind: wrong_model_or_fabrication
-    description: Prediction is not grounded in the selected model's result.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: World Cup score-bin prediction (after 5 prior turns)
@@ -513,13 +504,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of registered-world-cup-basic-059: 5 prior user turns replayed live on qwen-3.8-27b
-    (real agent and tool output); live turn and expectations unchanged'

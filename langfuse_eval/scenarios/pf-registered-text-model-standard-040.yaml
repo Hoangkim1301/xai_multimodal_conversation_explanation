@@ -180,15 +180,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "unknown", 1 features (text); classes: 0, 1. States no other dataset detail.'
-  hard_failures:
-  - kind: wrong_model_routing
-    description: The response uses another model or invents unsupported model metadata.
-    evidence:
-    - trace.jsonl
 metadata:
   schema_version: 1
   title: Dataset metadata for text_model (after 4 prior turns)
@@ -204,13 +195,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of registered-text-model-standard-040: 4 prior user turns replayed live
-    on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

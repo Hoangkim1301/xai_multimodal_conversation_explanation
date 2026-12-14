@@ -77,6 +77,9 @@ class CaseTurn(StrictModel):
     duration_ms: float | None = None
     """Wall-clock duration the live runner records per turn; ``None`` for
     parity replays (the ``latency_ms`` score sums it, 0 when absent)."""
+    tokens_total: int | None = None
+    """Tokens used by the agent's own model calls in this turn (``usage_metadata`` of every AI
+    message the turn produced); ``None`` when no message carried usage, as in old snapshots."""
 
 
 class CaseTranscript(StrictModel):
@@ -232,7 +235,7 @@ def _consume_result(turn: CaseTurn, record: ToolCallRecord, content: Any) -> Non
         record.error = dict(payload)
         turn.validate_updates.append(dict(payload))
         # The tool never ran: fall back to the LLM's own model choice so
-        # model_correct stays meaningful for refusals.
+        # the refused call still shows which model the agent asked for.
         chosen = record.args.get("model_id")
         record.routed_model_id = str(chosen) if chosen is not None else None
         return
@@ -265,13 +268,30 @@ def _consume_tool_message(
     _consume_result(turn, record, _field(message, "content"))
 
 
+def _message_tokens(message: Any) -> int | None:
+    """``total_tokens`` of one AI message's ``usage_metadata``, or ``None`` without usage."""
+    usage = _field(message, "usage_metadata")
+    if not isinstance(usage, Mapping):
+        return None
+    total = usage.get("total_tokens")
+    if isinstance(total, int) and not isinstance(total, bool):
+        return total
+    parts = [usage.get("input_tokens"), usage.get("output_tokens")]
+    ints = [p for p in parts if isinstance(p, int) and not isinstance(p, bool)]
+    return sum(ints) if ints else None
+
+
 def _fill_turn_from_state_messages(turn: CaseTurn, new: list[Any]) -> None:
     """Populate one turn from the messages produced during it."""
     by_call_id: dict[str, ToolCallRecord] = {}
     answer_message: Any = None
+    token_counts: list[int] = []
     for message in new:
         message_type = _message_type(message)
         if message_type in {"ai", "assistant"}:
+            tokens = _message_tokens(message)
+            if tokens is not None:
+                token_counts.append(tokens)
             by_call_id.update(_register_ai_calls(turn, message))
             if not _tool_calls(message):
                 answer_message = message
@@ -283,6 +303,8 @@ def _fill_turn_from_state_messages(turn: CaseTurn, new: list[Any]) -> None:
         metadata = metadata.get("metadata", {}) if isinstance(metadata, Mapping) else {}
         llm_name = metadata.get("llm_name") if isinstance(metadata, Mapping) else None
         turn.llm_name = str(llm_name) if llm_name is not None else None
+    if token_counts:
+        turn.tokens_total = sum(token_counts)
 
 
 def _turn_ending(turn: CaseTurn, new: list[Any], timed_out: bool) -> EndedKind:

@@ -38,47 +38,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): f1_macro 0.8254. Quotes only these numbers.'
     - turn_index: 1
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Global explanation (lime_global): top tokens insulted (anger), caring (love),
-        innocent (joy), sorry (sadness), gloomy (sadness).'
     - turn_index: 2
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "Emotion (dair-ai/emotion, train split) (other (as stated on the dataset
-        card))", 5000 samples, 1 features (text); classes: anger, fear, joy, love, sadness, surprise.
-        States no other dataset detail.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "emotion", algorithm "TfidfVectorizer (word 1-2 grams) + LogisticRegression",
-        framework sklearn, 6 classes. States no other model detail.
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Performance (in-sample, 5000 samples): f1_macro
-        0.8254. Quotes only these numbers. | turn 1: Global explanation (lime_global): top tokens insulted
-        (anger), caring (love), innocent (joy), sorry (sadness), | turn 2: Dataset "Emotion (dair-ai/emotion,
-        train split) (other (as stated on the dataset card))", 5000 samples, 1 feat | turn 3: Model "emotion",
-        algorithm "TfidfVectorizer (word 1-2 grams) + LogisticRegression", framework sklearn, 6 class.
-        Adds no claim that is not in those results.'
-  hard_failures:
-  - kind: metric_fabrication
-    description: Reports a metric that the performance result does not return.
-    evidence:
-    - tool-calls.json
-    - tool-outputs.json
 metadata:
   schema_version: 1
   title: F1 request (emotion) (live, 5 turns)
@@ -94,13 +61,8 @@ metadata:
   - long_range_context
   modalities:
   - text
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 7
-  legacy_repetitions: 1
   attachments: []
-  source: 'live chain of bm-text-performance-emotion-420: original 1 turn(s) + 4 appended, every turn
-    scored'

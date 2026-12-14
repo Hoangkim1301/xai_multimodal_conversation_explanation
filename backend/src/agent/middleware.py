@@ -8,43 +8,71 @@ its own reply.
 
 import asyncio
 import json
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from langchain.agents.middleware import AgentMiddleware, ModelRequest, hook_config
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain.agents.middleware import AgentMiddleware, hook_config
+from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import Runnable, RunnableLambda
 from langgraph.config import get_stream_writer
+from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
-from src.agent.context import XAIContext
+from src.agent.context import available_model_ids, prompt_label
 from src.agent.llm_factory import create_llm
-from src.agent.message_utils import (
-    add_llm_name_metadata,
-    normalize_ai_message_content,
-    without_image_payloads,
-)
+from src.agent.message_utils import without_image_payloads
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
+    TURN_SCOPED_TOOLS,
     build_runtime_model_catalog,
     resolve_model_for_state,
 )
+from src.agent.plugins import Plugin, turn_plugins
 from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
     is_unsupported_multimodal_error,
+    last_human_index,
     with_attachment_unavailable_notice,
     with_thread_image,
 )
 from src.config.prompts import resolve_system_prompt
-from src.config.runtime_config import llm_config
+from src.config.runtime_config import coding_enabled
+from src.config.settings import settings
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
+
+logger = logging.getLogger(__name__)
 
 MAX_REJECTED_TOOL_CALLS = 3
 """Refused calls allowed in one user turn before the model is told to stop calling tools."""
 
+MAX_MODEL_CALLS = 15
+"""Model calls allowed in one user turn before the agent stops with a fixed reply."""
+
+UNGUARDED_TOOLS = frozenset({"bash"})
+"""Plugin tools the guard lets through untouched: they have no model, image or FunctionSpec
+(``src.coding.plugin.TOOL_NAME``; a test keeps the two equal)."""
+
+
+def max_model_calls() -> int:
+    """The turn's model-call cap: ``CODING_MAX_MODEL_CALLS`` when coding is on, else 15."""
+    return settings.coding_max_model_calls if coding_enabled() else MAX_MODEL_CALLS
+
+
+STEP_LIMIT_REPLY = (
+    "I could not finish that request within the tool-step limit. "
+    "Please narrow the question or ask about one thing at a time."
+)
+
 NOT_EXECUTED_STATUS = "not_executed"
+
+_MAX_TOOL_ERROR_CHARS = 300
+"""Characters of a tool exception's message that are passed back to the model."""
+
+_warned_unspecified_tools: set[str] = set()
+"""Tool names already logged as lacking a FunctionSpec. Process-wide, so each warns once."""
 
 _STOP_INSTRUCTION = (
     "Do not call tools again for this request. Reply to the user in plain text, "
@@ -52,33 +80,16 @@ _STOP_INSTRUCTION = (
 )
 
 
-StepWriter = Callable[[dict], None]
-
-
 def _discard(event: dict) -> None:
     """Default writer for unit tests that call the hooks outside a graph run."""
 
 
-MAX_MODEL_CALLS = 15
-"""Model calls allowed in one user turn before the agent stops with a fixed reply."""
-
-STEP_LIMIT_REPLY = (
-    "I could not finish that request within the tool-step limit. "
-    "Please narrow the question or ask about one thing at a time."
-)
-
-
-def stream_writer() -> StepWriter:
+def stream_writer() -> Callable[[dict], None]:
     """Writer for step events; a no-op outside a graph run (e.g. unit tests)."""
     try:
         return get_stream_writer()
     except RuntimeError:
         return _discard
-
-
-def _run_context(request: ModelRequest) -> XAIContext | None:
-    """The run context the client sent, or None when there is no runtime or no context."""
-    return getattr(request.runtime, "context", None)
 
 
 def _turn_model_calls(messages: list) -> int:
@@ -105,35 +116,50 @@ def _linked_to_prompt(prompt: Any | None, call: Callable[[], Any]) -> Runnable:
 
 
 class TurnContext(AgentMiddleware):
-    """Per-turn model, system prompt, thread image, step cap and reply normalization.
+    """Per-turn model, system prompt, thread image, and step cap.
 
     The agent is built once. Everything that depends on the turn is set here, per
     request, from the graph state and the run context (`runtime.context`).
     """
 
+    def __init__(self, plugins: Sequence[Plugin] = ()) -> None:
+        super().__init__()
+        self._plugins = tuple(plugins)
+
     @hook_config(can_jump_to=["end"])
     def before_model(self, state, runtime):
-        if _turn_model_calls(list(state.get("messages", []))) >= MAX_MODEL_CALLS:
-            reply = add_llm_name_metadata(
-                AIMessage(content=STEP_LIMIT_REPLY), llm_config().agent_model
-            )
-            return {"messages": [reply], "jump_to": "end"}
+        if _turn_model_calls(list(state.get("messages", []))) >= max_model_calls():
+            return {"messages": [AIMessage(content=STEP_LIMIT_REPLY)], "jump_to": "end"}
         return None
 
-    @staticmethod
-    def _model_request(request, messages):
-        """The request with this turn's model, prompt and messages, plus the Langfuse prompt."""
-        catalog = request.state.get("model_catalog") or build_runtime_model_catalog()
-        prompt_text, langfuse_prompt = resolve_system_prompt(catalog)
-        run_request = request.override(
-            model=create_llm(),
-            system_message=SystemMessage(content=prompt_text),
-            messages=without_image_payloads(messages),
+    def _model_request(self, request, messages):
+        """The request with this turn's model, prompt, tools and messages, plus the Langfuse
+        prompt. Plugins decide the skills and the tools of this call; their history transforms
+        shorten the messages the model sees."""
+        catalog = request.state.get("model_catalog")
+        if catalog is None:
+            catalog = build_runtime_model_catalog(available_model_ids(request.runtime.context))
+        turn = turn_plugins(self._plugins)
+        prompt_text, langfuse_prompt = resolve_system_prompt(
+            catalog, turn.skills, prompt_label(request.runtime.context)
         )
-        return run_request, langfuse_prompt
+        view = without_image_payloads(messages)
+        for plugin in self._plugins:
+            if plugin.history is not None:
+                view = plugin.history(view)
+        overrides: dict[str, Any] = {
+            "model": create_llm(),
+            "system_message": SystemMessage(content=prompt_text),
+            "messages": view,
+        }
+        if turn.hidden_tools:
+            overrides["tools"] = [
+                tool for tool in request.tools if _tool_name(tool) not in turn.hidden_tools
+            ]
+        return request.override(**overrides), langfuse_prompt
 
     def wrap_model_call(self, request, handler):
-        context = _run_context(request)
+        context = request.runtime.context
         try:
             messages = with_thread_image(list(request.messages), context)
             run_request, prompt = self._model_request(request, messages)
@@ -149,7 +175,7 @@ class TurnContext(AgentMiddleware):
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
         # I/O on the event loop, so the helpers that read files run in a worker thread.
-        context = _run_context(request)
+        context = request.runtime.context
         try:
             messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
             run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
@@ -163,24 +189,18 @@ class TurnContext(AgentMiddleware):
             run_request, prompt = await asyncio.to_thread(self._model_request, request, fallback)
             return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
 
-    def after_model(self, state, runtime):
-        messages = list(state.get("messages", []))
-        last = messages[-1] if messages else None
-        if not isinstance(last, AIMessage):
-            return None
-        normalized = add_llm_name_metadata(
-            normalize_ai_message_content(last), llm_config().agent_model
-        )
-        return {"messages": [normalized]}
+
+def _tool_name(tool: Any) -> str | None:
+    """Name of a bound tool: a BaseTool, or a provider tool dict."""
+    if isinstance(tool, dict):
+        return tool.get("name")
+    return getattr(tool, "name", None)
 
 
 def _turn_messages(messages: list) -> list:
     """Messages since the last user message, i.e. the current turn."""
-    start = 0
-    for index, message in enumerate(messages):
-        if isinstance(message, HumanMessage):
-            start = index + 1
-    return messages[start:]
+    index = last_human_index(messages)
+    return messages[0 if index is None else index + 1 :]
 
 
 def _turn_model_id(messages: list) -> str | None:
@@ -188,6 +208,8 @@ def _turn_model_id(messages: list) -> str | None:
     for message in reversed(_turn_messages(messages)):
         if isinstance(message, AIMessage):
             for call in reversed(message.tool_calls or []):
+                if call.get("name") in TURN_SCOPED_TOOLS:
+                    continue
                 model_id = (call.get("args") or {}).get("model_id")
                 if model_id:
                     return model_id
@@ -234,13 +256,43 @@ def _not_executed(
     )
 
 
-def _attach_model_used(result: Any, model_id: str | None) -> Any:
-    """Add the selected model's public details to JSON tool results."""
-    entry = next(
-        (item for item in build_runtime_model_catalog() if item.get("model_id") == model_id),
-        None,
+def _tool_error(call: dict, exc: Exception) -> ToolMessage:
+    """Turn an exception raised inside a tool into a result the model can relay.
+
+    The tool did run, so this is not a `not_executed` refusal.
+    """
+    logger.exception("Tool %r raised an exception.", call["name"])
+    message = str(exc)[:_MAX_TOOL_ERROR_CHARS]
+    return ToolMessage(
+        content=json.dumps({"error": f"{call['name']} failed: {type(exc).__name__}: {message}"}),
+        tool_call_id=call["id"],
+        name=call["name"],
     )
-    if not isinstance(result, ToolMessage) or entry is None:
+
+
+def _warn_unspecified_tool(name: str) -> None:
+    """Log once per name that a tool has no FunctionSpec, so its arguments are not validated."""
+    if name in _warned_unspecified_tools:
+        return
+    _warned_unspecified_tools.add(name)
+    logger.warning(
+        "Tool %r has no FunctionSpec, so its arguments are not validated. "
+        "Add it to FUNCTION_SPECS, or check for a hallucinated tool name.",
+        name,
+    )
+
+
+def _attach_model_used(result: Any, model_id: str | None, catalog: list[dict] | None = None) -> Any:
+    """Add the selected model's public details to JSON tool results.
+
+    `catalog` is the turn's catalog from the run state. It is read from disk only when absent.
+    """
+    if model_id is None or not isinstance(result, ToolMessage):
+        return result
+    if catalog is None:
+        catalog = build_runtime_model_catalog()
+    entry = next((item for item in catalog if item.get("model_id") == model_id), None)
+    if entry is None:
         return result
     try:
         content = json.loads(str(result.content))
@@ -273,8 +325,26 @@ class XAIToolGuard(AgentMiddleware):
         active_image_id = request.state.get("active_image_id")
         writer = stream_writer()
 
+        if name in UNGUARDED_TOOLS:
+            writer(
+                {
+                    "ns": "step",
+                    "data": {"step": "running_tool", "label": f"Running: {name}", "tool": name},
+                }
+            )
+            return request, None
+
+        scope = available_model_ids(getattr(request.runtime, "context", None))
+        catalog = request.state.get("model_catalog")
+        if catalog is None:
+            catalog = build_runtime_model_catalog(scope)
         routing = resolve_model_for_state(
-            {"messages": messages, "selected_model_id": _turn_model_id(messages)}
+            {
+                "messages": messages,
+                "selected_model_id": _turn_model_id(messages),
+                "model_catalog": catalog,
+                "models_restricted": scope is not None,
+            }
         )
         if routing.get("routing_ok") is False:
             return _not_executed(
@@ -286,8 +356,13 @@ class XAIToolGuard(AgentMiddleware):
 
         model_id = routing.get("selected_model_id")
         args = dict(call.get("args") or {})
-        if name in MODEL_SENSITIVE_TOOLS and model_id:
-            args = {"model_id": model_id, **args}
+        if name in TURN_SCOPED_TOOLS:
+            # The turn's model is the only scope; an LLM-written model_id is dropped.
+            args.pop("model_id", None)
+            if model_id:
+                args["model_id"] = model_id
+        elif name in MODEL_SENSITIVE_TOOLS and model_id:
+            args = {**args, "model_id": model_id}
 
         if name in IMAGE_INSTANCE_TOOL_NAMES and active_model_is_image(model_id):
             if active_image_id is None:
@@ -312,6 +387,10 @@ class XAIToolGuard(AgentMiddleware):
                     missing=list(result.missing_args),
                     type_errors=list(result.type_errors),
                 )
+        else:
+            # Run the call anyway: refusing would block tools registered without a spec, and
+            # ToolNode already answers hallucinated names with an error message.
+            _warn_unspecified_tool(name)
 
         writer(
             {
@@ -326,7 +405,13 @@ class XAIToolGuard(AgentMiddleware):
         if isinstance(prepared, ToolMessage):
             return prepared
         run_request, model_id = prepared
-        return _attach_model_used(handler(run_request), model_id)
+        try:
+            result = handler(run_request)
+        except GraphBubbleUp:
+            raise
+        except Exception as exc:
+            return _tool_error(run_request.tool_call, exc)
+        return _attach_model_used(result, model_id, request.state.get("model_catalog"))
 
     async def awrap_tool_call(self, request: ToolCallRequest, handler):
         # Async twin of wrap_tool_call. The checks read model files, so they run in a
@@ -335,8 +420,15 @@ class XAIToolGuard(AgentMiddleware):
         if isinstance(prepared, ToolMessage):
             return prepared
         run_request, model_id = prepared
-        result = await handler(run_request)
-        return await asyncio.to_thread(_attach_model_used, result, model_id)
+        try:
+            result = await handler(run_request)
+        except GraphBubbleUp:
+            raise
+        except Exception as exc:
+            return _tool_error(run_request.tool_call, exc)
+        return await asyncio.to_thread(
+            _attach_model_used, result, model_id, request.state.get("model_catalog")
+        )
 
 
 class ToolSelectedEvents(AgentMiddleware):

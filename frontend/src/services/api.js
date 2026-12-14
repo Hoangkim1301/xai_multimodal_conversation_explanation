@@ -5,6 +5,17 @@ export async function supportsThinkingToggle(signal) {
   return response.ok && (await response.json()).supports_thinking_toggle === true;
 }
 
+let llmNamePromise = null;
+
+/** The configured agent model name (`AGENT_MODEL`), fetched once; null when unavailable. */
+export function fetchLlmName() {
+  llmNamePromise ??= fetch(`${API_BASE}/health`)
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => (typeof data?.llm_name === "string" && data.llm_name.trim() ? data.llm_name : null))
+    .catch(() => null);
+  return llmNamePromise;
+}
+
 // ---------------------------------------------------------------------------
 // LLM switcher (cluster deployment only; the controller sits behind /modelctl)
 // ---------------------------------------------------------------------------
@@ -207,4 +218,62 @@ export function threadInstanceContentUrl(threadId) {
 
 export function threadInstanceItemContentUrl(threadId, instanceId) {
   return `${API_BASE}/threads/${encodeURIComponent(threadId)}/instances/${encodeURIComponent(instanceId)}/content`;
+}
+
+// ---------------------------------------------------------------------------
+// Document RAG (called only when the RAG plugin is mounted; see App.jsx)
+// ---------------------------------------------------------------------------
+
+/**
+ * True when the backend mounts the RAG routes. A missing plugin answers 404 (or the SPA fallback
+ * HTML), so the RAG UI stays hidden. Any JSON answer, including 503 when the store is down, means
+ * the plugin is loaded and its panel shows the error.
+ */
+export async function checkRagAvailable(signal) {
+  const response = await fetch(`${API_BASE}/rag/documents`, { signal });
+  if (response.status === 404) return false;
+  return (response.headers.get("content-type") ?? "").includes("application/json");
+}
+
+async function ragRequest(path, init = {}) {
+  const response = await fetch(`${API_BASE}${path}`, init);
+  if (response.status === 204) return null;
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof body.detail === "string" ? body.detail : `Request failed: ${response.status}`);
+  }
+  return body;
+}
+
+export function uploadRagDocument(file, scope) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("scope", scope);
+  formData.append("confirm", "false");
+  return ragRequest("/rag/uploads", { method: "POST", body: formData });
+}
+
+export function estimateRagUpload(jobId) {
+  return ragRequest(`/rag/uploads/${encodeURIComponent(jobId)}/estimate`, { method: "POST" });
+}
+
+export function confirmRagUpload(jobId) {
+  return ragRequest(`/rag/uploads/${encodeURIComponent(jobId)}/confirm`, { method: "POST" });
+}
+
+export function getRagJob(jobId) {
+  return ragRequest(`/rag/jobs/${encodeURIComponent(jobId)}`);
+}
+
+export function cancelRagJob(jobId) {
+  return ragRequest(`/rag/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
+}
+
+export async function listRagDocuments() {
+  const body = await ragRequest("/rag/documents");
+  return body.documents ?? [];
+}
+
+export function deleteRagDocument(documentId) {
+  return ragRequest(`/rag/documents/${encodeURIComponent(documentId)}`, { method: "DELETE" });
 }

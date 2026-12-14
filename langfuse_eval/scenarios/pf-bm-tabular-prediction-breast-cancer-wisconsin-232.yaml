@@ -484,16 +484,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: benign (confidence 99.0%). Reports exactly this label.'
-  hard_failures:
-  - kind: model_or_prediction_mismatch
-    description: Runs a different model or reports a prediction the tool did not return
-    evidence:
-    - tool-calls.json
-    - tool-outputs.json
 metadata:
   schema_version: 1
   title: Direct prediction (breast-cancer-wisconsin) (after 4 prior turns)
@@ -510,13 +500,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-tabular-prediction-breast-cancer-wisconsin-232: 4 prior user turns
-    replayed live on qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

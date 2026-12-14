@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from src.models.scan import load_joblib, load_pickle, scan_torch_archive
+
 logger = logging.getLogger(__name__)
 
 _REGISTRY_FILENAME = "registry.json"
@@ -310,6 +312,7 @@ def _deserialize_model(path: Path) -> Any:
     if suffix == ".pt":
         import torch
 
+        scan_torch_archive(path)
         try:
             model = torch.jit.load(str(path), map_location="cpu")
         except RuntimeError as exc:
@@ -324,16 +327,16 @@ def _deserialize_model(path: Path) -> Any:
         model.eval()
         return model
 
+    # Both loaders refuse denied globals (os, subprocess, eval, ...) before they can run.
     try:
-        import joblib
+        import joblib  # noqa: F401
     except ImportError:
-        with path.open("rb") as file:
-            return pickle.load(file)  # noqa: S301 — caller must trust the uploaded artifact.
+        return load_pickle(path)
 
     # joblib also reads plain pickle files. pickle.load can stop at a nested
     # object array in a joblib stream and return it in place of the estimator.
     try:
-        return joblib.load(path)
+        return load_joblib(path)
     except KeyError as exc:
         opcode = exc.args[0] if exc.args else None
         if not isinstance(opcode, int) or not 0 <= opcode <= 255:

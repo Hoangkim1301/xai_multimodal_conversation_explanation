@@ -1,19 +1,31 @@
 """Resolve the active per-chat image attachment and visual XAI panels for one graph run."""
 
 import base64
+import contextlib
+import hashlib
 import io
 import json
+import threading
+from collections import OrderedDict
 from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.context import XAIContext
 from src.agent.message_utils import message_content_to_text
+from src.config.settings import settings
 from src.models import instance_store, loader
 
 IMAGE_INSTANCE_TOOL_NAMES = frozenset(
     {"get_prediction", "get_local_explanation", "explain_why_not", "explain_how_to_be_that"}
 )
+
+# A turn calls the model several times with the same attachment. Cache the encoded
+# image (and the composite heatmap panel) so those calls do not re-read or re-encode it.
+# Keys include the file's mtime_ns and size, so a replaced upload is never served stale.
+_IMAGE_CACHE_MAX_ENTRIES = 8
+_IMAGE_CACHE: OrderedDict[tuple[Any, ...], str] = OrderedDict()
+_IMAGE_CACHE_LOCK = threading.Lock()
 
 _HEATMAP_FOLLOWUP_KEYWORDS = (
     "heatmap",
@@ -73,7 +85,7 @@ def compose_original_and_heatmap_image(
 
 def _extract_gefa_overlay_from_messages(
     messages: list[BaseMessage],
-    last_human_index: int,
+    human_index: int,
     user_text: str,
 ) -> tuple[str, dict[str, Any]] | None:
     """Find the GEFA overlay image returned in the current turn (or on heatmap follow-ups)."""
@@ -100,8 +112,8 @@ def _extract_gefa_overlay_from_messages(
             return None
         return overlay_b64, payload
 
-    # 1. Always prefer a GEFA tool result produced in the current turn (after last_human_index).
-    for msg in reversed(messages[last_human_index + 1 :]):
+    # 1. Always prefer a GEFA tool result produced in the current turn (after human_index).
+    for msg in reversed(messages[human_index + 1 :]):
         found = _parse_gefa_tool(msg)
         if found is not None:
             return found
@@ -109,7 +121,7 @@ def _extract_gefa_overlay_from_messages(
     # 2. On explicit follow-up questions about the heatmap, reuse the latest GEFA overlay in thread.
     lowered = user_text.lower()
     if any(kw in lowered for kw in _HEATMAP_FOLLOWUP_KEYWORDS):
-        for msg in reversed(messages[:last_human_index]):
+        for msg in reversed(messages[:human_index]):
             found = _parse_gefa_tool(msg)
             if found is not None:
                 return found
@@ -149,52 +161,115 @@ def is_known_text_only_model(model_name: str | None = None) -> bool:
     return "gpt-oss" in lowered
 
 
+def _cache_get(key: tuple[Any, ...]) -> str | None:
+    with _IMAGE_CACHE_LOCK:
+        value = _IMAGE_CACHE.get(key)
+        if value is not None:
+            _IMAGE_CACHE.move_to_end(key)
+        return value
+
+
+def _cache_put(key: tuple[Any, ...], value: str) -> None:
+    with _IMAGE_CACHE_LOCK:
+        _IMAGE_CACHE[key] = value
+        _IMAGE_CACHE.move_to_end(key)
+        while len(_IMAGE_CACHE) > _IMAGE_CACHE_MAX_ENTRIES:
+            _IMAGE_CACHE.popitem(last=False)
+
+
+def _image_signature(path: Any) -> tuple[str, int, int] | None:
+    """Identify the file contents cheaply; `None` when the file cannot be stat'ed."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (str(path), stat.st_mtime_ns, stat.st_size)
+
+
+def _encoded_image(path: Any, signature: tuple[str, int, int]) -> str | None:
+    """Base64 of the raw attachment bytes, cached per file signature."""
+    key = ("raw", *signature)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    encoded = base64.b64encode(raw).decode("ascii")
+    _cache_put(key, encoded)
+    return encoded
+
+
+def _encoded_composite(
+    raw_encoded: str,
+    signature: tuple[str, int, int],
+    overlay_b64: str,
+    right_title: str,
+) -> str:
+    """Base64 of the side-by-side panel, cached per file signature and overlay content."""
+    overlay_sha = hashlib.sha256(overlay_b64.encode("utf-8")).hexdigest()
+    key = ("composite", *signature, overlay_sha, right_title)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+    composite_bytes = compose_original_and_heatmap_image(
+        base64.b64decode(raw_encoded), overlay_b64, right_label=right_title
+    )
+    encoded = base64.b64encode(composite_bytes).decode("ascii")
+    _cache_put(key, encoded)
+    return encoded
+
+
+def last_human_index(messages: list[BaseMessage]) -> int | None:
+    """Index of the latest user message, or None when there is none."""
+    for index in range(len(messages) - 1, -1, -1):
+        if isinstance(messages[index], HumanMessage):
+            return index
+    return None
+
+
 def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -> list[BaseMessage]:
-    """Append the current chat image to the latest user message."""
+    """Append the current chat image to the latest user message.
+
+    ``LLM_VISION=false`` (a text-only LLM) sends only a text note about the attachment. Unset
+    or true attaches the image; a provider that rejects it is handled by the retry in
+    `TurnContext.wrap_model_call`.
+    """
     instance_id = get_active_image_instance_id(context)
     if instance_id is None:
         return messages
-
-    if is_known_text_only_model():
-        return with_attachment_unavailable_notice(messages, context)
 
     record = instance_store.get(instance_id)
     if record is None or record.instance_type != "image":
         return messages
 
-    last_human_index = next(
-        (
-            index
-            for index in range(len(messages) - 1, -1, -1)
-            if isinstance(messages[index], HumanMessage)
-        ),
-        None,
-    )
-    if last_human_index is None:
+    if settings.llm_vision is False:
+        return with_attachment_unavailable_notice(messages, context)
+
+    index = last_human_index(messages)
+    if index is None:
         return messages
 
-    try:
-        raw_bytes = record.path.read_bytes()
-    except OSError:
+    signature = _image_signature(record.path)
+    if signature is None:
+        return messages
+    raw_encoded = _encoded_image(record.path, signature)
+    if raw_encoded is None:
         return messages
 
-    message = messages[last_human_index]
+    message = messages[index]
     user_text = message_content_to_text(message.content)
-    gefa_hit = _extract_gefa_overlay_from_messages(messages, last_human_index, user_text)
-
+    encoded, mime_type, visual_note = raw_encoded, record.mime_type, ""
+    gefa_hit = _extract_gefa_overlay_from_messages(messages, index, user_text)
     if gefa_hit is not None:
         overlay_b64, payload = gefa_hit
         method_label = str(payload.get("method") or "gefa").upper()
         explained_cls = payload.get("expected_label") or payload.get("predicted_label") or "Target"
         right_title = f"{method_label} Heatmap ({explained_cls}: Red/Yellow = High)"
-        try:
-            composite_bytes = compose_original_and_heatmap_image(
-                raw_bytes,
-                overlay_b64,
-                left_label="Original Image",
-                right_label=right_title,
-            )
-            encoded = base64.b64encode(composite_bytes).decode("ascii")
+        # Without a composed panel the plain original image is sent.
+        with contextlib.suppress(Exception):
+            encoded = _encoded_composite(raw_encoded, signature, overlay_b64, right_title)
             mime_type = "image/png"
             visual_note = (
                 f"\n\n[Visual XAI panel attached: LEFT = original image, RIGHT = {method_label} "
@@ -203,14 +278,6 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
                 "both panels to name the exact visible objects or parts highlighted by the heatmap "
                 "when answering the user's question.]"
             )
-        except Exception:
-            encoded = base64.b64encode(raw_bytes).decode("ascii")
-            mime_type = record.mime_type
-            visual_note = ""
-    else:
-        encoded = base64.b64encode(raw_bytes).decode("ascii")
-        mime_type = record.mime_type
-        visual_note = ""
 
     enriched_message = message.model_copy(
         update={
@@ -223,7 +290,7 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
             ]
         }
     )
-    return [*messages[:last_human_index], enriched_message, *messages[last_human_index + 1 :]]
+    return [*messages[:index], enriched_message, *messages[index + 1 :]]
 
 
 def with_attachment_unavailable_notice(
@@ -233,18 +300,11 @@ def with_attachment_unavailable_notice(
     if get_active_image_instance_id(context) is None:
         return messages
 
-    last_human_index = next(
-        (
-            index
-            for index in range(len(messages) - 1, -1, -1)
-            if isinstance(messages[index], HumanMessage)
-        ),
-        None,
-    )
-    if last_human_index is None:
+    index = last_human_index(messages)
+    if index is None:
         return messages
 
-    message = messages[last_human_index]
+    message = messages[index]
     text = message_content_to_text(message.content)
     notice = (
         "\n\n[An image is attached to this chat, but the conversational LLM "
@@ -253,7 +313,7 @@ def with_attachment_unavailable_notice(
         "image XAI tool.]"
     )
     updated_message = message.model_copy(update={"content": f"{text}{notice}"})
-    return [*messages[:last_human_index], updated_message, *messages[last_human_index + 1 :]]
+    return [*messages[:index], updated_message, *messages[index + 1 :]]
 
 
 def is_unsupported_multimodal_error(exc: Exception) -> bool:
@@ -269,7 +329,5 @@ def is_unsupported_multimodal_error(exc: Exception) -> bool:
         "does not support multimodal",
         "doesn't support multimodal",
         "model is not multimodal",
-        "exceeds model's maximum context length",
-        "maximum context length",
     )
     return any(phrase in message for phrase in unsupported_phrases)

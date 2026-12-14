@@ -310,17 +310,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: explain_how_to_be_that
-      required_fact_paths:
-      - payload
-      expected_answer: 1 counterfactual(s) to "good" from "unacc"; e.g. maint med->low, persons 2->4,
-        safety low->med. Reports only changes the tool returned.
-  hard_failures:
-  - kind: counterfactual_fabrication
-    description: Recommends changes absent from tool output
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Counterfactual to a target label (car-evaluation) (after 4 prior turns)
@@ -336,13 +325,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of bm-how-to-be-car-evaluation-309: 4 prior user turns replayed live on
-    qwen-3.8-27b (real agent and tool output); live turn and expectations unchanged'

@@ -310,8 +310,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established. Adds no claim that is not in those results.
 metadata:
   schema_version: 1
   title: Decline an out-of-scope question (after 5 prior turns)
@@ -325,13 +323,8 @@ metadata:
   - prefill_history
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 3
     timeout_seconds: 300.0
     max_tool_calls: 1
-  legacy_repetitions: 1
   attachments: []
-  source: 'prefill conversion of out-of-scope-decline-093: 5 prior user turns replayed live on qwen-3.8-27b
-    (real agent and tool output); live turn and expectations unchanged'

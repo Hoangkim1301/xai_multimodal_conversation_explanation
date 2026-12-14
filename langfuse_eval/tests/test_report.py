@@ -105,22 +105,17 @@ def test_compare_keeps_models_apart() -> None:
     ]
 
 
-def test_hard_scores_are_the_plan3_list() -> None:
+def test_hard_scores_are_the_two_parsing_scores() -> None:
     from langfuse_eval.report import HARD_SCORES
 
-    assert len(HARD_SCORES) == 13
+    assert HARD_SCORES == ("required_tools_called", "arguments_correct")
     assert "within_budget" not in HARD_SCORES
-    assert "answers_well_formed" in HARD_SCORES
 
 
-def test_default_hard_scores_exclude_the_conditional_score() -> None:
-    """recovered_from_error is skipped when no guard refusal occurred; its
-    absence on a clean item means not applicable, not unknown."""
+def test_default_hard_scores_have_no_conditional_score() -> None:
     from langfuse_eval.report import default_hard_scores
 
-    assert len(default_hard_scores()) == 12
-    assert "recovered_from_error" not in default_hard_scores()
-    assert "within_budget" not in default_hard_scores()
+    assert default_hard_scores() == ("required_tools_called", "arguments_correct")
 
 
 def test_rubric_hashes_parse_from_the_readme_format() -> None:

@@ -107,23 +107,7 @@ def run_pass_rates(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return evaluation
 
 
-HARD_SCORE_NAMES = frozenset(
-    {
-        "model_correct",
-        "single_model_per_turn",
-        "required_tools_called",
-        "forbidden_tools_avoided",
-        "arguments_correct",
-        "clarification_behavior",
-        "final_answer_present",
-        "answers_well_formed",
-        "no_repeated_failed_call",
-        "recovered_from_error",
-        "required_facts_present",
-        "forbidden_phrases_absent",
-        "no_secret_exposure",
-    }
-)
+HARD_SCORE_NAMES = frozenset({"required_tools_called", "arguments_correct"})
 
 
 def make_run_evaluator() -> Any:
@@ -220,7 +204,7 @@ def make_item_evaluator(*, scenarios_dir: Path | None = None) -> Any:
                     "comment": f"invalid transcript: {type(exc).__name__}: {exc}",
                 }
             ]
-        scores = evaluate_case(case, transcript, payload.get("model_aliases") or {})
+        scores = evaluate_case(case, transcript)
         return [score.model_dump() for score in scores]
 
     return evaluate

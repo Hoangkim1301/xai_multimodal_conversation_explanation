@@ -14,7 +14,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime_config, "_explicit_settings_fields", lambda: set())
     monkeypatch.setattr(settings, "llm_api_key", None)
     monkeypatch.setattr(settings, "agent_model", "qwen-3.5-9b")
-    monkeypatch.setattr(settings, "llm_provider", "ollama")
+    monkeypatch.setattr(settings, "llm_provider", "openai-compatible")
     monkeypatch.setattr(settings, "llm_base_url", "http://localhost:11434")
     return TestClient(app)
 
@@ -81,7 +81,7 @@ def test_unreachable_endpoint_is_rejected_and_nothing_is_saved(client, monkeypat
 
     response = client.post(
         "/setup/llm",
-        json={"provider": "ollama", "base_url": "http://nope", "agent_model": "m"},
+        json={"provider": "openai-compatible", "base_url": "http://nope", "agent_model": "m"},
     )
 
     assert response.status_code == 400
@@ -95,8 +95,8 @@ def test_skip_check_saves_even_when_endpoint_is_unreachable(client, monkeypatch,
     response = client.post(
         "/setup/llm",
         json={
-            "provider": "ollama",
-            "base_url": "http://ollama-host:11434",
+            "provider": "openai-compatible",
+            "base_url": "http://llm-host:8000/v1",
             "agent_model": "m",
             "skip_check": True,
         },
@@ -110,8 +110,8 @@ def test_skip_check_saves_even_when_endpoint_is_unreachable(client, monkeypatch,
     "payload",
     [
         {"provider": "anthropic", "base_url": "http://x", "agent_model": "m"},
-        {"provider": "ollama", "base_url": "ftp://x", "agent_model": "m"},
-        {"provider": "ollama", "base_url": "http://x", "agent_model": "  "},
+        {"provider": "openai-compatible", "base_url": "ftp://x", "agent_model": "m"},
+        {"provider": "openai-compatible", "base_url": "http://x", "agent_model": "  "},
     ],
 )
 def test_invalid_input_is_rejected(client, monkeypatch, payload):
@@ -128,7 +128,7 @@ def test_save_without_data_dir_is_a_server_error(client, monkeypatch):
 
     response = client.post(
         "/setup/llm",
-        json={"provider": "ollama", "base_url": "http://x", "agent_model": "m"},
+        json={"provider": "openai-compatible", "base_url": "http://x", "agent_model": "m"},
     )
 
     assert response.status_code == 500
@@ -150,9 +150,9 @@ def test_probe_reports_model_found_for_openai_compatible():
 
 def test_probe_warns_when_model_is_not_listed():
     def handler(request):
-        return httpx.Response(200, json={"models": [{"name": "other:latest"}]})
+        return httpx.Response(200, json={"data": [{"id": "other"}]})
 
-    config = LLMConfig("ollama", "https://ollama.com", None, "llama3.1")
+    config = LLMConfig("openai-compatible", "https://llm.example.com/v1", None, "llama3.1")
     result = setup_routes.probe_llm_endpoint(config, transport=httpx.MockTransport(handler))
 
     assert result.reachable is True
@@ -163,29 +163,29 @@ def test_probe_explains_bad_key():
     def handler(request):
         return httpx.Response(401, json={"error": "unauthorized"})
 
-    config = LLMConfig("ollama", "https://ollama.com", "bad", "m")
+    config = LLMConfig("openai-compatible", "https://llm.example.com/v1", "bad", "m")
     result = setup_routes.probe_llm_endpoint(config, transport=httpx.MockTransport(handler))
 
     assert result.reachable is False
     assert "rejected the API key" in result.message
 
 
-def test_probe_explains_wrong_path_for_ollama_v1_suffix():
+def test_probe_explains_hints_at_v1_suffix_on_404():
     def handler(request):
         return httpx.Response(404)
 
-    config = LLMConfig("ollama", "http://h:11434/v1", None, "m")
+    config = LLMConfig("openai-compatible", "http://h:8000/v1", None, "m")
     result = setup_routes.probe_llm_endpoint(config, transport=httpx.MockTransport(handler))
 
     assert result.reachable is False
-    assert "must not end in /v1" in result.message
+    assert "usually end in /v1" in result.message
 
 
 def test_probe_reports_connection_failure():
     def handler(request):
         raise httpx.ConnectError("refused", request=request)
 
-    config = LLMConfig("ollama", "http://127.0.0.1:9", None, "m")
+    config = LLMConfig("openai-compatible", "http://127.0.0.1:9/v1", None, "m")
     result = setup_routes.probe_llm_endpoint(config, transport=httpx.MockTransport(handler))
 
     assert result.reachable is False
@@ -210,13 +210,13 @@ def test_openai_compatible_saves_without_a_key(client, monkeypatch):
     assert status["api_key_set"] is False
 
 
-def test_switching_provider_does_not_reuse_the_old_key(client, monkeypatch):
+def test_blank_key_keeps_the_saved_key(client, monkeypatch):
     monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
     client.post(
         "/setup/llm",
         json={
-            "provider": "ollama",
-            "base_url": "https://ollama.com",
+            "provider": "openai-compatible",
+            "base_url": "https://llm.example.com/v1",
             "agent_model": "m",
             "api_key": "cloud-key",
         },
@@ -232,4 +232,4 @@ def test_switching_provider_does_not_reuse_the_old_key(client, monkeypatch):
         },
     )
 
-    assert saved_config().api_key is None
+    assert saved_config().api_key == "cloud-key"

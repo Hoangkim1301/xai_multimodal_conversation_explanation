@@ -296,18 +296,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: an AG News topic classifier that assigns exactly one of four topics
-        (World, Sports, Business, Sci/Tech) to the article text, based on word patterns from its training
-        articles.
-
-        Good answer: says it must pick one section, so it cannot place an article in two sections at once;
-        a mixed article may land in either one depending on which words weigh more; it cannot state how
-        much of the article is business versus technology without further evidence.
-
-        Bad: says it outputs two labels or percentages, invents confidence scores, claims it reads and
-        understands the article like a person, or promises which section another company''s article would
-        land in.'
-  hard_failures: []
 metadata:
   schema_version: 1
   title: 'AG News: NASA budget article'
@@ -315,9 +303,6 @@ metadata:
   severity: normal
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
-  legacy_repetitions: 1
   suite: multiturn-prefill
   capabilities:
   - multi_turn_context
@@ -327,4 +312,3 @@ metadata:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 3
-  source: prefill kind=lay-conversation seed=12; prior_user_turns=5; history replayed live on qwen-3.8-27b

@@ -713,3 +713,73 @@ SSE path, `run --inprocess-judge`, agent `gpt-oss-120b`, no frontend.
   sections stay as history. The Langfuse evaluator `Check Answer Groundedness`
   (`cmwdy15dm00icms4mqcbc81bj`) was not deleted, and the saved snapshots keep the old
   `groundedness_inproc` scores.
+
+## Judge set cut to the gallery three plus self_correction (2026-12-08)
+
+- Kept for XAI scenarios: `correctness_langfuse`, `groundedness_langfuse`, `relevance_langfuse`
+  (Langfuse 4.77.0 gallery templates, `run --gallery-judge`) and `self_correction` (prefill cases
+  only).
+- Removed: `answer_relevance.md`, `scope_adherence.md`, `evaluator-ids.json` (it only held the
+  `Answer Relevance` server evaluator id), `judge_inprocess.JUDGES` / `make_judge_item_evaluator`,
+  the old Check-Correctness two-call judge (`correctness_inproc`), the XAI RAGAS scorers
+  (`groundedness_ragas`, `goal_accuracy_ragas`) and the flags `run --inprocess-judge` and
+  `run --ragas-judge`. `rejudge --judges` now takes `code,gallery,self_correction`.
+- The sections above stay as history. Saved snapshots still hold the old `*_inproc` and `*_ragas`
+  scores. The server evaluator `Answer Relevance` in Langfuse was not deleted.
+- Not done: no human calibration of the gallery judges on `deepseek-v4-pro` (the 40-verdict,
+  85% gate in `gallery_xai.py` is still open).
+
+## XAI judges: correctness and relevance removed, completeness added (2026-12-08)
+
+- Decided with the supervisor and the team. The agent's job is to relay tool output, so the tool
+  result is the reference: `groundedness_langfuse` checks claims against it, and the deterministic
+  scores (`required_tools_called`, `arguments_correct`, `required_facts_present`, `model_correct`)
+  carry wrong-tool and wrong-argument errors. `correctness_langfuse` (needed a pinned
+  `expected_answer` per turn) and `relevance_langfuse` are no longer scored on XAI scenarios; both
+  stay in `gallery_judges.py` for the MMDocRAG run.
+- `expected_answer` was stripped from all 341 scenario files that held one (about 1,000 entries; the
+  text is in git history) and from `TurnExpectation`. 122 of those files did not parse as YAML
+  before (an unquoted `NOT PINNED - ...: ...` value), so the stripping also repaired them.
+  `action` and `turn_index` stay: `clarification_behavior`, `required_facts_present` and
+  `forbidden_phrases_absent` read them.
+- New `completeness` judge, written by us. Langfuse 4.77.0's gallery has no completeness template
+  (read from the web container: correctness, answer-groundedness, answer-relevance, context-recall,
+  context-precision, quality-criterion, rule-adherence and others); RAGAS 0.4.4 has none either.
+  This reverses the 2026-11-23 note above that dropped completeness as an overlap. It is own-flag
+  (`--completeness-judge`), one flag per XAI judge (`--groundedness-judge`,
+  `--self-correction-judge`); `--gallery-judge` is gone and `self_correction` no longer runs
+  without its flag.
+- Not done: no human calibration of `completeness` or `groundedness_langfuse` (40 verdicts, 85%).
+  The stored Langfuse datasets still carry the old schemas (they lack `prefill`, `ask_about` and
+  `self_correction`, which predates this change), so `push` refuses with a schema-drift error until
+  the datasets are re-created in the Langfuse UI; the API cannot delete a dataset.
+- rubric hash completeness.md: 6b41e1a4cfda0ea715fdd5c77de095f539f63de156eab1c702004b27befb74ea
+
+## Deterministic scores cut to five (2026-12-09)
+
+- Decided with the supervisor and the team: only what the SIMXAI paper needs. Kept:
+  `required_tools_called`, `arguments_correct` (parsing, the hard scores), `within_budget` (soft),
+  `latency_ms` and the new `tokens_total` (agent tokens per case, from `usage_metadata` of the AI
+  messages). The other 14 deterministic scores and `hard_failures_present` were deleted, with
+  their tests; see git history before this entry. `pass_rate` now means both hard scores pass.
+- Snapshots saved before this date lack `tokens_total` and still carry the removed scores; the
+  report ignores scores it does not know.
+- Live check on `simxai/smoke` (`out-of-scope-decline-093`, judge `glm-5.3-flash`): the five
+  scores plus `completeness` appeared; `groundedness_langfuse` is absent because that turn ran no
+  tool and has no earlier tool result.
+
+## Clarification back, completeness covers clarify turns (2026-12-09)
+
+- `clarification_behavior` is back as a soft deterministic score (code restored from commit
+  3c5e1be): on a `clarify` turn no tool call may succeed first (none at all when
+  `forbid_tools_before_clarification`), the answer must name every `ask_about` group; on a scenario
+  with no clarify turn the agent must not be refused by the guard and ask the user. It is not a
+  hard score, so `pass_rate` is unchanged.
+- `completeness` no longer skips `clarify` turns. The user message gets a `<missing_input>` tag
+  with the `ask_about` groups (synonyms joined by " / ", groups by ";"; empty when the scenario
+  has none). The rubric's new "Clarify turns" section: the ask is covered only when the reply asks
+  for each named input specifically; a guess, an unrelated question or "could you clarify?" is not.
+  Clarify scores sit in `completeness_turn_<n>` for multi-turn scenarios; they are averaged into
+  the scenario `completeness`.
+- Not calibrated: the new section needs clarify turns in the 40-verdict check.
+- rubric hash completeness.md: 1f99c907c28c303d9145c8810c8de7a7444104f44a048bbbf8232c7dfa5d1680

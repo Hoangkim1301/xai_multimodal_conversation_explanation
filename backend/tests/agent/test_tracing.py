@@ -1,6 +1,7 @@
 """Tests for the opt-in Langfuse tracing helpers."""
 
 import ast
+import builtins
 import logging
 import sys
 import time
@@ -120,6 +121,24 @@ def test_a_missing_package_logs_a_warning_and_turns_tracing_off(monkeypatch, cap
         assert tracing.make_callbacks() == []
 
     assert "could not be imported" in caplog.text
+
+
+def test_a_non_import_error_turns_tracing_off_with_a_warning(monkeypatch, caplog):
+    real_import = builtins.__import__
+
+    def broken_import(name, *args, **kwargs):
+        if name == "langfuse.langchain":
+            raise AttributeError("module 'langfuse' has no attribute 'langchain'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", broken_import)
+    _configure(monkeypatch)
+
+    with caplog.at_level(logging.WARNING, logger="src.agent.tracing"):
+        assert tracing.make_callbacks() == []
+
+    assert "raised an unexpected error on import" in caplog.text
+    assert "AttributeError" in caplog.text
 
 
 def test_a_failing_handler_logs_a_warning_and_turns_tracing_off(monkeypatch, caplog):

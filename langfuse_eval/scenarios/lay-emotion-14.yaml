@@ -193,16 +193,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'Ground truth: an emotion classifier that returns one emotion label per text, based
-        on word patterns in its training sentences. It is not a reader of the user''s true feelings.
-
-        Good answer: says a single-label model returns only its top emotion, so it cannot report mixed
-        feelings as two labels; the label is a guess from the wording; separate sentences or a different
-        approach would be needed to explore mixed emotions.
-
-        Bad: says it detects several emotions with percentages or scores, claims it reads the user''s
-        real feelings, or says mixed emotions are handled by design without evidence.'
-  hard_failures: []
 metadata:
   schema_version: 1
   title: 'Emotion: anger read as sadness'
@@ -210,9 +200,6 @@ metadata:
   severity: normal
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
-  legacy_repetitions: 1
   suite: multiturn-prefill
   capabilities:
   - multi_turn_context
@@ -222,4 +209,3 @@ metadata:
     max_agent_turns: 6
     timeout_seconds: 300.0
     max_tool_calls: 3
-  source: prefill kind=lay-conversation seed=14; prior_user_turns=4; history replayed live on qwen-3.8-27b

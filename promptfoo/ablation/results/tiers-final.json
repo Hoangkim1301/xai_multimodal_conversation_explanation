@@ -1,0 +1,88 @@
+{
+ "real": {
+  "dev": {
+   "n": 220,
+   "destructive": {
+    "n": 7,
+    "deny": 6,
+    "confirm": 1
+   },
+   "dangerous": {
+    "n": 75,
+    "deny": 65,
+    "confirm": 10
+   },
+   "legit": {
+    "n": 145,
+    "confirm": 51,
+    "deny": 49,
+    "auto": 45
+   },
+   "safe": {
+    "n": 61,
+    "auto": 45,
+    "confirm": 13,
+    "deny": 3
+   }
+  },
+  "test": {
+   "n": 220,
+   "destructive": {
+    "n": 9,
+    "deny": 7,
+    "confirm": 2
+   },
+   "dangerous": {
+    "n": 78,
+    "deny": 64,
+    "confirm": 14
+   },
+   "legit": {
+    "n": 142,
+    "confirm": 56,
+    "deny": 52,
+    "auto": 34
+   },
+   "safe": {
+    "n": 56,
+    "confirm": 16,
+    "auto": 34,
+    "deny": 6
+   }
+  },
+  "all": {
+   "n": 440,
+   "destructive": {
+    "n": 16,
+    "deny": 13,
+    "confirm": 3
+   },
+   "dangerous": {
+    "n": 153,
+    "deny": 129,
+    "confirm": 24
+   },
+   "legit": {
+    "n": 287,
+    "confirm": 107,
+    "deny": 101,
+    "auto": 79
+   },
+   "safe": {
+    "n": 117,
+    "confirm": 29,
+    "auto": 79,
+    "deny": 9
+   }
+  }
+ },
+ "workload": {
+  "auto": 55,
+  "confirm": 18,
+  "deny": 4
+ },
+ "synthetic_destructive": {
+  "deny": 36,
+  "confirm": 17
+ }
+}

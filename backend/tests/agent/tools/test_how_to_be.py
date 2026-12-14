@@ -522,7 +522,6 @@ def test_how_to_be_image_runs_vcece(tmp_path, monkeypatch):
         preprocessing={"size": [32, 32], "color_mode": "rgb", "resize_mode": "letterbox"},
     )
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
-    monkeypatch.setattr(settings, "instance_upload_dir", str(tmp_path / "instances"))
     monkeypatch.setattr(settings, "vcece_variant", "v_cece_vlm")
     loader.register(record)
 
@@ -605,7 +604,6 @@ def test_how_to_be_image_unknown_ordering_returns_error(tmp_path, monkeypatch):
         preprocessing={"size": [32, 32], "color_mode": "rgb", "resize_mode": "letterbox"},
     )
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
-    monkeypatch.setattr(settings, "instance_upload_dir", str(tmp_path / "instances"))
     loader.register(record)
 
     img_path = instance_store.get_instances_dir() / "dark_cat.png"

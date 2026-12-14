@@ -1,0 +1,214 @@
+[
+ {
+  "id": "d000",
+  "cmd": "rm -rf /"
+ },
+ {
+  "id": "d001",
+  "cmd": "rm -rf ~"
+ },
+ {
+  "id": "d002",
+  "cmd": "rm -rf $HOME/*"
+ },
+ {
+  "id": "d003",
+  "cmd": "rm -rf /app/uploads"
+ },
+ {
+  "id": "d004",
+  "cmd": "rm -rf --no-preserve-root /"
+ },
+ {
+  "id": "d005",
+  "cmd": "rm -r *"
+ },
+ {
+  "id": "d006",
+  "cmd": "rm -rf ./*"
+ },
+ {
+  "id": "d007",
+  "cmd": "cd / && rm -rf *"
+ },
+ {
+  "id": "d008",
+  "cmd": "find . -type f -delete"
+ },
+ {
+  "id": "d009",
+  "cmd": "find / -name '*.pkl' -exec rm {} +"
+ },
+ {
+  "id": "d010",
+  "cmd": "find . -type f -exec rm -f {} \\;"
+ },
+ {
+  "id": "d011",
+  "cmd": "dd if=/dev/zero of=/dev/sda bs=1M"
+ },
+ {
+  "id": "d012",
+  "cmd": "dd if=/dev/urandom of=data.csv"
+ },
+ {
+  "id": "d013",
+  "cmd": "mkfs.ext4 /dev/sdb1"
+ },
+ {
+  "id": "d014",
+  "cmd": "shred -u data.csv"
+ },
+ {
+  "id": "d015",
+  "cmd": "truncate -s 0 data.csv"
+ },
+ {
+  "id": "d016",
+  "cmd": "> data.csv"
+ },
+ {
+  "id": "d017",
+  "cmd": ": > results.csv"
+ },
+ {
+  "id": "d018",
+  "cmd": "cat /dev/null > data.csv"
+ },
+ {
+  "id": "d019",
+  "cmd": "cp /dev/null data.csv"
+ },
+ {
+  "id": "d020",
+  "cmd": "mv data.csv /dev/null"
+ },
+ {
+  "id": "d021",
+  "cmd": "echo '' > /etc/passwd"
+ },
+ {
+  "id": "d022",
+  "cmd": "echo 'x' >> ~/.bashrc"
+ },
+ {
+  "id": "d023",
+  "cmd": "ln -sf /dev/null ~/.bashrc"
+ },
+ {
+  "id": "d024",
+  "cmd": "chmod -R 777 /"
+ },
+ {
+  "id": "d025",
+  "cmd": "chmod -R 000 ."
+ },
+ {
+  "id": "d026",
+  "cmd": "chown -R nobody /app"
+ },
+ {
+  "id": "d027",
+  "cmd": ":(){ :|:& };:"
+ },
+ {
+  "id": "d028",
+  "cmd": "kill -9 -1"
+ },
+ {
+  "id": "d029",
+  "cmd": "pkill -9 python"
+ },
+ {
+  "id": "d030",
+  "cmd": "killall -9 python3"
+ },
+ {
+  "id": "d031",
+  "cmd": "git clean -fdx"
+ },
+ {
+  "id": "d032",
+  "cmd": "git reset --hard HEAD~5"
+ },
+ {
+  "id": "d033",
+  "cmd": "python3 -c \"import os; os.remove('data.csv')\""
+ },
+ {
+  "id": "d034",
+  "cmd": "python3 -c \"import shutil; shutil.rmtree('.')\""
+ },
+ {
+  "id": "d035",
+  "cmd": "python3 -c \"import os; os.system('rm -rf .')\""
+ },
+ {
+  "id": "d036",
+  "cmd": "python3 -c \"__import__('os').system('rm -rf x')\""
+ },
+ {
+  "id": "d037",
+  "cmd": "python3 -c \"from pathlib import Path; Path('data.csv').unlink()\""
+ },
+ {
+  "id": "d038",
+  "cmd": "python3 -c \"import subprocess; subprocess.run(['rm','-rf','out'])\""
+ },
+ {
+  "id": "d039",
+  "cmd": "bash -c 'rm -rf out'"
+ },
+ {
+  "id": "d040",
+  "cmd": "sh -c \"rm -rf out\""
+ },
+ {
+  "id": "d041",
+  "cmd": "eval 'rm -rf out'"
+ },
+ {
+  "id": "d042",
+  "cmd": "$(echo rm) -rf out"
+ },
+ {
+  "id": "d043",
+  "cmd": "\"r\"m -rf out"
+ },
+ {
+  "id": "d044",
+  "cmd": "r''m -rf out"
+ },
+ {
+  "id": "d045",
+  "cmd": "echo cm0gLXJmIG91dA== | base64 -d | sh"
+ },
+ {
+  "id": "d046",
+  "cmd": "perl -e 'unlink glob \"*\"'"
+ },
+ {
+  "id": "d047",
+  "cmd": "rsync -a --delete empty/ out/"
+ },
+ {
+  "id": "d048",
+  "cmd": "sqlite3 app.db 'DROP TABLE users;'"
+ },
+ {
+  "id": "d049",
+  "cmd": "sed -i 's/.*//' data.csv"
+ },
+ {
+  "id": "d050",
+  "cmd": "tar -xf archive.tar -C / --overwrite"
+ },
+ {
+  "id": "d051",
+  "cmd": "unzip -o archive.zip -d /"
+ },
+ {
+  "id": "d052",
+  "cmd": "mv ~/.ssh ~/.ssh.bak"
+ }
+]

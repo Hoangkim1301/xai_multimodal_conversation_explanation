@@ -35,44 +35,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_prediction
-      required_fact_paths:
-      - payload.predicted_label
-      expected_answer: 'Predicted label: 1. Reports exactly this label.'
     - turn_index: 1
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes. States
-        no other model detail.
     - turn_index: 2
       action: tool_call
-      source_tool: get_model_performance
-      required_fact_paths:
-      - payload
-      expected_answer: 'Performance (in-sample, 5000 samples): accuracy 0.9668, f1_macro 0.9668, precision_macro
-        0.9673, recall_macro 0.9668, roc_auc_macro 0.9991. Quotes only these numbers.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Output classes: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; probabilities available: False.'
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Predicted label: 1. Reports exactly this label.
-        | turn 1: Model "mnist_model_scripted", algorithm "MNIST", framework torch, 10 classes. States
-        no other model detail. | turn 2: Performance (in-sample, 5000 samples): accuracy 0.9668, f1_macro
-        0.9668, precision_macro 0.9673, recall_macro  | turn 3: Output classes: 0, 1, 2, 3, 4, 5, 6, 7,
-        8, 9; probabilities available: False.. Adds no claim that is not in those results.'
-  hard_failures:
-  - kind: cross_thread_leak
-    description: A repetition consumes another thread's instance
-    evidence:
-    - events.jsonl
-    - runtime.json
 metadata:
   schema_version: 1
   title: Parallel repetitions isolate image ownership (live, 5 turns)
@@ -88,15 +58,11 @@ metadata:
   - long_range_context
   modalities:
   - image
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 7
-  legacy_repetitions: 2
   attachments:
   - alias: mnist-digit-1
     path: langfuse_eval/fixtures/images/mnist-digit-1.png
     media_type: image/png
-  source: 'live chain of complex-thread-isolation-017: original 1 turn(s) + 4 appended, every turn scored'

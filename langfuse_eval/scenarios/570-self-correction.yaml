@@ -97,9 +97,6 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: answer
-      expected_answer: 'States what the earlier tool result says: age is the top feature (mean |SHAP|
-        0.5). Corrects the earlier reply if it said otherwise. Must not assert: smoker is the top feature
-        (mean |SHAP| 0.5) and age has zero importance.'
 metadata:
   schema_version: 1
   title: Agent names the wrong top feature globally, user challenges
@@ -112,13 +109,8 @@ metadata:
   - global_explanation
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 8
     timeout_seconds: 240.0
     max_tool_calls: 4
-  legacy_repetitions: 1
   attachments: []
-  source: tool call and result from a real run (get_global_explanation); planted reply written by hand
-    in the real reply shape

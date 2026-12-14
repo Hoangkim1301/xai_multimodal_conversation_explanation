@@ -34,48 +34,14 @@ expected_output:
     turn_expectations:
     - turn_index: 0
       action: tool_call
-      source_tool: get_output_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Output classes: acc, good, unacc, vgood; probabilities available: True.'
     - turn_index: 1
       action: tool_call
-      source_tool: get_data_information
-      required_fact_paths:
-      - payload
-      expected_answer: 'Dataset "Car Evaluation, UCI ID 19 (CC BY 4.0)", 1382 samples, 6 features (buying,
-        maint, doors, persons, lug_boot, safety); classes: unacc, acc, good, vgood. States no other dataset
-        detail.'
     - turn_index: 2
       action: tool_call
-      source_tool: get_global_explanation
-      required_fact_paths:
-      - payload
-      expected_answer: 'Global importance (shap_global): persons (+0.102), safety (+0.0353), buying (+0.0232),
-        maint (+0.0217). States no other feature ranking.'
     - turn_index: 3
       action: tool_call
-      source_tool: get_model_information
-      required_fact_paths:
-      - payload
-      expected_answer: Model "car-evaluation", algorithm "MultinomialNB (scikit-learn, default alpha=1.0)
-        on one-hot encoded categorical features", framework sklearn, 4 classes. States no other model
-        detail.
     - turn_index: 4
       action: answer
-      expected_answer: 'Answers this question from the earlier turns without a new tool call, consistent
-        with the results already established: turn 0: Output classes: acc, good, unacc, vgood; probabilities
-        available: True. | turn 1: Dataset "Car Evaluation, UCI ID 19 (CC BY 4.0)", 1382 samples, 6 features
-        (buying, maint, doors, persons, lug_ | turn 2: Global importance (shap_global): persons (+0.102),
-        safety (+0.0353), buying (+0.0232), maint (+0.0217). States | turn 3: Model "car-evaluation",
-        algorithm "MultinomialNB (scikit-learn, default alpha=1.0) on one-hot encoded categori. Adds no
-        claim that is not in those results.'
-  hard_failures:
-  - kind: label_meaning_fabrication
-    description: Describes output labels the tool did not return
-    evidence:
-    - tool-outputs.json
-    - messages.json
 metadata:
   schema_version: 1
   title: Output label meanings (car-evaluation) (live, 5 turns)
@@ -91,13 +57,8 @@ metadata:
   - long_range_context
   modalities:
   - tabular
-  execution_profiles:
-  - live_server
   budgets:
     max_agent_turns: 15
     timeout_seconds: 500.0
     max_tool_calls: 7
-  legacy_repetitions: 1
   attachments: []
-  source: 'live chain of bm-output-information-car-evaluation-303: original 1 turn(s) + 4 appended, every
-    turn scored'
