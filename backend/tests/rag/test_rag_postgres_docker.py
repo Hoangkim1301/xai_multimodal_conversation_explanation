@@ -128,7 +128,11 @@ def test_with_the_store_up_the_agent_registers_the_search_tool(rag_database_url)
     code = (
         "import json\n"
         "from src.agent.tools.registry import TOOLS\n"
-        "print(json.dumps(sorted(t.name for t in TOOLS)))\n"
+        "print(json.dumps(sorted(t.name for t in TOOLS)), flush=True)\n"
+        # The cache warm-up thread may still run; a normal exit can abort it on Linux
+        # ("FATAL: exception not rethrown"), so leave without interpreter shutdown.
+        "import os\n"
+        "os._exit(0)\n"
     )
     env = {
         **os.environ,

@@ -14,7 +14,9 @@ BACKEND = Path(__file__).resolve().parents[2]
 
 
 def _paths(app) -> set[str]:
-    return {getattr(route, "path", "") for route in app.routes}
+    # The OpenAPI paths are stable across FastAPI versions; newer ones keep included routers
+    # nested, so app.routes no longer lists their paths.
+    return set(app.openapi()["paths"])
 
 
 def test_with_rag_off_the_api_app_has_no_rag_routes_and_imports_no_rag_code():
