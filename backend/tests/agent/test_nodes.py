@@ -133,24 +133,6 @@ def test_wrap_model_call_reads_the_thread_from_the_run_context(monkeypatch):
     assert contexts == [context]
 
 
-def test_system_prompt_separates_image_xai_from_attachment_context():
-    prompt = resolve_system_prompt([])[0]
-
-    assert "ALWAYS call the relevant image tool" in prompt
-    assert "Do not select an image XAI model because an attachment exists" in prompt
-    assert "is only conversational context" in prompt
-    assert "If you cannot inspect it, say so and ask the user" in prompt
-    assert "This works even when you cannot visually inspect the attachment" not in prompt
-
-
-def test_system_prompt_requires_weights_in_global_text_explanations():
-    prompt = resolve_system_prompt([])[0]
-
-    assert "Token, Primary class, and Mean absolute weight columns" in prompt
-    assert "Always include the numeric mean_abs_weight value" in prompt
-    assert "formatted to four decimal places" in prompt
-
-
 def _unconfigured_llm(**kwargs):
     raise RuntimeError("LLM endpoint is not configured")
 

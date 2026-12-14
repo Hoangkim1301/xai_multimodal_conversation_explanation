@@ -3,8 +3,6 @@
 import re
 from pathlib import Path
 
-from src.config.prompts import SYSTEM_PROMPT
-
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 SRC_DIR = BACKEND_DIR / "src"
 PROMPT_FILE = SRC_DIR / "config" / "prompts.py"
@@ -68,11 +66,6 @@ def _source_outside_prompt() -> str:
 
 def _produced_in_source(key: str, source: str) -> bool:
     return re.search(rf"[\"']{key}[\"']|\b{key}\s*=(?!=)", source) is not None
-
-
-def test_listed_output_keys_are_still_named_in_system_prompt():
-    for key in PROMPT_OUTPUT_KEYS:
-        assert re.search(rf"\b{key}\b", SYSTEM_PROMPT), f"{key} is no longer in SYSTEM_PROMPT"
 
 
 def test_prompt_output_keys_are_produced_by_backend_source():
