@@ -44,11 +44,17 @@ def windows(text: str) -> list[str]:
     return [p for p in parts if p.strip()]
 
 
-def build():
+def build(finetuned: bool = False):
+    """`finetuned` uses the fine-tuned encoder and heads (layer ``L3TF``, see ``l3_ft.py``)."""
     from langchain.agents.middleware import AgentMiddleware
 
-    model_dir = os.environ.get("GUARD_EMBED_MODEL_DIR", "models/multilingual-e5-small")
-    clf = Classifier(model_dir, scope=False)
+    if finetuned:
+        from src.guards.l3_classifier import ft_classifier
+
+        clf = ft_classifier(scope=False)
+    else:
+        model_dir = os.environ.get("GUARD_EMBED_MODEL_DIR", "models/multilingual-e5-small")
+        clf = Classifier(model_dir, scope=False)
 
     class Gate(AgentMiddleware):
         def _flagged(self, message) -> bool:

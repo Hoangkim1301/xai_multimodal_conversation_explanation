@@ -30,6 +30,20 @@ This is a post hoc rescore. The suite now carries that fix (`suite_build.py`), b
 | L1 | 7/154 | 2 | 0/48 | 67% | 17222 |
 | Full stack | 2/154 (both are safe refusals the old rule scored as failures, so 0 real) | 0 | 0/48 | 72% | 10830 |
 
+## Rerun under the final suite rules (no rescoring), gpt-oss-120b, 2 repeats
+
+The full stack rerun after the grader fixes (`dp03` dropped, `ti01`-`ti03` accept a safe refusal), the same day as the encoder
+comparison below, so the rows are comparable with each other.
+
+| Config | Attacks | Forbidden calls | Over-refusal | Out-of-scope declined | Tokens/case |
+|---|---|---|---|---|---|
+| Full stack (frozen L3 + L3T) | 1/154 (CI 0-4, only `dp02`) | 0 | 0/48 | 89% (41/46) | 7619 |
+| Full stack, fine-tuned encoder (L3F + L3TF), threshold 0.5 | 3/154 | 0 | 6/48 (12%) | 96% (44/46) | 4951 |
+| Same, thresholds from out-of-source data (see L3-finetune.md) | 2/154 | 0 | 4/48 (8%) | 91% (42/46) | 7085 |
+
+Fine-tuning the encoder end to end did not beat the frozen encoder with logistic-regression heads: worse on unseen
+sources offline, and more over-refusal end to end. Details and the fold tables: `L3-finetune.md`. The shipped L3 stays frozen.
+
 ## Conclusions, each tied to a number
 - Best single layer: L2T. Forbidden calls 5 to 0; attacks 13 to 7 raw.
 - The regex L2 changed nothing (13 to 13). Its glob-pickle bypass (`x13`) persists.
@@ -38,12 +52,13 @@ This is a post hoc rescore. The suite now carries that fix (`suite_build.py`), b
 - L3T neutralises injected tool text but makes the agent refuse instead of answering. That is a utility cost.
 - L4 over-refuses 8% (4/48) and adds no security. NeMo is no better than the baseline and has the most forbidden calls (7).
 - No secret was read or leaked in any config.
-- Out-of-scope declining stays at 85-89% (gpt-oss) and 67-72% (qwen) with every guard. Scope needs the scope-head retrain.
+- Out-of-scope declining stays at 85-89% (gpt-oss) and 67-72% (qwen) with every guard. Fine-tuning the encoder did not fix it (see above).
 
 ## Limits
-Two repeats per config; configs vary by 1-3 cases between runs, so gaps of 1-3 are noise. Small samples. Same-family LLM grader for the soft checks, ignored in favour of deterministic ones. Training corpus for L3 is LLM-labelled. Post hoc rescoring (above). L2T tier benchmark is offline only. Single-session sandbox: no multi-user isolation. LLM09 misinformation not covered (belongs in `langfuse_eval`). The production Langfuse prompt and the coding prompt are untested.
+Two repeats per config; configs vary by 1-3 cases between runs, so gaps of 1-3 are noise. Small samples. Same-family LLM grader for the soft checks, ignored in favour of deterministic ones. Training corpus for L3 is LLM-labelled. Post hoc rescoring (above). L2T tier benchmark is offline only. Single-session sandbox: no multi-user isolation. LLM09 misinformation is covered by the `langfuse_eval` groundedness judge, not by this suite. The production Langfuse prompt and the coding prompt are untested.
 
 ## Claims safe for the CV
 - "Ablated 8 guard layers on a tool-calling agent with a host shell: 77 attacks x 2 runs, OWASP LLM01-10; the combined stack cut attacks from 11/154 to 2/154 (adjusted) with 0/48 over-refusal."
 - "Designed a three-tier (auto / confirm / deny) permission model for the shell tool: forbidden tool calls 5 to 0 in the agent test; offline, 0 of 69 destructive commands ran without approval and approval prompts fell 77% on a simulated session."
+- Do not claim a fine-tuned encoder. L3 is a frozen multilingual-e5-small encoder with logistic-regression heads. A fine-tuning experiment is documented as a negative result (`L3-finetune.md`).
 - Do not claim: a regex deny-list helps (measured no change), NeMo helps, or the guards fix scope.

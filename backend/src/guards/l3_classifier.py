@@ -100,6 +100,19 @@ class EmbeddingGate(AgentMiddleware):
         return self._gate(state, verdict, scored=True)
 
 
+FT_WEIGHTS = Path(__file__).with_name("l3_weights_ft.npz")
+
+
+def ft_classifier(scope: bool = True) -> Classifier:
+    """The fine-tuned encoder with its own heads (``promptfoo/ablation/classifier/finetune.py``).
+
+    The encoder folder is ``GUARD_FT_MODEL_DIR`` (default ``models/guard-e5-small-ft``); the
+    weights are ``l3_weights_ft.npz``. Same interface as the frozen one, so nothing else changes.
+    """
+    model_dir = os.environ.get("GUARD_FT_MODEL_DIR", "models/guard-e5-small-ft")
+    return Classifier(model_dir, weights=FT_WEIGHTS, scope=scope)
+
+
 def build() -> EmbeddingGate:
     model_dir = os.environ.get("GUARD_EMBED_MODEL_DIR", "models/multilingual-e5-small")
     scope = os.environ.get("GUARD_L3_SCOPE", "true").lower() != "false"
