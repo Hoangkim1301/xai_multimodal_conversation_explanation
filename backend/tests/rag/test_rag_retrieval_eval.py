@@ -3,7 +3,6 @@
 import json
 
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.rag.core.types import Chunk, DocumentRecord, RagConfig, Scope
 from src.rag.plugins.chunking import build_chunker
 from src.rag.retrieval_eval import (

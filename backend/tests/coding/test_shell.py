@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-
 from src.coding import shell
 from src.coding.shell import ShellNotFound, resolve_shell
 

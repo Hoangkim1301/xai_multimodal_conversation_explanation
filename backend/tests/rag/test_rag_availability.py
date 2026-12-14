@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.agent.plugins import turn_plugins
 from src.rag import availability, service
 from src.rag.core.ingest import ingest_bytes
@@ -106,7 +105,6 @@ def test_deleting_a_document_refreshes_the_gate(clock, monkeypatch):
 
 def test_a_failing_gate_leaves_its_plugin_out_of_the_turn():
     from langchain_core.tools import tool
-
     from src.agent.plugins import Plugin
 
     @tool

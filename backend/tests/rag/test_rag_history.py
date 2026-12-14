@@ -1,7 +1,6 @@
 """Older search results are stubbed in the model's view; the latest stays whole; state is kept."""
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
 from src.rag.history import summarise_stale_search_results
 
 

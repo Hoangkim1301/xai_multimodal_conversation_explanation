@@ -5,7 +5,6 @@ import threading
 import pytest
 from langchain_core.messages import AIMessage
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.rag.core.ingest import ingest_bytes
 from src.rag.core.types import Scope
 from src.rag.plugins import chunking

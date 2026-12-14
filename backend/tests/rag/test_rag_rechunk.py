@@ -2,8 +2,6 @@
 
 import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
-from structure_fakes import FIXTURE_PDF, FakeVlm
-
 from src.config.settings import settings
 from src.rag import __main__ as cli
 from src.rag import service
@@ -11,6 +9,7 @@ from src.rag.core.ingest import ParserUnavailable, ingest_bytes
 from src.rag.core.types import DocumentRecord, Scope
 from src.rag.plugins.chunking import FixedChunker, StructureChunker
 from src.rag.plugins.parsers import PdfplumberParser, VlmParser
+from structure_fakes import FIXTURE_PDF, FakeVlm
 
 
 @pytest.fixture

@@ -11,14 +11,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from rag_fakes import FakeEmbedder, InMemoryStore
-from structure_fakes import FIXTURE_PDF
-
 from src.config.settings import settings
 from src.models import loader
 from src.rag import jobs, service
 from src.rag.api import router
 from src.rag.core.ingest import IngestCancelled, IngestResult
 from src.rag.plugins.chunking import FixedChunker
+from structure_fakes import FIXTURE_PDF
 
 MD = b"# Notes\n\nSHAP gives each feature an additive value for one prediction.\n"
 

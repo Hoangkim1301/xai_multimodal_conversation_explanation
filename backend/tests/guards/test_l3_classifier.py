@@ -1,5 +1,4 @@
 from langchain_core.messages import AIMessage, HumanMessage
-
 from src.guards.l3_classifier import (
     INJECTION_REPLY,
     SCOPE_REPLY,

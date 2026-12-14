@@ -9,7 +9,6 @@ import pytest
 from langchain_core.messages import AIMessage
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
-
 from src.agent.context import XAIContext
 from src.agent.plugins import PluginUnavailable
 from src.coding import plugin

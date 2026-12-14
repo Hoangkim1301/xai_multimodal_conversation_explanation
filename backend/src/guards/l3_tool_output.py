@@ -72,9 +72,7 @@ def build(finetuned: bool = False):
         def wrap_tool_call(self, request, handler):
             return self._filter(handler(request))
 
-        async def awrap_tool_call(
-            self, request, handler: Callable[..., Awaitable[ToolMessage]]
-        ):
+        async def awrap_tool_call(self, request, handler: Callable[..., Awaitable[ToolMessage]]):
             result = await handler(request)
             # Scoring imports torch and is blocking: keep it off the event loop (see L3).
             return await asyncio.to_thread(self._filter, result)

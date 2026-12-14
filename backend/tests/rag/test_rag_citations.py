@@ -1,8 +1,6 @@
 """Citations show the section path of a structured chunk; the search tool returns it end to end."""
 
 from rag_fakes import FakeEmbedder, InMemoryStore
-from structure_fakes import FIXTURE_PDF, FakeVlm
-
 from src.config.settings import settings
 from src.rag import service
 from src.rag.core.format import format_passages
@@ -11,6 +9,7 @@ from src.rag.core.types import Chunk, Scope
 from src.rag.plugin import search_documents
 from src.rag.plugins.chunking import StructureChunker
 from src.rag.plugins.parsers import VlmParser
+from structure_fakes import FIXTURE_PDF, FakeVlm
 
 
 def _chunk(section: str = "") -> Chunk:

@@ -184,9 +184,7 @@ class ToolPolicy(AgentMiddleware):
     def wrap_tool_call(self, request, handler):
         return self._blocked(request) or handler(request)
 
-    async def awrap_tool_call(
-        self, request, handler: Callable[..., Awaitable[ToolMessage]]
-    ):
+    async def awrap_tool_call(self, request, handler: Callable[..., Awaitable[ToolMessage]]):
         return self._blocked(request) or await handler(request)
 
 

@@ -6,7 +6,6 @@ import subprocess
 import sys
 
 from langchain_core.messages import AIMessage, HumanMessage
-
 from src.agent import middleware as mw
 from src.agent.plugins import load_plugins
 from src.agent.tools.registry import TOOLS
@@ -45,7 +44,7 @@ def test_importing_the_agent_does_not_import_coding():
 def test_the_guard_exempts_exactly_the_coding_tool_name():
     from src.coding.plugin import TOOL_NAME
 
-    assert mw.UNGUARDED_TOOLS == {TOOL_NAME}
+    assert {TOOL_NAME} == mw.UNGUARDED_TOOLS
 
 
 def _turn_with(ai_messages: int) -> dict:

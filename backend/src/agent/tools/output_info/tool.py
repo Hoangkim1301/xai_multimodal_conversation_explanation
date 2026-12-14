@@ -1,7 +1,6 @@
 """get_output_information tool — reads from ModelMetadata and ModelRecord."""
 
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
 from src.models import metadata as meta_module
 

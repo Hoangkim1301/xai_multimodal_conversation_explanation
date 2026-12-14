@@ -3,12 +3,11 @@ new parser calls. Uses a fake VLM, so no model endpoint is needed."""
 
 import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
-from structure_fakes import FIXTURE_PDF, FakeVlm
-
 from src.rag.core.ingest import ingest_bytes, rechunk_document
 from src.rag.core.types import Scope
 from src.rag.plugins.chunking import FixedChunker, StructureChunker
 from src.rag.plugins.parsers import PdfplumberParser, VlmParser
+from structure_fakes import FIXTURE_PDF, FakeVlm
 
 PDF = FIXTURE_PDF.read_bytes()
 

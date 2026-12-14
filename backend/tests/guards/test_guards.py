@@ -6,7 +6,6 @@ import types
 
 import pytest
 from langchain.agents.middleware import AgentMiddleware
-
 from src.agent import nodes
 from src.config import runtime_config
 from src.guards import LAYER_MODULES, build_guards
@@ -78,9 +77,7 @@ def test_agent_puts_guards_first(monkeypatch):
     monkeypatch.setattr("src.guards.build_guards", lambda layers: [late, probe])
     captured = {}
     real = nodes.create_agent
-    monkeypatch.setattr(
-        nodes, "create_agent", lambda **kw: captured.update(kw) or real(**kw)
-    )
+    monkeypatch.setattr(nodes, "create_agent", lambda **kw: captured.update(kw) or real(**kw))
     nodes.build_agent()
     order = captured["middleware"]
     assert order[0] is probe
@@ -89,5 +86,7 @@ def test_agent_puts_guards_first(monkeypatch):
 
 def test_fresh_process_does_not_import_guards():
     code = "import src.agent.nodes, sys; print('src.guards' in sys.modules)"
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    out = subprocess.run(  # noqa: S603 - fixed interpreter and code
+        [sys.executable, "-c", code], capture_output=True, text=True
+    )
     assert out.stdout.strip() == "False", out.stderr

@@ -4,7 +4,6 @@ import json
 import time
 
 import pytest
-
 from src.coding.execution import (
     HEAD_CHARS,
     MAX_OUTPUT_CHARS,

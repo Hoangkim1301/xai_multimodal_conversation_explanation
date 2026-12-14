@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from src.agent.tools import registry
 from src.api import app as app_module
 

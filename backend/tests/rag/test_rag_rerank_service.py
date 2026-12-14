@@ -6,7 +6,6 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.config.runtime_config import LLMConfig
 from src.config.settings import settings
 from src.rag import service

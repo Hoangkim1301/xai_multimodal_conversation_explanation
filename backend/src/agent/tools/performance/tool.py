@@ -4,7 +4,6 @@ from typing import Literal
 
 import pandas as pd
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
 from src.agent.tools._common import metadata_feature_names
 from src.models.loader import ModelRecord
@@ -44,7 +43,6 @@ def get_model_performance(
 def _image_performance(record: ModelRecord, metric: str) -> dict:
     try:
         import torch
-
         from src.xai.image_training import load_image_training_data
         from src.xai.performance import compute_performance_from_predictions
 

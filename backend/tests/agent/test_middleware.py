@@ -7,7 +7,6 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.errors import GraphInterrupt
 from langgraph.prebuilt.tool_node import ToolCallRequest
-
 from src.agent import middleware as mw
 from src.agent import model_routing
 from src.agent.middleware import MAX_REJECTED_TOOL_CALLS, XAIToolGuard
@@ -557,7 +556,9 @@ def test_bash_passes_the_guard_untouched_even_when_all_models_are_off(monkeypatc
     handler = _Handler()
     call = _tc("bash", {"command": "ls"})
 
-    result = XAIToolGuard().wrap_tool_call(_request(call, [HumanMessage(content="run ls")]), handler)
+    result = XAIToolGuard().wrap_tool_call(
+        _request(call, [HumanMessage(content="run ls")]), handler
+    )
 
     assert handler.calls == [call]
     assert _payload(result) == {"ok": True, "args": {"command": "ls"}}

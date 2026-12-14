@@ -1,7 +1,6 @@
 """The tool registry, the guard's FUNCTION_SPECS and the routing sets must agree."""
 
 import pytest
-
 from src.agent.model_routing import MODEL_SENSITIVE_TOOLS
 from src.agent.thread_context import IMAGE_INSTANCE_TOOL_NAMES
 from src.agent.tools.registry import discover_tools

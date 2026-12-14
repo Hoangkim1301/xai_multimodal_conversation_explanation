@@ -2,7 +2,6 @@
 
 import pandas as pd
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
 from src.agent.tools._common import metadata_feature_names
 from src.models.loader import ModelRecord

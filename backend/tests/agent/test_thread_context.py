@@ -4,7 +4,6 @@ from types import SimpleNamespace
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
-
 from src.agent import middleware, thread_context
 from src.agent.context import XAIContext
 from src.agent.middleware import XAIToolGuard

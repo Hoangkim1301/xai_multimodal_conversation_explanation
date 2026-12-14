@@ -8,17 +8,16 @@ import uuid
 from pathlib import Path
 
 import pytest
-from test_rag_postgres_docker import (  # noqa: F401
-    _docker_available,
-    live_store,
-    rag_database_url,
-)
-
 from src.config.settings import settings
 from src.rag import service
 from src.rag.core.rerank import RerankerUnavailable
 from src.rag.core.types import RagConfig, Scope
 from src.rag.plugins import rerankers
+from test_rag_postgres_docker import (  # noqa: F401
+    _docker_available,
+    live_store,
+    rag_database_url,
+)
 
 pytestmark = [
     pytest.mark.rag_integration,

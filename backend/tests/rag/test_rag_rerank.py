@@ -4,7 +4,6 @@ import logging
 import time
 
 import pytest
-
 from src.rag.core import rerank as core
 from src.rag.core.rerank import (
     RerankerError,

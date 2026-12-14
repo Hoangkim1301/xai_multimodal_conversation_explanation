@@ -1,5 +1,4 @@
 from langchain_core.messages import HumanMessage
-
 from src.guards import l4_guard_llm as l4
 from src.guards.l4_guard_llm import REPLY, GuardLLM
 

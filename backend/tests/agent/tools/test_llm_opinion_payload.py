@@ -133,8 +133,8 @@ def test_non_object_json_list_of_objects_returns_error(iris_record, monkeypatch)
 @pytest.mark.parametrize("bad_value", ["NaN", "Infinity", "-Infinity"])
 def test_regressor_non_finite_opinion_value_is_invalid(regressor_record, monkeypatch, bad_value):
     reply = (
-        '{"opinion_label": "x", "opinion_value": %s, "confidence_level": "medium", '
-        '"rationale": "Estimate.", "alternatives": []}' % bad_value
+        '{"opinion_label": "x", "opinion_value": BAD, "confidence_level": "medium", '
+        '"rationale": "Estimate.", "alternatives": []}'.replace("BAD", bad_value)
     )
     monkeypatch.setattr("src.agent.tools.llm_opinion.tool.create_llm", lambda: FakeLLM(reply))
 
@@ -148,8 +148,8 @@ def test_regressor_non_finite_opinion_value_is_invalid(regressor_record, monkeyp
 @pytest.mark.parametrize("bad_value", ["NaN", "Infinity", "-Infinity"])
 def test_classifier_non_finite_opinion_value_is_invalid(iris_record, monkeypatch, bad_value):
     reply = (
-        '{"opinion_label": "setosa", "opinion_value": %s, "confidence_level": "high", '
-        '"rationale": "Looks like setosa.", "alternatives": []}' % bad_value
+        '{"opinion_label": "setosa", "opinion_value": BAD, "confidence_level": "high", '
+        '"rationale": "Looks like setosa.", "alternatives": []}'.replace("BAD", bad_value)
     )
     monkeypatch.setattr("src.agent.tools.llm_opinion.tool.create_llm", lambda: FakeLLM(reply))
 

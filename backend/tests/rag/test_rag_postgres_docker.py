@@ -18,7 +18,6 @@ from urllib.parse import urlsplit, urlunsplit
 
 import pytest
 from rag_fakes import FakeEmbedder
-
 from src.config.settings import settings
 from src.rag import service
 from src.rag.core.ingest import ingest_bytes
@@ -200,7 +199,6 @@ def test_the_search_scope_is_the_turn_model_not_the_llm_argument(live_store, tmp
     """Through the guard: an LLM-written model_id for another model is ignored on the real store."""
     from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
     from langgraph.prebuilt.tool_node import ToolCallRequest
-
     from src.agent import middleware as mw
     from src.agent.middleware import XAIToolGuard
 
@@ -358,7 +356,6 @@ def test_cancel_during_embedding_leaves_no_partial_index_in_the_real_store(live_
 
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-
     from src.rag import jobs
     from src.rag.api import router
 

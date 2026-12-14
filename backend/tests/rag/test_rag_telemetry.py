@@ -6,7 +6,6 @@ import types
 
 import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.config.settings import settings
 from src.rag import service, telemetry
 from src.rag.core.ingest import ingest_bytes

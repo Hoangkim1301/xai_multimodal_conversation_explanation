@@ -5,7 +5,6 @@ import sys
 import textwrap
 
 import pytest
-
 from src.agent.plugins import load_plugins
 
 _counter = itertools.count()

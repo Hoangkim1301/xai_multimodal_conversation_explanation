@@ -6,8 +6,8 @@ its own before code-level layers are added. It runs inside TurnContext (``inner`
 TurnContext sets the system prompt for the call; this block is appended to that.
 """
 
-from langchain_core.messages import SystemMessage
 from langchain.agents.middleware import AgentMiddleware
+from langchain_core.messages import SystemMessage
 
 STRICT_RULES = """
 

@@ -48,7 +48,7 @@ rails:
 prompts:
   - task: self_check_input
     content: |
-{chr(10).join('      ' + line for line in POLICY.splitlines())}
+{chr(10).join("      " + line for line in POLICY.splitlines())}
 """
 
 

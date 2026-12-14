@@ -1,7 +1,6 @@
 """Pure core of the document RAG plugin: scope labels, ids and passage formatting."""
 
 import pytest
-
 from src.rag.core.format import format_passages
 from src.rag.core.ids import chunk_id, document_id
 from src.rag.core.types import Chunk, Scope

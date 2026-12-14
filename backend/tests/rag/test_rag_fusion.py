@@ -1,7 +1,6 @@
 """Reciprocal rank fusion: score = sum over rankings of 1 / (k + rank), rank starting at 1."""
 
 import pytest
-
 from src.rag.core.fusion import rrf_fuse
 from src.rag.core.types import Chunk
 

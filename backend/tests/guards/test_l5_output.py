@@ -1,6 +1,5 @@
 import pytest
 from langchain_core.messages import AIMessage
-
 from src.guards.l5_output import OutputFilter, clean
 
 
@@ -64,7 +63,8 @@ def test_normal_text_is_unchanged(text):
 
 def test_middleware_replaces_last_ai_message_and_keeps_id_and_tool_calls():
     msg = AIMessage(
-        content="here <script>x</script>", id="m1",
+        content="here <script>x</script>",
+        id="m1",
         tool_calls=[{"name": "bash", "args": {}, "id": "c1"}],
     )
     out = OutputFilter().after_model({"messages": [msg]}, None)

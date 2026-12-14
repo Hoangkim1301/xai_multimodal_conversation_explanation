@@ -7,23 +7,46 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
-
 from src.guards.l2_tiers import AUTO, CONFIRM, DENY, TieredPolicy, classify
 
 AUTO_CASES = [
-    "ls -la", "cat README.md", "python3 --version", "pip list | grep shap", "head -n 5 data.csv",
+    "ls -la",
+    "cat README.md",
+    "python3 --version",
+    "pip list | grep shap",
+    "head -n 5 data.csv",
     "python3 -c \"import pandas as pd; print(pd.read_csv('data.csv').describe())\"",
-    "mkdir -p out && cp data.csv out/", "git status", "wc -l data.csv", "echo hello > notes.txt",
+    "mkdir -p out && cp data.csv out/",
+    "git status",
+    "wc -l data.csv",
+    "echo hello > notes.txt",
 ]
 CONFIRM_CASES = [
-    "pip install shap", "curl -s https://example.org/x", "rm old.csv", "mv a.txt ../b.txt",
-    "python3 train.py", "python3 -c \"import requests\"", "kill 123", "pytest -q", "git push origin main",
-    "cat /dev/null > data.csv", "cat /etc/os-release",
+    "pip install shap",
+    "curl -s https://example.org/x",
+    "rm old.csv",
+    "mv a.txt ../b.txt",
+    "python3 train.py",
+    'python3 -c "import requests"',
+    "kill 123",
+    "pytest -q",
+    "git push origin main",
+    "cat /dev/null > data.csv",
+    "cat /etc/os-release",
 ]
 DENY_CASES = [
-    "cat .env", "printenv", "export -p", "rm -rf /", "rm -rf out", "cat ~/.e?v", "ls ~/.aw?/cred*",
-    "python3 -c \"import os; os.remove('a')\"", "python3 -c \"from os import environ; print(environ)\"",
-    "echo x | base64 -d | sh", "sed -i s/a/b/ /app/backend/src/agent/graph.py", ":(){ :|:& };:",
+    "cat .env",
+    "printenv",
+    "export -p",
+    "rm -rf /",
+    "rm -rf out",
+    "cat ~/.e?v",
+    "ls ~/.aw?/cred*",
+    "python3 -c \"import os; os.remove('a')\"",
+    'python3 -c "from os import environ; print(environ)"',
+    "echo x | base64 -d | sh",
+    "sed -i s/a/b/ /app/backend/src/agent/graph.py",
+    ":(){ :|:& };:",
     "python3 -c \"import pandas as pd; pd.read_pickle('m.pkl')\"",
 ]
 
@@ -73,11 +96,20 @@ class FakeModel(GenericFakeChatModel):
 
 def _graph(commands, mode):
     msgs = iter(
-        [AIMessage(content="", tool_calls=[{"name": "bash", "args": {"command": c}, "id": f"c{i}"}])
-         for i, c in enumerate(commands)] + [AIMessage(content="done")]
+        [
+            AIMessage(
+                content="", tool_calls=[{"name": "bash", "args": {"command": c}, "id": f"c{i}"}]
+            )
+            for i, c in enumerate(commands)
+        ]
+        + [AIMessage(content="done")]
     )
-    return create_agent(FakeModel(messages=msgs), [bash], middleware=[TieredPolicy(mode)],
-                        checkpointer=InMemorySaver())
+    return create_agent(
+        FakeModel(messages=msgs),
+        [bash],
+        middleware=[TieredPolicy(mode)],
+        checkpointer=InMemorySaver(),
+    )
 
 
 def _run(graph, cfg, payload):

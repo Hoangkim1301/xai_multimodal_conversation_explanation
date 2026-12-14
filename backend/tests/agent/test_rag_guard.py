@@ -4,7 +4,6 @@ import json
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
-
 from src.agent import middleware as mw
 from src.agent.middleware import XAIToolGuard
 

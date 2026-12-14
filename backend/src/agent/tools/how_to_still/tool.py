@@ -1,7 +1,6 @@
 """explain_how_to_still_be_this tool — stability search."""
 
 from langchain_core.tools import tool
-
 from src.agent.model_context import resolve_model
 from src.agent.tools._common import load_training_frame, metadata_feature_names
 from src.config.settings import settings

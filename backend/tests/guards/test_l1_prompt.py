@@ -1,5 +1,4 @@
 from langchain_core.messages import SystemMessage
-
 from src.guards.l1_prompt import STRICT_RULES, StrictPrompt, build
 
 

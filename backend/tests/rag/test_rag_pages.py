@@ -5,13 +5,12 @@ markers in place, the chunk text drops them, and the page range is read from the
 """
 
 from rag_fakes import FakeEmbedder, InMemoryStore
-from structure_fakes import FIXTURE_PDF, FakeVlm
-
 from src.rag.core.ingest import ingest_bytes
 from src.rag.core.pages import page_marker, page_range, strip_page_markers
 from src.rag.core.types import Scope
 from src.rag.plugins.chunking import StructureChunker
 from src.rag.plugins.parsers import PdfplumberParser, VlmParser
+from structure_fakes import FIXTURE_PDF, FakeVlm
 
 MARKED = "<!-- page 1 -->\n\nAAA one\n\n<!-- page 2 -->\n\nBBB two\n\n<!-- page 3 -->\n\nCCC"
 

@@ -130,8 +130,8 @@ def _group_kwargs() -> dict:
 def kill_process_tree(process: subprocess.Popen) -> None:
     """Stop the shell and every process it started (a timeout must not leave servers behind)."""
     if sys.platform == "win32":
-        subprocess.run(  # noqa: S603, S607 - fixed system command
-            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+        subprocess.run(  # noqa: S603 - fixed system command
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"],  # noqa: S607
             capture_output=True,
             check=False,
         )

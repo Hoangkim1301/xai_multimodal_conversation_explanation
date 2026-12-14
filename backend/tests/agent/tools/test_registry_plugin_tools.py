@@ -2,7 +2,6 @@
 
 import pytest
 from langchain_core.tools import tool
-
 from src.agent.plugins import Plugin
 from src.agent.tools.registry import collect_tools, discover_tools
 from src.config.settings import settings

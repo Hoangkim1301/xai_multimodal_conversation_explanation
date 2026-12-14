@@ -2,14 +2,12 @@ import pytest
 from langchain.agents.middleware import ModelRequest
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.runtime import Runtime
-
 from src.agent import llm_factory, middleware, nodes
 from src.agent.context import XAIContext
 from src.agent.middleware import STEP_LIMIT_REPLY, TurnContext
 from src.agent.nodes import build_agent, prepare_turn
 from src.agent.tools.registry import TOOLS
 from src.config.prompts import resolve_system_prompt
-from src.config.settings import settings
 
 
 class _Recorder:
@@ -99,7 +97,9 @@ def test_before_model_stops_the_turn_at_the_model_call_limit(monkeypatch):
 
 
 def test_prepare_turn_writes_catalog_and_image_context(monkeypatch):
-    monkeypatch.setattr(nodes, "build_runtime_model_catalog", lambda _ids=None: [{"model_id": "m1"}])
+    monkeypatch.setattr(
+        nodes, "build_runtime_model_catalog", lambda _ids=None: [{"model_id": "m1"}]
+    )
     contexts = []
 
     def active_image(context):

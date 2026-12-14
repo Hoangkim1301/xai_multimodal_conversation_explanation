@@ -2,7 +2,6 @@
 
 import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.rag.core.retrieval import (
     DenseRetriever,
     HybridRetriever,

@@ -3,10 +3,9 @@
 import threading
 
 import pytest
-from structure_fakes import FIXTURE_PDF, BrokenVlm, FakeVlm
-
 from src.rag.core.ingest import IngestCancelled
 from src.rag.plugins.parsers import PdfplumberParser, VlmParser, strip_code_fence
+from structure_fakes import FIXTURE_PDF, BrokenVlm, FakeVlm
 
 PDF = FIXTURE_PDF.read_bytes()
 

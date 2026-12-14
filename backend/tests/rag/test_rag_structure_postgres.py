@@ -10,14 +10,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from rag_fakes import FakeEmbedder
-from structure_fakes import FIXTURE_PDF
-from test_rag_postgres_docker import _docker_available, rag_database_url  # noqa: F401
-
 from src.config.settings import settings
 from src.rag import jobs, service
 from src.rag.api import router
 from src.rag.core.types import RagConfig, Scope
 from src.rag.plugins import embedding
+from structure_fakes import FIXTURE_PDF
+from test_rag_postgres_docker import _docker_available, rag_database_url  # noqa: F401
 
 pytestmark = [
     pytest.mark.rag_integration,

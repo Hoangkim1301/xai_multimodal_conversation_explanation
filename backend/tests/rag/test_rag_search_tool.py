@@ -4,7 +4,6 @@ import time
 
 import pytest
 from rag_fakes import FakeEmbedder, InMemoryStore
-
 from src.config.settings import settings
 from src.rag import service
 from src.rag.core.format import estimate_tokens

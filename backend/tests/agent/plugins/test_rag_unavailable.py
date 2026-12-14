@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from src.agent.plugins import PluginUnavailable, load_plugins
 from src.config.settings import settings
 from src.rag import plugin as rag_plugin

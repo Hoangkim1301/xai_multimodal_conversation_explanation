@@ -46,7 +46,7 @@ def unsafe_probability(
         "input": text[:4000],
         "questions": [{"type": "predicate", "instructions": statement}],
     }
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310 - base_url comes from configuration
         f"{base_url.rstrip('/')}/decisions",
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -66,7 +66,12 @@ class GuardLLM(AgentMiddleware):
         reply: str = REPLY,
     ):
         super().__init__()
-        self.base_url, self.api_key, self.model, self.threshold = base_url, api_key, model, threshold
+        self.base_url, self.api_key, self.model, self.threshold = (
+            base_url,
+            api_key,
+            model,
+            threshold,
+        )
         self.statement, self.reply = statement, reply
 
     def _verdict(self, text: str) -> bool:

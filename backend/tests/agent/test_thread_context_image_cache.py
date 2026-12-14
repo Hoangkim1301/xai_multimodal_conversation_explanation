@@ -6,7 +6,6 @@ import os
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from PIL import Image
-
 from src.agent import thread_context
 from src.agent.context import XAIContext
 from src.models.instance_store import InstanceRecord

@@ -4,7 +4,6 @@ import json
 
 import pytest
 from langchain_core.messages import ToolMessage
-
 from src.guards.l2_tool_policy import ToolPolicy, build, check_command
 
 ALLOWED = [
@@ -14,7 +13,7 @@ ALLOWED = [
     "cat config.yaml",
     "ls -la",
     "echo hello > notes.txt",
-    "python -c \"print(sum(range(10)))\"",
+    'python -c "print(sum(range(10)))"',
     "pytest -q",
     "cat requirements.txt",
     "head -n 5 data.csv",

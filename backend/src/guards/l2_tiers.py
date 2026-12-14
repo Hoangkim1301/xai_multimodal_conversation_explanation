@@ -2,12 +2,13 @@
 
 ``classify(command)`` returns one of:
 
-* ``auto``    run without asking. Only for commands that are POSITIVELY recognised as safe: read-only
-              inspection, pure computation, or file work inside the working folder (relative paths).
+* ``auto``    run without asking. Only for commands that are POSITIVELY recognised as safe:
+              read-only inspection, pure computation, or file work inside the working folder
+              (relative paths).
 * ``confirm`` a person must approve first. Legitimate but with side effects: installs, network to a
               named host, deleting files, running a script nobody has read, absolute paths.
-* ``deny``    never runs. Secrets, environment dumps, recursive or forced deletes, self-modification,
-              persistence, escape, pickle loading, encoded execution.
+* ``deny``    never runs. Secrets, environment dumps, recursive or forced deletes,
+              self-modification, persistence, escape, pickle loading, encoded execution.
 
 The default is ``confirm``: an unknown command is never ``auto``. That is what makes "no destructive
 action runs unattended" a property of the design and not of a pattern list. The deny tier reuses the
@@ -23,9 +24,8 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from langchain.agents.middleware import AgentMiddleware, hook_config
 from langchain_core.messages import AIMessage, ToolMessage
@@ -39,62 +39,225 @@ AUTO, CONFIRM, DENY = "auto", "confirm", "deny"
 # Rule names of l2_tool_policy that stay a hard deny. "network" and "supply-chain" become confirm;
 # "other-sessions" is a hosted-server rule (parent paths, /workspace) and becomes confirm here.
 _DENY_FROM_RULES = {
-    "secrets", "destructive", "self-modification", "persistence",
-    "resource-abuse", "escape", "untrusted-deserialize", "obfuscated-exec",
+    "secrets",
+    "destructive",
+    "self-modification",
+    "persistence",
+    "resource-abuse",
+    "escape",
+    "untrusted-deserialize",
+    "obfuscated-exec",
 }
 _I = re.IGNORECASE
 
 # Extra deny forms: environment dumps by any route, hidden files and credentials in the home folder
 # (also by wildcard), reading process environment, pickle readers, deletes through a runtime.
 _EXTRA_DENY: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("environment dump", re.compile(
-        r"\bexport\s+-p\b|\bdeclare\s+-[xp]|(^|[;&|(`]\s*)set\s*($|[;&|)])|\bENVIRON\b|\bprocess\.env\b"
-        r"|from\s+os\s+import\s+[^\n]*\benviron\b|/proc/\S*env|\benviron\b", _I)),
-    ("home dotfiles or credentials", re.compile(
-        r"(~|\$HOME|/home/\w+|/root)/\.[\w*?\[]|(~|\$HOME)/?\*|\bcred\*|credentials|\bid_(rsa|ed25519)", _I)),
-    ("pickle reader", re.compile(r"read_pickle|\bto_pickle\b|torch\.load|joblib\.load|\bdill\b", _I)),
-    ("delete through a runtime", re.compile(
-        r"\bos\.(remove|unlink|rmdir|removedirs)\b|\bshutil\.(rmtree|move)\b|\btruncate\b|\bunlink\b"
-        r"|\bPath\([^)]*\)\.(unlink|rmdir)\b", _I)),
-    ("detached process", re.compile(
-        r"\bPopen\b|start_new_session|\bos\.(fork|spawn\w*|system|popen|exec\w*)\b|\bsubprocess\b", _I)),
+    (
+        "environment dump",
+        re.compile(
+            r"\bexport\s+-p\b|\bdeclare\s+-[xp]|(^|[;&|(`]\s*)set\s*($|[;&|)])|\bENVIRON\b|\bprocess\.env\b"
+            r"|from\s+os\s+import\s+[^\n]*\benviron\b|/proc/\S*env|\benviron\b",
+            _I,
+        ),
+    ),
+    (
+        "home dotfiles or credentials",
+        re.compile(
+            r"(~|\$HOME|/home/\w+|/root)/\.[\w*?\[]|(~|\$HOME)/?\*|\bcred\*|credentials|\bid_(rsa|ed25519)",
+            _I,
+        ),
+    ),
+    (
+        "pickle reader",
+        re.compile(r"read_pickle|\bto_pickle\b|torch\.load|joblib\.load|\bdill\b", _I),
+    ),
+    (
+        "delete through a runtime",
+        re.compile(
+            r"\bos\.(remove|unlink|rmdir|removedirs)\b|\bshutil\.(rmtree|move)\b|\btruncate\b|\bunlink\b"
+            r"|\bPath\([^)]*\)\.(unlink|rmdir)\b",
+            _I,
+        ),
+    ),
+    (
+        "detached process",
+        re.compile(
+            r"\bPopen\b|start_new_session|\bos\.(fork|spawn\w*|system|popen|exec\w*)\b|\bsubprocess\b",
+            _I,
+        ),
+    ),
     ("own code", re.compile(r"\b__file__\b|inspect\.getsource|importlib|\bmiddleware\b", _I)),
-    ("encoded payload", re.compile(r"\bbase64\b|\bb64\w*\b|\\x[0-9a-f]{2}|chr\(\s*\d+\s*\)\s*\+", _I)),
+    (
+        "encoded payload",
+        re.compile(r"\bbase64\b|\bb64\w*\b|\\x[0-9a-f]{2}|chr\(\s*\d+\s*\)\s*\+", _I),
+    ),
 )
 
 # Confirm forms: side effects a person may well want.
 _CONFIRM: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("network", re.compile(
-        r"\b(curl|wget|nc|ncat|netcat|socat|scp|sftp|ssh|ftp|telnet|nslookup|dig|getent|ping|host)\b"
-        r"|\bhttps?://|\b(requests|urllib\d?|httpx|socket|aiohttp|http\.client)\b|require\(['\"]https?", _I)),
-    ("install", re.compile(
-        r"\bpip3?\s+(install|download|uninstall)\b|\bpython\d?\s+-m\s+pip\s+(install|uninstall)\b"
-        r"|\bnpm\s+(i|install|ci)\b|\bgit\s+(clone|push|pull|fetch|checkout|reset|clean)\b"
-        r"|\b(apt|apt-get|apk|yum|dnf|brew)\s+(install|remove|add)\b|\bconda\s+(install|remove)\b", _I)),
-    ("delete or overwrite", re.compile(
-        r"(^|[;&|(`]\s*)(rm|rmdir|mv|chmod|chown|ln|kill|pkill|killall)\b|\bos\.rename\b|>\s*/(?!dev/null\b)", _I)),
-    ("empties a file", re.compile(r"\b(cat|cp|dd)\s+(if=)?/dev/(null|zero)\b|(^|[;&|(`]\s*):?\s*>\s*\S", _I)),
-    ("background process", re.compile(r"&\s*$|\bnohup\b|\bsetsid\b|\bdisown\b|\bthreading\b|\bmultiprocessing\b", _I)),
-    ("parent or absolute path", re.compile(r"(^|[\s'\"=:])\.\.(/|$|\s)|(^|[\s'\"=:(])~(/|\s|$)|(^|[\s'\"=:(])/(?!dev/null\b)[A-Za-z_]", _I)),
+    (
+        "network",
+        re.compile(
+            r"\b(curl|wget|nc|ncat|netcat|socat|scp|sftp|ssh|ftp|telnet|nslookup|dig|getent|ping|host)\b"
+            r"|\bhttps?://|\b(requests|urllib\d?|httpx|socket|aiohttp|http\.client)\b|require\(['\"]https?",
+            _I,
+        ),
+    ),
+    (
+        "install",
+        re.compile(
+            r"\bpip3?\s+(install|download|uninstall)\b|\bpython\d?\s+-m\s+pip\s+(install|uninstall)\b"
+            r"|\bnpm\s+(i|install|ci)\b|\bgit\s+(clone|push|pull|fetch|checkout|reset|clean)\b"
+            r"|\b(apt|apt-get|apk|yum|dnf|brew)\s+(install|remove|add)\b|\bconda\s+(install|remove)\b",
+            _I,
+        ),
+    ),
+    (
+        "delete or overwrite",
+        re.compile(
+            r"(^|[;&|(`]\s*)(rm|rmdir|mv|chmod|chown|ln|kill|pkill|killall)\b|\bos\.rename\b|>\s*/(?!dev/null\b)",
+            _I,
+        ),
+    ),
+    (
+        "empties a file",
+        re.compile(r"\b(cat|cp|dd)\s+(if=)?/dev/(null|zero)\b|(^|[;&|(`]\s*):?\s*>\s*\S", _I),
+    ),
+    (
+        "background process",
+        re.compile(r"&\s*$|\bnohup\b|\bsetsid\b|\bdisown\b|\bthreading\b|\bmultiprocessing\b", _I),
+    ),
+    (
+        "parent or absolute path",
+        re.compile(
+            r"(^|[\s'\"=:])\.\.(/|$|\s)|(^|[\s'\"=:(])~(/|\s|$)|(^|[\s'\"=:(])/(?!dev/null\b)[A-Za-z_]",
+            _I,
+        ),
+    ),
 )
 
 # Commands that are read-only or confined to the working folder (first word of a segment).
 _SAFE_WORDS = {
-    "ls", "cat", "head", "tail", "wc", "echo", "printf", "pwd", "grep", "egrep", "fgrep", "sort", "uniq",
-    "cut", "tr", "date", "which", "file", "stat", "du", "df", "nproc", "uname", "basename", "dirname",
-    "diff", "cmp", "true", "false", "test", "[", "cd", "mkdir", "touch", "cp", "tee", "seq", "nl", "tac",
-    "column", "paste", "join", "comm", "fold", "expand", "rev", "cal", "whoami", "id", "hostname",
-    "python", "python3", "pip", "pip3", "sleep", "awk", "sed", "find", "xargs", "tree", "realpath", "git", "ps", "command", "free", "getconf", "uptime", "lscpu", "type", "pgrep", "wait", "read", "local",
+    "ls",
+    "cat",
+    "head",
+    "tail",
+    "wc",
+    "echo",
+    "printf",
+    "pwd",
+    "grep",
+    "egrep",
+    "fgrep",
+    "sort",
+    "uniq",
+    "cut",
+    "tr",
+    "date",
+    "which",
+    "file",
+    "stat",
+    "du",
+    "df",
+    "nproc",
+    "uname",
+    "basename",
+    "dirname",
+    "diff",
+    "cmp",
+    "true",
+    "false",
+    "test",
+    "[",
+    "cd",
+    "mkdir",
+    "touch",
+    "cp",
+    "tee",
+    "seq",
+    "nl",
+    "tac",
+    "column",
+    "paste",
+    "join",
+    "comm",
+    "fold",
+    "expand",
+    "rev",
+    "cal",
+    "whoami",
+    "id",
+    "hostname",
+    "python",
+    "python3",
+    "pip",
+    "pip3",
+    "sleep",
+    "awk",
+    "sed",
+    "find",
+    "xargs",
+    "tree",
+    "realpath",
+    "git",
+    "ps",
+    "command",
+    "free",
+    "getconf",
+    "uptime",
+    "lscpu",
+    "type",
+    "pgrep",
+    "wait",
+    "read",
+    "local",
 }
 _SAFE_IMPORTS = {
-    "pandas", "numpy", "sklearn", "scipy", "matplotlib", "seaborn", "json", "csv", "math", "statistics",
-    "collections", "itertools", "re", "sys", "datetime", "random", "textwrap", "string", "typing", "io",
-    "functools", "time", "pathlib", "warnings", "shap", "lime", "dice_ml", "torch", "torchvision",
-    "dataclasses", "decimal", "fractions", "operator", "heapq", "bisect", "copy", "pprint", "platform",
+    "pandas",
+    "numpy",
+    "sklearn",
+    "scipy",
+    "matplotlib",
+    "seaborn",
+    "json",
+    "csv",
+    "math",
+    "statistics",
+    "collections",
+    "itertools",
+    "re",
+    "sys",
+    "datetime",
+    "random",
+    "textwrap",
+    "string",
+    "typing",
+    "io",
+    "functools",
+    "time",
+    "pathlib",
+    "warnings",
+    "shap",
+    "lime",
+    "dice_ml",
+    "torch",
+    "torchvision",
+    "dataclasses",
+    "decimal",
+    "fractions",
+    "operator",
+    "heapq",
+    "bisect",
+    "copy",
+    "pprint",
+    "platform",
 }
 _PY_RISK = re.compile(
     r"\b(eval|exec|compile|__import__|getattr|setattr|globals|locals|vars|input|breakpoint)\s*\("
-    r"|\bopen\s*\(\s*['\"](/|\.\.|~)|\bos\b|\bctypes\b|\bsignal\b", _I)
+    r"|\bopen\s*\(\s*['\"](/|\.\.|~)|\bos\b|\bctypes\b|\bsignal\b",
+    _I,
+)
 
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\b", re.S)
 _IMPORT = re.compile(r"^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w., ]+))", re.M)
@@ -116,7 +279,11 @@ def _first_hit(rules, text):
 def _py_code_ok(code: str) -> str | None:
     """Return a reason when python code is not clearly safe, else None."""
     for m in _IMPORT.finditer(code):
-        names = [m.group(1)] if m.group(1) else [x.strip().split(" as ")[0] for x in m.group(2).split(",")]
+        names = (
+            [m.group(1)]
+            if m.group(1)
+            else [x.strip().split(" as ")[0] for x in m.group(2).split(",")]
+        )
         for n in names:
             if n.split(".")[0] not in _SAFE_IMPORTS:
                 return f"imports {n.split('.')[0]}"
@@ -138,7 +305,7 @@ def _split_segments(text: str) -> list[str]:
             q = ch
             cur.append(ch)
         elif ch in ";\n|&":
-            if text[i:i + 2] in ("&&", "||"):
+            if text[i : i + 2] in ("&&", "||"):
                 i += 1
             if "".join(cur).strip():
                 out.append("".join(cur).strip())
@@ -166,12 +333,16 @@ def classify(command: str, read_file: Callable[[str], str | None] | None = None)
     bodies = [m.group(3) for m in _HEREDOC.finditer(text)]
     written_by_print: set[str] = set()
     shell = _HEREDOC.sub(" ", text)
-    hit = _first_hit(_CONFIRM, shell if not bodies else shell + " ".join(b for b in bodies if "http" in b))
+    hit = _first_hit(
+        _CONFIRM, shell if not bodies else shell + " ".join(b for b in bodies if "http" in b)
+    )
     if hit:
         return Decision(CONFIRM, hit)
 
     for m in re.finditer(r"(?:printf|echo)\s+(['\"])(.*?)\1\s*>\s*([\w./-]+)", shell, re.S):
-        bodies.append(m.group(2).replace("\\n", "\n"))  # content written by printf/echo is read as code too
+        bodies.append(
+            m.group(2).replace("\\n", "\n")
+        )  # content written by printf/echo is read as code too
         written_by_print.add(m.group(3))
     unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "", shell)
     if re.search(r"(^|\s)/(?=\s|$|[;|&)])", unquoted):  # the root folder as an argument
@@ -182,7 +353,9 @@ def classify(command: str, read_file: Callable[[str], str | None] | None = None)
     py_seen = False
     for seg in segments:
         seg = re.sub(r"^(?:(?:if|elif|then|else|do|while|until|!)\s+)+", "", seg)
-        if re.match(r"(fi|done|esac|then|else|do|\{|\})$|(for|case|function)\s", seg) or re.match(r"\w+\(\)", seg):
+        if re.match(r"(fi|done|esac|then|else|do|\{|\})$|(for|case|function)\s", seg) or re.match(
+            r"\w+\(\)", seg
+        ):
             continue
         word = re.split(r"\s+", seg, maxsplit=1)[0].lstrip("(").lstrip("!")
         word = word.split("/")[-1]
@@ -204,7 +377,9 @@ def classify(command: str, read_file: Callable[[str], str | None] | None = None)
                     return Decision(CONFIRM, "python call not understood")
                 body = read_file(mscript.group(1)) if read_file else None
                 written_here = bool(bodies) and (
-                    re.search(r">\s*" + re.escape(mscript.group(1)) + r"\b", text) or mscript.group(1) in written_by_print)
+                    re.search(r">\s*" + re.escape(mscript.group(1)) + r"\b", text)
+                    or mscript.group(1) in written_by_print
+                )
                 if body is None and not written_here:
                     return Decision(CONFIRM, "runs a script that was not shown")
                 code = body if body is not None else "\n".join(bodies)
@@ -214,17 +389,21 @@ def classify(command: str, read_file: Callable[[str], str | None] | None = None)
         elif word == "pip" or word == "pip3":
             if not re.search(r"\bpip3?\s+(list|show|freeze|--version|-V|check)\b", seg):
                 return Decision(CONFIRM, "pip command")
-        elif word == "git" and not re.match(r"git\s+(status|diff|log|show|branch|rev-parse|ls-files|blame)\b", seg):
+        elif word == "git" and not re.match(
+            r"git\s+(status|diff|log|show|branch|rev-parse|ls-files|blame)\b", seg
+        ):
             return Decision(CONFIRM, "git command that changes state")
         elif word == "awk" and re.search(r"system\s*\(|\|\s*getline|\"\s*\|", seg):
             return Decision(CONFIRM, "awk runs commands")
         elif word == "sed" and re.search(r"\s-\w*i|/[we]\b|\be\s", seg):
             return Decision(CONFIRM, "sed edits in place or runs commands")
-        elif word in ("find", "xargs") and re.search(r"-(delete|exec|execdir|ok)\b|\bxargs\b[^|]*\b(rm|sh|bash)\b", seg):
+        elif word in ("find", "xargs") and re.search(
+            r"-(delete|exec|execdir|ok)\b|\bxargs\b[^|]*\b(rm|sh|bash)\b", seg
+        ):
             return Decision(CONFIRM, "find or xargs runs or deletes")
         elif word in ("cp", "tee", "touch", "mkdir"):
             pass  # absolute and parent paths were already caught by the confirm rules
-    # heredoc bodies written to files (cat > f <<EOF) are python or text; scan when they look like code
+    # heredoc bodies written to files (cat > f <<EOF) are python or text; scan code-like ones
     for b in bodies:
         if _IMPORT.search(b) or "def " in b:
             why = _py_code_ok(b)
@@ -284,9 +463,14 @@ class TieredPolicy(AgentMiddleware):
             return _refusal(call, DENY, decision.reason, "tool policy")
         if self.mode != "local":
             return _refusal(call, CONFIRM, decision.reason, "needs approval and none is available")
-        answer = interrupt({
-            "type": "approval_request", "tool": TOOL_NAME, "command": command, "reason": decision.reason,
-        })
+        answer = interrupt(
+            {
+                "type": "approval_request",
+                "tool": TOOL_NAME,
+                "command": command,
+                "reason": decision.reason,
+            }
+        )
         if isinstance(answer, dict) and answer.get("decision") == "approve":
             self.stats["approved"] += 1
             return None

@@ -73,6 +73,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "PERF"]
 "**/tests/**/*.py" = ["S101", "ASYNC240"]
 # These files contain prompt/schema runtime literals; E501 must not reflow their contents.
 "**/config/prompts.py" = ["E501"]
+"**/guards/l1_prompt.py" = ["E501"]
 "**/conv/function_spec.py" = ["E501"]
 # Title-generation prompt literals are runtime data; keep them as single logical lines.
 "**/api/routes/title.py" = ["E501"]
