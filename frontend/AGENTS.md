@@ -75,7 +75,7 @@ export default MyToolUI; // then add `tool_function_name: MyToolUI` in src/toolk
 There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed). The chat is built from
 `@assistant-ui/react` primitives with plain Tailwind, in three files under `components/Chat/`:
 
-- `Thread.jsx`: `ThreadPrimitive` shell, the empty-state first screen (vendored `EmptyState`, `suggestions`
+- `Thread.jsx`: `ThreadPrimitive` shell, the empty-state first screen (vendored `EmptyState`: greeting, the real composer, then `suggestions`;
   prop from `App.jsx`, each should map to an existing tool), user message, `RunError` (vendored `ErrorState`
   under a failed assistant message), running dots, and the composer in
   `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).

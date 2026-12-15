@@ -73,8 +73,9 @@ export default function Thread({ suggestions, Composer }) {
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <AuiIf condition={(s) => s.thread.isEmpty}>
-            <EmptyState className="m-auto">
+            <EmptyState className="m-auto max-w-2xl">
               <EmptyStateGreeting className="text-strong">How can I help?</EmptyStateGreeting>
+              <Composer />
               <EmptyStateSuggestions>
                 {suggestions.map(({ text, prompt }, index) => (
                   <ThreadPrimitive.Suggestion key={prompt} prompt={prompt} send asChild>
@@ -102,9 +103,11 @@ export default function Thread({ suggestions, Composer }) {
             <RunningIndicator />
           </AuiIf>
 
-          <ThreadPrimitive.ViewportFooter className="sticky bottom-0 z-10 mt-auto bg-page pb-4 pt-2">
-            <Composer />
-          </ThreadPrimitive.ViewportFooter>
+          <AuiIf condition={(s) => !s.thread.isEmpty}>
+            <ThreadPrimitive.ViewportFooter className="sticky bottom-0 z-10 mt-auto bg-page pb-4 pt-2">
+              <Composer />
+            </ThreadPrimitive.ViewportFooter>
+          </AuiIf>
         </div>
       </ThreadPrimitive.Viewport>
     </ThreadPrimitive.Root>
