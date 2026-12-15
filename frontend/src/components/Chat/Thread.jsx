@@ -1,6 +1,12 @@
 import { AuiIf, MessagePrimitive, ThreadPrimitive } from "@assistant-ui/react";
 import AssistantMessage, { BranchPicker } from "./AssistantMessage";
 import RunningIndicator from "./RunningIndicator";
+import {
+  EmptyState,
+  EmptyStateGreeting,
+  EmptyStateSuggestion,
+  EmptyStateSuggestions,
+} from "../assistant-ui/elements/empty-state";
 
 function UserMessage() {
   return (
@@ -34,23 +40,16 @@ export default function Thread({ suggestions, Composer }) {
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <AuiIf condition={(s) => s.thread.isEmpty}>
-            <div className="my-auto space-y-3 text-center">
-              <h2 className="text-lg font-semibold text-strong">
-                How can I help?
-              </h2>
-              <div className="flex flex-wrap justify-center gap-2">
-                {suggestions.map(({ text, prompt }) => (
-                  <ThreadPrimitive.Suggestion
-                    key={prompt}
-                    prompt={prompt}
-                    send
-                    className="rounded-full border border-line px-3 py-1.5 text-sm text-body hover:bg-subtle"
-                  >
-                    {text}
+            <EmptyState className="my-auto">
+              <EmptyStateGreeting className="text-strong">How can I help?</EmptyStateGreeting>
+              <EmptyStateSuggestions>
+                {suggestions.map(({ text, prompt }, index) => (
+                  <ThreadPrimitive.Suggestion key={prompt} prompt={prompt} send asChild>
+                    <EmptyStateSuggestion index={index}>{text}</EmptyStateSuggestion>
                   </ThreadPrimitive.Suggestion>
                 ))}
-              </div>
-            </div>
+              </EmptyStateSuggestions>
+            </EmptyState>
           </AuiIf>
 
           <ThreadPrimitive.Messages>
