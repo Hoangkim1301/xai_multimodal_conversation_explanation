@@ -1,8 +1,7 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
-const DataInfoCardToolUI = makeAssistantToolUI({
-  toolName: "get_data_information",
+const DataInfoCardToolUI = {
+  type: "backend",
   render: ({ result }) => {
     result = normalizeToolResult(result);
 
@@ -92,6 +91,6 @@ const DataInfoCardToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default DataInfoCardToolUI;

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { AssistantRuntimeProvider } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, AuiConfig, Tools } from "@assistant-ui/react";
 import Thread from "./components/Chat/Thread";
 import ConversationList from "./components/Chat/ConversationList";
 import LlmSwitcher from "./components/Chat/LlmSwitcher";
@@ -7,19 +7,9 @@ import ModelUpload from "./components/Upload/ModelUpload";
 import CsvUpload from "./components/Upload/CsvUpload";
 import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
-import PredictionCardToolUI from "./components/Explanation/PredictionCard";
-import LlmOpinionCardToolUI from "./components/Explanation/LlmOpinionCard";
-import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
 import ChatImageComposer from "./components/Instance/ChatImageComposer";
-import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
-import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
-import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
-import HowToStillCardToolUI from "./components/Explanation/HowToStillCard";
-import PerformanceMetricsToolUI from "./components/Explanation/PerformanceMetrics";
-import ModelInfoCardToolUI from "./components/Explanation/ModelInfoCard";
-import DataInfoCardToolUI from "./components/Explanation/DataInfoCard";
-import OutputInfoCardToolUI from "./components/Explanation/OutputInfoCard";
 import LlmSettingsDialog from "./components/Setup/LlmSettingsDialog";
+import { toolkit, withRagTool } from "./toolkit";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
 
@@ -137,22 +127,13 @@ export default function App() {
     setModelRefresh((n) => n + 1);
   }
 
+  const activeToolkit = useMemo(() => (ragModule ? withRagTool(toolkit, ragModule.SearchDocumentsToolUI) : toolkit), [ragModule]);
+  const config = AuiConfig({ tools: Tools({ toolkit: activeToolkit }) });
+
   const handleCsvFileClear = useCallback(() => setCsvFile(null), []);
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <PredictionCardToolUI />
-      <LlmOpinionCardToolUI />
-      <LocalExplanationToolUI />
-      <GlobalExplanationToolUI />
-      <CounterfactualTableToolUI />
-      <WhyNotExplanationToolUI />
-      <HowToStillCardToolUI />
-      <PerformanceMetricsToolUI />
-      <ModelInfoCardToolUI />
-      <DataInfoCardToolUI />
-      <OutputInfoCardToolUI />
-      {ragModule && <ragModule.SearchDocumentsToolUI />}
+    <AssistantRuntimeProvider runtime={runtime} config={config}>
       <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950">
         {/* ── Left Sidebar: Conversations ── */}
         <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">

@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import { parseSearchResult } from "./parseSearchResult.js";
 
 /** Passages returned by the `search_documents` tool, numbered as the agent cites them. */
@@ -58,8 +57,8 @@ function CitationCard({ query, result }) {
   );
 }
 
-const SearchDocumentsToolUI = makeAssistantToolUI({
-  toolName: "search_documents",
+const SearchDocumentsToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     if (!result) {
       return (
@@ -71,6 +70,6 @@ const SearchDocumentsToolUI = makeAssistantToolUI({
     const query = typeof args?.query === "string" ? args.query : "";
     return <CitationCard query={query} result={typeof result === "string" ? result : String(result)} />;
   },
-});
+};
 
 export default SearchDocumentsToolUI;

@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import PreprocessingNotice from "./PreprocessingNotice";
 import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
@@ -259,8 +258,8 @@ function ErrorCard({ message, raw }) {
 }
 
 // ── Main dispatcher ──
-const LocalExplanationToolUI = makeAssistantToolUI({
-  toolName: "get_local_explanation",
+const LocalExplanationToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const normalizedResult = normalizeToolResult(result);
     if (!normalizedResult) return <LoadingSkeleton />;
@@ -277,6 +276,6 @@ const LocalExplanationToolUI = makeAssistantToolUI({
     }
     return <DecisionView result={normalizedResult} instance={args?.instance} />;
   },
-});
+};
 
 export default LocalExplanationToolUI;

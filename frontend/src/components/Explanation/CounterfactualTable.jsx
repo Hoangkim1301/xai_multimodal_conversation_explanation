@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import PreprocessingNotice from "./PreprocessingNotice";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
@@ -299,8 +298,8 @@ function ImageCounterfactualView({ data }) {
   );
 }
 
-const CounterfactualTableToolUI = makeAssistantToolUI({
-  toolName: "explain_how_to_be_that",
+const CounterfactualTableToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeToolResult(result);
 
@@ -422,6 +421,6 @@ const CounterfactualTableToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default CounterfactualTableToolUI;

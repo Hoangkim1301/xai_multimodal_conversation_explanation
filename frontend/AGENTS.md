@@ -19,7 +19,7 @@
 ### AssistantUI versions (0.15 line)
 
 - `@assistant-ui/react` 0.15.x, `react-markdown` 0.14.27+ (it peers `react@^0.15`), `react-langgraph` 0.14.43 (the latest; it has no 0.15 release and depends on `@assistant-ui/core`), `langgraph-sdk` ^1.12.9.
-- `@assistant-ui/react-ui` is removed. `makeAssistantToolUI` still works and is deprecated; moving the tool cards to `defineToolkit` and `externalTool()` is a separate task.
+- `@assistant-ui/react-ui` is removed. Tool cards are a plain `defineToolkit` in `src/toolkit.js` (`makeAssistantToolUI` is deprecated).
 - Charts: `react-plotly.js` (for SHAP/LIME plots)
 - No TypeScript, no Redux, no React Router, no Storybook
 
@@ -47,33 +47,23 @@ useXAIRuntime()
 
 ### Tool UI Registration
 
-Each XAI tool gets a `makeAssistantToolUI` component rendered inside `AssistantRuntimeProvider`:
-
-```jsx
-<AssistantRuntimeProvider runtime={runtime}>
-  <PredictionCardToolUI />     {/* toolName: "get_prediction" */}
-  <LocalExplanationToolUI />   {/* toolName: "get_local_explanation" */}
-  {/* ... 9 more */}
-  <Thread />
-</AssistantRuntimeProvider>
-```
-
-**Critical**: Tool UI components must be **siblings** of `<Thread />`, not children. They register themselves globally — the component renders when the matching tool is called.
+Each XAI tool card is a UI-only toolkit entry. `src/toolkit.js` maps the tool name the agent emits to the entry,
+and `App.jsx` registers it once with `AuiConfig({ tools: Tools({ toolkit }) })` passed as `config` to
+`AssistantRuntimeProvider`. No build plugin is needed (plain toolkit, not `"use generative"`). The RAG plugin adds
+`search_documents` through `withRagTool` once its module loads; keep the toolkit identity stable (`useMemo`).
 
 ### Tool UI Component Pattern
 
 ```jsx
-import { makeAssistantToolUI } from "@assistant-ui/react";
-
-const MyToolUI = makeAssistantToolUI({
-  toolName: "tool_function_name",
+const MyToolUI = {
+  type: "backend", // another system (LangGraph) runs the tool; this entry only renders it
   render: ({ args, result }) => {
     if (!result) return <Skeleton />;  // ← ALWAYS guard on !result
     return <div>{/* render result */}</div>;
   },
-});
+};
 
-export default MyToolUI;
+export default MyToolUI; // then add `tool_function_name: MyToolUI` in src/toolkit.js
 ```
 
 - `args` is available immediately (tool call inputs from the LLM)
@@ -127,7 +117,7 @@ User types query
   → SSE stream from LangGraph Server (port 8123)
   → Stream chunks: messages, updates, custom events
   → Custom events: step (emitted by the backend, not shown)
-  → Tool calls matched to makeAssistantToolUI components
+  → Tool calls matched to toolkit entries (`src/toolkit.js`)
   → Tool results rendered as cards/charts in chat
 ```
 
@@ -211,7 +201,7 @@ The model upload modal supports optional CSV training-data upload:
 1. **Forgetting `!result` guard** — Tool UI renders before result arrives, causing crash
 2. **Placing tool UI components inside `<Thread>`** — They must be siblings of `<Thread>` inside `AssistantRuntimeProvider`
 3. **Using `fetch()` through the LangGraph runtime** — Direct API calls should use `services/api.js`
-4. **Importing from wrong AssistantUI package** — `makeAssistantToolUI` and all primitives come from `@assistant-ui/react`; markdown from `@assistant-ui/react-markdown`
+4. **Importing from wrong AssistantUI package** — `defineToolkit`, `Tools` and all primitives come from `@assistant-ui/react`; markdown from `@assistant-ui/react-markdown`
 5. **Not handling `result` as undefined** — Always show skeleton/loading state
 6. **Sending raw Matplotlib to frontend** — Backend must convert to Plotly JSON or base64 PNG first
 7. **Updating only the file picker when changing supported extensions** - the
@@ -223,10 +213,7 @@ The model upload modal supports optional CSV training-data upload:
 9. AssistantUI provides pre-built chat/thread/attachment primitives, but this
    model-upload modal is app-specific. Keep the upload card simple and local to
    the app instead of trying to force an AssistantUI component into it.
-10. AssistantUI's current docs mark `makeAssistantToolUI` as deprecated in
-    favor of toolkit-based tool registration. The app still uses the older
-    component-registration pattern, so do not mix a migration to toolkits into
-    unrelated UI cleanup tasks.
+10. Tool cards use the toolkit API (`src/toolkit.js`). The toolkit key must equal the tool name the agent emits, or the card does not render.
 13. Some tool results may arrive as JSON strings or use snake_case / camelCase
     field variants. Normalize tool output before reading display fields so cards
     do not accidentally show fallback values like `N/A` when the backend already

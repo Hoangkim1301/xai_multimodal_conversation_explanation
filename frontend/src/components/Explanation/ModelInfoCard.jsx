@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 
 function normalizeResult(result) {
   if (!result) return null;
@@ -27,8 +26,8 @@ function formatList(value) {
   return "None";
 }
 
-const ModelInfoCardToolUI = makeAssistantToolUI({
-  toolName: "get_model_information",
+const ModelInfoCardToolUI = {
+  type: "backend",
   render: ({ result }) => {
     const data = normalizeResult(result);
 
@@ -138,6 +137,6 @@ const ModelInfoCardToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default ModelInfoCardToolUI;

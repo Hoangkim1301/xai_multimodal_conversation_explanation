@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 import PreprocessingNotice from "./PreprocessingNotice";
 
@@ -161,8 +160,8 @@ function WhyNotTabularView({ result }) {
   );
 }
 
-const WhyNotExplanationToolUI = makeAssistantToolUI({
-  toolName: "explain_why_not",
+const WhyNotExplanationToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeToolResult(result);
 
@@ -198,6 +197,6 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
     if (data.tokens) return <WhyNotTextView result={data} />;
     return <WhyNotTabularView result={data} />;
   },
-});
+};
 
 export default WhyNotExplanationToolUI;

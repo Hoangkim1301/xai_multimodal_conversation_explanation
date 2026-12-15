@@ -1,9 +1,8 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
-const HowToStillCardToolUI = makeAssistantToolUI({
-  toolName: "explain_how_to_still_be_this",
+const HowToStillCardToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeToolResult(result);
 
@@ -101,6 +100,6 @@ const HowToStillCardToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default HowToStillCardToolUI;
