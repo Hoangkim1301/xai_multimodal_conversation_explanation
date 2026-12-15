@@ -75,8 +75,9 @@ export default MyToolUI; // then add `tool_function_name: MyToolUI` in src/toolk
 There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed). The chat is built from
 `@assistant-ui/react` primitives with plain Tailwind, in three files under `components/Chat/`:
 
-- `Thread.jsx`: `ThreadPrimitive` shell, welcome suggestions (`suggestions` prop from `App.jsx`, each
-  should map to an existing tool), user message, running dots, and the composer in
+- `Thread.jsx`: `ThreadPrimitive` shell, the empty-state first screen (vendored `EmptyState`, `suggestions`
+  prop from `App.jsx`, each should map to an existing tool), user message, `RunError` (vendored `ErrorState`
+  under a failed assistant message), running dots, and the composer in
   `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
 - `AssistantMessage.jsx`: text via `MarkdownText`, reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
   `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
@@ -93,9 +94,10 @@ replace the old `components` props and `ThreadPrimitive.If`.
 ### Vendored assistant-ui elements
 
 Elements are copied source, not a package: they are ours to edit and `npm update` never touches them.
-Only `reasoning.tsx` (+ `collapsible-root.tsx`, `useIsomorphicLayoutEffect.ts`) from the Reasoning element and
-`surfaces.tsx` (`ghostButton`, used by the icon action row in `AssistantMessage.jsx`) are
-vendored, in `src/components/assistant-ui/`, with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`
+Vendored in `src/components/assistant-ui/elements/`: `reasoning.tsx` (+ `collapsible-root.tsx`,
+`useIsomorphicLayoutEffect.ts`), `surfaces.tsx` (`ghostButton`, used by the icon action row in `AssistantMessage.jsx`),
+`empty-state.tsx` (trimmed: the composer part is dropped, Thread.jsx renders the real one) and `error-state.tsx`
+(verbatim, standalone `ErrorState` with `title`/`detail`/`retrying`/`onRetry`), with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`
 (`vite.config.js`, `tsconfig.json`). Everything else in `Chat/` is our own JSX on primitives. The element's runtime
 wiring (`reasoning.aui.tsx`) is not vendored: `AssistantMessage.jsx` does the grouping with our own `MarkdownText`.
 The elements need Tailwind 4 (`duration-(--x)`, `data-open:` variants, `tw-shimmer` peers `tailwindcss >=4`), which is why
@@ -103,6 +105,22 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
 `data-closed` variants, the `collapsible-*` keyframes and `--animate-*`, and `--color-foreground` and
 `--color-muted-foreground` mapped onto our `strong` and `muted` roles.
 
+- Registry names: the JSON for the element `empty-state` is `r.assistant-ui.com/elements-empty-state.json` (the
+  `elements-` prefix is for elements; `attachment` and `follow-up-suggestions` have no prefix). `r.assistant-ui.com/registry.json`
+  lists every name. The element pages at `www.assistant-ui.com/elements/<name>` (or the `.md` URL) show the runtime wiring.
+- Token aliases in `index.css` (`--color-background`, `--color-popover`, `--color-border`, plus foreground and
+  muted-foreground) make the classes of `surfaces.tsx` (`paper`, `inkButton`, `bg-foreground/[0.04]`) real. Before this,
+  `bg-background` and `border-border` generated no CSS at all.
+- Elements evaluated and not vendored (keep this list so no one re-evaluates them blindly):
+  - `scroll-anchor`: a timer-driven demo that appends fixed messages. The viewport's `autoScroll` already
+    follows streaming output (default on, `useThreadViewportAutoScroll`), so it is not used.
+  - `follow-up-suggestions` / `s.thread.suggestions`: only the core `SuggestionAdapter` feeds it; `react-langgraph`
+    never sets suggestions, so the row would stay empty. Would need a backend that emits follow-ups first.
+  - `attachment` (composer): needs shadcn `dialog`/`tooltip`/`avatar` plus `ComposerPrimitive.Attachments`. The
+    per-chat image is thread state (`ChatImageComposer`, not an AssistantUI attachment), so it does not fit.
+  - `stopped-run`: its cursor is always drawn while mounted (it would look like a live stream after Stop), and
+    `Continue` is `reload()`, which restarts the turn rather than resuming the text. Stop already keeps the partial
+    answer and Regenerate sits in the action bar.
 - Install gotcha: `npx shadcn add https://r.assistant-ui.com/<name>.json` puts files flat in `src/components`, breaks
   the `@/components/assistant-ui/...` imports, installs a wrong npm package named `cn` (the real ones are `clsx` and
   `tailwind-merge`) and adds shadcn `button`/`tooltip`. Fetch the JSON from `r.assistant-ui.com/<name>.json`, place the
