@@ -24,6 +24,9 @@
   /* shadcn names the vendored assistant-ui elements use, mapped onto our roles */
   --color-foreground: rgb(var(--strong));
   --color-muted-foreground: rgb(var(--muted));
+  --color-background: rgb(var(--surface));
+  --color-popover: rgb(var(--surface));
+  --color-border: rgb(var(--line));
 }
 
 /*
