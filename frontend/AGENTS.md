@@ -12,15 +12,14 @@
 
 ## Stack
 
-- React 18.3 + Vite 5 + Tailwind CSS
-- AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-ui`
+- React 18.3 + Vite 5 + Tailwind CSS 4 (`@tailwindcss/postcss`, config in `src/index.css`; `@tailwindcss/typography` for markdown)
+- AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-markdown`
 - LangGraph SDK: `@langchain/langgraph-sdk`
 
-### AssistantUI version constraint (0.14 line)
+### AssistantUI versions (0.15 line)
 
-- Pinned to the **0.14 line**: `@assistant-ui/react` 0.14.29, `react-langgraph` 0.14.29, `react-markdown` 0.14.1 (0.14.8+ peers `@assistant-ui/react@^0.15`), `langgraph-sdk` ^1.12.9.
-- **Do not move to `@assistant-ui/react` 0.15.x yet.** `@assistant-ui/react-ui` 0.2.1 (the latest published) still imports `useAssistantRuntime`, which 0.15 no longer exports, so `vite build` fails with `"useAssistantRuntime" is not exported`. Upgrade 0.15 only after `react-ui` publishes a release that supports it, or after `Thread`/`ToolFallback` etc. are replaced by primitives.
-- Installs print `ERESOLVE overriding peer dependency` warnings for `react-ui`'s `*` peers. These are expected with the current pins; the build and tests still pass.
+- `@assistant-ui/react` 0.15.x, `react-markdown` 0.14.27+ (it peers `react@^0.15`), `react-langgraph` 0.14.43 (the latest; it has no 0.15 release and depends on `@assistant-ui/core`), `langgraph-sdk` ^1.12.9.
+- `@assistant-ui/react-ui` is removed. Tool cards are a plain `defineToolkit` in `src/toolkit.js` (`makeAssistantToolUI` is deprecated).
 - Charts: `react-plotly.js` (for SHAP/LIME plots)
 - No TypeScript, no Redux, no React Router, no Storybook
 
@@ -48,96 +47,137 @@ useXAIRuntime()
 
 ### Tool UI Registration
 
-Each XAI tool gets a `makeAssistantToolUI` component rendered inside `AssistantRuntimeProvider`:
-
-```jsx
-<AssistantRuntimeProvider runtime={runtime}>
-  <PredictionCardToolUI />     {/* toolName: "get_prediction" */}
-  <LocalExplanationToolUI />   {/* toolName: "get_local_explanation" */}
-  {/* ... 9 more */}
-  <Thread />
-</AssistantRuntimeProvider>
-```
-
-**Critical**: Tool UI components must be **siblings** of `<Thread />`, not children. They register themselves globally — the component renders when the matching tool is called.
+Each XAI tool card is a UI-only toolkit entry. `src/toolkit.js` maps the tool name the agent emits to the entry,
+and `App.jsx` registers it once with `AuiConfig({ tools: Tools({ toolkit }) })` passed as `config` to
+`AssistantRuntimeProvider`. No build plugin is needed (plain toolkit, not `"use generative"`). The RAG plugin adds
+`search_documents` through `withRagTool` once its module loads; keep the toolkit identity stable (`useMemo`).
 
 ### Tool UI Component Pattern
 
 ```jsx
-import { makeAssistantToolUI } from "@assistant-ui/react";
-
-const MyToolUI = makeAssistantToolUI({
-  toolName: "tool_function_name",
+const MyToolUI = {
+  type: "backend", // another system (LangGraph) runs the tool; this entry only renders it
   render: ({ args, result }) => {
     if (!result) return <Skeleton />;  // ← ALWAYS guard on !result
     return <div>{/* render result */}</div>;
   },
-});
+};
 
-export default MyToolUI;
+export default MyToolUI; // then add `tool_function_name: MyToolUI` in src/toolkit.js
 ```
 
 - `args` is available immediately (tool call inputs from the LLM)
 - `result` arrives after tool execution (may be `undefined` initially)
 - **Always show a loading skeleton when `result` is undefined**
 
-### Built-in Markdown, Tool Fallback, Welcome Suggestions
+### Chat UI (primitives only)
 
-- `components/Chat/MarkdownText.jsx` uses `makeMarkdownText` from `@assistant-ui/react-ui`
-  (styled `aui-md-*` classes, copy button on code blocks). Its rules live in
-  `@assistant-ui/react-ui/styles/markdown.css`, which `src/index.css` imports. Without
-  that import, markdown renders unstyled.
-- The `table` override wraps tables in an `overflow-x-auto` box. Without it, a wide
-  table widens the whole thread and causes page-level horizontal scroll.
-- `components/Chat/ToolFallback.jsx` is registered via
-  `assistantMessage.components.ToolFallback`. `AssistantReasoningMessage` renders it
-  for tool calls with no registered tool UI (`part.toolUI ?? <ToolFallback/>`). It shows
-  name and status only.
-- Empty-chat prompts are `welcome.suggestions` on `<Thread>` in `App.jsx`. Each prompt
-  should map to an existing tool.
-- Reasoning uses the custom `ReasoningDisclosure` in `reasoning.jsx`. Two assistant-ui
-  options were checked and rejected for 0.14:
-  - The core `ChainOfThoughtPrimitive` groups adjacent tool calls with reasoning, so it
-    would hide tool cards when the chain is collapsed. Tool calls stay ungrouped here.
-  - The `Reasoning` element (auto-open, duration, shimmer) is only in the 0.15 line.
-  Replace `ReasoningDisclosure` with that element when `react-ui` supports 0.15.
+There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed). The chat is built from
+`@assistant-ui/react` primitives with plain Tailwind, in three files under `components/Chat/`:
 
-### Custom AssistantMessage
+- `Thread.jsx`: `ThreadPrimitive` shell, the empty-state first screen (vendored `EmptyState`: greeting, the real composer, then `suggestions`;
+  prop from `App.jsx`, each should map to an existing tool), user message, `RunError` (vendored `ErrorState`
+  under a failed assistant message), running dots, and the composer in
+  `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
+- `AssistantMessage.jsx`: text via `StreamedText` (`elements/streamed-text.tsx`: the vendored `streaming-text` word stream while the part runs, then the `MarkdownText` element; while streaming, markdown syntax and newlines show as raw words until the part completes, and the layout shifts at the end), reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
+  `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
+  refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
+  show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
+  no autohide (copy and regenerate show on every finished message).
+- `elements/markdown-text.tsx` (vendored, `npx assistant-ui setup --products elements/markdown-text` pulls the same files from `r.assistant-ui.com/markdown-text.json`; the CLI's registry name has no `elements-` prefix): renders answers with the element's own classes (no `prose`) once a part has settled, and gives every fenced code block a copy button. Two local edits: the copy control is a plain `<button aria-label="Copy">` (not `TooltipIconButton`, so no `radix-ui` or `components/ui`). Images from model text wait for a click unless the host is in `imageOrigins` (we pass none; the backend never emits markdown images). Links have no `text-primary` token here and inherit the text colour.
 
-`AssistantReasoningMessage` replaces the default to show:
-1. Reasoning blocks (`thinking` content from the backend), in the collapsible disclosure
-2. One collapsible "Trace" box per turn (on the first assistant message of the turn) holding the reasoning and each tool call's "Tool trace" (arguments, result as JSON), in order; the registered tool cards (from `s.tools.toolUIs`), each with its "Model used for this result" card above it, render right under the trace, above the answer
-3. Markdown text content
+Removed on purpose: per-turn grouping of consecutive assistant messages into one trace, the
+reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
+replace the old `components` props and `ThreadPrimitive.If`.
 
-Registered via: `<Thread components={{ AssistantMessage: AssistantReasoningMessage }} />`
+### Vendored assistant-ui elements
 
-### Reasoning Rendering Pattern
+Elements are copied source, not a package: they are ours to edit and `npm update` never touches them.
+Vendored in `src/components/assistant-ui/elements/`: `streaming-text.tsx` (verbatim, with `utils/range.ts` and `range.shared.ts` from registry `elements-range`) and `streamed-text.tsx` (our wrapper, see the `AssistantMessage.jsx` bullet), `logos.tsx` (verbatim from registry `logos`, the page is "Model logos"), `reasoning.tsx` (+ `collapsible-root.tsx`,
+`useIsomorphicLayoutEffect.ts`), `surfaces.tsx` (`ghostButton`, used by the icon action row in `AssistantMessage.jsx`),
+`empty-state.tsx` (trimmed: the composer part is dropped, Thread.jsx renders the real one) and `error-state.tsx`
+(verbatim, standalone `ErrorState` with `title`/`detail`/`retrying`/`onRetry`), with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`
+(`vite.config.js`, `tsconfig.json`). Everything else in `Chat/` is our own JSX on primitives. The element's runtime
+wiring is vendored as `reasoning.aui.tsx` (from the registry item `reasoning`): a `ReasoningRoot` that locks the thread scroll during the disclosure animation, and a `Reasoning` part renderer that hides redacted reasoning. `AssistantMessage.jsx` groups with `groupBy` and `MessagePrimitive.GroupedParts`, as the docs' composition does. `markdown-text.tsx` (with `utils/href.ts` and `hooks/use-copy-to-clipboard.ts`) is vendored the same way.
+The elements need Tailwind 4 (`duration-(--x)`, `data-open:` variants, `tw-shimmer` peers `tailwindcss >=4`), which is why
+the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw-animate-css`, the `data-open` and
+`data-closed` variants, the `collapsible-*` keyframes and `--animate-*`, and `--color-foreground` and
+`--color-muted-foreground` mapped onto our `strong` and `muted` roles.
 
-Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning into a collapsible section while leaving tool calls in the normal message flow:
+- Registry names: the JSON for the element `empty-state` is `r.assistant-ui.com/elements-empty-state.json` (the
+  `elements-` prefix is for elements; `attachment` and `follow-up-suggestions` have no prefix). `r.assistant-ui.com/registry.json`
+  lists every name. The element pages at `www.assistant-ui.com/elements/<name>` (or the `.md` URL) show the runtime wiring.
+- Token aliases in `index.css` (`--color-background`, `--color-popover`, `--color-border`, plus foreground and
+  muted-foreground) make the classes of `surfaces.tsx` (`paper`, `inkButton`, `bg-foreground/[0.04]`) real. Before this,
+  `bg-background` and `border-border` generated no CSS at all.
+- Elements evaluated and not vendored (keep this list so no one re-evaluates them blindly):
+  - `scroll-anchor`: a timer-driven demo that appends fixed messages. The viewport's `autoScroll` already
+    follows streaming output (default on, `useThreadViewportAutoScroll`), so it is not used.
+  - `follow-up-suggestions` / `s.thread.suggestions`: only the core `SuggestionAdapter` feeds it; `react-langgraph`
+    never sets suggestions, so the row would stay empty. Would need a backend that emits follow-ups first.
+  - `attachment` (the shadcn tile kit): needs `dialog`/`tooltip`/`avatar`. Not vendored. `ChatImageComposer` instead
+    uses the primitives the docs' composer-attachments page shows (`ComposerPrimitive.Attachments`,
+    `AttachmentPrimitive.Name/Remove`, `AddAttachment`, `AttachmentDropzone`) with `paper`/`field`/`ghostButton`/`inkButton`
+    from `surfaces.tsx`, laid out as the composer element's bar (input on top, toolbar below: attach left; model pill,
+    send or stop right). The registry `composer.tsx` is presentational only (no runtime wiring), so it was not vendored.
+    Several files can now stage at once (old code kept one draft); a wrong-type drop is
+    rejected by the adapter's `add` with no message shown.
+  - `stopped-run`: its cursor is always drawn while mounted (it would look like a live stream after Stop), and
+    `Continue` is `reload()`, which restarts the turn rather than resuming the text. Stop already keeps the partial
+    answer and Regenerate sits in the action bar.
+- Install gotcha: `npx shadcn add https://r.assistant-ui.com/<name>.json` puts files flat in `src/components`, breaks
+  the `@/components/assistant-ui/...` imports, installs a wrong npm package named `cn` (the real ones are `clsx` and
+  `tailwind-merge`) and adds shadcn `button`/`tooltip`. Fetch the JSON from `r.assistant-ui.com/<name>.json`, place the
+  files by hand and keep only what is needed.
+- Our `muted` token is gray text, shadcn's `bg-muted` is a fill. The Reasoning `muted` variant is therefore wrong; use
+  the default `outline` variant.
+- Tailwind 4 border default is `currentcolor`; `index.css` sets the base border color to `--color-line`.
+- The registry names are prefixed: `https://r.assistant-ui.com/elements-<name>.json` (e.g. `elements-tool-call`).
+- `elements/tool-call.tsx` is vendored and edited locally: the query chip renders only when `query` is set,
+  and request/result are `pre` blocks so JSON keeps its whitespace. `AssistantMessage.jsx` imports it as
+  `ToolCallTrace` because the local wrapper is also named `ToolCall`.
+- Skipped on purpose: `typing-indicator` (62 lines for the same three dots; its runtime slot is `Thread`'s
+  `components.Indicator`, which our custom `Thread` does not use) and `message-branches` (`MessageBranches`
+  renders the variant text itself, so it cannot wrap `BranchPickerPrimitive`).
+- `surfaces.tsx` `paper`/`floating` use shadcn names (`bg-background`, `border-border`, `dark:bg-popover`) that
+  are not defined in `index.css`, so they produce no style. Use `bg-surface` and `border-line` if they are ever
+  needed.
 
-- Reasoning is grouped under `"group-chainOfThought"` (collapsible, hidden by default)
-- Tool calls are explicitly ungrouped so their registered result cards remain visible by default
-- Text parts are ungrouped (always visible)
-- Tool calls render their registered `part.toolUI` card in the normal message
-  flow; tool cards own their user-facing inputs and results.
+- Registry thread-list is standalone only: `r.assistant-ui.com/elements-thread-list.json` ships the
+  prop-driven `thread-list.tsx` (150 lines, "Today" label hardcoded). The runtime variant the docs show
+  (`thread-list.aui`, no props) is not in that registry, so it cannot be vendored from there. Our
+  `ConversationList.jsx` (30 lines, `ThreadListPrimitive` on the LangGraph runtime) stays. Skipped: a
+  wrapper would map `s.threads` into props and wire rename/delete back to the runtime, and our
+  `threadListAdapter` has no `lastMessageAt` (no grouping) and a no-op `archive` that the element's
+  Archive action would expose.
+- Registry model-selector is about 920 lines (`model-selector.tsx` 242, `.shared.tsx` 411,
+  `utils/model-selection.ts` 270) plus shadcn `popover` and `command` (cmdk). It is a per-request model
+  picker that registers `config.modelName` through `modelContext`. Our `LlmSwitcher.jsx` (121 lines) is a
+  cluster-wide model switch: `window.confirm`, a loading state while the GPU model reloads, polling and
+  a `selectLlm` call. The element's search and reasoning-effort rows are unused, so it is skipped.
 
-The reasoning collapsible lives at `src/components/assistant-ui/reasoning.jsx` — one lightweight JSX component, `ReasoningDisclosure` (no shadcn/ui or lucide-react deps). It uses assistant-ui's `useScrollLock`; the open state is local.
+- `surfaces.tsx` `paper` and `floating` use `bg-background`, `border-border` and `bg-popover`. `index.css` defines none of `background`, `border` or `popover`, so Tailwind 4 emits no CSS for them and the surface is transparent. Map them to `bg-surface` and `border-line` before adopting an element that uses `paper` (none does yet).
+- Registry dependencies: `elements-spec-sheet`, `elements-score-breakdown` and `elements-chart` pull in `elements-surfaces` and `elements-range` (`utils/range.ts` + `range.shared.ts`). `elements-image-gallery` also needs `elements-href` and the shadcn `dialog`; `elements-data-table` needs `elements-href`; `elements-comparison-card` needs `lucide-react`.
+- Explanation cards evaluated for Elements (2026-12-15) and skipped: spec-sheet for Data/Model/Output info (about 135 vendored lines with range helpers vs about 45 removed, and the rows layout would change the look); score-breakdown for PerformanceMetrics (its verdict and total/outOf model does not fit independent metrics); comparison-card for WhyNot/HowToStill (the features are value-plus-SHAP lists, not a yes/no trait matrix); data-table for CounterfactualTable (682 vendored lines against 426 custom); image-gallery for Grad-CAM (one image per card, plus a dialog dependency); chart (a 300x88 SVG series chart; SHAP/LIME stay on Plotly). Re-check only if a card gains a shape one of these fits.
 
-**Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
+### 0.15 API gotchas
 
-**Running indicator**: assistant-ui 0.14 has no loader in `react-ui`. Use the built-in
-`indicator` part from `MessagePrimitive.GroupedParts` (emitted only while the message is running,
-default mode `"no-text"`), rendered by `components/Chat/RunningIndicator.jsx`. The custom
-`if (part.type !== "text") return null` filter silently hides it, so keep the `indicator` case
-above that filter. Before the first assistant message exists, nothing is rendered, so
-`PendingRunIndicator` is passed as `Thread` `components.MessagesFooter` in `App.jsx`. It shows
-while `thread.isRunning` and the last message is from the user.
+- `aui.composer` is a property: `aui.composer.clearAttachments()`, not `aui.composer()`. A call-style
+  use passes the build and throws in the browser. Check `useAui()` users after each upgrade.
+- Use `useAuiState((s) => ...)` (`s.message.id`, `s.thread.isRunning`, `s.composer.attachments`),
+  not `useMessage` or the old `useThread`/`useComposer` hooks.
+- `ThreadPrimitive.If`, `.Empty` and `MessagePrimitive.If` are deprecated: use `AuiIf`.
+
 
 **Intermediate assistant text gotcha**: if the backend streams an `AIMessage`
 that includes both visible text and a `tool-call`, this component renders that
 text immediately and then later renders the post-tool assistant follow-up as a
 separate message. That can look like "the agent answered, then reasoned again"
 even though it is just two assistant passes in one LangGraph run.
+
+### Neutral color roles
+
+Neutral grays are role tokens, not `x dark:y` pairs: `text-strong|body|soft|muted|faint`, `bg-surface|page|canvas|sunken|subtle|track`, `border-line|line-soft|line-strong`. Their light/dark values are CSS variables in `src/index.css` (`:root` and `.dark`) wired in `tailwind.config.js`; the values equal the old Tailwind gray pairs. Use a token for neutral text, backgrounds and borders; accent colors (red/amber/blue/green/sky/slate) stay literal with their own `dark:` variant because they carry meaning.
 
 ## Data Flow
 
@@ -147,7 +187,7 @@ User types query
   → SSE stream from LangGraph Server (port 8123)
   → Stream chunks: messages, updates, custom events
   → Custom events: step (emitted by the backend, not shown)
-  → Tool calls matched to makeAssistantToolUI components
+  → Tool calls matched to toolkit entries (`src/toolkit.js`)
   → Tool results rendered as cards/charts in chat
 ```
 
@@ -219,6 +259,13 @@ The model upload modal supports optional CSV training-data upload:
   `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
   `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
   every 3 s while the backend is still starting.
+- The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
+  `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`; it takes an `icon` slot) lists `GET /api/setup/models`
+  (the server's `/models`, re-read each time the menu opens). The choice lives in `lib/selectedLlm.js`
+  (localStorage `simxai.llmModel`) and `withThreadContext()` sends it as `llm_model` on every run, so it can
+  change mid-chat; the backend reads `XAIContext.llm_model` in `TurnContext`. Until the user picks one the key is
+  left out and the backend's configured model runs. Title generation and tool-side LLM calls still use the
+  configured model, and the sidebar's cluster `LlmSwitcher` is a separate GPU switch that stays.
 - `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
   from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
   (tested in `tests/utils/llmSetup.test.js`).
@@ -231,7 +278,7 @@ The model upload modal supports optional CSV training-data upload:
 1. **Forgetting `!result` guard** — Tool UI renders before result arrives, causing crash
 2. **Placing tool UI components inside `<Thread>`** — They must be siblings of `<Thread>` inside `AssistantRuntimeProvider`
 3. **Using `fetch()` through the LangGraph runtime** — Direct API calls should use `services/api.js`
-4. **Importing from wrong AssistantUI package** — `makeAssistantToolUI` is from `@assistant-ui/react`, not `@assistant-ui/react-ui`
+4. **Importing from wrong AssistantUI package** — `defineToolkit`, `Tools` and all primitives come from `@assistant-ui/react`; markdown from `@assistant-ui/react-markdown`
 5. **Not handling `result` as undefined** — Always show skeleton/loading state
 6. **Sending raw Matplotlib to frontend** — Backend must convert to Plotly JSON or base64 PNG first
 7. **Updating only the file picker when changing supported extensions** - the
@@ -243,22 +290,12 @@ The model upload modal supports optional CSV training-data upload:
 9. AssistantUI provides pre-built chat/thread/attachment primitives, but this
    model-upload modal is app-specific. Keep the upload card simple and local to
    the app instead of trying to force an AssistantUI component into it.
-10. AssistantUI's current docs mark `makeAssistantToolUI` as deprecated in
-    favor of toolkit-based tool registration. The app still uses the older
-    component-registration pattern, so do not mix a migration to toolkits into
-    unrelated UI cleanup tasks.
-12. The default `Thread` composer uses the `.aui-composer-root:focus-within`
-    border state from `@assistant-ui/react-ui`. If the input looks "selected"
-    while typing, neutralize that class in `src/index.css` instead of tweaking
-    the `Thread` props or replacing the composer component.
+10. Tool cards use the toolkit API (`src/toolkit.js`). The toolkit key must equal the tool name the agent emits, or the card does not render.
 13. Some tool results may arrive as JSON strings or use snake_case / camelCase
     field variants. Normalize tool output before reading display fields so cards
     do not accidentally show fallback values like `N/A` when the backend already
     returned the data.
-14. `@assistant-ui/react-ui/styles/index.css` includes the default light and dark
-    `--aui-*` token definitions. A project-level class-based toggle only needs to
-    add or remove `.dark` on `document.documentElement`; do not duplicate
-    AssistantUI's theme variables.
+14. Dark mode is class-based: toggle `.dark` on `document.documentElement` (Tailwind `dark:` classes).
 15. `LocalExplanation.jsx` renders separate Grad-CAM, text, and tabular card
     views. Layout or theme changes must be applied to all three views, and
     `args.instance` must be passed explicitly when rendering shared

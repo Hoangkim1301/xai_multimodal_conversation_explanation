@@ -1,206 +1,112 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  AttachmentPrimitive,
+  AuiIf,
   ComposerPrimitive,
-  ThreadPrimitive,
   useAui,
   useAuiState,
 } from "@assistant-ui/react";
-import { isAcceptedFile } from "../../utils/fileAccept.js";
+import { ArrowUpIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  field,
+  ghostButton,
+  inkButton,
+  paper,
+} from "../assistant-ui/elements/surfaces";
+import ModelPicker from "../Chat/ModelPicker";
 
-const IMAGE_ACCEPT = "image/png,image/jpeg,image/bmp,image/webp";
-
-function AttachmentIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-4 w-4">
-      <path
-        d="M5.25 8.75 9.4 4.6a2.1 2.1 0 1 1 2.97 2.97L7.1 12.84a3.35 3.35 0 0 1-4.74-4.74L7.1 3.36"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+/** Object-URL preview of a staged image (the runtime attachment still holds the File). */
+function ImageThumb() {
+  const file = useAuiState((s) => s.attachment.file);
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    if (!file) return undefined;
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return url ? <img src={url} alt="" className="size-7 rounded-md object-cover" /> : null;
 }
 
-function RemoveIcon() {
+function StagedAttachment({ DocumentChip }) {
+  const aui = useAui();
+  const attachment = useAuiState((s) => s.attachment);
+  if (attachment.type === "document" && DocumentChip) {
+    return <DocumentChip attachment={attachment} onRemove={() => aui.attachment.remove()} />;
+  }
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
-      <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
+    <AttachmentPrimitive.Root
+      className={cn(field, "flex items-center gap-2 rounded-xl py-1.5 ps-1.5 pe-2.5")}
+    >
+      {attachment.type === "image" ? <ImageThumb /> : null}
+      <span className="max-w-40 truncate text-xs font-medium text-strong">
+        <AttachmentPrimitive.Name />
+      </span>
+      <AttachmentPrimitive.Remove
+        aria-label={`Remove ${attachment.name}`}
+        className={cn(ghostButton, "size-5")}
+      >
+        <XIcon className="size-3" />
+      </AttachmentPrimitive.Remove>
+    </AttachmentPrimitive.Root>
   );
 }
 
 /**
- * Per-turn composer using AssistantUI's AttachmentAdapter.
- * Images stage as a temporary draft chip and move into chat history on send.
- * With the document RAG UI loaded, `documentAccept` adds PDF/md/txt and `DocumentChip` renders
- * a staged document (see components/Rag/DocumentDraftChip.jsx).
+ * The chat composer, laid out as the assistant-ui composer element: a rounded surface with the
+ * input on top and a toolbar below (attach on the left; model pill, send and stop on the right).
+ * Text and attachments come from the runtime primitives. Images and documents (when the RAG UI
+ * passes `DocumentChip`, see components/Rag/DocumentDraftChip.jsx) stage here and move into the
+ * chat history on send.
  */
-export default function ChatImageComposer({ documentAccept = "", DocumentChip = null }) {
-  const aui = useAui();
-  const threadId = useAuiState((state) => state.threadListItem.remoteId);
-  const attachments = useAuiState((state) => state.composer.attachments);
-  // Only a staged image with a real file counts as a draft. An empty or already-sent
-  // attachment entry must not render the chip (it showed as an empty card during a run).
-  const staged = attachments.filter(
-    (item) => item?.file && item.status?.type !== "complete",
-  );
-  const draft = staged.length > 0 ? staged[staged.length - 1] : null;
-  const [previewUrl, setPreviewUrl] = useState(null);
-  const [attaching, setAttaching] = useState(false);
-  const [error, setError] = useState(null);
-  const inputRef = useRef(null);
-  const accept = [IMAGE_ACCEPT, documentAccept].filter(Boolean).join(",");
-  const documentDraft = draft?.type === "document" && DocumentChip ? draft : null;
-
-  useEffect(() => {
-    setError(null);
-  }, [threadId]);
-
-  useEffect(() => {
-    if (!draft?.file || draft.type !== "image") {
-      setPreviewUrl(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(draft.file);
-    setPreviewUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [draft?.id, draft?.file, draft?.type]);
-
-  async function handleFileChange(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    if (!isAcceptedFile(file, accept)) {
-      setError(
-        documentAccept
-          ? "Choose an image, PDF, Markdown or text file."
-          : "Choose an image file (PNG, JPG, BMP, or WebP).",
-      );
-      return;
-    }
-
-    setAttaching(true);
-    setError(null);
-    try {
-      await aui.composer().clearAttachments();
-      await aui.composer().addAttachment(file);
-    } catch (err) {
-      setError(err.message || "Could not attach the image.");
-    } finally {
-      setAttaching(false);
-    }
-  }
-
-  async function handleRemove() {
-    if (!draft) return;
-    setError(null);
-    try {
-      // 0.14's composer API has no per-id remove; the composer holds one draft at a time, so
-      // clearing it removes that draft (and runs the adapter's remove, which cancels an unsent job).
-      await aui.composer().clearAttachments();
-    } catch (err) {
-      setError(err.message || "Could not remove the image.");
-    }
-  }
-
+export default function ChatImageComposer({ DocumentChip = null }) {
   return (
-    <ComposerPrimitive.Root className="aui-composer-root relative w-full border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={handleFileChange}
-      />
-
-      {documentDraft && <DocumentChip attachment={documentDraft} onRemove={handleRemove} />}
-      {documentDraft && error && (
-        <p className="mx-2 mt-1 text-[10px] text-red-600 dark:text-red-400">{error}</p>
-      )}
-
-      {!documentDraft && (draft || error) && (
-        <div className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
-          {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt={draft?.name || "Staged chat image"}
-              className="h-9 w-9 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-            />
-          ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-              <AttachmentIcon />
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-medium text-slate-700 dark:text-slate-200">
-              {draft?.name || "Image attachment"}
-            </p>
-            <p className={`text-[10px] ${error ? "text-red-600 dark:text-red-400" : "text-slate-400 dark:text-slate-500"}`}>
-              {error || "Attached to next message"}
-            </p>
-          </div>
-          {draft && !attaching && (
-            <button
-              type="button"
-              onClick={handleRemove}
-              className="rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-              title="Remove staged image"
-              aria-label="Remove staged image"
-            >
-              <RemoveIcon />
-            </button>
-          )}
+    <ComposerPrimitive.Root className="w-full">
+      <ComposerPrimitive.AttachmentDropzone
+        className={cn(
+          paper,
+          "flex w-full flex-col gap-2 rounded-[24px] p-2.5 transition-colors data-[dragging=true]:border-dashed data-[dragging=true]:bg-blue-500/[0.04] dark:data-[dragging=true]:bg-blue-500/10",
+        )}
+      >
+        <div className="flex flex-wrap gap-2 px-1 pt-1 empty:hidden">
+          <ComposerPrimitive.Attachments>
+            {() => <StagedAttachment DocumentChip={DocumentChip} />}
+          </ComposerPrimitive.Attachments>
         </div>
-      )}
-
-      <div className="flex w-full items-end gap-1 px-2 py-2">
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={attaching}
-          className="mb-0.5 rounded-md p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400 disabled:cursor-not-allowed disabled:opacity-45"
-          title={draft ? "Replace attachment" : documentAccept ? "Attach image or document" : "Attach image"}
-          aria-label={draft ? "Replace attachment" : documentAccept ? "Attach image or document" : "Attach image"}
-        >
-          <AttachmentIcon />
-        </button>
         <ComposerPrimitive.Input
           autoFocus
-          disabled={attaching}
-          placeholder={
-            documentAccept
-              ? "Ask about this model, or attach an image or document…"
-              : "Ask about this model or attach an image…"
-          }
-          className="aui-composer-input min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
+          placeholder="Ask about this model, or attach an image…"
+          className="placeholder:text-muted min-h-11 w-full resize-none bg-transparent px-3 py-2 text-[15px] text-strong outline-none"
         />
-        <ThreadPrimitive.If running={false}>
-          <ComposerPrimitive.Send asChild>
-            <button
-              type="submit"
-              disabled={attaching}
-              className="ml-auto mb-0.5 shrink-0 rounded-md bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-            >
-              Send
-            </button>
-          </ComposerPrimitive.Send>
-        </ThreadPrimitive.If>
-        <ThreadPrimitive.If running>
-          <ComposerPrimitive.Cancel asChild>
-            <button
-              type="button"
-              className="ml-auto mb-0.5 shrink-0 rounded-md bg-slate-700 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-500"
-            >
-              Stop
-            </button>
-          </ComposerPrimitive.Cancel>
-        </ThreadPrimitive.If>
-      </div>
+        <div className="flex items-center justify-between">
+          <ComposerPrimitive.AddAttachment
+            aria-label="Add attachment"
+            className={cn(ghostButton, "size-8 disabled:pointer-events-none disabled:opacity-30")}
+          >
+            <PaperclipIcon className="size-4" />
+          </ComposerPrimitive.AddAttachment>
+          <div className="flex items-center gap-1">
+            <ModelPicker />
+            <AuiIf condition={(s) => !s.thread.isRunning}>
+              <ComposerPrimitive.Send
+                aria-label="Send message"
+                className={cn(inkButton, "grid size-8 place-items-center rounded-full")}
+              >
+                <ArrowUpIcon className="size-4" />
+              </ComposerPrimitive.Send>
+            </AuiIf>
+            <AuiIf condition={(s) => s.thread.isRunning}>
+              <ComposerPrimitive.Cancel
+                aria-label="Stop generating"
+                className={cn(inkButton, "grid size-8 place-items-center rounded-full")}
+              >
+                <SquareIcon className="size-3 fill-current" />
+              </ComposerPrimitive.Cancel>
+            </AuiIf>
+          </div>
+        </div>
+      </ComposerPrimitive.AttachmentDropzone>
     </ComposerPrimitive.Root>
   );
 }

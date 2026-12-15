@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 
 function normalizeResult(result) {
   if (!result) return null;
@@ -15,17 +14,17 @@ function normalizeResult(result) {
   return result;
 }
 
-const LlmOpinionCardToolUI = makeAssistantToolUI({
-  toolName: "get_llm_opinion",
+const LlmOpinionCardToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeResult(result);
 
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
-          <div className="h-3 w-1/4 rounded bg-amber-100 dark:bg-amber-900" />
-          <div className="h-6 w-1/2 rounded bg-amber-100 dark:bg-amber-900" />
-          <div className="h-3 w-2/3 rounded bg-amber-100 dark:bg-amber-900" />
+          <div className="h-3 w-1/4 rounded-sm bg-amber-100 dark:bg-amber-900" />
+          <div className="h-6 w-1/2 rounded-sm bg-amber-100 dark:bg-amber-900" />
+          <div className="h-3 w-2/3 rounded-sm bg-amber-100 dark:bg-amber-900" />
         </div>
       );
     }
@@ -46,28 +45,28 @@ const LlmOpinionCardToolUI = makeAssistantToolUI({
         <p className="text-2xl font-bold text-amber-800 dark:text-amber-200">
           {data.opinion_label ?? "Unknown"}
         </p>
-        <p className="text-sm text-gray-700 dark:text-gray-200">
+        <p className="text-sm text-body">
           Confidence: {data.confidence_level ?? data.confidenceLevel ?? "unknown"}
         </p>
-        <p className="text-sm text-gray-700 dark:text-gray-200">{data.rationale}</p>
+        <p className="text-sm text-body">{data.rationale}</p>
 
         {Array.isArray(data.alternatives) && data.alternatives.length > 0 && (
-          <div className="text-xs text-gray-600 dark:text-gray-300">
+          <div className="text-xs text-soft">
             <span className="font-semibold">Alternatives:</span>{" "}
             {data.alternatives.join(", ")}
           </div>
         )}
 
-        <div className="rounded border border-amber-200 bg-white/70 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-gray-900/40 dark:text-amber-200">
+        <div className="rounded-sm border border-amber-200 bg-white/70 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-gray-900/40 dark:text-amber-200">
           {data.warning ?? "This is an LLM opinion, not the uploaded model's prediction."}
         </div>
 
         {args?.instance && (
           <details className="mt-2">
-            <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-200">
+            <summary className="cursor-pointer text-xs text-faint hover:text-gray-600 dark:hover:text-gray-200">
               Input features
             </summary>
-            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted">
               {Object.entries(args.instance).map(([k, v]) => (
                 <span key={k}>
                   <span className="font-medium">{k}:</span> {String(v)}
@@ -79,6 +78,6 @@ const LlmOpinionCardToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default LlmOpinionCardToolUI;

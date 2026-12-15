@@ -1,30 +1,112 @@
-@import "@assistant-ui/react-ui/styles/index.css";
-@import "@assistant-ui/react-ui/styles/markdown.css";
+@import 'tailwindcss';
+@import "tw-shimmer";
+@import "tw-animate-css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@plugin '@tailwindcss/typography';
 
-/* Keep the composer from flashing the default assistant-ui focus accent. */
-.aui-composer-root {
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-strong: rgb(var(--strong));
+  --color-body: rgb(var(--body));
+  --color-soft: rgb(var(--soft));
+  --color-muted: rgb(var(--muted));
+  --color-faint: rgb(var(--faint));
+  --color-surface: rgb(var(--surface));
+  --color-page: rgb(var(--page));
+  --color-canvas: rgb(var(--canvas));
+  --color-sunken: rgb(var(--sunken));
+  --color-subtle: rgb(var(--subtle));
+  --color-track: rgb(var(--track));
+  --color-line: rgb(var(--line));
+  --color-line-soft: rgb(var(--line-soft));
+  --color-line-strong: rgb(var(--line-strong));
+  /* shadcn names the vendored assistant-ui elements use, mapped onto our roles */
+  --color-foreground: rgb(var(--strong));
+  --color-muted-foreground: rgb(var(--muted));
+  --color-background: rgb(var(--surface));
+  --color-popover: rgb(var(--surface));
+  --color-border: rgb(var(--line));
 }
 
-.aui-composer-root:focus-within {
-  border-color: hsl(var(--aui-border));
-  box-shadow: none;
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-line);
+  }
 }
 
-.aui-composer-input:focus,
-.aui-composer-input:focus-visible {
-  outline: none;
-  box-shadow: none;
+/* Neutral roles as "R G B" channels (Tailwind gray scale). Values equal the old
+   `light dark:dark` class pairs, e.g. text-gray-500 dark:text-gray-400 -> text-muted. */
+:root {
+  --strong: 31 41 55; /* gray-800 */
+  --body: 55 65 81; /* gray-700 */
+  --soft: 75 85 99; /* gray-600 */
+  --muted: 107 114 128; /* gray-500 */
+  --faint: 156 163 175; /* gray-400 */
+  --surface: 255 255 255; /* white */
+  --page: 255 255 255; /* white (gray-950 in dark) */
+  --canvas: 249 250 251; /* gray-50 */
+  --sunken: 249 250 251; /* gray-50 */
+  --subtle: 243 244 246; /* gray-100 */
+  --track: 229 231 235; /* gray-200 */
+  --line: 229 231 235; /* gray-200 */
+  --line-soft: 243 244 246; /* gray-100 */
+  --line-strong: 209 213 219; /* gray-300 */
 }
 
-/* Consecutive assistant messages of one agent turn are drawn as a single block. */
-.aui-assistant-message-root.aui-turn-continues {
-  padding-top: 0.25rem;
+.dark {
+  --strong: 243 244 246; /* gray-100 */
+  --body: 229 231 235; /* gray-200 */
+  --soft: 209 213 219; /* gray-300 */
+  --muted: 156 163 175; /* gray-400 */
+  --faint: 107 114 128; /* gray-500 */
+  --surface: 17 24 39; /* gray-900 */
+  --page: 3 7 18; /* gray-950 */
+  --canvas: 3 7 18; /* gray-950 */
+  --sunken: 31 41 55; /* gray-800 */
+  --subtle: 31 41 55; /* gray-800 */
+  --track: 55 65 81; /* gray-700 */
+  --line: 55 65 81; /* gray-700 */
+  --line-soft: 31 41 55; /* gray-800 */
+  --line-strong: 75 85 99; /* gray-600 */
 }
-.aui-assistant-message-root.aui-turn-continued {
-  padding-bottom: 0.25rem;
+
+/*
+  ---break---
+*/
+
+@custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
+
+/*
+  ---break---
+*/
+
+@custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
+/*
+  ---break---
+*/
+@theme inline {
+  --animate-collapsible-down: collapsible-down 200ms ease-out;
+  --animate-collapsible-up: collapsible-up 200ms ease-out;
+
+  @keyframes collapsible-down {
+    from { height: 0; }
+    to { height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto)); }
+  }
+  @keyframes collapsible-up {
+    from { height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto)); }
+    to { height: 0; }
+  }
 }

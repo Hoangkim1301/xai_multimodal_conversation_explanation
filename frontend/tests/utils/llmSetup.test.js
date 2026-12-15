@@ -11,7 +11,6 @@ import {
 const complete = {
   provider: "openai-compatible",
   baseUrl: "https://llm.example.com/v1",
-  agentModel: "llama3.1",
   apiKey: "",
 };
 
@@ -26,15 +25,10 @@ test("requires a server address with an http scheme and a host", () => {
   assert.equal(validateSetupValues({ ...complete, baseUrl: "http://host:8000/v1" }).baseUrl, undefined);
 });
 
-test("requires a model name", () => {
-  assert.ok(validateSetupValues({ ...complete, agentModel: "   " }).agentModel);
-});
-
 test("OpenAI-compatible does not require a key", () => {
   const values = {
     provider: "openai-compatible",
     baseUrl: "http://gpu:8000/v1",
-    agentModel: "served",
     apiKey: "",
   };
   assert.deepEqual(validateSetupValues(values), {});
@@ -50,7 +44,6 @@ test("example placeholders are kept, but no field is prefilled with a value", ()
     assert.equal("keyRequired" in option, false);
   }
   assert.equal(emptySetupValues().baseUrl, "");
-  assert.equal(emptySetupValues().agentModel, "");
   assert.equal(providerOption("openai-compatible").value, "openai-compatible");
 });
 
@@ -59,13 +52,11 @@ test("trimSetupValues produces the API payload and drops a blank key to null", (
     trimSetupValues({
       provider: "openai-compatible",
       baseUrl: "  http://host:8000/v1  ",
-      agentModel: " llama3.1 ",
       apiKey: "   ",
     }),
     {
       provider: "openai-compatible",
       base_url: "http://host:8000/v1",
-      agent_model: "llama3.1",
       api_key: null,
     },
   );
@@ -75,7 +66,6 @@ test("empty defaults start on OpenAI-compatible with blank fields", () => {
   assert.deepEqual(emptySetupValues(), {
     provider: "openai-compatible",
     baseUrl: "",
-    agentModel: "",
     apiKey: "",
   });
 });

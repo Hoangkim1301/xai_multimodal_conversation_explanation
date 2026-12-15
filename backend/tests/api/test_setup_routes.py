@@ -19,11 +19,11 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
-def _probe_ok(config, transport=None):
+def _probe_ok(config, transport=None, check_model=True):
     return setup_routes.ProbeResult(reachable=True, model_listed=True, message="Connected.")
 
 
-def _probe_down(config, transport=None):
+def _probe_down(config, transport=None, check_model=True):
     return setup_routes.ProbeResult(reachable=False, message="Could not reach endpoint.")
 
 
@@ -111,7 +111,6 @@ def test_skip_check_saves_even_when_endpoint_is_unreachable(client, monkeypatch,
     [
         {"provider": "anthropic", "base_url": "http://x", "agent_model": "m"},
         {"provider": "openai-compatible", "base_url": "ftp://x", "agent_model": "m"},
-        {"provider": "openai-compatible", "base_url": "http://x", "agent_model": "  "},
     ],
 )
 def test_invalid_input_is_rejected(client, monkeypatch, payload):
@@ -233,3 +232,74 @@ def test_blank_key_keeps_the_saved_key(client, monkeypatch):
     )
 
     assert saved_config().api_key == "cloud-key"
+
+
+def test_blank_model_keeps_the_saved_model(client, monkeypatch):
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+    base = {"provider": "openai-compatible", "base_url": "http://gpu-host:8000/v1"}
+
+    client.post("/setup/llm", json={**base, "agent_model": "kept-model"})
+    client.post("/setup/llm", json={**base, "base_url": "http://other:8000/v1"})
+
+    assert saved_config().agent_model == "kept-model"
+    assert saved_config().base_url == "http://other:8000/v1"
+
+
+def test_first_save_without_model_falls_back_to_the_configured_default(client, monkeypatch):
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+
+    response = client.post(
+        "/setup/llm", json={"provider": "openai-compatible", "base_url": "http://x:8000/v1"}
+    )
+
+    assert response.status_code == 200
+    assert saved_config().agent_model == "qwen-3.5-9b"
+
+
+def test_models_route_lists_the_names_the_server_reports(client, monkeypatch):
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def get(self, url, headers=None):
+            assert url.endswith("/models")
+            return httpx.Response(
+                200,
+                json={"data": [{"id": "b-model"}, {"id": "a-model"}]},
+                request=httpx.Request("GET", url),
+            )
+
+    monkeypatch.setattr(setup_routes.httpx, "AsyncClient", FakeClient)
+
+    body = client.get("/setup/models").json()
+
+    assert body["models"] == ["a-model", "b-model"]
+    assert body["default"] == "qwen-3.5-9b"
+
+
+def test_models_route_returns_an_empty_list_when_the_server_is_down(client, monkeypatch):
+    class DownClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def get(self, url, headers=None):
+            raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(setup_routes.httpx, "AsyncClient", DownClient)
+
+    body = client.get("/setup/models").json()
+
+    assert body["models"] == []
+    assert "ConnectError" in body["message"]

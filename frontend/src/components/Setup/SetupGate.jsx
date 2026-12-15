@@ -44,10 +44,10 @@ export default function SetupGate({ children }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4 dark:bg-gray-950">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
       <div className="max-w-md space-y-3 text-center">
         {phase === "loading" ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Checking the server...</p>
+          <p className="text-sm text-muted">Checking the server...</p>
         ) : (
           <>
             <p className="text-sm text-red-600 dark:text-red-400">

@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 import PreprocessingNotice from "./PreprocessingNotice";
 
@@ -13,18 +12,18 @@ function WhyNotImageView({ result }) {
     : "model input";
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Why Not {result.expected_label}?
       </p>
 
       <div className="flex gap-4 text-sm">
         <div>
-          <span className="text-gray-400 dark:text-gray-500">Actual:</span>{" "}
-          <span className="font-bold text-gray-700 dark:text-gray-200">{result.actual_prediction}</span>
+          <span className="text-faint">Actual:</span>{" "}
+          <span className="font-bold text-body">{result.actual_prediction}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-gray-500">Expected:</span>{" "}
+          <span className="text-faint">Expected:</span>{" "}
           <span className="font-bold text-purple-700 dark:text-purple-300">{result.expected_label}</span>
         </div>
       </div>
@@ -36,13 +35,13 @@ function WhyNotImageView({ result }) {
           <img
             src={overlaySrc}
             alt={`GEFA attribution heatmap for ${result.expected_label} in ${visualizationSpace}`}
-            className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
+            className="max-w-full rounded-lg border border-line"
             style={{ maxHeight: 300 }}
           />
         </div>
       )}
 
-      {result.note && <p className="text-xs italic text-gray-500 dark:text-gray-400">{result.note}</p>}
+      {result.note && <p className="text-xs italic text-muted">{result.note}</p>}
     </div>
   );
 }
@@ -53,18 +52,18 @@ function WhyNotTextView({ result }) {
   const weights = result.weights || [];
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Why Not {result.expected_label}?
       </p>
 
       <div className="flex gap-4 text-sm">
         <div>
-          <span className="text-gray-400 dark:text-gray-500">Actual:</span>{" "}
-          <span className="font-bold text-gray-700 dark:text-gray-200">{result.actual_prediction}</span>
+          <span className="text-faint">Actual:</span>{" "}
+          <span className="font-bold text-body">{result.actual_prediction}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-gray-500">Expected:</span>{" "}
+          <span className="text-faint">Expected:</span>{" "}
           <span className="font-bold text-purple-700 dark:text-purple-300">{result.expected_label}</span>
         </div>
       </div>
@@ -80,7 +79,7 @@ function WhyNotTextView({ result }) {
           return (
             <span
               key={i}
-              className="rounded px-1 py-0.5 text-sm font-mono"
+              className="rounded-sm px-1 py-0.5 text-sm font-mono"
               style={{ backgroundColor: bgColor }}
               title={`${token}: ${weight.toFixed(4)}`}
             >
@@ -90,7 +89,7 @@ function WhyNotTextView({ result }) {
         })}
       </div>
 
-      {result.note && <p className="text-xs italic text-gray-500 dark:text-gray-400">{result.note}</p>}
+      {result.note && <p className="text-xs italic text-muted">{result.note}</p>}
     </div>
   );
 }
@@ -98,18 +97,18 @@ function WhyNotTextView({ result }) {
 // ── Tabular feature contrastive view ──
 function WhyNotTabularView({ result }) {
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Why Not {result.expected_label}?
       </p>
 
       <div className="flex gap-4 text-sm">
         <div>
-          <span className="text-gray-400 dark:text-gray-500">Actual:</span>{" "}
-          <span className="font-bold text-gray-700 dark:text-gray-200">{result.actual_prediction}</span>
+          <span className="text-faint">Actual:</span>{" "}
+          <span className="font-bold text-body">{result.actual_prediction}</span>
         </div>
         <div>
-          <span className="text-gray-400 dark:text-gray-500">Expected:</span>{" "}
+          <span className="text-faint">Expected:</span>{" "}
           <span className="font-bold text-purple-700 dark:text-purple-300">{result.expected_label}</span>
         </div>
       </div>
@@ -121,7 +120,7 @@ function WhyNotTabularView({ result }) {
           </p>
           <div className="space-y-1">
             {result.opposing_features?.map((f) => (
-              <div key={f.feature} className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
+              <div key={f.feature} className="rounded-sm border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
                 <span className="font-medium text-red-800 dark:text-red-300">{f.feature}</span>
                 <span className="text-red-600 dark:text-red-400"> = {f.value}</span>
                 <br />
@@ -131,7 +130,7 @@ function WhyNotTabularView({ result }) {
               </div>
             ))}
             {(!result.opposing_features || result.opposing_features.length === 0) && (
-              <p className="text-xs italic text-gray-400 dark:text-gray-500">None</p>
+              <p className="text-xs italic text-faint">None</p>
             )}
           </div>
         </div>
@@ -142,7 +141,7 @@ function WhyNotTabularView({ result }) {
           </p>
           <div className="space-y-1">
             {result.supporting_features?.map((f) => (
-              <div key={f.feature} className="rounded border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
+              <div key={f.feature} className="rounded-sm border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
                 <span className="font-medium text-green-800 dark:text-green-300">{f.feature}</span>
                 <span className="text-green-600 dark:text-green-400"> = {f.value}</span>
                 <br />
@@ -152,7 +151,7 @@ function WhyNotTabularView({ result }) {
               </div>
             ))}
             {(!result.supporting_features || result.supporting_features.length === 0) && (
-              <p className="text-xs italic text-gray-400 dark:text-gray-500">None</p>
+              <p className="text-xs italic text-faint">None</p>
             )}
           </div>
         </div>
@@ -161,16 +160,16 @@ function WhyNotTabularView({ result }) {
   );
 }
 
-const WhyNotExplanationToolUI = makeAssistantToolUI({
-  toolName: "explain_why_not",
+const WhyNotExplanationToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeToolResult(result);
 
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-          <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
-          <div className="h-16 rounded bg-gray-200 dark:bg-gray-700" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
+          <div className="h-3 w-1/3 rounded-sm bg-track" />
+          <div className="h-16 rounded-sm bg-track" />
         </div>
       );
     }
@@ -179,7 +178,7 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
-          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap wrap-break-word text-xs">{data.raw}</pre>}
         </div>
       );
     }
@@ -198,6 +197,6 @@ const WhyNotExplanationToolUI = makeAssistantToolUI({
     if (data.tokens) return <WhyNotTextView result={data} />;
     return <WhyNotTabularView result={data} />;
   },
-});
+};
 
 export default WhyNotExplanationToolUI;

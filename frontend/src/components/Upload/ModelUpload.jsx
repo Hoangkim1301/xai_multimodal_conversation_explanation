@@ -33,7 +33,7 @@ export default function ModelUpload({ selectedFile, onFileSelect }) {
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Model (.pkl or TorchScript .pt)
       </p>
       <div
@@ -50,7 +50,7 @@ export default function ModelUpload({ selectedFile, onFileSelect }) {
         {selectedFile ? (
           <span className="font-medium text-blue-700 dark:text-blue-300">{selectedFile.name}</span>
         ) : (
-          <span className="text-gray-400 dark:text-gray-500">Drop .pkl/.pt here or click to browse</span>
+          <span className="text-faint">Drop .pkl/.pt here or click to browse</span>
         )}
         <input
           ref={inputRef}

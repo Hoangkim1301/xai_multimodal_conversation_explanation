@@ -41,7 +41,8 @@ class SetupStatus(BaseModel):
 class LLMSetupRequest(BaseModel):
     provider: str = Field(description="openai-compatible")
     base_url: str
-    agent_model: str
+    agent_model: str = ""
+    """Optional. The chat model is chosen in the composer; a blank value keeps the saved one."""
     api_key: str | None = None
     skip_check: bool = False
 
@@ -68,7 +69,9 @@ def _listed_model_names(config: LLMConfig, payload: object) -> set[str]:
 
 
 def probe_llm_endpoint(
-    config: LLMConfig, transport: httpx.BaseTransport | None = None
+    config: LLMConfig,
+    transport: httpx.BaseTransport | None = None,
+    check_model: bool = True,
 ) -> ProbeResult:
     """Ask the endpoint for its model list to confirm the URL and key work.
 
@@ -114,6 +117,8 @@ def probe_llm_endpoint(
             model_listed=None,
             message="Connected. The server did not list models, so the model name is unchecked.",
         )
+    if not check_model:
+        return ProbeResult(reachable=True, model_listed=None, message="Connected.")
     if config.agent_model in listed:
         return ProbeResult(reachable=True, model_listed=True, message="Connected. Model found.")
     return ProbeResult(
@@ -147,16 +152,35 @@ async def setup_status() -> SetupStatus:
     )
 
 
+class ModelList(BaseModel):
+    models: list[str]
+    default: str | None = None
+    """The configured model, used when the user has not picked one in the composer."""
+    message: str | None = None
+
+
+@router.get("/models", response_model=ModelList)
+async def list_models() -> ModelList:
+    """Model names the configured server reports, for the composer's model picker."""
+    config = llm_config()
+    headers = {"Authorization": f"Bearer {config.api_key}"} if config.api_key else {}
+    try:
+        async with httpx.AsyncClient(timeout=PROBE_TIMEOUT_SECONDS) as client:
+            response = await client.get(_models_url(config), headers=headers)
+        response.raise_for_status()
+        names = sorted(_listed_model_names(config, response.json()) - {""})
+    except (httpx.HTTPError, ValueError) as exc:
+        message = f"Could not read the model list: {exc.__class__.__name__}."
+        return ModelList(models=[], default=config.agent_model, message=message)
+    return ModelList(models=names, default=config.agent_model)
+
+
 @router.post("/llm", response_model=LLMSetupResponse)
 async def save_setup(request: LLMSetupRequest) -> LLMSetupResponse:
     try:
         provider = normalize_provider(request.provider)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-    agent_model = request.agent_model.strip()
-    if not agent_model:
-        raise HTTPException(status_code=422, detail="Model name is required.")
 
     base_url = _validate_base_url(request.base_url)
     api_key = (request.api_key or "").strip() or None
@@ -171,13 +195,20 @@ async def save_setup(request: LLMSetupRequest) -> LLMSetupResponse:
             detail="SIMXAI_DATA_DIR is not set, so the settings cannot be saved.",
         )
 
+    requested_model = request.agent_model.strip()
+    previous_saved = saved_config()
+    agent_model = (
+        requested_model
+        or (previous_saved.agent_model if previous_saved is not None else "")
+        or llm_config().agent_model
+    )
     candidate = LLMConfig(
         provider=provider,
         base_url=base_url,
         api_key=api_key,
         agent_model=agent_model,
     )
-    check = probe_llm_endpoint(candidate)
+    check = probe_llm_endpoint(candidate, check_model=bool(requested_model))
     if not check.reachable and not request.skip_check:
         raise HTTPException(
             status_code=400,

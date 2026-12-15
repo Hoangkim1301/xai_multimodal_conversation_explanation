@@ -19,7 +19,7 @@ from langgraph.config import get_stream_writer
 from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
-from src.agent.context import available_model_ids, prompt_label
+from src.agent.context import available_model_ids, llm_model, prompt_label
 from src.agent.llm_factory import create_llm
 from src.agent.message_utils import without_image_payloads
 from src.agent.model_routing import (
@@ -148,7 +148,7 @@ class TurnContext(AgentMiddleware):
             if plugin.history is not None:
                 view = plugin.history(view)
         overrides: dict[str, Any] = {
-            "model": create_llm(),
+            "model": create_llm(model=llm_model(request.runtime.context)),
             "system_message": SystemMessage(content=prompt_text),
             "messages": view,
         }

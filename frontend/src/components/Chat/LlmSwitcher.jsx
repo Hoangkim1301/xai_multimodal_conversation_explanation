@@ -82,9 +82,9 @@ export default function LlmSwitcher({ onStatusChange }) {
   const errorMessage = status.state === "error" ? status.error : requestError;
 
   return (
-    <div className="mb-3 px-1 text-sm text-gray-700 dark:text-gray-200">
+    <div className="mb-3 px-1 text-sm text-body">
       <label
-        className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400"
+        className="mb-1 block text-xs font-medium text-muted"
         htmlFor="llm-select"
       >
         Language model
@@ -94,7 +94,7 @@ export default function LlmSwitcher({ onStatusChange }) {
         value={status.active ?? ""}
         disabled={loading || submitting}
         onChange={handleChange}
-        className="w-full rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800"
+        className="w-full rounded-md border border-line bg-white px-2 py-1.5 text-xs disabled:opacity-60 dark:bg-gray-800"
       >
         {!status.active && <option value="">No model loaded</option>}
         {status.models.map((model) => (
@@ -104,7 +104,7 @@ export default function LlmSwitcher({ onStatusChange }) {
         ))}
       </select>
       {active && !loading && (
-        <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">{active.description}</p>
+        <p className="mt-1 text-[11px] text-faint">{active.description}</p>
       )}
       {loading && (
         <p role="status" className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">

@@ -12,7 +12,6 @@ export function emptySetupValues() {
   return {
     provider: "openai-compatible",
     baseUrl: "",
-    agentModel: "",
     apiKey: "",
   };
 }
@@ -28,16 +27,11 @@ export function providerOption(provider) {
 export function validateSetupValues(values) {
   const errors = {};
   const baseUrl = (values.baseUrl ?? "").trim();
-  const agentModel = (values.agentModel ?? "").trim();
 
   if (!baseUrl) {
     errors.baseUrl = "Enter the server address.";
   } else if (!/^https?:\/\/[^/\s]+/i.test(baseUrl)) {
     errors.baseUrl = "The address must start with http:// or https:// and include a host.";
-  }
-
-  if (!agentModel) {
-    errors.agentModel = "Enter the exact model name the server uses.";
   }
 
   return errors;
@@ -47,7 +41,6 @@ export function trimSetupValues(values) {
   return {
     provider: values.provider,
     base_url: (values.baseUrl ?? "").trim(),
-    agent_model: (values.agentModel ?? "").trim(),
     api_key: (values.apiKey ?? "").trim() || null,
   };
 }
