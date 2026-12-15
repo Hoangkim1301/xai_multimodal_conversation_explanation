@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  AuiIf,
   ComposerPrimitive,
-  ThreadPrimitive,
   useAui,
   useAuiState,
 } from "@assistant-ui/react";
@@ -87,8 +87,8 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
     setAttaching(true);
     setError(null);
     try {
-      await aui.composer().clearAttachments();
-      await aui.composer().addAttachment(file);
+      await aui.composer.clearAttachments();
+      await aui.composer.addAttachment(file);
     } catch (err) {
       setError(err.message || "Could not attach the image.");
     } finally {
@@ -102,14 +102,14 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
     try {
       // 0.14's composer API has no per-id remove; the composer holds one draft at a time, so
       // clearing it removes that draft (and runs the adapter's remove, which cancels an unsent job).
-      await aui.composer().clearAttachments();
+      await aui.composer.clearAttachments();
     } catch (err) {
       setError(err.message || "Could not remove the image.");
     }
   }
 
   return (
-    <ComposerPrimitive.Root className="aui-composer-root relative w-full border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
+    <ComposerPrimitive.Root className="relative w-full rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
       <input
         ref={inputRef}
         type="file"
@@ -177,9 +177,9 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
               ? "Ask about this model, or attach an image or document…"
               : "Ask about this model or attach an image…"
           }
-          className="aui-composer-input min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
+          className="min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm focus:outline-none text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
         />
-        <ThreadPrimitive.If running={false}>
+        <AuiIf condition={(s) => !s.thread.isRunning}>
           <ComposerPrimitive.Send asChild>
             <button
               type="submit"
@@ -189,8 +189,8 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
               Send
             </button>
           </ComposerPrimitive.Send>
-        </ThreadPrimitive.If>
-        <ThreadPrimitive.If running>
+        </AuiIf>
+        <AuiIf condition={(s) => s.thread.isRunning}>
           <ComposerPrimitive.Cancel asChild>
             <button
               type="button"
@@ -199,7 +199,7 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
               Stop
             </button>
           </ComposerPrimitive.Cancel>
-        </ThreadPrimitive.If>
+        </AuiIf>
       </div>
     </ComposerPrimitive.Root>
   );

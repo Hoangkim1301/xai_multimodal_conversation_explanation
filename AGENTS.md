@@ -48,7 +48,7 @@ Tool result → SSE stream → AssistantUI makeAssistantToolUI components
 User sees natural language response + interactive XAI visualization
 ```
 
-Tool trace: `frontend/src/components/Chat/AssistantReasoningMessage.jsx` shows each tool call's arguments and result as JSON in a collapsed "Tool trace" under the call, and reasoning in the existing collapsible disclosure. The backend still emits custom `step` events, but the UI does not show them.
+Tool trace: `frontend/src/components/Chat/AssistantMessage.jsx` shows each tool call's arguments and result as JSON in a collapsed "Tool trace" under the call, and reasoning in a collapsed disclosure. The backend still emits custom `step` events, but the UI does not show them.
 
 ### Layered Architecture (3 independence boundaries)
 

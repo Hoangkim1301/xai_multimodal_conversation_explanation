@@ -1,30 +1,3 @@
-@import "@assistant-ui/react-ui/styles/index.css";
-@import "@assistant-ui/react-ui/styles/markdown.css";
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Keep the composer from flashing the default assistant-ui focus accent. */
-.aui-composer-root {
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.aui-composer-root:focus-within {
-  border-color: hsl(var(--aui-border));
-  box-shadow: none;
-}
-
-.aui-composer-input:focus,
-.aui-composer-input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-/* Consecutive assistant messages of one agent turn are drawn as a single block. */
-.aui-assistant-message-root.aui-turn-continues {
-  padding-top: 0.25rem;
-}
-.aui-assistant-message-root.aui-turn-continued {
-  padding-bottom: 0.25rem;
-}

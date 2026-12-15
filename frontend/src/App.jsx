@@ -1,10 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
-import { Thread } from "@assistant-ui/react-ui";
-import AssistantReasoningMessage from "./components/Chat/AssistantReasoningMessage";
-import ChatUserMessage from "./components/Chat/ChatUserMessage";
-import MarkdownText from "./components/Chat/MarkdownText";
-import ToolFallback from "./components/Chat/ToolFallback";
+import Thread from "./components/Chat/Thread";
 import ConversationList from "./components/Chat/ConversationList";
 import LlmSwitcher from "./components/Chat/LlmSwitcher";
 import ModelUpload from "./components/Upload/ModelUpload";
@@ -15,7 +11,6 @@ import PredictionCardToolUI from "./components/Explanation/PredictionCard";
 import LlmOpinionCardToolUI from "./components/Explanation/LlmOpinionCard";
 import LocalExplanationToolUI from "./components/Explanation/LocalExplanation";
 import ChatImageComposer from "./components/Instance/ChatImageComposer";
-import { PendingRunIndicator } from "./components/Chat/RunningIndicator";
 import GlobalExplanationToolUI from "./components/Explanation/GlobalExplanation";
 import CounterfactualTableToolUI from "./components/Explanation/CounterfactualTable";
 import WhyNotExplanationToolUI from "./components/Explanation/WhyNotExplanation";
@@ -235,16 +230,7 @@ export default function App() {
               Switching language model… chat is unavailable until it has loaded.
             </div>
           )}
-          <Thread
-            components={{
-              AssistantMessage: AssistantReasoningMessage,
-              UserMessage: ChatUserMessage,
-              Composer: ThreadComposer,
-              MessagesFooter: PendingRunIndicator,
-            }}
-            assistantMessage={{ components: { Text: MarkdownText, ToolFallback } }}
-            welcome={{ suggestions: WELCOME_SUGGESTIONS }}
-          />
+          <Thread suggestions={WELCOME_SUGGESTIONS} Composer={ThreadComposer} />
           {SCENARIO_GEN_ENABLED && scenarioGenOpen && (
             <Suspense fallback={null}>
               <ScenarioGenPanel onClose={() => setScenarioGenOpen(false)} />
