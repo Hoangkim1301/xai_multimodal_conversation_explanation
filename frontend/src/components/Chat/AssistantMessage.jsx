@@ -14,6 +14,7 @@ import {
   ReasoningText,
   ReasoningTrigger,
 } from "../assistant-ui/elements/reasoning";
+import { ToolCall as ToolCallTrace } from "../assistant-ui/elements/tool-call";
 import { ghostButton } from "../assistant-ui/elements/surfaces";
 import { cn } from "@/lib/utils";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
@@ -36,16 +37,17 @@ function isRefused(result) {
   return Boolean(data && (data.error || data.status === "not_executed"));
 }
 
-function Json({ value }) {
-  const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
-  return <pre className="max-h-64 overflow-auto whitespace-pre-wrap">{text}</pre>;
+function toJsonText(value) {
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
-/** One tool call: the model used, its registered result card, and a collapsed JSON trace. */
+/** One tool call: the model used, its registered result card, and the collapsed request/result trace. */
 function ToolCall({ part }) {
+  const [open, setOpen] = useState(false);
   const parsed = parseToolResult(part.result);
   const modelUsed = parsed?.model_used;
   const card = part.toolUI && !isRefused(part.result) ? part.toolUI : null;
+  const toolName = part.toolName ?? "tool";
 
   return (
     <div className="my-2 space-y-2">
@@ -56,22 +58,17 @@ function ToolCall({ part }) {
         </p>
       ) : null}
       {card}
-      <details className="rounded-lg border border-slate-200 text-xs dark:border-slate-700">
-        <summary className="cursor-pointer px-3 py-2 text-slate-500 dark:text-slate-400">
-          Tool trace · <span className="font-mono">{part.toolName ?? "tool"}</span>
-          {part.result === undefined ? " · running…" : ""}
-        </summary>
-        <div className="space-y-2 px-3 pb-3">
-          <p className="font-semibold text-slate-500 dark:text-slate-400">Arguments</p>
-          <Json value={part.args ?? {}} />
-          {part.result !== undefined && (
-            <>
-              <p className="font-semibold text-slate-500 dark:text-slate-400">Result</p>
-              <Json value={parsed ?? part.result} />
-            </>
-          )}
-        </div>
-      </details>
+      <ToolCallTrace
+        label={toolName}
+        activeLabel={toolName}
+        query=""
+        request={toJsonText(part.args ?? {})}
+        result={part.result === undefined ? "" : toJsonText(parsed ?? part.result)}
+        running={part.result === undefined}
+        failed={isRefused(part.result)}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </div>
   );
 }
