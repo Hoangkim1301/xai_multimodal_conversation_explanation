@@ -61,7 +61,7 @@ export default function Thread({ suggestions, Composer }) {
             <RunningIndicator />
           </AuiIf>
 
-          <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mt-auto bg-page pb-4 pt-2">
+          <ThreadPrimitive.ViewportFooter className="sticky bottom-0 z-10 mt-auto bg-page pb-4 pt-2">
             <Composer />
           </ThreadPrimitive.ViewportFooter>
         </div>

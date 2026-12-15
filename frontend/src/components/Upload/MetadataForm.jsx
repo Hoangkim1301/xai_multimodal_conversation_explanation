@@ -494,7 +494,7 @@ export default function MetadataForm({
         <p className="text-xs text-blue-600 dark:text-blue-400">Inspecting model metadata...</p>
       )}
       {inspectionError && (
-        <p className="rounded bg-yellow-50 px-2 py-1 text-xs text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300">
+        <p className="rounded-sm bg-yellow-50 px-2 py-1 text-xs text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300">
           Could not detect model metadata automatically. You can continue editing the fields manually.
         </p>
       )}
@@ -508,7 +508,7 @@ export default function MetadataForm({
             value={modelName}
             onChange={(e) => updateField("modelName", e.target.value)}
             placeholder={imageModel ? "e.g. MNIST image model" : "e.g. Diabetes Classifier"}
-            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
@@ -521,7 +521,7 @@ export default function MetadataForm({
             value={algorithm}
             onChange={(e) => updateField("algorithm", e.target.value)}
             placeholder={imageModel ? "e.g. MNISTNet" : "e.g. RandomForest"}
-            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
@@ -534,7 +534,7 @@ export default function MetadataForm({
             onChange={(e) => updateField("description", e.target.value)}
             placeholder="Optional description"
             rows="2"
-            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
@@ -547,7 +547,7 @@ export default function MetadataForm({
             onChange={(e) => updateField("trainingNotes", e.target.value)}
             placeholder="Optional training notes"
             rows="2"
-            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
@@ -560,7 +560,7 @@ export default function MetadataForm({
             value={datasetName}
             onChange={(e) => updateField("datasetName", e.target.value)}
             placeholder={imageModel ? "e.g. MNIST" : "e.g. Pima Indians Diabetes"}
-            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
@@ -571,7 +571,7 @@ export default function MetadataForm({
               checked={imageModel}
               onChange={(e) => handleImageModeChange(e.target.checked)}
               disabled={imageFile}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-400"
+              className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-400"
             />
             Treat this as an image classifier
           </label>
@@ -599,7 +599,7 @@ export default function MetadataForm({
                   value={imageHeight}
                   onChange={(e) => updateField("imageHeight", e.target.value)}
                   placeholder="e.g. 224"
-                  className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                  className="w-full rounded-sm border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
                 />
               </div>
               <div>
@@ -613,7 +613,7 @@ export default function MetadataForm({
                   value={imageWidth}
                   onChange={(e) => updateField("imageWidth", e.target.value)}
                   placeholder="e.g. 224"
-                  className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                  className="w-full rounded-sm border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
                 />
               </div>
             </div>
@@ -624,7 +624,7 @@ export default function MetadataForm({
               <select
                 value={imageColorMode}
                 onChange={(e) => updateField("imageColorMode", e.target.value)}
-                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full rounded-sm border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
               >
                 <option value="rgb">RGB (3 channels)</option>
                 <option value="grayscale">Grayscale (1 channel)</option>
@@ -642,7 +642,7 @@ export default function MetadataForm({
                 value={imagePadValue}
                 onChange={(e) => updateField("imagePadValue", e.target.value)}
                 placeholder="0"
-                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full rounded-sm border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
               />
               <p className="mt-1 text-[11px] text-muted">
                 Background value used in padded areas, from 0 (black) to 1 (white).
@@ -657,7 +657,7 @@ export default function MetadataForm({
                 value={imageMean}
                 onChange={(e) => updateField("imageMean", e.target.value)}
                 placeholder={imageColorMode === "grayscale" ? "Mean, e.g. 0.1307" : "Mean, e.g. 0.485, 0.456, 0.406"}
-                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full rounded-sm border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
                 aria-label="Image normalization mean"
               />
               <input
@@ -665,7 +665,7 @@ export default function MetadataForm({
                 value={imageStd}
                 onChange={(e) => updateField("imageStd", e.target.value)}
                 placeholder={imageColorMode === "grayscale" ? "Std, e.g. 0.3081" : "Std, e.g. 0.229, 0.224, 0.225"}
-                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full rounded-sm border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
                 aria-label="Image normalization standard deviation"
               />
             </div>
@@ -678,7 +678,7 @@ export default function MetadataForm({
                 value={targetClasses}
                 onChange={(e) => updateField("targetClasses", e.target.value)}
                 placeholder="e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9"
-                className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
               />
             </div>
           </div>
@@ -706,12 +706,12 @@ export default function MetadataForm({
             </div>
 
             {csvColumns.length > 0 && (
-              <div className="mb-1.5 flex items-center gap-2 rounded border border-blue-100 bg-blue-50 px-2 py-1.5 dark:border-blue-800 dark:bg-blue-950/40">
+              <div className="mb-1.5 flex items-center gap-2 rounded-sm border border-blue-100 bg-blue-50 px-2 py-1.5 dark:border-blue-800 dark:bg-blue-950/40">
                 <span className="shrink-0 text-xs text-blue-700 dark:text-blue-300">Target column:</span>
                 <select
                   value={csvTargetCol}
                   onChange={(e) => handleTargetChange(e.target.value)}
-                  className="flex-1 rounded border border-blue-200 bg-page px-1.5 py-0.5 text-xs text-strong focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-700"
+                  className="flex-1 rounded-sm border border-blue-200 bg-page px-1.5 py-0.5 text-xs text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400 dark:border-blue-700"
                 >
                   {csvColumns.map((col) => (
                     <option key={col} value={col}>{col}</option>
@@ -725,7 +725,7 @@ export default function MetadataForm({
               value={featuresRaw}
               onChange={(e) => updateField("featuresRaw", e.target.value)}
               placeholder="glucose:float, bmi:float, age:int"
-              className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
             />
           </div>
         )}
@@ -741,20 +741,20 @@ export default function MetadataForm({
               value={targetClasses}
               onChange={(e) => updateField("targetClasses", e.target.value)}
               placeholder="0, 1  or  negative, positive"
-              className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400"
             />
           </div>
         )}
 
         {error && (
-          <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400">{error}</p>
+          <p className="rounded-sm bg-red-50 px-2 py-1 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400">{error}</p>
         )}
       </div>
 
       <button
         type="submit"
         disabled={loading || !file || readingCard || Boolean(preview?.error)}
-        className="w-full rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="w-full rounded-sm bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         {loading ? "Uploading..." : "Upload model"}
       </button>

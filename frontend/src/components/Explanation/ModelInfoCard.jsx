@@ -34,8 +34,8 @@ const ModelInfoCardToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded bg-track" />
-          <div className="h-16 rounded bg-track" />
+          <div className="h-3 w-1/4 rounded-sm bg-track" />
+          <div className="h-16 rounded-sm bg-track" />
         </div>
       );
     }
@@ -90,7 +90,7 @@ const ModelInfoCardToolUI = {
           </div>
               <div>
                 <span className="text-faint">Classes</span>
-                <p className="line-clamp-3 [overflow-wrap:anywhere] font-medium text-body">
+                <p className="line-clamp-3 wrap-anywhere font-medium text-body">
                   {nClasses != null ? `${nClasses} (${formatList(classes)})` : "Unknown"}
                 </p>
           </div>
@@ -120,7 +120,7 @@ const ModelInfoCardToolUI = {
         {data.model_card && (
           <details className="border-t border-line-soft pt-2 text-sm">
             <summary className="cursor-pointer">Model card</summary>
-            <pre className="my-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">
+            <pre className="my-2 max-h-64 overflow-auto whitespace-pre-wrap wrap-break-word text-xs">
               {data.model_card}{data.model_card_truncated ? "…" : ""}
             </pre>
             <a className="underline" href={`/api/models/${encodeURIComponent(modelId)}/card`} download="README.md">

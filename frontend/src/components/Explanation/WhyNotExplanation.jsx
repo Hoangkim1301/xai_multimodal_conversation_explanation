@@ -79,7 +79,7 @@ function WhyNotTextView({ result }) {
           return (
             <span
               key={i}
-              className="rounded px-1 py-0.5 text-sm font-mono"
+              className="rounded-sm px-1 py-0.5 text-sm font-mono"
               style={{ backgroundColor: bgColor }}
               title={`${token}: ${weight.toFixed(4)}`}
             >
@@ -120,7 +120,7 @@ function WhyNotTabularView({ result }) {
           </p>
           <div className="space-y-1">
             {result.opposing_features?.map((f) => (
-              <div key={f.feature} className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
+              <div key={f.feature} className="rounded-sm border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
                 <span className="font-medium text-red-800 dark:text-red-300">{f.feature}</span>
                 <span className="text-red-600 dark:text-red-400"> = {f.value}</span>
                 <br />
@@ -141,7 +141,7 @@ function WhyNotTabularView({ result }) {
           </p>
           <div className="space-y-1">
             {result.supporting_features?.map((f) => (
-              <div key={f.feature} className="rounded border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
+              <div key={f.feature} className="rounded-sm border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
                 <span className="font-medium text-green-800 dark:text-green-300">{f.feature}</span>
                 <span className="text-green-600 dark:text-green-400"> = {f.value}</span>
                 <br />
@@ -168,8 +168,8 @@ const WhyNotExplanationToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/3 rounded bg-track" />
-          <div className="h-16 rounded bg-track" />
+          <div className="h-3 w-1/3 rounded-sm bg-track" />
+          <div className="h-16 rounded-sm bg-track" />
         </div>
       );
     }
@@ -178,7 +178,7 @@ const WhyNotExplanationToolUI = {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
-          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap wrap-break-word text-xs">{data.raw}</pre>}
         </div>
       );
     }

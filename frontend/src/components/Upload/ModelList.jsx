@@ -53,7 +53,7 @@ function EditableName({ modelId, name, onRenamed }) {
         onChange={(e) => setValue(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className="w-full rounded border border-blue-300 bg-surface px-1 py-0.5 text-xs font-semibold text-strong focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-600"
+        className="w-full rounded-sm border border-blue-300 bg-surface px-1 py-0.5 text-xs font-semibold text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400 dark:border-blue-600"
       />
     );
   }
@@ -121,7 +121,7 @@ export default function ModelList({ refreshTrigger }) {
   }
 
   const scopeButton =
-    "rounded border border-line px-1.5 py-0.5 text-[10px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600";
+    "rounded-sm border border-line px-1.5 py-0.5 text-[10px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600";
 
   return (
     <div className="space-y-2">
@@ -178,7 +178,7 @@ export default function ModelList({ refreshTrigger }) {
                 onClick={() => handleDelete(model.model_id, model.name)}
                 disabled={deleting === model.model_id}
                 title="Delete model"
-                className="rounded border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500 disabled:opacity-40"
+                className="rounded-sm border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500 disabled:opacity-40"
               >
                 {deleting === model.model_id ? "…" : "✕"}
               </button>

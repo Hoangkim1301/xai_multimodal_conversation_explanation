@@ -9,7 +9,7 @@ function ThreadItem() {
       <ThreadListItemPrimitive.Delete
         aria-label="Delete conversation"
         title="Delete conversation"
-        className="mr-1 hidden shrink-0 rounded p-1 text-xs text-gray-400 hover:bg-red-50 hover:text-red-500 group-hover:block dark:hover:bg-red-950/40"
+        className="mr-1 hidden shrink-0 rounded-sm p-1 text-xs text-gray-400 hover:bg-red-50 hover:text-red-500 group-hover:block dark:hover:bg-red-950/40"
       >
         ✕
       </ThreadListItemPrimitive.Delete>

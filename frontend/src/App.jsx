@@ -148,7 +148,7 @@ export default function App() {
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               aria-pressed={theme === "dark"}
-              className="rounded-md p-1.5 text-muted transition-colors hover:bg-subtle hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-gray-200"
+              className="rounded-md p-1.5 text-muted transition-colors hover:bg-subtle hover:text-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-gray-200"
             >
               <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
             </button>
@@ -206,7 +206,7 @@ export default function App() {
           {llmBusy && (
             <div
               role="status"
-              className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-body backdrop-blur-sm dark:bg-gray-950/80"
+              className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-body backdrop-blur-xs dark:bg-gray-950/80"
             >
               Switching language model… chat is unavailable until it has loaded.
             </div>

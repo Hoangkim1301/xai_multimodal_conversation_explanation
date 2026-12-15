@@ -109,7 +109,7 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
   }
 
   return (
-    <ComposerPrimitive.Root className="relative w-full rounded-xl border border-line bg-surface shadow-sm">
+    <ComposerPrimitive.Root className="relative w-full rounded-xl border border-line bg-surface shadow-xs">
       <input
         ref={inputRef}
         type="file"
@@ -129,10 +129,10 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
             <img
               src={previewUrl}
               alt={draft?.name || "Staged chat image"}
-              className="h-9 w-9 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+              className="h-9 w-9 rounded-sm object-cover ring-1 ring-slate-200 dark:ring-slate-700"
             />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
               <AttachmentIcon />
             </div>
           )}
@@ -148,7 +148,7 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
             <button
               type="button"
               onClick={handleRemove}
-              className="rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              className="rounded-sm p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
               title="Remove staged image"
               aria-label="Remove staged image"
             >
@@ -177,7 +177,7 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
               ? "Ask about this model, or attach an image or document…"
               : "Ask about this model or attach an image…"
           }
-          className="min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm focus:outline-none text-strong placeholder:text-gray-400 dark:placeholder:text-gray-500"
+          className="min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm focus:outline-hidden text-strong placeholder:text-gray-400 dark:placeholder:text-gray-500"
         />
         <AuiIf condition={(s) => !s.thread.isRunning}>
           <ComposerPrimitive.Send asChild>

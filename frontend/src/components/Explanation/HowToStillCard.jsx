@@ -9,8 +9,8 @@ const HowToStillCardToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/3 rounded bg-track" />
-          <div className="h-20 rounded bg-track" />
+          <div className="h-3 w-1/3 rounded-sm bg-track" />
+          <div className="h-20 rounded-sm bg-track" />
         </div>
       );
     }
@@ -45,7 +45,7 @@ const HowToStillCardToolUI = {
                   <dt className="truncate text-[11px] font-medium text-muted">
                     {key}
                   </dt>
-                  <dd className="break-words text-xs text-body">
+                  <dd className="wrap-break-word text-xs text-body">
                     {String(value)}
                   </dd>
                 </div>
@@ -66,7 +66,7 @@ const HowToStillCardToolUI = {
             </p>
             <div className="space-y-1">
               {data.stable_features.map((f) => (
-                <div key={f.feature} className="rounded border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
+                <div key={f.feature} className="rounded-sm border border-green-100 bg-green-50 px-2 py-1 text-xs dark:border-green-800 dark:bg-green-950/40">
                   <span className="font-medium text-green-800 dark:text-green-300">{f.feature}</span>
                   <span className="text-green-600 dark:text-green-400"> = {f.original_value}</span>
                   <span className="text-green-400 dark:text-green-500"> (tolerance: &plusmn;{(f.tolerance * 100).toFixed(0)}%)</span>
@@ -83,7 +83,7 @@ const HowToStillCardToolUI = {
             </p>
             <div className="space-y-1">
               {data.sensitive_features.map((f) => (
-                <div key={f.feature} className="rounded border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
+                <div key={f.feature} className="rounded-sm border border-red-100 bg-red-50 px-2 py-1 text-xs dark:border-red-800 dark:bg-red-950/40">
                   <span className="font-medium text-red-800 dark:text-red-300">{f.feature}</span>
                   <span className="text-red-600 dark:text-red-400"> = {f.original_value}</span>
                   <span className="text-red-400 dark:text-red-500"> (flip rate: {(f.flip_rate * 100).toFixed(1)}%)</span>

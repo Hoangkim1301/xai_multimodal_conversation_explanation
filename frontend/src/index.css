@@ -1,6 +1,48 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import "tw-shimmer";
+@import "tw-animate-css";
+
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-strong: rgb(var(--strong));
+  --color-body: rgb(var(--body));
+  --color-soft: rgb(var(--soft));
+  --color-muted: rgb(var(--muted));
+  --color-faint: rgb(var(--faint));
+  --color-surface: rgb(var(--surface));
+  --color-page: rgb(var(--page));
+  --color-canvas: rgb(var(--canvas));
+  --color-sunken: rgb(var(--sunken));
+  --color-subtle: rgb(var(--subtle));
+  --color-track: rgb(var(--track));
+  --color-line: rgb(var(--line));
+  --color-line-soft: rgb(var(--line-soft));
+  --color-line-strong: rgb(var(--line-strong));
+  /* shadcn names the vendored assistant-ui elements use, mapped onto our roles */
+  --color-foreground: rgb(var(--strong));
+  --color-muted-foreground: rgb(var(--muted));
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-line);
+  }
+}
 
 /* Neutral roles as "R G B" channels (Tailwind gray scale). Values equal the old
    `light dark:dark` class pairs, e.g. text-gray-500 dark:text-gray-400 -> text-muted. */
@@ -36,4 +78,32 @@
   --line: 55 65 81; /* gray-700 */
   --line-soft: 31 41 55; /* gray-800 */
   --line-strong: 75 85 99; /* gray-600 */
+}
+
+/*
+  ---break---
+*/
+
+@custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
+
+/*
+  ---break---
+*/
+
+@custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
+/*
+  ---break---
+*/
+@theme inline {
+  --animate-collapsible-down: collapsible-down 200ms ease-out;
+  --animate-collapsible-up: collapsible-up 200ms ease-out;
+
+  @keyframes collapsible-down {
+    from { height: 0; }
+    to { height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto)); }
+  }
+  @keyframes collapsible-up {
+    from { height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto)); }
+    to { height: 0; }
+  }
 }

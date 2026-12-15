@@ -9,8 +9,8 @@ const GlobalExplanationToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded bg-track" />
-          <div className="h-32 rounded bg-track" />
+          <div className="h-3 w-1/4 rounded-sm bg-track" />
+          <div className="h-32 rounded-sm bg-track" />
         </div>
       );
     }
@@ -29,7 +29,7 @@ const GlobalExplanationToolUI = {
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             Global Feature Importance
           </p>
-          <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-faint">
+          <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-faint">
             {data.method || "shap_global"}
           </span>
         </div>

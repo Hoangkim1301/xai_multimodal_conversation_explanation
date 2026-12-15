@@ -8,8 +8,8 @@ const DataInfoCardToolUI = {
     if (!result) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded bg-track" />
-          <div className="h-16 rounded bg-track" />
+          <div className="h-3 w-1/4 rounded-sm bg-track" />
+          <div className="h-16 rounded-sm bg-track" />
         </div>
       );
     }
@@ -71,7 +71,7 @@ const DataInfoCardToolUI = {
             </summary>
             <div className="mt-1 space-y-1">
               {result.features.map((f) => (
-                <div key={f.name} className="rounded bg-canvas px-2 py-1 text-xs text-muted">
+                <div key={f.name} className="rounded-sm bg-canvas px-2 py-1 text-xs text-muted">
                   <span className="font-medium text-body">{f.name}</span>
                   <span className="text-faint"> ({f.dtype})</span>
                   {f.min != null && f.max != null && (

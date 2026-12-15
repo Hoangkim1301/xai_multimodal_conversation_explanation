@@ -30,7 +30,7 @@ async function runGraph(input, onEvent, signal) {
 }
 
 const inputClass =
-  "rounded border border-gray-300 bg-surface px-2 py-1 text-sm dark:border-gray-700";
+  "rounded-sm border border-gray-300 bg-surface px-2 py-1 text-sm dark:border-gray-700";
 
 export default function ScenarioGenPanel({ onClose }) {
   const [available, setAvailable] = useState(null);
@@ -147,7 +147,7 @@ export default function ScenarioGenPanel({ onClose }) {
               type="button"
               disabled={running || selected.length === 0}
               onClick={start}
-              className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white disabled:opacity-40"
+              className="rounded-sm bg-blue-600 px-4 py-1.5 text-sm text-white disabled:opacity-40"
             >
               {running ? "Generating..." : "Generate"}
             </button>
@@ -216,12 +216,12 @@ export default function ScenarioGenPanel({ onClose }) {
                 </p>
                 {open === c.id && (
                   <div className="mt-2 space-y-2">
-                    <p className="rounded bg-sunken p-2">
+                    <p className="rounded-sm bg-sunken p-2">
                       <span className="text-xs font-semibold uppercase text-gray-500">Reference answer</span>
                       <br />
                       {c.reference_answer || "(none)"}
                     </p>
-                    <pre className="overflow-x-auto rounded bg-sunken p-2 text-xs">{c.yaml}</pre>
+                    <pre className="overflow-x-auto rounded-sm bg-sunken p-2 text-xs">{c.yaml}</pre>
                   </div>
                 )}
               </div>

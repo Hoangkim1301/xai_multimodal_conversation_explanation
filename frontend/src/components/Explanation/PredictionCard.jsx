@@ -57,9 +57,9 @@ const PredictionCardToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded bg-track" />
-          <div className="h-6 w-1/2 rounded bg-track" />
-          <div className="h-3 w-1/3 rounded bg-track" />
+          <div className="h-3 w-1/4 rounded-sm bg-track" />
+          <div className="h-6 w-1/2 rounded-sm bg-track" />
+          <div className="h-3 w-1/3 rounded-sm bg-track" />
         </div>
       );
     }
@@ -68,7 +68,7 @@ const PredictionCardToolUI = {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
-          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap wrap-break-word text-xs">{data.raw}</pre>}
         </div>
       );
     }
@@ -96,7 +96,7 @@ const PredictionCardToolUI = {
                   <dt className="truncate text-[11px] font-medium text-muted">
                     {key}
                   </dt>
-                  <dd className="break-words text-xs text-body">
+                  <dd className="wrap-break-word text-xs text-body">
                     {String(value)}
                   </dd>
                 </div>

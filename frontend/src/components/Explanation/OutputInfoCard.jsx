@@ -8,8 +8,8 @@ const OutputInfoCardToolUI = {
     if (!result) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded bg-track" />
-          <div className="h-12 rounded bg-track" />
+          <div className="h-3 w-1/4 rounded-sm bg-track" />
+          <div className="h-12 rounded-sm bg-track" />
         </div>
       );
     }

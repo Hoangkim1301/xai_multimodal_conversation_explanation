@@ -1,10 +1,21 @@
+import { CheckIcon, CopyIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   ActionBarPrimitive,
+  AuiIf,
   BranchPickerPrimitive,
   MessagePrimitive,
+  groupPartByType,
   useAuiState,
 } from "@assistant-ui/react";
+import {
+  ReasoningContent,
+  ReasoningRoot,
+  ReasoningText,
+  ReasoningTrigger,
+} from "../assistant-ui/elements/reasoning";
+import { ghostButton } from "../assistant-ui/elements/surfaces";
+import { cn } from "@/lib/utils";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
 import { fetchLlmName } from "../../services/api";
 import { formatDuration } from "../../utils/formatDuration";
@@ -65,14 +76,17 @@ function ToolCall({ part }) {
   );
 }
 
-function Reasoning({ text }) {
+/** Consecutive reasoning parts fold into one disclosure that stays open while it streams. */
+const groupBy = groupPartByType({ reasoning: ["group-reasoning"] });
+
+function ReasoningGroup({ running, children }) {
   return (
-    <details className="my-2 rounded-lg border border-slate-200 text-xs dark:border-slate-700">
-      <summary className="cursor-pointer px-3 py-2 text-slate-500 dark:text-slate-400">
-        Reasoning
-      </summary>
-      <p className="whitespace-pre-wrap px-3 pb-3 text-slate-500 dark:text-slate-400">{text}</p>
-    </details>
+    <ReasoningRoot streaming={running}>
+      <ReasoningTrigger active={running} />
+      <ReasoningContent aria-busy={running}>
+        <ReasoningText>{children}</ReasoningText>
+      </ReasoningContent>
+    </ReasoningRoot>
   );
 }
 
@@ -89,7 +103,9 @@ export function BranchPicker() {
   );
 }
 
-/** Copy, reload, model name and run time. Shown on the last message only, once it is done. */
+const actionButton = cn(ghostButton, "size-7");
+
+/** Copy, regenerate, model name and run time. Shown on the last message only, once it is done. */
 function Actions() {
   const [llmName, setLlmName] = useState(null);
   useEffect(() => {
@@ -103,12 +119,21 @@ function Actions() {
     <ActionBarPrimitive.Root
       hideWhenRunning
       autohide="not-last"
-      className="mt-1 flex items-center gap-3 text-xs text-slate-400 dark:text-slate-500"
+      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
     >
-      <ActionBarPrimitive.Copy>Copy</ActionBarPrimitive.Copy>
-      <ActionBarPrimitive.Reload>Retry</ActionBarPrimitive.Reload>
-      {llmName ? <span>LLM: {llmName}</span> : null}
-      {duration ? <span>Took {duration}</span> : null}
+      <ActionBarPrimitive.Copy aria-label="Copy response" className={actionButton}>
+        <AuiIf condition={(m) => m.message.isCopied}>
+          <CheckIcon className="size-3.5" />
+        </AuiIf>
+        <AuiIf condition={(m) => !m.message.isCopied}>
+          <CopyIcon className="size-3.5" />
+        </AuiIf>
+      </ActionBarPrimitive.Copy>
+      <ActionBarPrimitive.Reload aria-label="Regenerate response" className={actionButton}>
+        <RefreshCwIcon className="size-3.5" />
+      </ActionBarPrimitive.Reload>
+      {llmName ? <span className="ml-2">LLM: {llmName}</span> : null}
+      {duration ? <span className="ml-2">Took {duration}</span> : null}
     </ActionBarPrimitive.Root>
   );
 }
@@ -116,14 +141,16 @@ function Actions() {
 export default function AssistantMessage() {
   return (
     <MessagePrimitive.Root className="py-2">
-      <MessagePrimitive.Parts>
-        {({ part }) => {
-          if (part.type === "text") return <MarkdownText />;
-          if (part.type === "reasoning") return <Reasoning text={part.text} />;
+      <MessagePrimitive.GroupedParts groupBy={groupBy}>
+        {({ part, children }) => {
+          if (part.type === "group-reasoning") {
+            return <ReasoningGroup running={part.status.type === "running"}>{children}</ReasoningGroup>;
+          }
+          if (part.type === "text" || part.type === "reasoning") return <MarkdownText />;
           if (part.type === "tool-call") return <ToolCall part={part} />;
           return null;
         }}
-      </MessagePrimitive.Parts>
+      </MessagePrimitive.GroupedParts>
       <BranchPicker />
       <Actions />
     </MessagePrimitive.Root>

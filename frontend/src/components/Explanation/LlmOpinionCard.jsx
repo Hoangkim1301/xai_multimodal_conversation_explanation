@@ -22,9 +22,9 @@ const LlmOpinionCardToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
-          <div className="h-3 w-1/4 rounded bg-amber-100 dark:bg-amber-900" />
-          <div className="h-6 w-1/2 rounded bg-amber-100 dark:bg-amber-900" />
-          <div className="h-3 w-2/3 rounded bg-amber-100 dark:bg-amber-900" />
+          <div className="h-3 w-1/4 rounded-sm bg-amber-100 dark:bg-amber-900" />
+          <div className="h-6 w-1/2 rounded-sm bg-amber-100 dark:bg-amber-900" />
+          <div className="h-3 w-2/3 rounded-sm bg-amber-100 dark:bg-amber-900" />
         </div>
       );
     }
@@ -57,7 +57,7 @@ const LlmOpinionCardToolUI = {
           </div>
         )}
 
-        <div className="rounded border border-amber-200 bg-white/70 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-gray-900/40 dark:text-amber-200">
+        <div className="rounded-sm border border-amber-200 bg-white/70 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-gray-900/40 dark:text-amber-200">
           {data.warning ?? "This is an LLM opinion, not the uploaded model's prediction."}
         </div>
 

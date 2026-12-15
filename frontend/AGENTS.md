@@ -12,7 +12,7 @@
 
 ## Stack
 
-- React 18.3 + Vite 5 + Tailwind CSS 3 (`@tailwindcss/typography` for markdown)
+- React 18.3 + Vite 5 + Tailwind CSS 4 (`@tailwindcss/postcss`, config in `src/index.css`; `@tailwindcss/typography` for markdown)
 - AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-markdown`
 - LangGraph SDK: `@langchain/langgraph-sdk`
 
@@ -78,7 +78,7 @@ There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed).
 - `Thread.jsx`: `ThreadPrimitive` shell, welcome suggestions (`suggestions` prop from `App.jsx`, each
   should map to an existing tool), user message, running dots, and the composer in
   `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
-- `AssistantMessage.jsx`: text via `MarkdownText`, reasoning as a `<details>`, and every tool call as
+- `AssistantMessage.jsx`: text via `MarkdownText`, reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
   `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
   refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
   show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
@@ -90,9 +90,26 @@ Removed on purpose: per-turn grouping of consecutive assistant messages into one
 reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
 replace the old `components` props and `ThreadPrimitive.If`.
 
-Elements from the assistant-ui CLI (`npx assistant-ui add ...`) were considered and not used: they are
-TSX with shadcn/Base UI and `@/` imports, and some need Tailwind 4 (`tw-shimmer`). This app is JS on
-Tailwind 3.
+### Vendored assistant-ui elements
+
+Elements are copied source, not a package: they are ours to edit and `npm update` never touches them.
+Only `reasoning.tsx` (+ `collapsible-root.tsx`, `useIsomorphicLayoutEffect.ts`) from the Reasoning element and
+`surfaces.tsx` (`ghostButton`, used by the icon action row in `AssistantMessage.jsx`) are
+vendored, in `src/components/assistant-ui/`, with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`
+(`vite.config.js`, `tsconfig.json`). Everything else in `Chat/` is our own JSX on primitives. The element's runtime
+wiring (`reasoning.aui.tsx`) is not vendored: `AssistantMessage.jsx` does the grouping with our own `MarkdownText`.
+The elements need Tailwind 4 (`duration-(--x)`, `data-open:` variants, `tw-shimmer` peers `tailwindcss >=4`), which is why
+the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw-animate-css`, the `data-open` and
+`data-closed` variants, the `collapsible-*` keyframes and `--animate-*`, and `--color-foreground` and
+`--color-muted-foreground` mapped onto our `strong` and `muted` roles.
+
+- Install gotcha: `npx shadcn add https://r.assistant-ui.com/<name>.json` puts files flat in `src/components`, breaks
+  the `@/components/assistant-ui/...` imports, installs a wrong npm package named `cn` (the real ones are `clsx` and
+  `tailwind-merge`) and adds shadcn `button`/`tooltip`. Fetch the JSON from `r.assistant-ui.com/<name>.json`, place the
+  files by hand and keep only what is needed.
+- Our `muted` token is gray text, shadcn's `bg-muted` is a fill. The Reasoning `muted` variant is therefore wrong; use
+  the default `outline` variant.
+- Tailwind 4 border default is `currentcolor`; `index.css` sets the base border color to `--color-line`.
 
 ### 0.15 API gotchas
 

@@ -12,7 +12,7 @@ import { describeRagJob } from "./ragJobText.js";
 import { useRagJobs } from "./useRagJobs.js";
 
 const BUTTON_CLASS =
-  "rounded border border-line px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40 dark:hover:border-blue-500 dark:hover:text-blue-400";
+  "rounded-sm border border-line px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40 dark:hover:border-blue-500 dark:hover:text-blue-400";
 
 function JobRow({ job }) {
   const [busy, setBusy] = useState(false);
@@ -138,7 +138,7 @@ export default function RagLibraryPanel() {
             value={scope}
             onChange={(event) => setScope(event.target.value)}
             aria-label="Scope for the next document"
-            className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-body"
+            className="min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 py-1 text-xs text-body"
           >
             <option value="global">All models</option>
             {models.map((model) => (
@@ -196,7 +196,7 @@ export default function RagLibraryPanel() {
                 type="button"
                 onClick={() => handleDelete(document)}
                 title="Delete document"
-                className="shrink-0 rounded border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500"
+                className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500"
               >
                 ✕
               </button>

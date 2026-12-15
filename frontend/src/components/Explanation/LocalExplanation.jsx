@@ -21,7 +21,7 @@ function InputFeatures({ instance }) {
             <dt className="truncate text-[11px] font-medium text-muted">
               {key}
             </dt>
-            <dd className="break-words text-xs text-body">
+            <dd className="wrap-break-word text-xs text-body">
               {formatValue(value)}
             </dd>
           </div>
@@ -45,7 +45,7 @@ function GradCamView({ result, instance }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           get local explanation
         </p>
-        <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
+        <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
           {result.method || "gefa"}
         </span>
       </div>
@@ -101,7 +101,7 @@ function TextView({ result, instance }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           get local explanation
         </p>
-        <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
+        <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
           {result.method || "lime"}
         </span>
       </div>
@@ -125,7 +125,7 @@ function TextView({ result, instance }) {
           return (
             <span
               key={i}
-              className="rounded px-1 py-0.5 text-sm font-mono"
+              className="rounded-sm px-1 py-0.5 text-sm font-mono"
               style={{ backgroundColor: bgColor }}
               title={`${token}: ${weight.toFixed(4)}`}
             >
@@ -182,7 +182,7 @@ function DecisionView({ result, instance }) {
   const maxImpact = Math.max(...contributions.map((item) => Math.abs(Number(item.shap_value) || 0)), 0);
 
   return (
-    <div className="space-y-4 rounded-xl border border-sky-100 bg-white p-4 shadow-sm dark:border-sky-900 dark:bg-slate-900">
+    <div className="space-y-4 rounded-xl border border-sky-100 bg-white p-4 shadow-xs dark:border-sky-900 dark:bg-slate-900">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-700 dark:text-sky-300">
@@ -192,7 +192,7 @@ function DecisionView({ result, instance }) {
             What moved this prediction in each direction
           </p>
         </div>
-        <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+        <span className="rounded-sm bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-300">
           {result.method || "shap"}
         </span>
       </div>
@@ -241,9 +241,9 @@ function DecisionView({ result, instance }) {
 function LoadingSkeleton() {
   return (
     <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-      <div className="h-3 w-1/4 rounded bg-track" />
-      <div className="h-24 rounded bg-track" />
-      <div className="h-3 w-1/3 rounded bg-track" />
+      <div className="h-3 w-1/4 rounded-sm bg-track" />
+      <div className="h-24 rounded-sm bg-track" />
+      <div className="h-3 w-1/3 rounded-sm bg-track" />
     </div>
   );
 }
@@ -252,7 +252,7 @@ function ErrorCard({ message, raw }) {
   return (
     <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
       {message}
-      {raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{raw}</pre>}
+      {raw && <pre className="mt-2 whitespace-pre-wrap wrap-break-word text-xs">{raw}</pre>}
     </div>
   );
 }

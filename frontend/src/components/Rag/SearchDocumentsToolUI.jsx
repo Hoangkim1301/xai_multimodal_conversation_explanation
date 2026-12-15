@@ -11,7 +11,7 @@ function CitationCard({ query, result }) {
           Documents{query ? `: “${query}”` : ""}
         </p>
         {parsed.mode && (
-          <span className="shrink-0 rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
+          <span className="shrink-0 rounded-sm bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
             {parsed.mode}
           </span>
         )}

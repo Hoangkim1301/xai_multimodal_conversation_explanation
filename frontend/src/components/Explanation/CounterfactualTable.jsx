@@ -51,7 +51,7 @@ function ImageCounterfactualView({ data }) {
               : "WordNet shortest-path Hungarian conceptual matching & step-by-step visual edits"}
           </p>
         </div>
-        <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-muted">
+        <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-muted">
           {data.method || "v_cece_vlm"}
         </span>
       </div>
@@ -107,7 +107,7 @@ function ImageCounterfactualView({ data }) {
               <img
                 src={origSrc}
                 alt={`Original classified as ${data.original_prediction}`}
-                className="mx-auto max-h-48 rounded border border-line"
+                className="mx-auto max-h-48 rounded-sm border border-line"
               />
             </div>
           )}
@@ -121,7 +121,7 @@ function ImageCounterfactualView({ data }) {
               <img
                 src={finalSrc}
                 alt={`Edited candidate classified as ${finalStep.predicted_label}`}
-                className="mx-auto max-h-48 rounded border border-line"
+                className="mx-auto max-h-48 rounded-sm border border-line"
               />
             </div>
           )}
@@ -131,7 +131,7 @@ function ImageCounterfactualView({ data }) {
       {(sourceConcepts.length > 0 || targetConcepts.length > 0) && (
         <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
           {sourceConcepts.length > 0 && (
-            <div className="rounded border border-line-soft bg-gray-50/60 p-2 dark:bg-gray-950/40">
+            <div className="rounded-sm border border-line-soft bg-gray-50/60 p-2 dark:bg-gray-950/40">
               <span className="font-semibold text-muted">
                 Source Concepts ({data.original_prediction}):
               </span>{" "}
@@ -141,7 +141,7 @@ function ImageCounterfactualView({ data }) {
             </div>
           )}
           {targetConcepts.length > 0 && (
-            <div className="rounded border border-line-soft bg-gray-50/60 p-2 dark:bg-gray-950/40">
+            <div className="rounded-sm border border-line-soft bg-gray-50/60 p-2 dark:bg-gray-950/40">
               <span className="font-semibold text-muted">
                 Target Concepts ({data.target_label}):
               </span>{" "}
@@ -215,7 +215,7 @@ function ImageCounterfactualView({ data }) {
                     <span className="font-mono text-xs font-semibold text-muted">
                       Step {step.step}
                     </span>
-                    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium uppercase ${badgeStyle}`}>
+                    <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium uppercase ${badgeStyle}`}>
                       {step.action}
                     </span>
                     <span className="text-xs font-medium text-body">
@@ -245,7 +245,7 @@ function ImageCounterfactualView({ data }) {
                       src={`data:image/png;base64,${step.mask_b64}`}
                       alt={`Step ${step.step} concept mask`}
                       title="Localized edit mask"
-                      className="h-12 w-12 rounded border border-line object-cover"
+                      className="h-12 w-12 rounded-sm border border-line object-cover"
                     />
                   )}
                   {step.image_b64 && (
@@ -253,7 +253,7 @@ function ImageCounterfactualView({ data }) {
                       src={`data:image/png;base64,${step.image_b64}`}
                       alt={`Step ${step.step} edited image`}
                       title="Edited image"
-                      className="h-12 w-12 rounded border border-line object-cover"
+                      className="h-12 w-12 rounded-sm border border-line object-cover"
                     />
                   )}
                 </div>
@@ -275,7 +275,7 @@ function ImageCounterfactualView({ data }) {
             return (
               <div key={idx} className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-mono text-gray-400">#{idx + 1}</span>
-                <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium uppercase ${badgeStyle}`}>
+                <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium uppercase ${badgeStyle}`}>
                   {item.action}
                 </span>
                 <span className="text-body">{item.description}</span>
@@ -306,8 +306,8 @@ const CounterfactualTableToolUI = {
     if (!data) {
       return (
         <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/3 rounded bg-track" />
-          <div className="h-20 rounded bg-track" />
+          <div className="h-3 w-1/3 rounded-sm bg-track" />
+          <div className="h-20 rounded-sm bg-track" />
         </div>
       );
     }
@@ -324,7 +324,7 @@ const CounterfactualTableToolUI = {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {data.error}
-          {data.raw && <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{data.raw}</pre>}
+          {data.raw && <pre className="mt-2 whitespace-pre-wrap wrap-break-word text-xs">{data.raw}</pre>}
         </div>
       );
     }
@@ -337,7 +337,7 @@ const CounterfactualTableToolUI = {
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             Counterfactual Explanation
           </p>
-          <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-faint">
+          <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-faint">
             {data.method}
           </span>
         </div>
@@ -367,7 +367,7 @@ const CounterfactualTableToolUI = {
                   <dt className="truncate text-[11px] font-medium text-muted">
                     {key}
                   </dt>
-                  <dd className="break-words text-xs text-body">
+                  <dd className="wrap-break-word text-xs text-body">
                     {String(value)}
                   </dd>
                 </div>
@@ -377,7 +377,7 @@ const CounterfactualTableToolUI = {
         )}
 
         {data.warning && (
-          <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          <div className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             {data.warning}
           </div>
         )}

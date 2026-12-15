@@ -48,7 +48,7 @@ export default function DocumentDraftChip({ attachment, onRemove }) {
 
   return (
     <div className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
         <DocumentIcon />
       </div>
       <div className="min-w-0 flex-1">
@@ -85,7 +85,7 @@ export default function DocumentDraftChip({ attachment, onRemove }) {
         type="button"
         disabled={busy}
         onClick={() => run(onRemove)}
-        className="rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-45 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+        className="rounded-sm p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-45 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
         title="Remove document"
         aria-label="Remove document"
       >

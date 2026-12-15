@@ -9,7 +9,7 @@ import {
 } from "../../utils/llmSetup";
 
 const INPUT_CLASS =
-  "w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400";
+  "w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400";
 const LABEL_CLASS = "mb-1 block text-xs font-medium text-soft";
 const ERROR_CLASS = "mt-1 text-xs text-red-600 dark:text-red-400";
 
@@ -89,7 +89,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
       : "";
   const cardClass =
     variant === "page"
-      ? "w-full max-w-lg rounded-xl border border-gray-200 bg-surface p-6 shadow-sm dark:border-gray-800"
+      ? "w-full max-w-lg rounded-xl border border-gray-200 bg-surface p-6 shadow-xs dark:border-gray-800"
       : "space-y-4";
 
   return (
@@ -188,14 +188,14 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
           {submitError && (
             <p
               role="alert"
-              className="rounded bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              className="rounded-sm bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300"
             >
               {submitError}
             </p>
           )}
 
           {unreachable && (
-            <div className="space-y-2 rounded bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-200">
+            <div className="space-y-2 rounded-sm bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-200">
               <p>
                 You can save these settings anyway, for example if the server starts later. The
                 chat will fail until it can be reached.
@@ -204,7 +204,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
                 type="button"
                 onClick={() => submit(true)}
                 disabled={saving}
-                className="rounded bg-yellow-600 px-3 py-1.5 font-medium text-white hover:bg-yellow-700 disabled:opacity-50"
+                className="rounded-sm bg-yellow-600 px-3 py-1.5 font-medium text-white hover:bg-yellow-700 disabled:opacity-50"
               >
                 Save anyway
               </button>
@@ -212,12 +212,12 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
           )}
 
           {warning && (
-            <div className="space-y-2 rounded bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-200">
+            <div className="space-y-2 rounded-sm bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-200">
               <p>{warning}</p>
               <button
                 type="button"
                 onClick={() => (onSaved ? onSaved(savedResult) : null)}
-                className="rounded bg-yellow-600 px-3 py-1.5 font-medium text-white hover:bg-yellow-700"
+                className="rounded-sm bg-yellow-600 px-3 py-1.5 font-medium text-white hover:bg-yellow-700"
               >
                 Continue
               </button>
