@@ -121,6 +121,19 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
   are not defined in `index.css`, so they produce no style. Use `bg-surface` and `border-line` if they are ever
   needed.
 
+- Registry thread-list is standalone only: `r.assistant-ui.com/elements-thread-list.json` ships the
+  prop-driven `thread-list.tsx` (150 lines, "Today" label hardcoded). The runtime variant the docs show
+  (`thread-list.aui`, no props) is not in that registry, so it cannot be vendored from there. Our
+  `ConversationList.jsx` (30 lines, `ThreadListPrimitive` on the LangGraph runtime) stays. Skipped: a
+  wrapper would map `s.threads` into props and wire rename/delete back to the runtime, and our
+  `threadListAdapter` has no `lastMessageAt` (no grouping) and a no-op `archive` that the element's
+  Archive action would expose.
+- Registry model-selector is about 920 lines (`model-selector.tsx` 242, `.shared.tsx` 411,
+  `utils/model-selection.ts` 270) plus shadcn `popover` and `command` (cmdk). It is a per-request model
+  picker that registers `config.modelName` through `modelContext`. Our `LlmSwitcher.jsx` (121 lines) is a
+  cluster-wide model switch: `window.confirm`, a loading state while the GPU model reloads, polling and
+  a `selectLlm` call. The element's search and reasoning-effort rows are unused, so it is skipped.
+
 ### 0.15 API gotchas
 
 - `aui.composer` is a property: `aui.composer.clearAttachments()`, not `aui.composer()`. A call-style
