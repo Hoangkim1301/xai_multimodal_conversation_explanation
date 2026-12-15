@@ -98,7 +98,7 @@ Vendored in `src/components/assistant-ui/elements/`: `reasoning.tsx` (+ `collaps
 `empty-state.tsx` (trimmed: the composer part is dropped, Thread.jsx renders the real one) and `error-state.tsx`
 (verbatim, standalone `ErrorState` with `title`/`detail`/`retrying`/`onRetry`), with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`
 (`vite.config.js`, `tsconfig.json`). Everything else in `Chat/` is our own JSX on primitives. The element's runtime
-wiring (`reasoning.aui.tsx`) is not vendored: `AssistantMessage.jsx` does the grouping itself. `markdown-text.tsx` (with `utils/href.ts` and `hooks/use-copy-to-clipboard.ts`) is vendored the same way.
+wiring is vendored as `reasoning.aui.tsx` (from the registry item `reasoning`): a `ReasoningRoot` that locks the thread scroll during the disclosure animation, and a `Reasoning` part renderer that hides redacted reasoning. `AssistantMessage.jsx` groups with `groupBy` and `MessagePrimitive.GroupedParts`, as the docs' composition does. `markdown-text.tsx` (with `utils/href.ts` and `hooks/use-copy-to-clipboard.ts`) is vendored the same way.
 The elements need Tailwind 4 (`duration-(--x)`, `data-open:` variants, `tw-shimmer` peers `tailwindcss >=4`), which is why
 the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw-animate-css`, the `data-open` and
 `data-closed` variants, the `collapsible-*` keyframes and `--animate-*`, and `--color-foreground` and

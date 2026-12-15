@@ -10,10 +10,10 @@ import {
 } from "@assistant-ui/react";
 import {
   ReasoningContent,
-  ReasoningRoot,
   ReasoningText,
   ReasoningTrigger,
 } from "../assistant-ui/elements/reasoning";
+import { Reasoning, ReasoningRoot } from "../assistant-ui/elements/reasoning.aui";
 import { ToolCall as ToolCallTrace } from "../assistant-ui/elements/tool-call";
 import { ghostButton } from "../assistant-ui/elements/surfaces";
 import { cn } from "@/lib/utils";
@@ -144,7 +144,8 @@ export default function AssistantMessage() {
           if (part.type === "group-reasoning") {
             return <ReasoningGroup running={part.status.type === "running"}>{children}</ReasoningGroup>;
           }
-          if (part.type === "text" || part.type === "reasoning") return <MarkdownText />;
+          if (part.type === "reasoning") return <Reasoning {...part} />;
+          if (part.type === "text") return <MarkdownText />;
           if (part.type === "tool-call") return <ToolCall part={part} />;
           return null;
         }}
