@@ -1,9 +1,8 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import Plot from "react-plotly.js";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
-const GlobalExplanationToolUI = makeAssistantToolUI({
-  toolName: "get_global_explanation",
+const GlobalExplanationToolUI = {
+  type: "backend",
   render: ({ result }) => {
     const data = normalizeToolResult(result);
 
@@ -64,6 +63,6 @@ const GlobalExplanationToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default GlobalExplanationToolUI;

@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import PreprocessingNotice from "./PreprocessingNotice";
 import { getDisplayableInputFeatures } from "../../utils/inputFeatures";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
@@ -49,8 +48,8 @@ function getConfidenceValue(data) {
   return null;
 }
 
-const PredictionCardToolUI = makeAssistantToolUI({
-  toolName: "get_prediction",
+const PredictionCardToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeToolResult(result);
 
@@ -135,6 +134,6 @@ const PredictionCardToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default PredictionCardToolUI;

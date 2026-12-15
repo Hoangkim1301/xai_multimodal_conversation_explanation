@@ -1,8 +1,7 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
-const PerformanceMetricsToolUI = makeAssistantToolUI({
-  toolName: "get_model_performance",
+const PerformanceMetricsToolUI = {
+  type: "backend",
   render: ({ result }) => {
     const data = normalizeToolResult(result);
 
@@ -68,6 +67,6 @@ const PerformanceMetricsToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default PerformanceMetricsToolUI;

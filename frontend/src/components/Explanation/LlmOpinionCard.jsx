@@ -1,4 +1,3 @@
-import { makeAssistantToolUI } from "@assistant-ui/react";
 
 function normalizeResult(result) {
   if (!result) return null;
@@ -15,8 +14,8 @@ function normalizeResult(result) {
   return result;
 }
 
-const LlmOpinionCardToolUI = makeAssistantToolUI({
-  toolName: "get_llm_opinion",
+const LlmOpinionCardToolUI = {
+  type: "backend",
   render: ({ args, result }) => {
     const data = normalizeResult(result);
 
@@ -79,6 +78,6 @@ const LlmOpinionCardToolUI = makeAssistantToolUI({
       </div>
     );
   },
-});
+};
 
 export default LlmOpinionCardToolUI;

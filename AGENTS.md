@@ -43,7 +43,7 @@ XAI Tool Wrappers (agent/tools/<name>/tool.py — convention-based discovery, no
     |
 Pure Python XAI Methods (backend/src/xai/ — SHAP, LIME, Grad-CAM, DiCE)
     |
-Tool result → SSE stream → AssistantUI makeAssistantToolUI components
+Tool result → SSE stream → AssistantUI toolkit tool cards (frontend/src/toolkit.js)
     |
 User sees natural language response + interactive XAI visualization
 ```
