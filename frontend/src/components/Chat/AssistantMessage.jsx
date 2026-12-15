@@ -115,7 +115,6 @@ function Actions() {
   return (
     <ActionBarPrimitive.Root
       hideWhenRunning
-      autohide="not-last"
       className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
     >
       <ActionBarPrimitive.Copy aria-label="Copy response" className={actionButton}>
