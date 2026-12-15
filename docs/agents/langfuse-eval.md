@@ -20,12 +20,13 @@
   of `backend/pyproject.toml`.
 - Import `langfuse` only in `agent/` and `api/` (and the evaluation package), never in `xai/` or
   `conv/`.
-- Server-run tracing requires `langgraph-api` 0.10.0 (upgraded from the EOL 0.8.7; 0.10.0 is the
-  newest release compatible with the `langgraph-sdk>=0.3,<0.4` pin — 0.14+ requires SDK ≥0.4.4
-  and 0.13.x pins an OTel prometheus exporter that conflicts with langfuse). Keep `langgraph` at
-  1.2.0 and `langgraph-sdk` at 0.3.x. On Windows, stop `langgraph dev` with
-  `taskkill /PID <pid> /T /F`: `Stop-Process` leaves orphaned `multiprocessing.spawn` worker
-  children that keep serving port 8123 with the old app.
+- Server-run tracing runs on `langgraph-api` 0.20.3 with `langgraph` 1.3.3 and `langgraph-sdk` 0.4.x
+  (upgraded 2026-12 from the EOL 0.10.0 / 1.2.0 / 0.3.x; `pip check` shows no langfuse conflict).
+  Keep `langgraph` and `langgraph-sdk` upgraded together: `langgraph` caps the SDK range. On Windows,
+  stop `langgraph dev` with `taskkill /PID <pid> /T /F`: `Stop-Process` leaves orphaned
+  `multiprocessing.spawn` worker children that keep serving port 8123 with the old app, and they
+  also lock `.venv\Scripts\langgraph.exe` so `pip install --upgrade langgraph-cli` fails with
+  WinError 32. Stop every `langgraph dev` before upgrading.
 - Spike results and the open questions they answered are in `langfuse/SPIKE-NOTES.md`. The design
   decisions are recorded in `docs/adr/0001`-`0005` and `langfuse_eval/judges/README.md` (the
   original design spec was a local, git-ignored file and no longer exists).
