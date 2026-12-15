@@ -73,7 +73,7 @@ export default function Thread({ suggestions, Composer }) {
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <AuiIf condition={(s) => s.thread.isEmpty}>
-            <EmptyState className="my-auto">
+            <EmptyState className="m-auto">
               <EmptyStateGreeting className="text-strong">How can I help?</EmptyStateGreeting>
               <EmptyStateSuggestions>
                 {suggestions.map(({ text, prompt }, index) => (
