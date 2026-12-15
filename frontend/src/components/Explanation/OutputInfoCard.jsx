@@ -7,9 +7,9 @@ const OutputInfoCardToolUI = {
 
     if (!result) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-          <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
-          <div className="h-12 rounded bg-gray-200 dark:bg-gray-700" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
+          <div className="h-3 w-1/4 rounded bg-track" />
+          <div className="h-12 rounded bg-track" />
         </div>
       );
     }
@@ -23,19 +23,19 @@ const OutputInfoCardToolUI = {
     }
 
     return (
-      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           Output Information
         </p>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div>
-            <span className="text-gray-400 dark:text-gray-500">Model type</span>
-            <p className="font-medium text-gray-700 dark:text-gray-200">{result.model_type || "—"}</p>
+            <span className="text-faint">Model type</span>
+            <p className="font-medium text-body">{result.model_type || "—"}</p>
           </div>
           <div>
-            <span className="text-gray-400 dark:text-gray-500">Probabilities</span>
-            <p className="font-medium text-gray-700 dark:text-gray-200">
+            <span className="text-faint">Probabilities</span>
+            <p className="font-medium text-body">
               {result.has_probabilities ? "Available" : "Not available"}
             </p>
           </div>
@@ -43,15 +43,15 @@ const OutputInfoCardToolUI = {
 
         {result.classes?.length > 0 && (
           <div className="text-xs">
-            <span className="text-gray-400 dark:text-gray-500">Output classes: </span>
-            <span className="font-medium text-gray-700 dark:text-gray-200">
+            <span className="text-faint">Output classes: </span>
+            <span className="font-medium text-body">
               {result.classes.join(", ")}
             </span>
           </div>
         )}
 
         {result.output_description && (
-          <div className="border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+          <div className="border-t border-line-soft pt-2 text-xs text-muted">
             {result.output_description}
           </div>
         )}

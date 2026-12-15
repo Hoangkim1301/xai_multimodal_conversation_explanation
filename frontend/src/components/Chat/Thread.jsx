@@ -30,12 +30,12 @@ function UserMessage() {
 /** Chat area: welcome prompts when empty, the messages, and the composer pinned below. */
 export default function Thread({ suggestions, Composer }) {
   return (
-    <ThreadPrimitive.Root className="flex h-full flex-col bg-white dark:bg-gray-950">
+    <ThreadPrimitive.Root className="flex h-full flex-col bg-page">
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <AuiIf condition={(s) => s.thread.isEmpty}>
             <div className="my-auto space-y-3 text-center">
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+              <h2 className="text-lg font-semibold text-strong">
                 How can I help?
               </h2>
               <div className="flex flex-wrap justify-center gap-2">
@@ -44,7 +44,7 @@ export default function Thread({ suggestions, Composer }) {
                     key={prompt}
                     prompt={prompt}
                     send
-                    className="rounded-full border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                    className="rounded-full border border-line px-3 py-1.5 text-sm text-body hover:bg-subtle"
                   >
                     {text}
                   </ThreadPrimitive.Suggestion>
@@ -61,7 +61,7 @@ export default function Thread({ suggestions, Composer }) {
             <RunningIndicator />
           </AuiIf>
 
-          <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mt-auto bg-white pb-4 pt-2 dark:bg-gray-950">
+          <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mt-auto bg-page pb-4 pt-2">
             <Composer />
           </ThreadPrimitive.ViewportFooter>
         </div>

@@ -33,9 +33,9 @@ const ModelInfoCardToolUI = {
 
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-          <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
-          <div className="h-16 rounded bg-gray-200 dark:bg-gray-700" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
+          <div className="h-3 w-1/4 rounded bg-track" />
+          <div className="h-16 rounded bg-track" />
         </div>
       );
     }
@@ -60,65 +60,65 @@ const ModelInfoCardToolUI = {
     const trainingNotes = data.training_notes ?? data.trainingNotes ?? "";
 
     return (
-      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           Model Information
         </p>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div>
-                <span className="text-gray-400 dark:text-gray-500">Name</span>
-                <p className="font-medium text-gray-700 dark:text-gray-200">{modelName}</p>
+                <span className="text-faint">Name</span>
+                <p className="font-medium text-body">{modelName}</p>
           </div>
           <div>
-                <span className="text-gray-400 dark:text-gray-500">Algorithm</span>
-                <p className="font-medium text-gray-700 dark:text-gray-200">{algorithm}</p>
+                <span className="text-faint">Algorithm</span>
+                <p className="font-medium text-body">{algorithm}</p>
           </div>
           {data.dataset_name && (
             <div>
-              <span className="text-gray-400 dark:text-gray-500">Dataset</span>
-              <p className="font-medium text-gray-700 dark:text-gray-200">{data.dataset_name}</p>
+              <span className="text-faint">Dataset</span>
+              <p className="font-medium text-body">{data.dataset_name}</p>
             </div>
           )}
           <div>
-                <span className="text-gray-400 dark:text-gray-500">Framework</span>
-                <p className="font-medium text-gray-700 dark:text-gray-200">{framework}</p>
+                <span className="text-faint">Framework</span>
+                <p className="font-medium text-body">{framework}</p>
           </div>
           <div>
-                <span className="text-gray-400 dark:text-gray-500">Modality</span>
-                <p className="font-medium text-gray-700 dark:text-gray-200">{modality}</p>
+                <span className="text-faint">Modality</span>
+                <p className="font-medium text-body">{modality}</p>
           </div>
               <div>
-                <span className="text-gray-400 dark:text-gray-500">Classes</span>
-                <p className="line-clamp-3 [overflow-wrap:anywhere] font-medium text-gray-700 dark:text-gray-200">
+                <span className="text-faint">Classes</span>
+                <p className="line-clamp-3 [overflow-wrap:anywhere] font-medium text-body">
                   {nClasses != null ? `${nClasses} (${formatList(classes)})` : "Unknown"}
                 </p>
           </div>
           <div>
-                <span className="text-gray-400 dark:text-gray-500">Features</span>
-                <p className="font-medium text-gray-700 dark:text-gray-200">{formatCount(featureCount)}</p>
+                <span className="text-faint">Features</span>
+                <p className="font-medium text-body">{formatCount(featureCount)}</p>
           </div>
           <div>
-                <span className="text-gray-400 dark:text-gray-500">Model ID</span>
-                <p className="font-mono text-[10px] font-medium text-gray-700 dark:text-gray-200">{modelId}</p>
+                <span className="text-faint">Model ID</span>
+                <p className="font-mono text-[10px] font-medium text-body">{modelId}</p>
           </div>
         </div>
 
         {description && (
-          <div className="border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+          <div className="border-t border-line-soft pt-2 text-xs text-muted">
             {description}
           </div>
         )}
 
         {trainingNotes && (
-          <div className="border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-            <span className="text-gray-400 dark:text-gray-500">Training: </span>
+          <div className="border-t border-line-soft pt-2 text-xs text-muted">
+            <span className="text-faint">Training: </span>
             {trainingNotes}
           </div>
         )}
 
         {data.model_card && (
-          <details className="border-t border-gray-100 pt-2 text-sm dark:border-gray-800">
+          <details className="border-t border-line-soft pt-2 text-sm">
             <summary className="cursor-pointer">Model card</summary>
             <pre className="my-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">
               {data.model_card}{data.model_card_truncated ? "…" : ""}
@@ -130,7 +130,7 @@ const ModelInfoCardToolUI = {
         )}
 
         {!description && !trainingNotes && !data.model_card && (
-          <div className="border-t border-gray-100 pt-2 text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500">
+          <div className="border-t border-line-soft pt-2 text-xs text-faint">
             No extra model notes were provided with this upload.
           </div>
         )}

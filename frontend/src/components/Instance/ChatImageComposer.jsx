@@ -109,7 +109,7 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
   }
 
   return (
-    <ComposerPrimitive.Root className="relative w-full rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
+    <ComposerPrimitive.Root className="relative w-full rounded-xl border border-line bg-surface shadow-sm">
       <input
         ref={inputRef}
         type="file"
@@ -177,7 +177,7 @@ export default function ChatImageComposer({ documentAccept = "", DocumentChip = 
               ? "Ask about this model, or attach an image or document…"
               : "Ask about this model or attach an image…"
           }
-          className="min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm focus:outline-none text-gray-800 placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
+          className="min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm focus:outline-none text-strong placeholder:text-gray-400 dark:placeholder:text-gray-500"
         />
         <AuiIf condition={(s) => !s.thread.isRunning}>
           <ComposerPrimitive.Send asChild>

@@ -9,19 +9,19 @@ function InputFeatures({ instance }) {
 
   return (
     <div className="border-b border-gray-100 pb-3 dark:border-gray-700">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Input features
       </p>
       <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {features.map(([key, value]) => (
           <div
             key={key}
-            className="min-w-0 rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-800"
+            className="min-w-0 rounded-md bg-sunken px-2 py-1"
           >
-            <dt className="truncate text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            <dt className="truncate text-[11px] font-medium text-muted">
               {key}
             </dt>
-            <dd className="break-words text-xs text-gray-700 dark:text-gray-200">
+            <dd className="break-words text-xs text-body">
               {formatValue(value)}
             </dd>
           </div>
@@ -40,12 +40,12 @@ function GradCamView({ result, instance }) {
     : "model input";
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           get local explanation
         </p>
-        <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-400 dark:bg-gray-800 dark:text-gray-300">
+        <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
           {result.method || "gefa"}
         </span>
       </div>
@@ -53,7 +53,7 @@ function GradCamView({ result, instance }) {
       <InputFeatures instance={instance} />
 
       <div className="space-y-0.5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           Predicted label
         </p>
         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{result.predicted_label}</p>
@@ -66,18 +66,18 @@ function GradCamView({ result, instance }) {
           <img
             src={imageSrc}
             alt={`${result.method || "gefa"} attribution heatmap overlay in ${visualizationSpace}`}
-            className="max-w-full rounded-lg border border-gray-200 dark:border-gray-700"
+            className="max-w-full rounded-lg border border-line"
             style={{ maxHeight: 300 }}
           />
         </div>
       )}
 
       {result.top_regions?.length > 0 && (
-        <details className="rounded-md border border-gray-100 bg-gray-50 p-2 dark:border-gray-700 dark:bg-gray-800">
+        <details className="rounded-md border border-gray-100 bg-sunken p-2 dark:border-gray-700">
           <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200">
             Top attention regions ({result.top_regions.length})
           </summary>
-          <div className="mt-1 space-y-1 text-xs text-gray-600 dark:text-gray-300">
+          <div className="mt-1 space-y-1 text-xs text-soft">
             {result.top_regions.map((r, i) => (
               <div key={i}>
                 Region at ({r.centroid_x}, {r.centroid_y}) — intensity: {r.mean_intensity.toFixed(3)}
@@ -96,12 +96,12 @@ function TextView({ result, instance }) {
   const weights = result.weights || [];
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           get local explanation
         </p>
-        <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-400 dark:bg-gray-800 dark:text-gray-300">
+        <span className="rounded bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
           {result.method || "lime"}
         </span>
       </div>
@@ -109,7 +109,7 @@ function TextView({ result, instance }) {
       <InputFeatures instance={instance} />
 
       <div className="space-y-0.5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           Predicted label
         </p>
         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{result.predicted_label}</p>
@@ -136,7 +136,7 @@ function TextView({ result, instance }) {
       </div>
 
       {!tokens.length && result.highlighted_text && (
-        <p className="font-mono text-sm text-gray-600 dark:text-gray-300">{result.highlighted_text}</p>
+        <p className="font-mono text-sm text-soft">{result.highlighted_text}</p>
       )}
     </div>
   );
@@ -240,10 +240,10 @@ function DecisionView({ result, instance }) {
 // ── Loading / Error helpers ──
 function LoadingSkeleton() {
   return (
-    <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-      <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
-      <div className="h-24 rounded bg-gray-200 dark:bg-gray-700" />
-      <div className="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700" />
+    <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
+      <div className="h-3 w-1/4 rounded bg-track" />
+      <div className="h-24 rounded bg-track" />
+      <div className="h-3 w-1/3 rounded bg-track" />
     </div>
   );
 }

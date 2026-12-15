@@ -12,7 +12,7 @@ import { describeRagJob } from "./ragJobText.js";
 import { useRagJobs } from "./useRagJobs.js";
 
 const BUTTON_CLASS =
-  "rounded border border-gray-200 px-1.5 py-0.5 text-[11px] text-gray-500 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-400 dark:hover:border-blue-500 dark:hover:text-blue-400";
+  "rounded border border-line px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40 dark:hover:border-blue-500 dark:hover:text-blue-400";
 
 function JobRow({ job }) {
   const [busy, setBusy] = useState(false);
@@ -32,10 +32,10 @@ function JobRow({ job }) {
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-2 text-xs dark:border-gray-700 dark:bg-gray-900">
+    <div className="rounded-lg border border-line bg-surface p-2 text-xs">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-gray-800 dark:text-gray-100">{job.name}</p>
+          <p className="truncate font-semibold text-strong">{job.name}</p>
           <p
             className={`truncate ${job.status === "failed" || error ? "text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}
           >
@@ -132,13 +132,13 @@ export default function RagLibraryPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+      <div className="space-y-2 rounded-lg border border-line p-3">
         <div className="flex items-center gap-2">
           <select
             value={scope}
             onChange={(event) => setScope(event.target.value)}
             aria-label="Scope for the next document"
-            className="min-w-0 flex-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+            className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-body"
           >
             <option value="global">All models</option>
             {models.map((model) => (
@@ -163,7 +163,7 @@ export default function RagLibraryPanel() {
             onChange={handleFile}
           />
         </div>
-        <p className="text-[11px] leading-4 text-gray-400 dark:text-gray-500">
+        <p className="text-[11px] leading-4 text-faint">
           PDF, Markdown or text. You see the estimate before anything is indexed.
         </p>
         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
@@ -178,17 +178,17 @@ export default function RagLibraryPanel() {
       )}
 
       {documents.length === 0 ? (
-        <p className="text-xs italic text-gray-400 dark:text-gray-500">No documents indexed yet.</p>
+        <p className="text-xs italic text-faint">No documents indexed yet.</p>
       ) : (
         <div className="space-y-2">
           {documents.map((document) => (
             <div
               key={document.document_id}
-              className="flex items-start justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3 text-xs dark:border-gray-700 dark:bg-gray-900"
+              className="flex items-start justify-between gap-2 rounded-lg border border-line bg-surface p-3 text-xs"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-gray-800 dark:text-gray-100">{document.name}</p>
-                <p className="text-gray-500 dark:text-gray-400">
+                <p className="truncate font-semibold text-strong">{document.name}</p>
+                <p className="text-muted">
                   {scopeLabel(document.scope)} · {document.chunks} chunks
                 </p>
               </div>
@@ -196,7 +196,7 @@ export default function RagLibraryPanel() {
                 type="button"
                 onClick={() => handleDelete(document)}
                 title="Delete document"
-                className="shrink-0 rounded border border-gray-200 px-1.5 py-0.5 text-gray-400 transition-colors hover:border-red-300 hover:text-red-500 dark:border-gray-700 dark:text-gray-500"
+                className="shrink-0 rounded border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500"
               >
                 ✕
               </button>

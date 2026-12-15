@@ -498,9 +498,9 @@ export default function MetadataForm({
           Could not detect model metadata automatically. You can continue editing the fields manually.
         </p>
       )}
-      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+          <label className="mb-1 block text-xs font-medium text-soft">
             Model name{detectedIndicator("modelName")}
           </label>
           <input
@@ -508,12 +508,12 @@ export default function MetadataForm({
             value={modelName}
             onChange={(e) => updateField("modelName", e.target.value)}
             placeholder={imageModel ? "e.g. MNIST image model" : "e.g. Diabetes Classifier"}
-            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+          <label className="mb-1 block text-xs font-medium text-soft">
             Algorithm{detectedIndicator("algorithm")}
           </label>
           <input
@@ -521,12 +521,12 @@ export default function MetadataForm({
             value={algorithm}
             onChange={(e) => updateField("algorithm", e.target.value)}
             placeholder={imageModel ? "e.g. MNISTNet" : "e.g. RandomForest"}
-            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+          <label className="mb-1 block text-xs font-medium text-soft">
             Description{detectedIndicator("description")}
           </label>
           <textarea
@@ -534,12 +534,12 @@ export default function MetadataForm({
             onChange={(e) => updateField("description", e.target.value)}
             placeholder="Optional description"
             rows="2"
-            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+          <label className="mb-1 block text-xs font-medium text-soft">
             Training notes{detectedIndicator("trainingNotes")}
           </label>
           <textarea
@@ -547,12 +547,12 @@ export default function MetadataForm({
             onChange={(e) => updateField("trainingNotes", e.target.value)}
             placeholder="Optional training notes"
             rows="2"
-            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+          <label className="mb-1 block text-xs font-medium text-soft">
             Dataset name *{detectedIndicator("datasetName")}
           </label>
           <input
@@ -560,12 +560,12 @@ export default function MetadataForm({
             value={datasetName}
             onChange={(e) => updateField("datasetName", e.target.value)}
             placeholder={imageModel ? "e.g. MNIST" : "e.g. Pima Indians Diabetes"}
-            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+            className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
           />
         </div>
 
         {file && (
-          <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+          <label className="flex items-center gap-2 text-xs text-soft">
             <input
               type="checkbox"
               checked={imageModel}
@@ -578,18 +578,18 @@ export default function MetadataForm({
         )}
 
         {imageModel ? (
-          <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-950">
-            <p className="text-xs font-medium text-gray-600 dark:text-gray-300">
+          <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
+            <p className="text-xs font-medium text-soft">
               Image model mode
             </p>
-            <p className="text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+            <p className="text-[11px] leading-4 text-muted">
               No training CSV or tabular feature specs are needed for `.pt`
               image models. Describe the model input contract below so images
               can be resized with letterbox padding without cropping.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                <label className="mb-1 block text-xs font-medium text-soft">
                   Input height *{detectedFields.has("imagePreprocessing") ? detectedIndicator("imagePreprocessing") : null}
                 </label>
                 <input
@@ -599,11 +599,11 @@ export default function MetadataForm({
                   value={imageHeight}
                   onChange={(e) => updateField("imageHeight", e.target.value)}
                   placeholder="e.g. 224"
-                  className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                  className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                <label className="mb-1 block text-xs font-medium text-soft">
                   Input width *{detectedFields.has("imagePreprocessing") ? detectedIndicator("imagePreprocessing") : null}
                 </label>
                 <input
@@ -613,25 +613,25 @@ export default function MetadataForm({
                   value={imageWidth}
                   onChange={(e) => updateField("imageWidth", e.target.value)}
                   placeholder="e.g. 224"
-                  className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                  className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
                 />
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              <label className="mb-1 block text-xs font-medium text-soft">
                   Color mode{detectedFields.has("imagePreprocessing") ? detectedIndicator("imagePreprocessing") : null}
               </label>
               <select
                 value={imageColorMode}
                 onChange={(e) => updateField("imageColorMode", e.target.value)}
-                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
               >
                 <option value="rgb">RGB (3 channels)</option>
                 <option value="grayscale">Grayscale (1 channel)</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              <label className="mb-1 block text-xs font-medium text-soft">
                 Padding value{detectedFields.has("imagePreprocessing") ? detectedIndicator("imagePreprocessing") : null}
               </label>
               <input
@@ -642,14 +642,14 @@ export default function MetadataForm({
                 value={imagePadValue}
                 onChange={(e) => updateField("imagePadValue", e.target.value)}
                 placeholder="0"
-                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
-              <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-[11px] text-muted">
                 Background value used in padded areas, from 0 (black) to 1 (white).
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-[11px] text-muted">
                 Optional normalization values in channel order. Leave both blank if the model does not normalize.
               </p>
               <input
@@ -657,7 +657,7 @@ export default function MetadataForm({
                 value={imageMean}
                 onChange={(e) => updateField("imageMean", e.target.value)}
                 placeholder={imageColorMode === "grayscale" ? "Mean, e.g. 0.1307" : "Mean, e.g. 0.485, 0.456, 0.406"}
-                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
                 aria-label="Image normalization mean"
               />
               <input
@@ -665,12 +665,12 @@ export default function MetadataForm({
                 value={imageStd}
                 onChange={(e) => updateField("imageStd", e.target.value)}
                 placeholder={imageColorMode === "grayscale" ? "Std, e.g. 0.3081" : "Std, e.g. 0.229, 0.224, 0.225"}
-                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
                 aria-label="Image normalization standard deviation"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              <label className="mb-1 block text-xs font-medium text-soft">
                 Class labels{detectedIndicator("targetClasses")}
               </label>
               <input
@@ -678,16 +678,16 @@ export default function MetadataForm({
                 value={targetClasses}
                 onChange={(e) => updateField("targetClasses", e.target.value)}
                 placeholder="e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9"
-                className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+                className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
             </div>
           </div>
         ) : (
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300">
+              <label className="block text-xs font-medium text-soft">
                 Features{detectedIndicator("featuresRaw")}{" "}
-                <span className="font-normal text-gray-400 dark:text-gray-500">(name:dtype, ...)</span>
+                <span className="font-normal text-faint">(name:dtype, ...)</span>
               </label>
               <button
                 type="button"
@@ -711,7 +711,7 @@ export default function MetadataForm({
                 <select
                   value={csvTargetCol}
                   onChange={(e) => handleTargetChange(e.target.value)}
-                  className="flex-1 rounded border border-blue-200 bg-white px-1.5 py-0.5 text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-700 dark:bg-gray-950 dark:text-gray-100"
+                  className="flex-1 rounded border border-blue-200 bg-page px-1.5 py-0.5 text-xs text-strong focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-700"
                 >
                   {csvColumns.map((col) => (
                     <option key={col} value={col}>{col}</option>
@@ -725,23 +725,23 @@ export default function MetadataForm({
               value={featuresRaw}
               onChange={(e) => updateField("featuresRaw", e.target.value)}
               placeholder="glucose:float, bmi:float, age:int"
-              className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+              className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
             />
           </div>
         )}
 
         {imageModel ? null : (
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+            <label className="mb-1 block text-xs font-medium text-soft">
               Target classes{detectedIndicator("targetClasses")}{" "}
-              <span className="font-normal text-gray-400 dark:text-gray-500">(comma-separated)</span>
+              <span className="font-normal text-faint">(comma-separated)</span>
             </label>
             <input
               type="text"
               value={targetClasses}
               onChange={(e) => updateField("targetClasses", e.target.value)}
               placeholder="0, 1  or  negative, positive"
-              className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100"
+              className="w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400"
             />
           </div>
         )}

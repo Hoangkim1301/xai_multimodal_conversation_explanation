@@ -20,7 +20,7 @@ test("uses the shared local-explanation card order for every modality", () => {
 });
 
 test("provides dark surfaces for local explanation cards", () => {
-  assert.match(source, /dark:bg-gray-900/);
+  assert.match(source, /bg-surface/); // role token: white in light, gray-900 in dark (index.css)
   assert.match(source, /dark:bg-slate-900/);
   assert.match(source, /dark:text-slate-100/);
 });

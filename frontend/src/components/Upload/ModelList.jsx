@@ -53,7 +53,7 @@ function EditableName({ modelId, name, onRenamed }) {
         onChange={(e) => setValue(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className="w-full rounded border border-blue-300 bg-white px-1 py-0.5 text-xs font-semibold text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-600 dark:bg-gray-900 dark:text-gray-100"
+        className="w-full rounded border border-blue-300 bg-surface px-1 py-0.5 text-xs font-semibold text-strong focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-blue-600"
       />
     );
   }
@@ -63,7 +63,7 @@ function EditableName({ modelId, name, onRenamed }) {
       onClick={handleStart}
       className="group inline-flex items-center gap-1"
     >
-      <span className="max-w-[160px] truncate font-semibold text-gray-800 dark:text-gray-100">{name}</span>
+      <span className="max-w-[160px] truncate font-semibold text-strong">{name}</span>
       <span className="text-[10px] text-gray-300 transition-colors group-hover:text-blue-500 dark:text-gray-600">✎</span>
     </button>
   );
@@ -116,16 +116,16 @@ export default function ModelList({ refreshTrigger }) {
 
   if (data.models.length === 0) {
     return (
-      <p className="text-xs italic text-gray-400 dark:text-gray-500">No models uploaded yet.</p>
+      <p className="text-xs italic text-faint">No models uploaded yet.</p>
     );
   }
 
   const scopeButton =
-    "rounded border border-gray-200 px-1.5 py-0.5 text-[10px] text-gray-500 transition-colors hover:border-blue-300 hover:text-blue-600 dark:border-gray-700 dark:text-gray-400";
+    "rounded border border-line px-1.5 py-0.5 text-[10px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600";
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
         <span title="Choose before the first message of a chat; the choice is fixed for that chat. With several models on, the agent still picks the matching one.">
           New chats: {describeScope(scope, allIds).toLowerCase()}
         </span>
@@ -141,7 +141,7 @@ export default function ModelList({ refreshTrigger }) {
       {data.models.map((model) => (
         <div
           key={model.model_id}
-          className={`rounded-lg border border-gray-200 bg-white p-3 text-xs transition-colors dark:border-gray-700 dark:bg-gray-900 ${
+          className={`rounded-lg border border-line bg-surface p-3 text-xs transition-colors ${
             isModelOn(scope, model.model_id) ? "" : "opacity-50"
           }`}
         >
@@ -160,12 +160,12 @@ export default function ModelList({ refreshTrigger }) {
                 name={model.name}
                 onRenamed={fetchModels}
               />
-              <p className="text-gray-500 dark:text-gray-400">
+              <p className="text-muted">
                 {model.framework} · {model.model_type}
                 {model.n_classes != null && ` · ${model.n_classes} classes`}
               </p>
               {model.feature_names.length > 0 && (
-                <p className="truncate text-gray-400 dark:text-gray-500">
+                <p className="truncate text-faint">
                   {model.feature_names.length} feature
                   {model.feature_names.length !== 1 ? "s" : ""}:{" "}
                   {model.feature_names.slice(0, 4).join(", ")}
@@ -178,7 +178,7 @@ export default function ModelList({ refreshTrigger }) {
                 onClick={() => handleDelete(model.model_id, model.name)}
                 disabled={deleting === model.model_id}
                 title="Delete model"
-                className="rounded border border-gray-200 px-1.5 py-0.5 text-gray-400 transition-colors hover:border-red-300 hover:text-red-500 dark:border-gray-700 dark:text-gray-500 disabled:opacity-40"
+                className="rounded border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500 disabled:opacity-40"
               >
                 {deleting === model.model_id ? "…" : "✕"}
               </button>

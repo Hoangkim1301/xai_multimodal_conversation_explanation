@@ -1,3 +1,39 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Neutral roles as "R G B" channels (Tailwind gray scale). Values equal the old
+   `light dark:dark` class pairs, e.g. text-gray-500 dark:text-gray-400 -> text-muted. */
+:root {
+  --strong: 31 41 55; /* gray-800 */
+  --body: 55 65 81; /* gray-700 */
+  --soft: 75 85 99; /* gray-600 */
+  --muted: 107 114 128; /* gray-500 */
+  --faint: 156 163 175; /* gray-400 */
+  --surface: 255 255 255; /* white */
+  --page: 255 255 255; /* white (gray-950 in dark) */
+  --canvas: 249 250 251; /* gray-50 */
+  --sunken: 249 250 251; /* gray-50 */
+  --subtle: 243 244 246; /* gray-100 */
+  --track: 229 231 235; /* gray-200 */
+  --line: 229 231 235; /* gray-200 */
+  --line-soft: 243 244 246; /* gray-100 */
+  --line-strong: 209 213 219; /* gray-300 */
+}
+
+.dark {
+  --strong: 243 244 246; /* gray-100 */
+  --body: 229 231 235; /* gray-200 */
+  --soft: 209 213 219; /* gray-300 */
+  --muted: 156 163 175; /* gray-400 */
+  --faint: 107 114 128; /* gray-500 */
+  --surface: 17 24 39; /* gray-900 */
+  --page: 3 7 18; /* gray-950 */
+  --canvas: 3 7 18; /* gray-950 */
+  --sunken: 31 41 55; /* gray-800 */
+  --subtle: 31 41 55; /* gray-800 */
+  --track: 55 65 81; /* gray-700 */
+  --line: 55 65 81; /* gray-700 */
+  --line-soft: 31 41 55; /* gray-800 */
+  --line-strong: 75 85 99; /* gray-600 */
+}

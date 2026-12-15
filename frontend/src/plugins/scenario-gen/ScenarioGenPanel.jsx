@@ -30,7 +30,7 @@ async function runGraph(input, onEvent, signal) {
 }
 
 const inputClass =
-  "rounded border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900";
+  "rounded border border-gray-300 bg-surface px-2 py-1 text-sm dark:border-gray-700";
 
 export default function ScenarioGenPanel({ onClose }) {
   const [available, setAvailable] = useState(null);
@@ -97,7 +97,7 @@ export default function ScenarioGenPanel({ onClose }) {
   );
 
   return (
-    <div className="absolute inset-0 z-10 overflow-y-auto bg-gray-50 p-6 text-gray-800 dark:bg-gray-950 dark:text-gray-100">
+    <div className="absolute inset-0 z-10 overflow-y-auto bg-canvas p-6 text-strong">
       <div className="mx-auto max-w-5xl space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Scenario generator</h2>
@@ -106,7 +106,7 @@ export default function ScenarioGenPanel({ onClose }) {
           </button>
         </div>
 
-        <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <section className="space-y-3 rounded-lg border border-gray-200 bg-surface p-4 dark:border-gray-800">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase text-gray-500">Models</p>
             {available === null ? (
@@ -183,7 +183,7 @@ export default function ScenarioGenPanel({ onClose }) {
               Funnel: {Object.entries(result.funnel).map(([k, v]) => `${k} ${v}`).join(" | ")}
             </p>
             {result.cases.map((c) => (
-              <div key={c.id} className="rounded-lg border border-gray-200 bg-white p-3 text-sm dark:border-gray-800 dark:bg-gray-900">
+              <div key={c.id} className="rounded-lg border border-gray-200 bg-surface p-3 text-sm dark:border-gray-800">
                 <div className="flex items-center justify-between gap-3">
                   <button type="button" className="text-left font-medium" onClick={() => setOpen(open === c.id ? null : c.id)}>
                     {c.id}
@@ -216,12 +216,12 @@ export default function ScenarioGenPanel({ onClose }) {
                 </p>
                 {open === c.id && (
                   <div className="mt-2 space-y-2">
-                    <p className="rounded bg-gray-50 p-2 dark:bg-gray-800">
+                    <p className="rounded bg-sunken p-2">
                       <span className="text-xs font-semibold uppercase text-gray-500">Reference answer</span>
                       <br />
                       {c.reference_answer || "(none)"}
                     </p>
-                    <pre className="overflow-x-auto rounded bg-gray-50 p-2 text-xs dark:bg-gray-800">{c.yaml}</pre>
+                    <pre className="overflow-x-auto rounded bg-sunken p-2 text-xs">{c.yaml}</pre>
                   </div>
                 )}
               </div>

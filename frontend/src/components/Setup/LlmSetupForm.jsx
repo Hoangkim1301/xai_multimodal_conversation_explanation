@@ -9,8 +9,8 @@ import {
 } from "../../utils/llmSetup";
 
 const INPUT_CLASS =
-  "w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100";
-const LABEL_CLASS = "mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300";
+  "w-full rounded border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-none focus:ring-1 focus:ring-blue-400";
+const LABEL_CLASS = "mb-1 block text-xs font-medium text-soft";
 const ERROR_CLASS = "mt-1 text-xs text-red-600 dark:text-red-400";
 
 function initialValues(status) {
@@ -85,11 +85,11 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
 
   const wrapperClass =
     variant === "page"
-      ? "flex min-h-screen items-center justify-center bg-gray-50 p-4 dark:bg-gray-950"
+      ? "flex min-h-screen items-center justify-center bg-canvas p-4"
       : "";
   const cardClass =
     variant === "page"
-      ? "w-full max-w-lg rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+      ? "w-full max-w-lg rounded-xl border border-gray-200 bg-surface p-6 shadow-sm dark:border-gray-800"
       : "space-y-4";
 
   return (
@@ -97,10 +97,10 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
       <div className={cardClass}>
         {variant === "page" && (
           <div className="mb-5 space-y-1">
-            <h1 className="text-lg font-bold text-gray-800 dark:text-gray-100">
+            <h1 className="text-lg font-bold text-strong">
               Connect a language model
             </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-muted">
               Choose the server that runs the chat model. These settings are saved in the
               container&apos;s data volume, so you only enter them once.
             </p>
@@ -142,7 +142,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
               autoComplete="off"
             />
             {fieldErrors.baseUrl && <p className={ERROR_CLASS}>{fieldErrors.baseUrl}</p>}
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-xs text-muted">
               vLLM must listen on all interfaces (<code>--host 0.0.0.0</code>). Leave the API key
               empty unless the server was started with <code>--api-key</code>.
             </p>
@@ -230,7 +230,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
                 type="button"
                 onClick={onCancel}
                 disabled={saving}
-                className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                className="rounded-lg bg-subtle px-4 py-2 text-sm font-medium text-soft hover:bg-track disabled:opacity-50"
               >
                 Cancel
               </button>

@@ -109,6 +109,10 @@ text immediately and then later renders the post-tool assistant follow-up as a
 separate message. That can look like "the agent answered, then reasoned again"
 even though it is just two assistant passes in one LangGraph run.
 
+### Neutral color roles
+
+Neutral grays are role tokens, not `x dark:y` pairs: `text-strong|body|soft|muted|faint`, `bg-surface|page|canvas|sunken|subtle|track`, `border-line|line-soft|line-strong`. Their light/dark values are CSS variables in `src/index.css` (`:root` and `.dark`) wired in `tailwind.config.js`; the values equal the old Tailwind gray pairs. Use a token for neutral text, backgrounds and borders; accent colors (red/amber/blue/green/sky/slate) stay literal with their own `dark:` variant because they carry meaning.
+
 ## Data Flow
 
 ```

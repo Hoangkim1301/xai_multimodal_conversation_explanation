@@ -7,11 +7,11 @@ const PerformanceMetricsToolUI = {
 
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-          <div className="h-3 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
+          <div className="h-3 w-1/4 rounded bg-track" />
           <div className="grid grid-cols-2 gap-2">
-            <div className="h-12 rounded bg-gray-200 dark:bg-gray-700" />
-            <div className="h-12 rounded bg-gray-200 dark:bg-gray-700" />
+            <div className="h-12 rounded bg-track" />
+            <div className="h-12 rounded bg-track" />
           </div>
         </div>
       );
@@ -39,12 +39,12 @@ const PerformanceMetricsToolUI = {
     );
 
     return (
-      <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             Model Performance
           </p>
-          <span className="text-xs text-gray-400 dark:text-gray-500">
+          <span className="text-xs text-faint">
             n={data.n_samples}
           </span>
         </div>
@@ -53,12 +53,12 @@ const PerformanceMetricsToolUI = {
           {metricEntries.map(([key, value]) => (
             <div
               key={key}
-              className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-center dark:border-gray-800 dark:bg-gray-950"
+              className="rounded-lg border border-line-soft bg-canvas p-3 text-center"
             >
-              <p className="mb-1 text-xs text-gray-400 dark:text-gray-500">
+              <p className="mb-1 text-xs text-faint">
                 {metricLabels[key] || key}
               </p>
-              <p className="text-lg font-bold text-gray-800 dark:text-gray-100">
+              <p className="text-lg font-bold text-strong">
                 {typeof value === "number" ? (value * 100).toFixed(1) + "%" : String(value)}
               </p>
             </div>

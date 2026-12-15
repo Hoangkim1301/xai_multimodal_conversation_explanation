@@ -20,13 +20,13 @@ export default function LlmSettingsDialog({ onClose }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl bg-white shadow-xl dark:bg-gray-900">
-        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-          <h2 className="text-sm font-bold text-gray-800 dark:text-gray-100">LLM connection</h2>
+      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl bg-surface shadow-xl">
+        <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
+          <h2 className="text-sm font-bold text-strong">LLM connection</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-lg leading-none text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-200"
+            className="text-lg leading-none text-faint hover:text-gray-600 dark:hover:text-gray-200"
             aria-label="Close"
           >
             ×
@@ -35,7 +35,7 @@ export default function LlmSettingsDialog({ onClose }) {
         <div className="overflow-y-auto p-5">
           {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
           {!error && !status && (
-            <p className="text-xs text-gray-500 dark:text-gray-400">Loading settings...</p>
+            <p className="text-xs text-muted">Loading settings...</p>
           )}
           {status && (
             <LlmSetupForm
