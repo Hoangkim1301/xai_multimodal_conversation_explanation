@@ -44,7 +44,7 @@ export function ComposerModelTrigger({
       aria-expanded={open}
       data-slot="composer-model-trigger"
       className={cn(
-        "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground/90 dark:hover:bg-foreground/[0.09] flex h-8 max-w-48 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-colors",
+        "border-line text-soft hover:bg-foreground/[0.06] hover:text-foreground/90 dark:hover:bg-foreground/[0.09] flex h-8 max-w-48 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors",
         className,
       )}
       {...props}
