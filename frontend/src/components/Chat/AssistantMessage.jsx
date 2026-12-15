@@ -21,7 +21,7 @@ import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
 import { getSelectedLlm, subscribeToSelectedLlm } from "../../lib/selectedLlm";
 import { fetchLlmName } from "../../services/api";
 import { formatDuration } from "../../utils/formatDuration";
-import MarkdownText from "./MarkdownText";
+import { MarkdownText } from "../assistant-ui/elements/markdown-text";
 
 function parseToolResult(result) {
   if (typeof result === "object" && result !== null) return result;
