@@ -93,7 +93,7 @@ replace the old `components` props and `ThreadPrimitive.If`.
 ### Vendored assistant-ui elements
 
 Elements are copied source, not a package: they are ours to edit and `npm update` never touches them.
-Vendored in `src/components/assistant-ui/elements/`: `streaming-text.tsx` (verbatim, with `utils/range.ts` and `range.shared.ts` from registry `elements-range`) and `streamed-text.tsx` (our wrapper, see the `AssistantMessage.jsx` bullet), `reasoning.tsx` (+ `collapsible-root.tsx`,
+Vendored in `src/components/assistant-ui/elements/`: `streaming-text.tsx` (verbatim, with `utils/range.ts` and `range.shared.ts` from registry `elements-range`) and `streamed-text.tsx` (our wrapper, see the `AssistantMessage.jsx` bullet), `logos.tsx` (verbatim from registry `logos`, the page is "Model logos"), `reasoning.tsx` (+ `collapsible-root.tsx`,
 `useIsomorphicLayoutEffect.ts`), `surfaces.tsx` (`ghostButton`, used by the icon action row in `AssistantMessage.jsx`),
 `empty-state.tsx` (trimmed: the composer part is dropped, Thread.jsx renders the real one) and `error-state.tsx`
 (verbatim, standalone `ErrorState` with `title`/`detail`/`retrying`/`onRetry`), with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`
@@ -260,7 +260,7 @@ The model upload modal supports optional CSV training-data upload:
   `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
   every 3 s while the backend is still starting.
 - The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
-  `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`) lists `GET /api/setup/models`
+  `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`; it takes an `icon` slot) lists `GET /api/setup/models`
   (the server's `/models`, re-read each time the menu opens). The choice lives in `lib/selectedLlm.js`
   (localStorage `simxai.llmModel`) and `withThreadContext()` sends it as `llm_model` on every run, so it can
   change mid-chat; the backend reads `XAIContext.llm_model` in `TurnContext`. Until the user picks one the key is

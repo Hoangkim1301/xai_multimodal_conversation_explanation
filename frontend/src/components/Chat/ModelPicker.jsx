@@ -10,6 +10,23 @@ import {
   ComposerModelItem,
   ComposerModelTrigger,
 } from "../assistant-ui/elements/composer-model";
+import { ClaudeLogo, GeminiLogo, OpenAILogo } from "../assistant-ui/elements/logos";
+
+// Server model names are free text, so the provider comes from the name's prefix (after any
+// "openai/"-style path). Names that match none get no logo.
+const PROVIDER_LOGOS = [
+  [/^claude/i, ClaudeLogo],
+  [/^(gpt|chatgpt|o\d)/i, OpenAILogo],
+  [/^gemini/i, GeminiLogo],
+];
+
+function providerLogo(name) {
+  const base = name.split("/").pop();
+  const match = PROVIDER_LOGOS.find(([pattern]) => pattern.test(base));
+  if (!match) return null;
+  const Logo = match[1];
+  return <Logo className="size-4 shrink-0" />;
+}
 
 /**
  * Model pill in the composer: shows the chat model and lists what the server reports at
@@ -49,6 +66,7 @@ export default function ModelPicker() {
       {open && <div className="fixed inset-0 z-[9]" onClick={() => setOpen(false)} />}
       <ComposerModelTrigger
         model={current}
+        icon={providerLogo(current)}
         open={open}
         aria-label="Chat model"
         onClick={() => setOpen((value) => !value)}
@@ -58,6 +76,7 @@ export default function ModelPicker() {
           <ComposerModelItem
             key={name}
             name={name}
+            icon={providerLogo(name)}
             selected={name === current}
             onClick={() => {
               setSelectedLlm(name);

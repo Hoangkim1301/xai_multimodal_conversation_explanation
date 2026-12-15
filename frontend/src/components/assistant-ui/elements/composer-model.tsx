@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { field, floating } from "./surfaces";
@@ -35,9 +35,10 @@ export function ComposerMenu({
 export function ComposerModelTrigger({
   model,
   open,
+  icon,
   className,
   ...props
-}: Omit<ComponentProps<"button">, "children"> & { model: string; open: boolean }) {
+}: Omit<ComponentProps<"button">, "children"> & { model: string; open: boolean; icon?: ReactNode }) {
   return (
     <button
       type="button"
@@ -49,6 +50,7 @@ export function ComposerModelTrigger({
       )}
       {...props}
     >
+      {icon}
       <span className="truncate">{model}</span>
       <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
     </button>
@@ -58,9 +60,10 @@ export function ComposerModelTrigger({
 export function ComposerModelItem({
   name,
   selected,
+  icon,
   className,
   ...props
-}: Omit<ComponentProps<"button">, "children"> & { name: string; selected: boolean }) {
+}: Omit<ComponentProps<"button">, "children"> & { name: string; selected: boolean; icon?: ReactNode }) {
   return (
     <button
       type="button"
@@ -73,6 +76,7 @@ export function ComposerModelItem({
       )}
       {...props}
     >
+      {icon}
       <span className="flex-1 truncate text-start">{name}</span>
       <span className="flex w-4 justify-end">
         {selected && (
