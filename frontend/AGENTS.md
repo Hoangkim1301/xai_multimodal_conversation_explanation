@@ -79,12 +79,12 @@ There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed).
   prop from `App.jsx`, each should map to an existing tool), user message, `RunError` (vendored `ErrorState`
   under a failed assistant message), running dots, and the composer in
   `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
-- `AssistantMessage.jsx`: text via the vendored `MarkdownText` element, reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
+- `AssistantMessage.jsx`: text via `StreamedText` (`elements/streamed-text.tsx`: the vendored `streaming-text` word stream while the part runs, then the `MarkdownText` element; while streaming, markdown syntax and newlines show as raw words until the part completes, and the layout shifts at the end), reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
   `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
   refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
   show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
   no autohide (copy and regenerate show on every finished message).
-- `elements/markdown-text.tsx` (vendored, `npx assistant-ui setup --products elements/markdown-text` pulls the same files from `r.assistant-ui.com/markdown-text.json`; the CLI's registry name has no `elements-` prefix): renders answers with the element's own classes (no `prose`), streams with a smooth reveal, and gives every fenced code block a copy button. Two local edits: the copy control is a plain `<button aria-label="Copy">` (not `TooltipIconButton`, so no `radix-ui` or `components/ui`). Images from model text wait for a click unless the host is in `imageOrigins` (we pass none; the backend never emits markdown images). Links have no `text-primary` token here and inherit the text colour.
+- `elements/markdown-text.tsx` (vendored, `npx assistant-ui setup --products elements/markdown-text` pulls the same files from `r.assistant-ui.com/markdown-text.json`; the CLI's registry name has no `elements-` prefix): renders answers with the element's own classes (no `prose`) once a part has settled, and gives every fenced code block a copy button. Two local edits: the copy control is a plain `<button aria-label="Copy">` (not `TooltipIconButton`, so no `radix-ui` or `components/ui`). Images from model text wait for a click unless the host is in `imageOrigins` (we pass none; the backend never emits markdown images). Links have no `text-primary` token here and inherit the text colour.
 
 Removed on purpose: per-turn grouping of consecutive assistant messages into one trace, the
 reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
@@ -93,7 +93,7 @@ replace the old `components` props and `ThreadPrimitive.If`.
 ### Vendored assistant-ui elements
 
 Elements are copied source, not a package: they are ours to edit and `npm update` never touches them.
-Vendored in `src/components/assistant-ui/elements/`: `reasoning.tsx` (+ `collapsible-root.tsx`,
+Vendored in `src/components/assistant-ui/elements/`: `streaming-text.tsx` (verbatim, with `utils/range.ts` and `range.shared.ts` from registry `elements-range`) and `streamed-text.tsx` (our wrapper, see the `AssistantMessage.jsx` bullet), `reasoning.tsx` (+ `collapsible-root.tsx`,
 `useIsomorphicLayoutEffect.ts`), `surfaces.tsx` (`ghostButton`, used by the icon action row in `AssistantMessage.jsx`),
 `empty-state.tsx` (trimmed: the composer part is dropped, Thread.jsx renders the real one) and `error-state.tsx`
 (verbatim, standalone `ErrorState` with `title`/`detail`/`retrying`/`onRetry`), with `src/lib/utils.ts` (`cn`) and an `@` alias for `src/`

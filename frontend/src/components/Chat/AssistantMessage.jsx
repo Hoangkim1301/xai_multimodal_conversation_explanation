@@ -21,7 +21,7 @@ import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
 import { getSelectedLlm, subscribeToSelectedLlm } from "../../lib/selectedLlm";
 import { fetchLlmName } from "../../services/api";
 import { formatDuration } from "../../utils/formatDuration";
-import { MarkdownText } from "../assistant-ui/elements/markdown-text";
+import { StreamedText } from "../assistant-ui/elements/streamed-text";
 
 function parseToolResult(result) {
   if (typeof result === "object" && result !== null) return result;
@@ -145,7 +145,9 @@ export default function AssistantMessage() {
             return <ReasoningGroup running={part.status.type === "running"}>{children}</ReasoningGroup>;
           }
           if (part.type === "reasoning") return <Reasoning {...part} />;
-          if (part.type === "text") return <MarkdownText />;
+          if (part.type === "text") {
+            return <StreamedText text={part.text} running={part.status?.type === "running"} />;
+          }
           if (part.type === "tool-call") return <ToolCall part={part} />;
           return null;
         }}

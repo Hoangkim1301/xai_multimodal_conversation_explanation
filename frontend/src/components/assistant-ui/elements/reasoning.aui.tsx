@@ -7,7 +7,7 @@ import {
   type ReasoningMessagePartComponent,
   type ReasoningGroupComponent,
 } from "@assistant-ui/react";
-import { MarkdownText } from "@/components/assistant-ui/elements/markdown-text";
+import { StreamedText } from "@/components/assistant-ui/elements/streamed-text";
 import {
   ANIMATION_DURATION,
   ReasoningRoot as ReasoningRootBase,
@@ -62,8 +62,14 @@ const ReasoningRoot = forwardRef<
   );
 });
 
-const ReasoningImpl: ReasoningMessagePartComponent = ({ unstable_redacted }) =>
-  unstable_redacted ? null : <MarkdownText />;
+const ReasoningImpl: ReasoningMessagePartComponent = ({
+  unstable_redacted,
+  text,
+  status,
+}) =>
+  unstable_redacted ? null : (
+    <StreamedText text={text} running={status.type === "running"} />
+  );
 
 const ReasoningGroupImpl: ReasoningGroupComponent = ({
   children,
