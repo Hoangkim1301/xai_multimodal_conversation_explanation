@@ -6,9 +6,14 @@ import {
   useAui,
   useAuiState,
 } from "@assistant-ui/react";
-import { PaperclipIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { field, ghostButton, inkButton } from "../assistant-ui/elements/surfaces";
+import {
+  field,
+  ghostButton,
+  inkButton,
+  paper,
+} from "../assistant-ui/elements/surfaces";
 import ModelPicker from "../Chat/ModelPicker";
 
 /** Object-URL preview of a staged image (the runtime attachment still holds the File). */
@@ -49,46 +54,57 @@ function StagedAttachment({ DocumentChip }) {
 }
 
 /**
- * The chat composer: text input plus image attachments (and documents when the RAG UI passes
- * `DocumentChip`, see components/Rag/DocumentDraftChip.jsx). The accepted types come from the
- * attachment adapters in `useXAIRuntime`; images move into the chat history on send.
+ * The chat composer, laid out as the assistant-ui composer element: a rounded surface with the
+ * input on top and a toolbar below (attach on the left; model pill, send and stop on the right).
+ * Text and attachments come from the runtime primitives. Images and documents (when the RAG UI
+ * passes `DocumentChip`, see components/Rag/DocumentDraftChip.jsx) stage here and move into the
+ * chat history on send.
  */
 export default function ChatImageComposer({ DocumentChip = null }) {
   return (
     <ComposerPrimitive.Root className="w-full">
-      <ComposerPrimitive.AttachmentDropzone className="rounded-xl border border-line bg-surface shadow-xs data-[dragging=true]:border-dashed data-[dragging=true]:bg-subtle">
-        <div className="flex flex-wrap gap-2 px-2 pt-2 empty:hidden">
+      <ComposerPrimitive.AttachmentDropzone
+        className={cn(
+          paper,
+          "flex w-full flex-col gap-2 rounded-[24px] p-2.5 transition-colors data-[dragging=true]:border-dashed data-[dragging=true]:bg-blue-500/[0.04] dark:data-[dragging=true]:bg-blue-500/10",
+        )}
+      >
+        <div className="flex flex-wrap gap-2 px-1 pt-1 empty:hidden">
           <ComposerPrimitive.Attachments>
             {() => <StagedAttachment DocumentChip={DocumentChip} />}
           </ComposerPrimitive.Attachments>
         </div>
-        <div className="flex w-full items-end gap-1 px-2 py-2">
+        <ComposerPrimitive.Input
+          autoFocus
+          placeholder="Ask about this model, or attach an image…"
+          className="placeholder:text-muted min-h-11 w-full resize-none bg-transparent px-3 py-2 text-[15px] text-strong outline-none"
+        />
+        <div className="flex items-center justify-between">
           <ComposerPrimitive.AddAttachment
             aria-label="Add attachment"
-            className={cn(ghostButton, "mb-0.5 size-8 shrink-0")}
+            className={cn(ghostButton, "size-8 disabled:pointer-events-none disabled:opacity-30")}
           >
             <PaperclipIcon className="size-4" />
           </ComposerPrimitive.AddAttachment>
-          <ComposerPrimitive.Input
-            autoFocus
-            placeholder="Ask about this model, or attach an image…"
-            className="min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-strong placeholder:text-faint focus:outline-hidden"
-          />
-          <ModelPicker />
-          <AuiIf condition={(s) => !s.thread.isRunning}>
-            <ComposerPrimitive.Send
-              className={cn(inkButton, "mb-0.5 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium")}
-            >
-              Send
-            </ComposerPrimitive.Send>
-          </AuiIf>
-          <AuiIf condition={(s) => s.thread.isRunning}>
-            <ComposerPrimitive.Cancel
-              className={cn(inkButton, "mb-0.5 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium")}
-            >
-              Stop
-            </ComposerPrimitive.Cancel>
-          </AuiIf>
+          <div className="flex items-center gap-1">
+            <ModelPicker />
+            <AuiIf condition={(s) => !s.thread.isRunning}>
+              <ComposerPrimitive.Send
+                aria-label="Send message"
+                className={cn(inkButton, "grid size-8 place-items-center rounded-full")}
+              >
+                <ArrowUpIcon className="size-4" />
+              </ComposerPrimitive.Send>
+            </AuiIf>
+            <AuiIf condition={(s) => s.thread.isRunning}>
+              <ComposerPrimitive.Cancel
+                aria-label="Stop generating"
+                className={cn(inkButton, "grid size-8 place-items-center rounded-full")}
+              >
+                <SquareIcon className="size-3 fill-current" />
+              </ComposerPrimitive.Cancel>
+            </AuiIf>
+          </div>
         </div>
       </ComposerPrimitive.AttachmentDropzone>
     </ComposerPrimitive.Root>

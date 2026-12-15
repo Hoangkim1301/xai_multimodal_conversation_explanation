@@ -118,8 +118,10 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
     never sets suggestions, so the row would stay empty. Would need a backend that emits follow-ups first.
   - `attachment` (the shadcn tile kit): needs `dialog`/`tooltip`/`avatar`. Not vendored. `ChatImageComposer` instead
     uses the primitives the docs' composer-attachments page shows (`ComposerPrimitive.Attachments`,
-    `AttachmentPrimitive.Name/Remove`, `AddAttachment`, `AttachmentDropzone`) with `field`/`ghostButton`/`inkButton`
-    from `surfaces.tsx`. Several files can now stage at once (old code kept one draft); a wrong-type drop is
+    `AttachmentPrimitive.Name/Remove`, `AddAttachment`, `AttachmentDropzone`) with `paper`/`field`/`ghostButton`/`inkButton`
+    from `surfaces.tsx`, laid out as the composer element's bar (input on top, toolbar below: attach left; model pill,
+    send or stop right). The registry `composer.tsx` is presentational only (no runtime wiring), so it was not vendored.
+    Several files can now stage at once (old code kept one draft); a wrong-type drop is
     rejected by the adapter's `add` with no message shown.
   - `stopped-run`: its cursor is always drawn while mounted (it would look like a live stream after Stop), and
     `Continue` is `reload()`, which restarts the turn rather than resuming the text. Stop already keeps the partial
