@@ -12,15 +12,14 @@
 
 ## Stack
 
-- React 18.3 + Vite 5 + Tailwind CSS
-- AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-ui`
+- React 18.3 + Vite 5 + Tailwind CSS 3 (`@tailwindcss/typography` for markdown)
+- AssistantUI: `@assistant-ui/react` + `@assistant-ui/react-langgraph` + `@assistant-ui/react-markdown`
 - LangGraph SDK: `@langchain/langgraph-sdk`
 
-### AssistantUI version constraint (0.14 line)
+### AssistantUI versions (0.15 line)
 
-- Pinned to the **0.14 line**: `@assistant-ui/react` 0.14.29, `react-langgraph` 0.14.29, `react-markdown` 0.14.1 (0.14.8+ peers `@assistant-ui/react@^0.15`), `langgraph-sdk` ^1.12.9.
-- **Do not move to `@assistant-ui/react` 0.15.x yet.** `@assistant-ui/react-ui` 0.2.1 (the latest published) still imports `useAssistantRuntime`, which 0.15 no longer exports, so `vite build` fails with `"useAssistantRuntime" is not exported`. Upgrade 0.15 only after `react-ui` publishes a release that supports it, or after `Thread`/`ToolFallback` etc. are replaced by primitives.
-- Installs print `ERESOLVE overriding peer dependency` warnings for `react-ui`'s `*` peers. These are expected with the current pins; the build and tests still pass.
+- `@assistant-ui/react` 0.15.x, `react-markdown` 0.14.27+ (it peers `react@^0.15`), `react-langgraph` 0.14.43 (the latest; it has no 0.15 release and depends on `@assistant-ui/core`), `langgraph-sdk` ^1.12.9.
+- `@assistant-ui/react-ui` is removed. `makeAssistantToolUI` still works and is deprecated; moving the tool cards to `defineToolkit` and `externalTool()` is a separate task.
 - Charts: `react-plotly.js` (for SHAP/LIME plots)
 - No TypeScript, no Redux, no React Router, no Storybook
 
@@ -81,57 +80,38 @@ export default MyToolUI;
 - `result` arrives after tool execution (may be `undefined` initially)
 - **Always show a loading skeleton when `result` is undefined**
 
-### Built-in Markdown, Tool Fallback, Welcome Suggestions
+### Chat UI (primitives only)
 
-- `components/Chat/MarkdownText.jsx` uses `makeMarkdownText` from `@assistant-ui/react-ui`
-  (styled `aui-md-*` classes, copy button on code blocks). Its rules live in
-  `@assistant-ui/react-ui/styles/markdown.css`, which `src/index.css` imports. Without
-  that import, markdown renders unstyled.
-- The `table` override wraps tables in an `overflow-x-auto` box. Without it, a wide
-  table widens the whole thread and causes page-level horizontal scroll.
-- `components/Chat/ToolFallback.jsx` is registered via
-  `assistantMessage.components.ToolFallback`. `AssistantReasoningMessage` renders it
-  for tool calls with no registered tool UI (`part.toolUI ?? <ToolFallback/>`). It shows
-  name and status only.
-- Empty-chat prompts are `welcome.suggestions` on `<Thread>` in `App.jsx`. Each prompt
-  should map to an existing tool.
-- Reasoning uses the custom `ReasoningDisclosure` in `reasoning.jsx`. Two assistant-ui
-  options were checked and rejected for 0.14:
-  - The core `ChainOfThoughtPrimitive` groups adjacent tool calls with reasoning, so it
-    would hide tool cards when the chain is collapsed. Tool calls stay ungrouped here.
-  - The `Reasoning` element (auto-open, duration, shimmer) is only in the 0.15 line.
-  Replace `ReasoningDisclosure` with that element when `react-ui` supports 0.15.
+There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed). The chat is built from
+`@assistant-ui/react` primitives with plain Tailwind, in three files under `components/Chat/`:
 
-### Custom AssistantMessage
+- `Thread.jsx`: `ThreadPrimitive` shell, welcome suggestions (`suggestions` prop from `App.jsx`, each
+  should map to an existing tool), user message, running dots, and the composer in
+  `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
+- `AssistantMessage.jsx`: text via `MarkdownText`, reasoning as a `<details>`, and every tool call as
+  `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
+  refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
+  show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
+  `autohide="not-last"`.
+- `MarkdownText.jsx`: `MarkdownTextPrimitive` from `@assistant-ui/react-markdown`, styled by the
+  `prose` classes of `@tailwindcss/typography`; tables scroll in their own box.
 
-`AssistantReasoningMessage` replaces the default to show:
-1. Reasoning blocks (`thinking` content from the backend), in the collapsible disclosure
-2. One collapsible "Trace" box per turn (on the first assistant message of the turn) holding the reasoning and each tool call's "Tool trace" (arguments, result as JSON), in order; the registered tool cards (from `s.tools.toolUIs`), each with its "Model used for this result" card above it, render right under the trace, above the answer
-3. Markdown text content
+Removed on purpose: per-turn grouping of consecutive assistant messages into one trace, the
+reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
+replace the old `components` props and `ThreadPrimitive.If`.
 
-Registered via: `<Thread components={{ AssistantMessage: AssistantReasoningMessage }} />`
+Elements from the assistant-ui CLI (`npx assistant-ui add ...`) were considered and not used: they are
+TSX with shadcn/Base UI and `@/` imports, and some need Tailwind 4 (`tw-shimmer`). This app is JS on
+Tailwind 3.
 
-### Reasoning Rendering Pattern
+### 0.15 API gotchas
 
-Uses `MessagePrimitive.GroupedParts` with `groupPartByType` to group reasoning into a collapsible section while leaving tool calls in the normal message flow:
+- `aui.composer` is a property: `aui.composer.clearAttachments()`, not `aui.composer()`. A call-style
+  use passes the build and throws in the browser. Check `useAui()` users after each upgrade.
+- Use `useAuiState((s) => ...)` (`s.message.id`, `s.thread.isRunning`, `s.composer.attachments`),
+  not `useMessage` or the old `useThread`/`useComposer` hooks.
+- `ThreadPrimitive.If`, `.Empty` and `MessagePrimitive.If` are deprecated: use `AuiIf`.
 
-- Reasoning is grouped under `"group-chainOfThought"` (collapsible, hidden by default)
-- Tool calls are explicitly ungrouped so their registered result cards remain visible by default
-- Text parts are ungrouped (always visible)
-- Tool calls render their registered `part.toolUI` card in the normal message
-  flow; tool cards own their user-facing inputs and results.
-
-The reasoning collapsible lives at `src/components/assistant-ui/reasoning.jsx` — one lightweight JSX component, `ReasoningDisclosure` (no shadcn/ui or lucide-react deps). It uses assistant-ui's `useScrollLock`; the open state is local.
-
-**Collapsible behavior**: reasoning + tool calls are hidden by default. When the user clicks the trigger, they expand inline above the always-visible text response. During streaming (`part.status.type === "running"`), the accordion auto-opens and auto-closes when streaming ends; first manual toggle takes over permanently.
-
-**Running indicator**: assistant-ui 0.14 has no loader in `react-ui`. Use the built-in
-`indicator` part from `MessagePrimitive.GroupedParts` (emitted only while the message is running,
-default mode `"no-text"`), rendered by `components/Chat/RunningIndicator.jsx`. The custom
-`if (part.type !== "text") return null` filter silently hides it, so keep the `indicator` case
-above that filter. Before the first assistant message exists, nothing is rendered, so
-`PendingRunIndicator` is passed as `Thread` `components.MessagesFooter` in `App.jsx`. It shows
-while `thread.isRunning` and the last message is from the user.
 
 **Intermediate assistant text gotcha**: if the backend streams an `AIMessage`
 that includes both visible text and a `tool-call`, this component renders that
@@ -231,7 +211,7 @@ The model upload modal supports optional CSV training-data upload:
 1. **Forgetting `!result` guard** — Tool UI renders before result arrives, causing crash
 2. **Placing tool UI components inside `<Thread>`** — They must be siblings of `<Thread>` inside `AssistantRuntimeProvider`
 3. **Using `fetch()` through the LangGraph runtime** — Direct API calls should use `services/api.js`
-4. **Importing from wrong AssistantUI package** — `makeAssistantToolUI` is from `@assistant-ui/react`, not `@assistant-ui/react-ui`
+4. **Importing from wrong AssistantUI package** — `makeAssistantToolUI` and all primitives come from `@assistant-ui/react`; markdown from `@assistant-ui/react-markdown`
 5. **Not handling `result` as undefined** — Always show skeleton/loading state
 6. **Sending raw Matplotlib to frontend** — Backend must convert to Plotly JSON or base64 PNG first
 7. **Updating only the file picker when changing supported extensions** - the
@@ -247,18 +227,11 @@ The model upload modal supports optional CSV training-data upload:
     favor of toolkit-based tool registration. The app still uses the older
     component-registration pattern, so do not mix a migration to toolkits into
     unrelated UI cleanup tasks.
-12. The default `Thread` composer uses the `.aui-composer-root:focus-within`
-    border state from `@assistant-ui/react-ui`. If the input looks "selected"
-    while typing, neutralize that class in `src/index.css` instead of tweaking
-    the `Thread` props or replacing the composer component.
 13. Some tool results may arrive as JSON strings or use snake_case / camelCase
     field variants. Normalize tool output before reading display fields so cards
     do not accidentally show fallback values like `N/A` when the backend already
     returned the data.
-14. `@assistant-ui/react-ui/styles/index.css` includes the default light and dark
-    `--aui-*` token definitions. A project-level class-based toggle only needs to
-    add or remove `.dark` on `document.documentElement`; do not duplicate
-    AssistantUI's theme variables.
+14. Dark mode is class-based: toggle `.dark` on `document.documentElement` (Tailwind `dark:` classes).
 15. `LocalExplanation.jsx` renders separate Grad-CAM, text, and tabular card
     views. Layout or theme changes must be applied to all three views, and
     `args.instance` must be passed explicitly when rendering shared

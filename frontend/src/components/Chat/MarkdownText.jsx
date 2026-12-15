@@ -1,20 +1,23 @@
-import { makeMarkdownText } from "@assistant-ui/react-ui";
+import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
 
+const remarkPlugins = [remarkGfm];
+
 /** Wide tables scroll inside their own box instead of widening the whole thread. */
-function ScrollableTable({ className, ...props }) {
-  return (
-    <div className="my-4 max-w-full overflow-x-auto">
-      <table className={`aui-md-table ${className ?? ""}`.trim()} {...props} />
+const components = {
+  table: (props) => (
+    <div className="max-w-full overflow-x-auto">
+      <table {...props} />
     </div>
+  ),
+};
+
+export default function MarkdownText() {
+  return (
+    <MarkdownTextPrimitive
+      remarkPlugins={remarkPlugins}
+      components={components}
+      className="prose prose-sm max-w-none dark:prose-invert"
+    />
   );
 }
-
-// AssistantUI's styled markdown (aui-md-* classes, copy button on code blocks).
-// Its rules come from @assistant-ui/react-ui/styles/markdown.css, imported in index.css.
-const MarkdownText = makeMarkdownText({
-  remarkPlugins: [remarkGfm],
-  components: { table: ScrollableTable },
-});
-
-export default MarkdownText;
