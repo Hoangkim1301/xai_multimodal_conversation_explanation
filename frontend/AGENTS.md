@@ -134,6 +134,10 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
   cluster-wide model switch: `window.confirm`, a loading state while the GPU model reloads, polling and
   a `selectLlm` call. The element's search and reasoning-effort rows are unused, so it is skipped.
 
+- `surfaces.tsx` `paper` and `floating` use `bg-background`, `border-border` and `bg-popover`. `index.css` defines none of `background`, `border` or `popover`, so Tailwind 4 emits no CSS for them and the surface is transparent. Map them to `bg-surface` and `border-line` before adopting an element that uses `paper` (none does yet).
+- Registry dependencies: `elements-spec-sheet`, `elements-score-breakdown` and `elements-chart` pull in `elements-surfaces` and `elements-range` (`utils/range.ts` + `range.shared.ts`). `elements-image-gallery` also needs `elements-href` and the shadcn `dialog`; `elements-data-table` needs `elements-href`; `elements-comparison-card` needs `lucide-react`.
+- Explanation cards evaluated for Elements (2026-12-15) and skipped: spec-sheet for Data/Model/Output info (about 135 vendored lines with range helpers vs about 45 removed, and the rows layout would change the look); score-breakdown for PerformanceMetrics (its verdict and total/outOf model does not fit independent metrics); comparison-card for WhyNot/HowToStill (the features are value-plus-SHAP lists, not a yes/no trait matrix); data-table for CounterfactualTable (682 vendored lines against 426 custom); image-gallery for Grad-CAM (one image per card, plus a dialog dependency); chart (a 300x88 SVG series chart; SHAP/LIME stay on Plotly). Re-check only if a card gains a shape one of these fits.
+
 ### 0.15 API gotchas
 
 - `aui.composer` is a property: `aui.composer.clearAttachments()`, not `aui.composer()`. A call-style
