@@ -91,7 +91,7 @@ export function BranchPicker() {
   return (
     <BranchPickerPrimitive.Root
       hideWhenSingleBranch
-      className="flex items-center gap-1 text-xs text-slate-500"
+      className="flex items-center gap-1 text-xs text-muted-foreground"
     >
       <BranchPickerPrimitive.Previous aria-label="Previous branch">‹</BranchPickerPrimitive.Previous>
       <BranchPickerPrimitive.Number />/<BranchPickerPrimitive.Count />
