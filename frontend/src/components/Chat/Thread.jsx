@@ -1,4 +1,4 @@
-import { AuiIf, MessagePrimitive, ThreadPrimitive } from "@assistant-ui/react";
+import { AuiIf, MessagePrimitive, ThreadPrimitive, useAui, useAuiState } from "@assistant-ui/react";
 import AssistantMessage, { BranchPicker } from "./AssistantMessage";
 import RunningIndicator from "./RunningIndicator";
 import {
@@ -7,6 +7,39 @@ import {
   EmptyStateSuggestion,
   EmptyStateSuggestions,
 } from "../assistant-ui/elements/empty-state";
+import { ErrorState } from "../assistant-ui/elements/error-state";
+
+function errorDetail(error) {
+  if (typeof error === "string") return error;
+  if (typeof error?.message === "string") return error.message;
+  return "The run stopped before the answer was finished.";
+}
+
+/**
+ * A failed run leaves its assistant message `incomplete` with reason `error`. Show a quiet banner
+ * with Retry (reload of this turn). "Retrying" only while this newest message's run is in progress.
+ */
+function RunError() {
+  const aui = useAui();
+  const failed = useAuiState(
+    (s) => s.message.status?.type === "incomplete" && s.message.status.reason === "error",
+  );
+  const error = useAuiState((s) =>
+    s.message.status?.type === "incomplete" ? s.message.status.error : undefined,
+  );
+  const retrying = useAuiState((s) => s.message.isLast && s.thread.isRunning);
+  if (!failed) return null;
+  return (
+    <div className="py-2">
+      <ErrorState
+        title="The reply failed"
+        detail={errorDetail(error)}
+        retrying={retrying}
+        onRetry={() => aui.message.reload()}
+      />
+    </div>
+  );
+}
 
 function UserMessage() {
   return (
@@ -53,7 +86,16 @@ export default function Thread({ suggestions, Composer }) {
           </AuiIf>
 
           <ThreadPrimitive.Messages>
-            {({ message }) => (message.role === "user" ? <UserMessage /> : <AssistantMessage />)}
+            {({ message }) =>
+              message.role === "user" ? (
+                <UserMessage />
+              ) : (
+                <>
+                  <AssistantMessage />
+                  <RunError />
+                </>
+              )
+            }
           </ThreadPrimitive.Messages>
 
           <AuiIf condition={(s) => s.thread.isRunning}>
