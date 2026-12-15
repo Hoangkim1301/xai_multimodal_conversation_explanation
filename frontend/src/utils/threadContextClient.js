@@ -1,4 +1,5 @@
 import { scopeForThread } from "../lib/modelScope.js";
+import { getSelectedLlm } from "../lib/selectedLlm.js";
 
 /**
  * Wraps the LangGraph SDK client so every `runs.stream` call carries the run
@@ -17,6 +18,10 @@ import { scopeForThread } from "../lib/modelScope.js";
  * registered model is available. The scope is chosen before a chat's first message and fixed
  * for that chat (`lib/modelScope.js`).
  *
+ * `llm_model` is the chat model picked in the composer (`lib/selectedLlm.js`); the key is left
+ * out until the user picks one, so the backend uses its configured model. It is read on every
+ * run, so it can change mid-chat.
+ *
  * It also sets run metadata `langfuse_session_id` to the thread id, so Langfuse groups
  * each chat conversation into one session (the documented LangChain/LangGraph key).
  */
@@ -25,11 +30,13 @@ export function withThreadContext(client) {
     runs: {
       stream: (threadId, assistantId, payload) => {
         const scope = scopeForThread(threadId);
+        const llmModel = getSelectedLlm();
         return client.runs.stream(threadId, assistantId, {
           ...payload,
           context: {
             thread_id: threadId,
             ...(scope === null ? {} : { available_model_ids: scope }),
+            ...(llmModel ? { llm_model: llmModel } : {}),
           },
           metadata: {
             ...payload?.metadata,

@@ -83,7 +83,7 @@ There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed).
   `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
   refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
   show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
-  `autohide="not-last"`.
+  no autohide (copy and regenerate show on every finished message).
 - `MarkdownText.jsx`: `MarkdownTextPrimitive` from `@assistant-ui/react-markdown`, styled by the
   `prose` classes of `@tailwindcss/typography`; tables scroll in their own box.
 
@@ -258,6 +258,13 @@ The model upload modal supports optional CSV training-data upload:
   `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
   `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
   every 3 s while the backend is still starting.
+- The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
+  `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`) lists `GET /api/setup/models`
+  (the server's `/models`, re-read each time the menu opens). The choice lives in `lib/selectedLlm.js`
+  (localStorage `simxai.llmModel`) and `withThreadContext()` sends it as `llm_model` on every run, so it can
+  change mid-chat; the backend reads `XAIContext.llm_model` in `TurnContext`. Until the user picks one the key is
+  left out and the backend's configured model runs. Title generation and tool-side LLM calls still use the
+  configured model, and the sidebar's cluster `LlmSwitcher` is a separate GPU switch that stays.
 - `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
   from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
   (tested in `tests/utils/llmSetup.test.js`).

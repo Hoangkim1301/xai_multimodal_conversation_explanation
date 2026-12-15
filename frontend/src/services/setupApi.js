@@ -35,3 +35,17 @@ export async function saveLlmSetup(payload) {
   }
   return body;
 }
+
+/**
+ * The server's model names (`GET {base_url}/models`) and the configured default model.
+ * `models` is empty when the server cannot be reached.
+ */
+export async function getLlmModels(signal) {
+  const response = await fetch(`${API_BASE}/setup/models`, { signal });
+  if (!response.ok) return { models: [], default: null };
+  const body = await response.json().catch(() => ({}));
+  return {
+    models: Array.isArray(body.models) ? body.models : [],
+    default: typeof body.default === "string" ? body.default : null,
+  };
+}

@@ -20,7 +20,6 @@ function initialValues(status) {
   return {
     provider: status.provider ?? "openai-compatible",
     baseUrl: status.base_url ?? "",
-    agentModel: status.agent_model ?? "",
     apiKey: "",
   };
 }
@@ -62,7 +61,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
         ...trimSetupValues(values),
         skip_check: skipCheck,
       });
-      if (result.check?.model_listed === false || (skipCheck && !result.check?.reachable)) {
+      if ((skipCheck && !result.check?.reachable)) {
         setWarning(result.check?.message ?? "Saved.");
         setSavedResult(result);
       } else {
@@ -146,23 +145,6 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
               vLLM must listen on all interfaces (<code>--host 0.0.0.0</code>). Leave the API key
               empty unless the server was started with <code>--api-key</code>.
             </p>
-          </div>
-
-          <div>
-            <label htmlFor="llm-model" className={LABEL_CLASS}>
-              Model name
-            </label>
-            <input
-              id="llm-model"
-              type="text"
-              value={values.agentModel}
-              placeholder="the name the server reports"
-              onChange={(event) => update("agentModel", event.target.value)}
-              className={INPUT_CLASS}
-              disabled={saving}
-              autoComplete="off"
-            />
-            {fieldErrors.agentModel && <p className={ERROR_CLASS}>{fieldErrors.agentModel}</p>}
           </div>
 
           <div>

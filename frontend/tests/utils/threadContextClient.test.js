@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { unstable_createLangGraphStream } from "@assistant-ui/react-langgraph";
 
+import { setSelectedLlm } from "../../src/lib/selectedLlm.js";
 import { withThreadContext } from "../../src/utils/threadContextClient.js";
 
 function fakeClient() {
@@ -83,4 +84,17 @@ test("the assistant-ui stream helper reaches the SDK with the context of its own
   assert.deepEqual(calls[0].payload.context, { thread_id: "thread-9" });
   assert.equal(calls[0].payload.streamSubgraphs, true);
   assert.equal(calls[0].payload.config, undefined);
+});
+
+test("sends the model picked in the composer as llm_model, and leaves the key out without one", () => {
+  const { client, calls } = fakeClient();
+  const wrapped = withThreadContext(client);
+
+  wrapped.runs.stream("thread-2", "xai_agent", {});
+  setSelectedLlm("qwen-3.8-27b");
+  wrapped.runs.stream("thread-2", "xai_agent", {});
+  setSelectedLlm(null);
+
+  assert.equal("llm_model" in calls[0].payload.context, false);
+  assert.equal(calls[1].payload.context.llm_model, "qwen-3.8-27b");
 });

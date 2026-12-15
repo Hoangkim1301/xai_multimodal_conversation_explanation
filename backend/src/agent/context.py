@@ -20,6 +20,10 @@ class XAIContext:
     list means none, otherwise only the listed IDs. Evaluation runs send just the scenario's
     models; the UI sends the user's selection."""
 
+    llm_model: str | None = None
+    """Chat model the user picked in the composer for this run. `None` uses the saved or
+    configured `agent_model`."""
+
     prompt_label: str | None = None
     """Langfuse label of the system prompt version to use (for example `simple`). `None` uses the
     `production` label and falls back to the local prompt when Langfuse is unreachable. An
@@ -31,6 +35,12 @@ def prompt_label(context: "XAIContext | None") -> str | None:
     """The run's requested prompt label, or `None` for the default (`production`)."""
     label = None if context is None else context.prompt_label
     return label.strip() or None if isinstance(label, str) else None
+
+
+def llm_model(context: "XAIContext | None") -> str | None:
+    """The run's chosen chat model, or `None` for the configured default."""
+    name = None if context is None else context.llm_model
+    return name.strip() or None if isinstance(name, str) else None
 
 
 def available_model_ids(context: "XAIContext | None") -> list[str] | None:

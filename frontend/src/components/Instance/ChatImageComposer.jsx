@@ -9,6 +9,7 @@ import {
 import { PaperclipIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { field, ghostButton, inkButton } from "../assistant-ui/elements/surfaces";
+import ModelPicker from "../Chat/ModelPicker";
 
 /** Object-URL preview of a staged image (the runtime attachment still holds the File). */
 function ImageThumb() {
@@ -73,6 +74,7 @@ export default function ChatImageComposer({ DocumentChip = null }) {
             placeholder="Ask about this model, or attach an image…"
             className="min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-strong placeholder:text-faint focus:outline-hidden"
           />
+          <ModelPicker />
           <AuiIf condition={(s) => !s.thread.isRunning}>
             <ComposerPrimitive.Send
               className={cn(inkButton, "mb-0.5 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium")}

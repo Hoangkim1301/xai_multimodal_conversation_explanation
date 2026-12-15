@@ -18,6 +18,7 @@ import { ToolCall as ToolCallTrace } from "../assistant-ui/elements/tool-call";
 import { ghostButton } from "../assistant-ui/elements/surfaces";
 import { cn } from "@/lib/utils";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
+import { getSelectedLlm, subscribeToSelectedLlm } from "../../lib/selectedLlm";
 import { fetchLlmName } from "../../services/api";
 import { formatDuration } from "../../utils/formatDuration";
 import MarkdownText from "./MarkdownText";
@@ -108,6 +109,7 @@ function Actions() {
   useEffect(() => {
     fetchLlmName().then(setLlmName);
   }, []);
+  const pickedLlm = useSyncExternalStore(subscribeToSelectedLlm, getSelectedLlm);
   const messageId = useAuiState((s) => s.message.id);
   const durationMs = useSyncExternalStore(subscribeToRunDuration, () => getRunDuration(messageId));
   const duration = formatDuration(durationMs);
@@ -128,7 +130,7 @@ function Actions() {
       <ActionBarPrimitive.Reload aria-label="Regenerate response" className={actionButton}>
         <RefreshCwIcon className="size-3.5" />
       </ActionBarPrimitive.Reload>
-      {llmName ? <span className="ml-2">LLM: {llmName}</span> : null}
+      {pickedLlm ?? llmName ? <span className="ml-2">LLM: {pickedLlm ?? llmName}</span> : null}
       {duration ? <span className="ml-2">Took {duration}</span> : null}
     </ActionBarPrimitive.Root>
   );
