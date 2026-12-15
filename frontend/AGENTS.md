@@ -110,6 +110,16 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
 - Our `muted` token is gray text, shadcn's `bg-muted` is a fill. The Reasoning `muted` variant is therefore wrong; use
   the default `outline` variant.
 - Tailwind 4 border default is `currentcolor`; `index.css` sets the base border color to `--color-line`.
+- The registry names are prefixed: `https://r.assistant-ui.com/elements-<name>.json` (e.g. `elements-tool-call`).
+- `elements/tool-call.tsx` is vendored and edited locally: the query chip renders only when `query` is set,
+  and request/result are `pre` blocks so JSON keeps its whitespace. `AssistantMessage.jsx` imports it as
+  `ToolCallTrace` because the local wrapper is also named `ToolCall`.
+- Skipped on purpose: `typing-indicator` (62 lines for the same three dots; its runtime slot is `Thread`'s
+  `components.Indicator`, which our custom `Thread` does not use) and `message-branches` (`MessageBranches`
+  renders the variant text itself, so it cannot wrap `BranchPickerPrimitive`).
+- `surfaces.tsx` `paper`/`floating` use shadcn names (`bg-background`, `border-border`, `dark:bg-popover`) that
+  are not defined in `index.css`, so they produce no style. Use `bg-surface` and `border-line` if they are ever
+  needed.
 
 ### 0.15 API gotchas
 
