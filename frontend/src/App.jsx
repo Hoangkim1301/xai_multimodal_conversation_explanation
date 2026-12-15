@@ -61,11 +61,7 @@ export default function App() {
     if (!ragModule) return ChatImageComposer;
     return function RagThreadComposer(props) {
       return (
-        <ChatImageComposer
-          {...props}
-          documentAccept={ragModule.DOCUMENT_ACCEPT}
-          DocumentChip={ragModule.DocumentDraftChip}
-        />
+        <ChatImageComposer {...props} DocumentChip={ragModule.DocumentDraftChip} />
       );
     };
   }, [ragModule]);

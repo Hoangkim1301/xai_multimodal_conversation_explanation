@@ -116,8 +116,11 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
     follows streaming output (default on, `useThreadViewportAutoScroll`), so it is not used.
   - `follow-up-suggestions` / `s.thread.suggestions`: only the core `SuggestionAdapter` feeds it; `react-langgraph`
     never sets suggestions, so the row would stay empty. Would need a backend that emits follow-ups first.
-  - `attachment` (composer): needs shadcn `dialog`/`tooltip`/`avatar` plus `ComposerPrimitive.Attachments`. The
-    per-chat image is thread state (`ChatImageComposer`, not an AssistantUI attachment), so it does not fit.
+  - `attachment` (the shadcn tile kit): needs `dialog`/`tooltip`/`avatar`. Not vendored. `ChatImageComposer` instead
+    uses the primitives the docs' composer-attachments page shows (`ComposerPrimitive.Attachments`,
+    `AttachmentPrimitive.Name/Remove`, `AddAttachment`, `AttachmentDropzone`) with `field`/`ghostButton`/`inkButton`
+    from `surfaces.tsx`. Several files can now stage at once (old code kept one draft); a wrong-type drop is
+    rejected by the adapter's `add` with no message shown.
   - `stopped-run`: its cursor is always drawn while mounted (it would look like a live stream after Stop), and
     `Continue` is `reload()`, which restarts the turn rather than resuming the text. Stop already keeps the partial
     answer and Regenerate sits in the action bar.
