@@ -191,12 +191,19 @@ def test_scope_filter_in_the_real_store_prevents_cross_model_leaks(
         Scope.global_only(),
     )
 
-    seen_by_b = search_documents.invoke({"query": f"loan data {secret}", "model_id": model_b})
-    seen_by_a = search_documents.invoke({"query": f"loan data {secret}", "model_id": model_a})
+    # The agent searches the global documents only, so a model-scoped document stays out of it.
+    seen_by_agent = search_documents.invoke({"query": f"loan data {secret}"})
+    assert "shared.md" in seen_by_agent
+    assert "a-private.md" not in seen_by_agent
 
-    assert "a-private.md" not in seen_by_b
-    assert "shared.md" in seen_by_b
-    assert "a-private.md" in seen_by_a
+    # The store still filters by scope for the eval configurations, so model scopes stay apart.
+    config_b = RagConfig(scope=Scope.for_model(model_b), top_k=10, retriever=arm, rrf_k=60)
+    sources_b = [c.source for c in service.retrieve(f"loan data {secret}", config_b)[0]]
+    config_a = RagConfig(scope=Scope.for_model(model_a), top_k=10, retriever=arm, rrf_k=60)
+    sources_a = [c.source for c in service.retrieve(f"loan data {secret}", config_a)[0]]
+    assert "a-private.md" not in sources_b
+    assert "shared.md" in sources_b
+    assert "a-private.md" in sources_a
 
 
 def test_the_search_scope_is_the_turn_model_not_the_llm_argument(live_store, tmp_path, monkeypatch):

@@ -21,20 +21,9 @@ from src.rag.uploads import UploadRejected, read_bounded, validate_upload
 
 router = APIRouter(prefix="/rag", tags=["rag"])
 
-
-def _parse_scope(raw: str) -> Scope:
-    value = (raw or "").strip()
-    if value in ("", GLOBAL_LABEL):
-        return Scope.global_only()
-    try:
-        scope = Scope.for_model(value)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    from src.models import loader
-
-    if loader.get_by_id(value) is None:
-        raise HTTPException(status_code=422, detail=f"Unknown model id '{value}'.")
-    return scope
+# Every uploaded document is shared by all models, so the product path never uses a model scope.
+# The eval scopes (``eval-*``, see ``retrieval_eval``) stay in the store and are not listed here.
+PRODUCT_SCOPE = Scope.global_only()
 
 
 def _job_call(action, *args: Any) -> Any:
@@ -49,11 +38,9 @@ def _job_call(action, *args: Any) -> Any:
 @router.post("/uploads", status_code=202)
 async def upload_document(
     file: UploadFile = File(...),  # noqa: B008
-    scope: str = Form("global"),
     confirm: bool = Form(False),  # noqa: FBT001 - form field
 ) -> dict:
     """Store a .pdf, .md or .txt file and return its job. Ingestion starts at confirmation."""
-    scope_value = _parse_scope(scope)
     max_bytes = settings.rag_max_upload_mb * 1024 * 1024
     try:
         raw = await read_bounded(file, max_bytes)
@@ -63,7 +50,7 @@ async def upload_document(
 
     manager = get_manager()
     job = manager.create(
-        name=upload.name, kind=upload.kind, scope=scope_value, content=upload.content
+        name=upload.name, kind=upload.kind, scope=PRODUCT_SCOPE, content=upload.content
     )
     if confirm:
         job = manager.confirm(job["job_id"])
@@ -113,6 +100,7 @@ def list_documents() -> dict:
                 "status": "indexed",
             }
             for doc in documents
+            if doc.scope == GLOBAL_LABEL
         ]
     }
 

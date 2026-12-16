@@ -24,7 +24,6 @@ from src.agent.llm_factory import create_llm
 from src.agent.message_utils import without_image_payloads
 from src.agent.model_routing import (
     MODEL_SENSITIVE_TOOLS,
-    TURN_SCOPED_TOOLS,
     build_runtime_model_catalog,
     resolve_model_for_state,
 )
@@ -208,8 +207,6 @@ def _turn_model_id(messages: list) -> str | None:
     for message in reversed(_turn_messages(messages)):
         if isinstance(message, AIMessage):
             for call in reversed(message.tool_calls or []):
-                if call.get("name") in TURN_SCOPED_TOOLS:
-                    continue
                 model_id = (call.get("args") or {}).get("model_id")
                 if model_id:
                     return model_id
@@ -338,14 +335,19 @@ class XAIToolGuard(AgentMiddleware):
         catalog = request.state.get("model_catalog")
         if catalog is None:
             catalog = build_runtime_model_catalog(scope)
-        routing = resolve_model_for_state(
-            {
-                "messages": messages,
-                "selected_model_id": _turn_model_id(messages),
-                "model_catalog": catalog,
-                "models_restricted": scope is not None,
-            }
-        )
+        # Only model tools are routed. A tool without a model (document search) must still run
+        # when every model is switched off, so it skips the "All models are turned off" refusal.
+        if name in MODEL_SENSITIVE_TOOLS:
+            routing = resolve_model_for_state(
+                {
+                    "messages": messages,
+                    "selected_model_id": _turn_model_id(messages),
+                    "model_catalog": catalog,
+                    "models_restricted": scope is not None,
+                }
+            )
+        else:
+            routing = {"routing_ok": True, "selected_model_id": None}
         if routing.get("routing_ok") is False:
             return _not_executed(
                 call,
@@ -356,12 +358,7 @@ class XAIToolGuard(AgentMiddleware):
 
         model_id = routing.get("selected_model_id")
         args = dict(call.get("args") or {})
-        if name in TURN_SCOPED_TOOLS:
-            # The turn's model is the only scope; an LLM-written model_id is dropped.
-            args.pop("model_id", None)
-            if model_id:
-                args["model_id"] = model_id
-        elif name in MODEL_SENSITIVE_TOOLS and model_id:
+        if name in MODEL_SENSITIVE_TOOLS and model_id:
             args = {**args, "model_id": model_id}
 
         if name in IMAGE_INSTANCE_TOOL_NAMES and active_model_is_image(model_id):

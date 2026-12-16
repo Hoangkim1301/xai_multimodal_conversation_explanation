@@ -37,7 +37,7 @@ def counts(monkeypatch):
         state["reads"] += 1
         if state["fail"]:
             raise service.RagUnavailable("store is down")
-        return [object()] * state["documents"]
+        return [SimpleNamespace(scope="global")] * state["documents"]
 
     monkeypatch.setattr(service, "list_documents", list_documents)
     return state
@@ -121,3 +121,14 @@ def test_a_failing_gate_leaves_its_plugin_out_of_the_turn():
 
     assert turn.hidden_tools == {"probe_tool"}
     assert turn.skills == ()
+
+
+def test_only_global_documents_count(clock, monkeypatch):
+    """Eval scopes are stored in the same table but are not searched, so they do not count."""
+    monkeypatch.setattr(
+        service,
+        "list_documents",
+        lambda: [SimpleNamespace(scope="eval-vlm-structure-2000")],
+    )
+
+    assert availability.documents_indexed() is False

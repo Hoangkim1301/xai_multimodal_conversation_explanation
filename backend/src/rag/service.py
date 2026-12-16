@@ -270,14 +270,16 @@ def retrieve(query: str, config: RagConfig) -> tuple[list[Chunk], str]:
     return outcome.chunks, rerank_mode(plan.mode, config.reranker, outcome)
 
 
-def search_passages(query: str, model_id: str | None) -> tuple[str, dict[str, Any]]:
-    """Cited passages for ``query`` in the scope of ``model_id``, within the token budget.
+def search_passages(query: str) -> tuple[str, dict[str, Any]]:
+    """Cited passages for ``query`` among the global documents, within the token budget.
 
-    Returns the text the model reads and the structured result attached to its ToolMessage
-    (``artifact``), which the history summary reads later. Each search is one Langfuse span.
+    Every uploaded document is global (shared by all models), so the search never filters by a
+    model. Returns the text the model reads and the structured result attached to its
+    ToolMessage (``artifact``), which the history summary reads later. Each search is one
+    Langfuse span.
     """
     config = RagConfig(
-        scope=Scope.for_model(model_id),
+        scope=Scope.global_only(),
         top_k=settings.rag_top_k,
         retriever=settings.rag_retriever,
         rrf_k=settings.rag_rrf_k,

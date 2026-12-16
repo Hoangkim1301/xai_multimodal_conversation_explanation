@@ -87,8 +87,8 @@ export function getRagJobsSnapshot() {
  * Uploads a file without confirming it and fetches its estimate. Resolves with the job record.
  * On a failed estimate the server job is cancelled and the error is rethrown.
  */
-export async function startRagUpload(file, scope, { attachmentId = null } = {}) {
-  const job = await uploadRagDocument(file, scope);
+export async function startRagUpload(file, { attachmentId = null } = {}) {
+  const job = await uploadRagDocument(file);
   put(job.job_id, fromServer(job, { attachmentId, sent: false, estimate: null }));
   try {
     const estimate = await estimateRagUpload(job.job_id);

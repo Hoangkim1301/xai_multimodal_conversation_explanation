@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteRagDocument, listModels, listRagDocuments } from "../../services/api.js";
+import { deleteRagDocument, listRagDocuments } from "../../services/api.js";
 import { DOCUMENT_ACCEPT } from "./documentAttachmentAdapter.js";
 import {
   cancelRagIndexing,
@@ -67,14 +67,12 @@ function JobRow({ job }) {
 }
 
 /**
- * Library section of the Models dialog (RAG on only): upload with scope and estimate, the jobs
+ * Library section of the Models dialog (RAG on only): upload and estimate, the jobs
  * in progress, and the indexed documents with delete. Chat uploads show up here too.
  */
 export default function RagLibraryPanel() {
   const { jobs, docsVersion } = useRagJobs();
   const [documents, setDocuments] = useState([]);
-  const [models, setModels] = useState([]);
-  const [scope, setScope] = useState("global");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
@@ -90,20 +88,11 @@ export default function RagLibraryPanel() {
 
   useEffect(() => {
     refreshDocuments();
-    listModels()
-      .then((result) => setModels(result.models ?? []))
-      .catch(() => setModels([]));
   }, []);
 
   useEffect(() => {
     if (docsVersion > 0) refreshDocuments();
   }, [docsVersion]);
-
-  function scopeLabel(value) {
-    if (value === "global") return "All models";
-    const model = models.find((entry) => entry.model_id === value);
-    return model ? `Model: ${model.name}` : value;
-  }
 
   async function handleFile(event) {
     const file = event.target.files?.[0];
@@ -112,7 +101,7 @@ export default function RagLibraryPanel() {
     setUploading(true);
     setError(null);
     try {
-      await startRagUpload(file, scope);
+      await startRagUpload(file);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -133,20 +122,7 @@ export default function RagLibraryPanel() {
   return (
     <div className="space-y-3">
       <div className="space-y-2 rounded-lg border border-line p-3">
-        <div className="flex items-center gap-2">
-          <select
-            value={scope}
-            onChange={(event) => setScope(event.target.value)}
-            aria-label="Scope for the next document"
-            className="min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 py-1 text-xs text-body"
-          >
-            <option value="global">All models</option>
-            {models.map((model) => (
-              <option key={model.model_id} value={model.model_id}>
-                Only {model.name}
-              </option>
-            ))}
-          </select>
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={uploading}
@@ -189,7 +165,7 @@ export default function RagLibraryPanel() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-strong">{document.name}</p>
                 <p className="text-muted">
-                  {scopeLabel(document.scope)} · {document.chunks} chunks
+                  {document.chunks} chunks
                 </p>
               </div>
               <button

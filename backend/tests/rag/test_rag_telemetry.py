@@ -78,14 +78,14 @@ def test_with_langfuse_off_no_client_is_opened(monkeypatch, runtime_over):
     monkeypatch.setitem(sys.modules, "langfuse", module)
     monkeypatch.setattr(telemetry, "tracing_requested", lambda: False)
 
-    text, artifact = service.search_passages("SHAP", None)
+    text, artifact = service.search_passages("SHAP")
 
     assert "shap.md" in text
     assert artifact["passages"]
 
 
 def test_a_search_is_one_retriever_span_with_config_and_chunk_ids(fake_langfuse, runtime_over):
-    text, artifact = service.search_passages("SHAP attributes", None)
+    text, artifact = service.search_passages("SHAP attributes")
 
     [call] = fake_langfuse.calls
     assert call["name"] == "rag.search"
@@ -114,7 +114,7 @@ def test_a_broken_langfuse_client_does_not_break_the_search(monkeypatch, runtime
     monkeypatch.setitem(sys.modules, "langfuse", module)
     monkeypatch.setattr(telemetry, "tracing_requested", lambda: True)
 
-    text, artifact = service.search_passages("SHAP", None)
+    text, artifact = service.search_passages("SHAP")
 
     assert "shap.md" in text
     assert artifact["passages"]

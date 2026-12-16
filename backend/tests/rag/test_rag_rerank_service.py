@@ -122,7 +122,7 @@ def test_search_passages_reads_the_reranker_from_settings(runtime, monkeypatch):
     monkeypatch.setattr(settings, "rag_reranker", "endpoint")
     monkeypatch.setattr(settings, "rag_top_k", 1)
 
-    text, _artifact = service.search_passages("alpha", None)
+    text, _artifact = service.search_passages("alpha")
 
     assert "mode: dense, reranked by endpoint" in text
     assert "gamma.md" in text

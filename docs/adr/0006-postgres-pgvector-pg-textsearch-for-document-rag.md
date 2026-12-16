@@ -45,3 +45,7 @@ The schema is unchanged (`chunk_id`, `content`, `embedding vector(N)`, `scope`, 
 `langchain_metadata JSON`, index `rag_chunks_langchainvectorindex`, the profile in the table
 comment), so existing databases open as they are. ADR 0007's note on `PGVectorStore` no longer
 applies to the store; `HybridSearchConfig` is still not used.
+
+## Amendment (2026-12-16): uploads are global
+
+The product no longer has a per-model scope. Every upload is stored with scope `global`, the upload form has no scope choice, and the agent's `search_documents` searches only global documents (it takes no model). The `scope` column and the `Scope` class stay, because the retrieval evaluation stores each parser and chunker configuration under its own `eval-*` scope in the same table. The agent never searches those scopes, and `GET /rag/documents` does not list them.

@@ -20,13 +20,7 @@ MODEL_SENSITIVE_TOOLS = {
     "explain_why_not",
     "explain_how_to_be_that",
     "explain_how_to_still_be_this",
-    # Plugin tool (src/rag/plugin.py): its scope is the selected model's documents.
-    "search_documents",
 }
-
-# Sensitive tools whose model_id argument is not a routing request. Their scope is the turn's
-# selected model, which the guard writes over whatever the model put in the call.
-TURN_SCOPED_TOOLS = {"search_documents"}
 
 
 def build_runtime_model_catalog(available_ids: Sequence[str] | None = None) -> list[dict[str, Any]]:
@@ -126,7 +120,7 @@ def _model_sensitive_calls(messages: list) -> list[dict[str, Any]]:
     return [
         call
         for call in last_message.tool_calls
-        if call.get("name") in MODEL_SENSITIVE_TOOLS and call.get("name") not in TURN_SCOPED_TOOLS
+        if call.get("name") in MODEL_SENSITIVE_TOOLS
     ]
 
 
