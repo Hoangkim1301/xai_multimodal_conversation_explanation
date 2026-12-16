@@ -65,8 +65,8 @@ def test_local_explanation_returns_shap_values(iris_record, iris_metadata):
     assert result["method"] in ("shap", "lime")
     assert isinstance(result["feature_importances"], dict)
     assert len(result["feature_importances"]) == 4
-    if "plot_json" in result and result["plot_json"]:
-        json.dumps(result["plot_json"])
+    assert "plot_json" not in result
+    json.dumps(result)
 
 
 def test_local_explanation_accepts_null_prediction_label(iris_record, iris_metadata):

@@ -153,7 +153,7 @@ Reasoning is stored as content blocks in streamed chunks and in full messages: `
 ## XAI Method Gotchas
 
 - **SHAP dispatch**: `TreeExplainer` for tree models (RF, XGBoost, LightGBM), `DeepExplainer` for neural nets, `KernelExplainer` as fallback. Never assume which explainer to use — check `model_type` from the model loader.
-- **Matplotlib → Plotly**: SHAP/LIME produce Matplotlib figures. Convert to Plotly JSON (`plotly.io.to_json()`) or base64 PNG before sending to frontend. Never send raw Matplotlib objects.
+- **Matplotlib → PNG**: SHAP/LIME produce Matplotlib figures. Convert to base64 PNG before sending to frontend. Never send raw Matplotlib objects. Tabular explanations return plain JSON (`feature_importances`, `top_positive`/`top_negative`, `top_features`); Plotly is not a dependency and no `plot_json` is sent.
 - **Sync in async**: SHAP/LIME are synchronous. FastAPI routes are async. Wrap XAI calls in `run_in_executor` or use `asyncio.to_thread()`.
 - **`test_models.py` lives in `src/`** (not `tests/`) because `pickle.load()` needs the class importable from the app package. If TinyCNN were in `tests/`, unpickling fails with `AttributeError: Can't get attribute 'TinyCNN'`.
 - **Text modality detection**: `loader._detect_modality()` treats a model as text if it has a `tokenizer` attribute, is a `transformers.Pipeline`, or is an sklearn `Pipeline` containing a standard text vectorizer.

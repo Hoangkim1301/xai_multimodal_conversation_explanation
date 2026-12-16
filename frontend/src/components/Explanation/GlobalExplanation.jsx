@@ -1,4 +1,3 @@
-import Plot from "react-plotly.js";
 import { normalizeToolResult } from "../../utils/normalizeToolResult";
 
 const GlobalExplanationToolUI = {
@@ -33,16 +32,6 @@ const GlobalExplanationToolUI = {
             {data.method || "shap_global"}
           </span>
         </div>
-
-        {data.plot_json && (
-          <Plot
-            data={data.plot_json.data}
-            layout={data.plot_json.layout}
-            config={{ displayModeBar: false, responsive: true }}
-            style={{ width: "100%" }}
-            useResizeHandler
-          />
-        )}
 
         {data.top_features && (
           <div className="space-y-1.5">

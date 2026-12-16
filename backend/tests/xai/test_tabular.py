@@ -86,15 +86,14 @@ class TestTabularExplainerLocal:
         assert "error" not in result, f"Got error: {result.get('error')}"
         assert result["predicted_label"] in {"setosa", "versicolor", "virginica"}
 
-    def test_shap_returns_plot_json(self, iris_model, iris_instance, iris_features):
+    def test_shap_result_is_json_serializable(self, iris_model, iris_instance, iris_features):
         import json
 
         explainer = TabularExplainer()
         result = explainer.explain(iris_model, iris_instance, feature_names=iris_features)
 
-        assert "plot_json" in result
-        # Must be JSON-serializable
-        json.dumps(result["plot_json"])
+        assert "plot_json" not in result
+        json.dumps(result)
 
     def test_shap_returns_top_positive_and_negative(self, iris_model, iris_instance, iris_features):
         explainer = TabularExplainer()
@@ -221,14 +220,15 @@ class TestTabularExplainerGlobal:
         assert result["method"] == "feature_importances_"
         assert "top_features" in result
 
-    def test_global_plot_json_serializable(self, iris_model, iris_features):
+    def test_global_result_is_json_serializable(self, iris_model, iris_features):
         import json
 
         X, _ = load_iris(return_X_y=True)
         explainer = TabularExplainer()
         result = explainer.global_explain(iris_model, X, feature_names=iris_features)
 
-        json.dumps(result["plot_json"])
+        assert "plot_json" not in result
+        json.dumps(result)
 
 
 def test_contrastive_explain_handles_pipeline_with_string_columns():

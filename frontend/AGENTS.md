@@ -20,7 +20,7 @@
 
 - `@assistant-ui/react` 0.15.x, `react-markdown` 0.14.27+ (it peers `react@^0.15`), `react-langgraph` 0.14.43 (the latest; it has no 0.15 release and depends on `@assistant-ui/core`), `langgraph-sdk` ^1.12.9.
 - `@assistant-ui/react-ui` is removed. Tool cards are a plain `defineToolkit` in `src/toolkit.js` (`makeAssistantToolUI` is deprecated).
-- Charts: `react-plotly.js` (for SHAP/LIME plots)
+- Charts: none. Plotly was removed (see "Explanation charts" below)
 - No TypeScript, no Redux, no React Router, no Storybook
 
 ## AssistantUI Architecture
@@ -203,14 +203,11 @@ the title via LLM. The title is returned as an `AssistantStream` via `createAssi
 The title is also persisted to LangGraph thread metadata via `client.threads.update()`
 so it survives page refreshes (read by `adapter.list()` on mount).
 
-## Plotly Charts (SHAP/LIME)
+## Explanation charts
 
-- SHAP/LIME data arrives as Plotly figure JSON from the backend
-- Deserialize and render with `react-plotly.js`:
-  ```jsx
-  import Plot from "react-plotly.js";
-  <Plot data={result.figure.data} layout={result.figure.layout} />
-  ```
+- No chart library. The backend sends plain JSON for tabular SHAP/LIME and global importance (no
+  `plot_json`, no Plotly figure), and the cards draw bars from the result fields
+  (`feature_importances`, `top_features`). Do not add `react-plotly.js` back without a reason.
 - The `LocalExplanation.jsx` component handles all three modalities (SHAP, Grad-CAM, text) in one unified view
 
 ## Grad-CAM Images
@@ -280,7 +277,7 @@ The model upload modal supports optional CSV training-data upload:
 3. **Using `fetch()` through the LangGraph runtime** — Direct API calls should use `services/api.js`
 4. **Importing from wrong AssistantUI package** — `defineToolkit`, `Tools` and all primitives come from `@assistant-ui/react`; markdown from `@assistant-ui/react-markdown`
 5. **Not handling `result` as undefined** — Always show skeleton/loading state
-6. **Sending raw Matplotlib to frontend** — Backend must convert to Plotly JSON or base64 PNG first
+6. **Sending raw Matplotlib to frontend** — Backend must convert to base64 PNG or plain JSON first
 7. **Updating only the file picker when changing supported extensions** - the
    drag-and-drop handler in `ModelUpload.jsx` has its own validation and must be
    updated too, or dropped files will still be rejected silently.

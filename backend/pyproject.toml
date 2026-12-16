@@ -39,7 +39,6 @@ xai = [
     "pandas>=2.0",
     "numpy>=1.26",
     "dice-ml>=0.11",
-    "plotly>=5.22",
     "torch>=2.0",
     "transformers>=4.45,<6",
     "spacy>=3.7,<4",
