@@ -9,19 +9,19 @@ function InputFeatures({ instance }) {
 
   return (
     <div className="border-b border-gray-100 pb-3 dark:border-gray-700">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         Input features
       </p>
       <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {features.map(([key, value]) => (
           <div
             key={key}
-            className="min-w-0 rounded-md bg-sunken px-2 py-1"
+            className="min-w-0 rounded-md bg-muted px-2 py-1"
           >
-            <dt className="truncate text-[11px] font-medium text-muted">
+            <dt className="truncate text-[11px] font-medium text-muted-foreground">
               {key}
             </dt>
-            <dd className="wrap-break-word text-xs text-body">
+            <dd className="wrap-break-word text-xs text-foreground">
               {formatValue(value)}
             </dd>
           </div>
@@ -40,12 +40,12 @@ function GradCamView({ result, instance }) {
     : "model input";
 
   return (
-    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           get local explanation
         </p>
-        <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
+        <span className="rounded-sm bg-muted px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
           {result.method || "gefa"}
         </span>
       </div>
@@ -53,7 +53,7 @@ function GradCamView({ result, instance }) {
       <InputFeatures instance={instance} />
 
       <div className="space-y-0.5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Predicted label
         </p>
         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{result.predicted_label}</p>
@@ -66,18 +66,18 @@ function GradCamView({ result, instance }) {
           <img
             src={imageSrc}
             alt={`${result.method || "gefa"} attribution heatmap overlay in ${visualizationSpace}`}
-            className="max-w-full rounded-lg border border-line"
+            className="max-w-full rounded-lg border border-border"
             style={{ maxHeight: 300 }}
           />
         </div>
       )}
 
       {result.top_regions?.length > 0 && (
-        <details className="rounded-md border border-gray-100 bg-sunken p-2 dark:border-gray-700">
+        <details className="rounded-md border border-gray-100 bg-muted p-2 dark:border-gray-700">
           <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200">
             Top attention regions ({result.top_regions.length})
           </summary>
-          <div className="mt-1 space-y-1 text-xs text-soft">
+          <div className="mt-1 space-y-1 text-xs text-muted-foreground">
             {result.top_regions.map((r, i) => (
               <div key={i}>
                 Region at ({r.centroid_x}, {r.centroid_y}) — intensity: {r.mean_intensity.toFixed(3)}
@@ -96,12 +96,12 @@ function TextView({ result, instance }) {
   const weights = result.weights || [];
 
   return (
-    <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           get local explanation
         </p>
-        <span className="rounded-sm bg-subtle px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
+        <span className="rounded-sm bg-muted px-2 py-0.5 font-mono text-xs text-gray-400 dark:text-gray-300">
           {result.method || "lime"}
         </span>
       </div>
@@ -109,7 +109,7 @@ function TextView({ result, instance }) {
       <InputFeatures instance={instance} />
 
       <div className="space-y-0.5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Predicted label
         </p>
         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{result.predicted_label}</p>
@@ -136,7 +136,7 @@ function TextView({ result, instance }) {
       </div>
 
       {!tokens.length && result.highlighted_text && (
-        <p className="font-mono text-sm text-soft">{result.highlighted_text}</p>
+        <p className="font-mono text-sm text-muted-foreground">{result.highlighted_text}</p>
       )}
     </div>
   );
@@ -240,10 +240,10 @@ function DecisionView({ result, instance }) {
 // ── Loading / Error helpers ──
 function LoadingSkeleton() {
   return (
-    <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-      <div className="h-3 w-1/4 rounded-sm bg-track" />
-      <div className="h-24 rounded-sm bg-track" />
-      <div className="h-3 w-1/3 rounded-sm bg-track" />
+    <div className="animate-pulse space-y-2 rounded-lg border border-border p-4">
+      <div className="h-3 w-1/4 rounded-sm bg-border" />
+      <div className="h-24 rounded-sm bg-border" />
+      <div className="h-3 w-1/3 rounded-sm bg-border" />
     </div>
   );
 }

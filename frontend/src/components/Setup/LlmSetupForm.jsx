@@ -9,8 +9,8 @@ import {
 } from "../../utils/llmSetup";
 
 const INPUT_CLASS =
-  "w-full rounded-sm border border-line-strong bg-page px-2 py-1.5 text-sm text-strong focus:outline-hidden focus:ring-1 focus:ring-blue-400";
-const LABEL_CLASS = "mb-1 block text-xs font-medium text-soft";
+  "w-full rounded-sm border border-input bg-background px-2 py-1.5 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-blue-400";
+const LABEL_CLASS = "mb-1 block text-xs font-medium text-muted-foreground";
 const ERROR_CLASS = "mt-1 text-xs text-red-600 dark:text-red-400";
 
 function initialValues(status) {
@@ -84,11 +84,11 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
 
   const wrapperClass =
     variant === "page"
-      ? "flex min-h-screen items-center justify-center bg-canvas p-4"
+      ? "flex min-h-screen items-center justify-center bg-muted p-4"
       : "";
   const cardClass =
     variant === "page"
-      ? "w-full max-w-lg rounded-xl border border-gray-200 bg-surface p-6 shadow-xs dark:border-gray-800"
+      ? "w-full max-w-lg rounded-xl border border-gray-200 bg-card p-6 shadow-xs dark:border-gray-800"
       : "space-y-4";
 
   return (
@@ -96,10 +96,10 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
       <div className={cardClass}>
         {variant === "page" && (
           <div className="mb-5 space-y-1">
-            <h1 className="text-lg font-bold text-strong">
+            <h1 className="text-lg font-bold text-foreground">
               Connect a language model
             </h1>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               Choose the server that runs the chat model. These settings are saved in the
               container&apos;s data volume, so you only enter them once.
             </p>
@@ -141,7 +141,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
               autoComplete="off"
             />
             {fieldErrors.baseUrl && <p className={ERROR_CLASS}>{fieldErrors.baseUrl}</p>}
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted-foreground">
               vLLM must listen on all interfaces (<code>--host 0.0.0.0</code>). Leave the API key
               empty unless the server was started with <code>--api-key</code>.
             </p>
@@ -212,7 +212,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
                 type="button"
                 onClick={onCancel}
                 disabled={saving}
-                className="rounded-lg bg-subtle px-4 py-2 text-sm font-medium text-soft hover:bg-track disabled:opacity-50"
+                className="rounded-lg bg-muted px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-border disabled:opacity-50"
               >
                 Cancel
               </button>

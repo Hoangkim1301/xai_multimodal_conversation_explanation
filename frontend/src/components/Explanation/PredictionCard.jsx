@@ -56,10 +56,10 @@ const PredictionCardToolUI = {
     // Tool has been called but result not yet available - show skeleton.
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded-sm bg-track" />
-          <div className="h-6 w-1/2 rounded-sm bg-track" />
-          <div className="h-3 w-1/3 rounded-sm bg-track" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-border p-4">
+          <div className="h-3 w-1/4 rounded-sm bg-border" />
+          <div className="h-6 w-1/2 rounded-sm bg-border" />
+          <div className="h-3 w-1/3 rounded-sm bg-border" />
         </div>
       );
     }
@@ -79,24 +79,24 @@ const PredictionCardToolUI = {
 
     return (
       <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40">
-        <p className="text-xs font-semibold tracking-wide text-muted">
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground">
           get prediction
         </p>
         {inputFeatures.length > 0 && (
           <div className="border-b border-gray-100 pb-3 dark:border-gray-700">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Input features
             </p>
             <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {inputFeatures.map(([key, value]) => (
                 <div
                   key={key}
-                  className="min-w-0 rounded-md bg-sunken px-2 py-1"
+                  className="min-w-0 rounded-md bg-muted px-2 py-1"
                 >
-                  <dt className="truncate text-[11px] font-medium text-muted">
+                  <dt className="truncate text-[11px] font-medium text-muted-foreground">
                     {key}
                   </dt>
-                  <dd className="wrap-break-word text-xs text-body">
+                  <dd className="wrap-break-word text-xs text-foreground">
                     {String(value)}
                   </dd>
                 </div>
@@ -105,21 +105,21 @@ const PredictionCardToolUI = {
           </div>
         )}
         <div className="space-y-0.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Predicted label
           </p>
           <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{predictedLabel}</p>
         </div>
-        <p className="text-sm text-soft">Confidence: {confidencePct}</p>
+        <p className="text-sm text-muted-foreground">Confidence: {confidencePct}</p>
 
         <PreprocessingNotice result={data} />
 
         {data.all_probabilities && (
           <div className="mt-3 space-y-1.5">
             {Object.entries(data.all_probabilities).map(([cls, p]) => (
-              <div key={cls} className="flex items-center gap-2 text-xs text-soft">
+              <div key={cls} className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="w-12 font-medium truncate">{cls}</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
                   <div
                     className="bg-blue-500 h-1.5 rounded-full transition-all"
                     style={{ width: `${(p * 100).toFixed(1)}%` }}

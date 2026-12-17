@@ -101,15 +101,11 @@ Vendored in `src/components/assistant-ui/elements/`: `streaming-text.tsx` (verba
 wiring is vendored as `reasoning.aui.tsx` (from the registry item `reasoning`): a `ReasoningRoot` that locks the thread scroll during the disclosure animation, and a `Reasoning` part renderer that hides redacted reasoning. `AssistantMessage.jsx` groups with `groupBy` and `MessagePrimitive.GroupedParts`, as the docs' composition does. `markdown-text.tsx` (with `utils/href.ts` and `hooks/use-copy-to-clipboard.ts`) is vendored the same way.
 The elements need Tailwind 4 (`duration-(--x)`, `data-open:` variants, `tw-shimmer` peers `tailwindcss >=4`), which is why
 the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw-animate-css`, the `data-open` and
-`data-closed` variants, the `collapsible-*` keyframes and `--animate-*`, and `--color-foreground` and
-`--color-muted-foreground` mapped onto our `strong` and `muted` roles.
+`data-closed` variants, the `collapsible-*` keyframes and `--animate-*`.
 
 - Registry names: the JSON for the element `empty-state` is `r.assistant-ui.com/elements-empty-state.json` (the
   `elements-` prefix is for elements; `attachment` and `follow-up-suggestions` have no prefix). `r.assistant-ui.com/registry.json`
   lists every name. The element pages at `www.assistant-ui.com/elements/<name>` (or the `.md` URL) show the runtime wiring.
-- Token aliases in `index.css` (`--color-background`, `--color-popover`, `--color-border`, plus foreground and
-  muted-foreground) make the classes of `surfaces.tsx` (`paper`, `inkButton`, `bg-foreground/[0.04]`) real. Before this,
-  `bg-background` and `border-border` generated no CSS at all.
 - Elements evaluated and not vendored (keep this list so no one re-evaluates them blindly):
   - `scroll-anchor`: a timer-driven demo that appends fixed messages. The viewport's `autoScroll` already
     follows streaming output (default on, `useThreadViewportAutoScroll`), so it is not used.
@@ -129,9 +125,7 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
   the `@/components/assistant-ui/...` imports, installs a wrong npm package named `cn` (the real ones are `clsx` and
   `tailwind-merge`) and adds shadcn `button`/`tooltip`. Fetch the JSON from `r.assistant-ui.com/<name>.json`, place the
   files by hand and keep only what is needed.
-- Our `muted` token is gray text, shadcn's `bg-muted` is a fill. The Reasoning `muted` variant is therefore wrong; use
-  the default `outline` variant.
-- Tailwind 4 border default is `currentcolor`; `index.css` sets the base border color to `--color-line`.
+- Tailwind 4 border default is `currentcolor`; `index.css` sets the base border color to `--border`.
 - The registry names are prefixed: `https://r.assistant-ui.com/elements-<name>.json` (e.g. `elements-tool-call`).
 - `elements/tool-call.tsx` is vendored and edited locally: the query chip renders only when `query` is set,
   and request/result are `pre` blocks so JSON keeps its whitespace. `AssistantMessage.jsx` imports it as
@@ -139,9 +133,6 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
 - Skipped on purpose: `typing-indicator` (62 lines for the same three dots; its runtime slot is `Thread`'s
   `components.Indicator`, which our custom `Thread` does not use) and `message-branches` (`MessageBranches`
   renders the variant text itself, so it cannot wrap `BranchPickerPrimitive`).
-- `surfaces.tsx` `paper`/`floating` use shadcn names (`bg-background`, `border-border`, `dark:bg-popover`) that
-  are not defined in `index.css`, so they produce no style. Use `bg-surface` and `border-line` if they are ever
-  needed.
 
 - Registry thread-list is standalone only: `r.assistant-ui.com/elements-thread-list.json` ships the
   prop-driven `thread-list.tsx` (150 lines, "Today" label hardcoded). The runtime variant the docs show
@@ -156,9 +147,14 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
   cluster-wide model switch: `window.confirm`, a loading state while the GPU model reloads, polling and
   a `selectLlm` call. The element's search and reasoning-effort rows are unused, so it is skipped.
 
-- `surfaces.tsx` `paper` and `floating` use `bg-background`, `border-border` and `bg-popover`. `index.css` defines none of `background`, `border` or `popover`, so Tailwind 4 emits no CSS for them and the surface is transparent. Map them to `bg-surface` and `border-line` before adopting an element that uses `paper` (none does yet).
 - Registry dependencies: `elements-spec-sheet`, `elements-score-breakdown` and `elements-chart` pull in `elements-surfaces` and `elements-range` (`utils/range.ts` + `range.shared.ts`). `elements-image-gallery` also needs `elements-href` and the shadcn `dialog`; `elements-data-table` needs `elements-href`; `elements-comparison-card` needs `lucide-react`.
 - Explanation cards evaluated for Elements (2026-12-15) and skipped: spec-sheet for Data/Model/Output info (about 135 vendored lines with range helpers vs about 45 removed, and the rows layout would change the look); score-breakdown for PerformanceMetrics (its verdict and total/outOf model does not fit independent metrics); comparison-card for WhyNot/HowToStill (the features are value-plus-SHAP lists, not a yes/no trait matrix); data-table for CounterfactualTable (682 vendored lines against 426 custom); image-gallery for Grad-CAM (one image per card, plus a dialog dependency); chart (a 300x88 SVG series chart; SHAP/LIME stay on Plotly). Re-check only if a card gains a shape one of these fits.
+
+- `elements/mermaid-diagram.tsx` (registry `elements-mermaid-diagram`, npm dep `beautiful-mermaid`) and
+  `mermaid-diagram.aui.tsx` (registry `mermaid-diagram`) are vendored verbatim (colors come from the shadcn tokens above). `markdown-text.tsx` makes it the default
+  `componentsByLanguage` (`mermaid`), so a fenced ```mermaid block in a settled answer renders as an SVG diagram
+  (flowchart, sequence, class, state, ER, XY chart only; other types show the raw source). Streaming text is plain words, so
+  the diagram appears when the part ends. The system prompt does not ask the model to emit mermaid yet.
 
 ### 0.15 API gotchas
 
@@ -175,9 +171,9 @@ text immediately and then later renders the post-tool assistant follow-up as a
 separate message. That can look like "the agent answered, then reasoned again"
 even though it is just two assistant passes in one LangGraph run.
 
-### Neutral color roles
+### Colors
 
-Neutral grays are role tokens, not `x dark:y` pairs: `text-strong|body|soft|muted|faint`, `bg-surface|page|canvas|sunken|subtle|track`, `border-line|line-soft|line-strong`. Their light/dark values are CSS variables in `src/index.css` (`:root` and `.dark`) wired in `tailwind.config.js`; the values equal the old Tailwind gray pairs. Use a token for neutral text, backgrounds and borders; accent colors (red/amber/blue/green/sky/slate) stay literal with their own `dark:` variant because they carry meaning.
+Colors are the shadcn tokens the assistant-ui elements use: `background`, `foreground`, `card`, `popover`, `muted` (a fill), `muted-foreground` (secondary text), `border` and `input`. They are full colors in `src/index.css` (`:root` and `.dark`, Tailwind gray scale) and mapped to Tailwind with `@theme inline`. Use them for neutral text, backgrounds and borders; accent colors (red/amber/blue/green/sky/slate) stay literal with their own `dark:` variant because they carry meaning. The old role tokens (`strong`, `body`, `soft`, `faint`, `surface`, `page`, `canvas`, `line` ...) were removed on 2026-12-17: never reintroduce a `--surface` or `--line` variable, because `beautiful-mermaid` reads those names from the page.
 
 ## Data Flow
 

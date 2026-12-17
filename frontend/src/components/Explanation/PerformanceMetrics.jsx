@@ -7,11 +7,11 @@ const PerformanceMetricsToolUI = {
 
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded-sm bg-track" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-border p-4">
+          <div className="h-3 w-1/4 rounded-sm bg-border" />
           <div className="grid grid-cols-2 gap-2">
-            <div className="h-12 rounded-sm bg-track" />
-            <div className="h-12 rounded-sm bg-track" />
+            <div className="h-12 rounded-sm bg-border" />
+            <div className="h-12 rounded-sm bg-border" />
           </div>
         </div>
       );
@@ -39,12 +39,12 @@ const PerformanceMetricsToolUI = {
     );
 
     return (
-      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Model Performance
           </p>
-          <span className="text-xs text-faint">
+          <span className="text-xs text-muted-foreground/70">
             n={data.n_samples}
           </span>
         </div>
@@ -53,12 +53,12 @@ const PerformanceMetricsToolUI = {
           {metricEntries.map(([key, value]) => (
             <div
               key={key}
-              className="rounded-lg border border-line-soft bg-canvas p-3 text-center"
+              className="rounded-lg border border-border/50 bg-muted p-3 text-center"
             >
-              <p className="mb-1 text-xs text-faint">
+              <p className="mb-1 text-xs text-muted-foreground/70">
                 {metricLabels[key] || key}
               </p>
-              <p className="text-lg font-bold text-strong">
+              <p className="text-lg font-bold text-foreground">
                 {typeof value === "number" ? (value * 100).toFixed(1) + "%" : String(value)}
               </p>
             </div>

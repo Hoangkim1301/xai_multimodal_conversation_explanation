@@ -24,6 +24,11 @@ import { CheckIcon, CopyIcon, ImageIcon } from "lucide-react";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { cn } from "@/lib/utils";
 import { canPreload, hostOf } from "../utils/href";
+import { MermaidDiagram } from "./mermaid-diagram.aui";
+
+// Local edit: a fenced `mermaid` block renders as a diagram by default.
+const defaultComponentsByLanguage: MarkdownTextPrimitiveProps["componentsByLanguage"] =
+  { mermaid: { SyntaxHighlighter: MermaidDiagram } };
 
 type MarkdownTextProps = Partial<TextMessagePartProps> & {
   components?: Parameters<typeof memoizeMarkdownComponents>[0];
@@ -82,7 +87,9 @@ const MarkdownTextImpl: FC<MarkdownTextProps> = ({
         remarkPlugins={[remarkGfm]}
         className="aui-md"
         components={markdownComponents}
-        componentsByLanguage={stableComponentsByLanguage}
+        componentsByLanguage={
+          stableComponentsByLanguage ?? defaultComponentsByLanguage
+        }
         defer
       />
     </ImageOriginsContext.Provider>

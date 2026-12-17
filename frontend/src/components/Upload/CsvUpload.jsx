@@ -31,10 +31,10 @@ export default function CsvUpload({ csvFile, onCsvFileSelect }) {
 
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         Training Data (.csv)
       </p>
-      <p className="text-[11px] leading-tight text-faint">
+      <p className="text-[11px] leading-tight text-muted-foreground/70">
         Optionally upload the training CSV. It is used to prefill metadata and
         is persisted as training data for the model.
       </p>
@@ -52,7 +52,7 @@ export default function CsvUpload({ csvFile, onCsvFileSelect }) {
         {csvFile ? (
           <span className="font-medium text-green-700 dark:text-green-300">{csvFile.name}</span>
         ) : (
-          <span className="text-faint">Drop training CSV here or click to browse</span>
+          <span className="text-muted-foreground/70">Drop training CSV here or click to browse</span>
         )}
         <input
           ref={inputRef}

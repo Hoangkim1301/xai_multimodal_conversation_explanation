@@ -69,12 +69,12 @@ function UserMessage() {
 /** Chat area: welcome prompts when empty, the messages, and the composer pinned below. */
 export default function Thread({ suggestions, Composer }) {
   return (
-    <ThreadPrimitive.Root className="flex h-full flex-col bg-page">
+    <ThreadPrimitive.Root className="flex h-full flex-col bg-background">
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <AuiIf condition={(s) => s.thread.isEmpty}>
             <EmptyState className="m-auto max-w-2xl">
-              <EmptyStateGreeting className="text-strong">How can I help?</EmptyStateGreeting>
+              <EmptyStateGreeting className="text-foreground">How can I help?</EmptyStateGreeting>
               <Composer />
               <EmptyStateSuggestions>
                 {suggestions.map(({ text, prompt }, index) => (
@@ -104,7 +104,7 @@ export default function Thread({ suggestions, Composer }) {
           </AuiIf>
 
           <AuiIf condition={(s) => !s.thread.isEmpty}>
-            <ThreadPrimitive.ViewportFooter className="sticky bottom-0 z-10 mt-auto bg-page pb-4 pt-2">
+            <ThreadPrimitive.ViewportFooter className="sticky bottom-0 z-10 mt-auto bg-background pb-4 pt-2">
               <Composer />
             </ThreadPrimitive.ViewportFooter>
           </AuiIf>

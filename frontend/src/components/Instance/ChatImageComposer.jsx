@@ -40,7 +40,7 @@ function StagedAttachment({ DocumentChip }) {
       className={cn(field, "flex items-center gap-2 rounded-xl py-1.5 ps-1.5 pe-2.5")}
     >
       {attachment.type === "image" ? <ImageThumb /> : null}
-      <span className="max-w-40 truncate text-xs font-medium text-strong">
+      <span className="max-w-40 truncate text-xs font-medium text-foreground">
         <AttachmentPrimitive.Name />
       </span>
       <AttachmentPrimitive.Remove
@@ -77,7 +77,7 @@ export default function ChatImageComposer({ DocumentChip = null }) {
         <ComposerPrimitive.Input
           autoFocus
           placeholder="Ask about this model, or attach an image…"
-          className="placeholder:text-muted min-h-11 w-full resize-none bg-transparent px-3 py-2 text-[15px] text-strong outline-none"
+          className="placeholder:text-muted-foreground min-h-11 w-full resize-none bg-transparent px-3 py-2 text-[15px] text-foreground outline-none"
         />
         <div className="flex items-center justify-between">
           <ComposerPrimitive.AddAttachment
