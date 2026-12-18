@@ -114,7 +114,13 @@ def open_store(url: str, *, vector_size: int, embed_model: str) -> Any:
     from src.rag.plugins.pgstore import IndexProfileMismatch, PgChunkStore
 
     try:
-        return PgChunkStore.open(url, vector_size=vector_size, embed_model=embed_model)
+        return PgChunkStore.open(
+            url,
+            vector_size=vector_size,
+            embed_model=embed_model,
+            pool_size=settings.rag_db_pool_size,
+            max_overflow=settings.rag_db_max_overflow,
+        )
     except IndexProfileMismatch as exc:
         raise RagUnavailable(str(exc)) from exc
 

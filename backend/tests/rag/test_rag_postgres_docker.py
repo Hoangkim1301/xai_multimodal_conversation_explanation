@@ -207,7 +207,11 @@ def test_scope_filter_in_the_real_store_prevents_cross_model_leaks(
 
 
 def test_the_search_scope_is_the_turn_model_not_the_llm_argument(live_store, tmp_path, monkeypatch):
-    """Through the guard: an LLM-written model_id for another model is ignored on the real store."""
+    """Through the guard: uploads are global, so the agent finds the global document only.
+
+    An LLM-written model_id for another model is ignored, and a model-scoped document (an eval
+    scope, never searched by the agent) stays hidden even when it matches the query.
+    """
     from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
     from langgraph.prebuilt.tool_node import ToolCallRequest
     from src.agent import middleware as mw
@@ -217,7 +221,11 @@ def test_the_search_scope_is_the_turn_model_not_the_llm_argument(live_store, tmp
     secret = f"guard{uuid.uuid4().hex[:8]}"
     owner, other = f"owner-{secret}", f"other-{secret}"
     service.ingest_file(
-        _write_doc(tmp_path, "owner-only.md", f"Owner documents mention {secret}."),
+        _write_doc(tmp_path, "global-only.md", f"Global documents mention {secret}."),
+        Scope.global_only(),
+    )
+    service.ingest_file(
+        _write_doc(tmp_path, "model-only.md", f"Model documents mention {secret}."),
         Scope.for_model(owner),
     )
     monkeypatch.setattr(
@@ -245,7 +253,8 @@ def test_the_search_scope_is_the_turn_model_not_the_llm_argument(live_store, tmp
 
     result = XAIToolGuard().wrap_tool_call(request, run_tool)
 
-    assert "owner-only.md" in result.content
+    assert "global-only.md" in result.content
+    assert "model-only.md" not in result.content
     assert "mode: bm25" in result.content
 
 
@@ -337,9 +346,9 @@ def test_a_failed_replace_keeps_the_previous_copy_of_the_document(live_store, tm
             end=8,
         )
     ]
-    import psycopg
+    from sqlalchemy.exc import DBAPIError
 
-    with pytest.raises(psycopg.Error):  # wrong vector dimension: the insert itself fails
+    with pytest.raises(DBAPIError):  # wrong vector dimension: the insert itself fails
         store.replace_document(first.document_id, broken, [[0.1, 0.2]])
 
     after = {d.document_id: d.chunks for d in store.list_documents()}
