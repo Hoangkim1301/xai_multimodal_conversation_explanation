@@ -16,9 +16,11 @@ from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
 from langgraph.runtime import Runtime
 
+from src.agent.approvals import approval_middleware
 from src.agent.context import XAIContext, available_model_ids
 from src.agent.middleware import ToolSelectedEvents, TurnContext, XAIToolGuard, stream_writer
 from src.agent.model_routing import build_runtime_model_catalog
+from src.agent.plugins import unguarded_tool_names
 from src.agent.state import AgentState
 from src.agent.thread_context import get_active_image_instance_id
 from src.agent.tools.registry import LOADED_PLUGINS, TOOLS
@@ -83,7 +85,8 @@ def build_agent():
             *outer,
             TurnContext(plugins=LOADED_PLUGINS),
             *inner,
-            XAIToolGuard(),
+            *approval_middleware(LOADED_PLUGINS),
+            XAIToolGuard(unguarded_tool_names(LOADED_PLUGINS)),
             ToolSelectedEvents(),
         ],
         state_schema=AgentState,

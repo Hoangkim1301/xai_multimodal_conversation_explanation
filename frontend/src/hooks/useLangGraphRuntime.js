@@ -176,7 +176,9 @@ export function useXAIRuntime({ documentAdapter = null } = {}) {
       try {
         const state = await client.threads.getState(id);
         const messages = state?.values?.messages ?? [];
-        return { messages };
+        // Pending interrupts (tool approvals, L2T confirm) so a reloaded thread still asks.
+        const interrupts = (state?.tasks ?? []).flatMap((task) => task.interrupts ?? []);
+        return { messages, interrupts };
       } catch {
         return { messages: [] };
       }

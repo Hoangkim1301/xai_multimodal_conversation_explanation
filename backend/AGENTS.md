@@ -141,6 +141,13 @@ tools/
 - `load_skill(name)` is built by `build_load_skill_tool(skills)` in `loader.py` and appended by `registry.with_load_skill()` after the tools are known, so `requires_tools` can hide a skill (a flag or `DISABLED_TOOLS` removing its tool). It has no `tools/load_skill/` folder, so `discover_tools()` cannot register it twice. The description holds the index; the result is the body plus the folder path; an unknown name returns an error string. No skill available, or `load_skill` in `DISABLED_TOOLS`: no tool. The scan runs once at import; a new skill needs a restart. Tests: `tests/agent/skills/`.
 - The `generative-ui` skill is generated (`frontend/scripts/export-genui-catalog.mjs`): never edit its `SKILL.md`. Not validated in Python: formulas, unfilled placeholders, `repeat`. Details and open items: `docs/agents/genui.md`.
 
+### MCP client (`src/mcp_client/`, `MCP_ENABLED`, docs/adr/0012)
+
+- Tools of the MCP servers in `MCP_CONFIG` (absolute path, `{"mcpServers": {...}}` format; copy `mcp.example.json`). `langchain.mcp.MCPAdapter` (beta, needs `pip install -e "backend[mcp]"`) does the work; several servers get their name as tool-name prefix. No `${VAR}` expansion: FastMCP has none, so keep tokens in the git-ignored `mcp.json`.
+- Startup check lists tools in a private thread and loop (`MCP_CONNECT_TIMEOUT_S`); any failure is `PluginUnavailable`. Tools are async and connect per call; the adapter turns server errors into tool errors. Server elicitation is declined (no UI form). MCP output is untrusted text; not truncated.
+- The plugin is `unguarded=True`: `XAIToolGuard(unguarded_tool_names(plugins))` lets its tools through, beside `UNGUARDED_TOOLS`.
+- `MCP_APPROVE` (explicit agent-visible names, no `*`) fills `Plugin.approve`. `agent/approvals.py`: with `GUARD_TIER_MODE=local` a `HumanInTheLoopMiddleware` (approve/reject) pauses the call; otherwise (default `hosted`) `RefuseGatedTools` answers with a `not_executed` ToolMessage. The Slack gateway cannot answer interrupts.
+
 ## LLM Provider Pattern
 
 `create_llm()` in `llm_factory.py` builds the chat model. Only the OpenAI-compatible provider is supported. `TurnContext` (per request), `title.py` and `get_llm_opinion` call it; `build_agent()` itself passes a placeholder model that raises if invoked:

@@ -55,3 +55,7 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 **Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Phase 3 of ADR 0010; not built.
 
 **Artifact panel**: a side panel that previews files the coding agent wrote. Phase 4 of ADR 0010; not built. _Avoid_: calling a tool result or a spec an "artifact"; in code, `artifact` also means the UI-only part of a `ToolMessage`.
+
+**MCP server**: an external process or HTTP service that offers tools over the Model Context Protocol. Listed in `MCP_CONFIG`; its tools join the agent's tools by the MCP client plugin. Its tool output is untrusted text.
+
+**Approval**: the user's Allow/Deny for one gated tool call (`Plugin.approve`, `MCP_APPROVE`). Local deployments pause the run with an interrupt and the chat shows the buttons; hosted ones refuse the call. _Avoid_: "confirm" (the `L2T` guard's word for the same pause on `bash`).

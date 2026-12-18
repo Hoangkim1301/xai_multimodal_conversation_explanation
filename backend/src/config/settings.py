@@ -59,6 +59,14 @@ class Settings(BaseSettings):
     coding_command_timeout_s: float = Field(default=30.0, gt=0)
     # Model calls allowed in one coding turn (MAX_MODEL_CALLS applies when coding is off).
     coding_max_model_calls: int = Field(default=100, ge=1)
+    # MCP client plugin switch (docs/adr/0012). Off: src.mcp_client is never imported.
+    mcp_enabled: bool = False
+    # Absolute path of a JSON file in the {"mcpServers": {...}} format (see mcp.example.json).
+    mcp_config: str = ""
+    # Agent-visible tool names (comma separated) that pause for the user's approval before running.
+    mcp_approve: str = ""
+    # Seconds the startup check may take to connect to the servers and list their tools.
+    mcp_connect_timeout_s: float = Field(default=15.0, gt=0)
     # Guard layers for the ablation study, comma separated (for example "L1,L2"). Empty: none, and
     # src.guards is never imported (see agent/nodes.py).
     guard_layers: str = ""
