@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     guard_layers: str = ""
     # Generative UI switch (render_spec tool). Off: the tool is left out (docs/adr/0009, 0011).
     genui_enabled: bool = False
+    # Widget tools (build_widget, edit_widget): model-written HTML in a sandbox frame (ADR 0010).
+    genui_widgets_enabled: bool = False
     # Agent skills (docs/adr/0011). Extra skill roots, absolute paths separated by ; or , (for
     # example ~/.agents/skills). Empty: only the skills shipped in src/agent/skills.
     skills_dirs: str = ""

@@ -64,7 +64,7 @@ rag = [
 
 [tool.setuptools.package-data]
 # The genui catalog and the skills (<name>/SKILL.md next to src/agent/skills) ship in the wheel.
-"*" = ["catalog.json", "*/SKILL.md"]
+"*" = ["catalog.json", "*/SKILL.md", "rules.md"]
 
 [build-system]
 requires = ["setuptools>=68.0"]

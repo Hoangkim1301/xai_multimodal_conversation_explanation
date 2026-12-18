@@ -10,8 +10,8 @@
 | Phase | What | State |
 |---|---|---|
 | 1 | `render_spec` tool (`agent/tools/genui/`), the `generative-ui` skill, catalog, spec renderer, `ToolResult` component | built |
-| 2 | `SandboxFrame` (`frontend/src/genui/SandboxFrame.jsx`) with the isolation settings in `sandboxOptions.js` | built, no feature uses it yet |
-| 3 | Widget tools with a fresh-context writer (`build_widget`, `edit_widget`), `GENUI_WIDGETS_ENABLED` | not built (ADR 0010) |
+| 2 | `SandboxFrame` (`frontend/src/genui/SandboxFrame.jsx`) with the isolation settings in `sandboxOptions.js` | built; `WidgetCard` uses it |
+| 3 | Widget tools with a fresh-context writer (`build_widget`, `edit_widget`), `GENUI_WIDGETS_ENABLED` | built (ADR 0010 implementation note); no live-model run |
 | 4 | Artifact panel for coding mode | not built, needs its own ADR |
 
 ## How a turn works
@@ -32,6 +32,17 @@
    the tool's own result. The model must use it for XAI output and not retype numbers (faithfulness).
 6. A `Button` can send a follow-up with the built-in `sendMessage` action: it appends a user message, which starts a
    new run. `copyText` writes the clipboard. Both run only from a component event, never from a `watch`.
+
+## Widgets (phase 3)
+
+`agent/tools/widget/tool.py` (`ENABLED = genui_widgets_enabled()`, independent of `GENUI_ENABLED`). Each tool makes one
+`nostream` model call with `rules.md` (system prompt), the request and the tool results named in `source_call_ids`
+(read from the thread by `tool_call_id`, `*_b64` dropped, 12,000 characters each). The result is an HTML fragment (the frame
+wants a fragment, not a document): fences and `<html>/<head>/<body>` are stripped; over 200 KB or external resources
+(`<script src>`, `<link href>`, `@import`, `fetch`, `XMLHttpRequest`, `WebSocket`) return an error string. The model gets a
+short text; the artifact `{title, version, html, source_call_ids}` reaches `WidgetCard` like `render_spec`'s. `edit_widget` sends the
+latest HTML of that title plus the change and returns the whole new widget. Both are in `UNGUARDED_TOOLS`. `rules.md` is a plain
+file, not a skill. Generated files use LF (`.gitattributes`; `genui:check` also ignores CRLF).
 
 ## Changing the catalog (the contract)
 

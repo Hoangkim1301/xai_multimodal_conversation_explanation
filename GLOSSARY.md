@@ -52,6 +52,6 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Spec**: a flat JSON description of a screen built from catalog components, with state, bindings and actions, written by the agent as JSONL patches through `render_spec`.
 
-**Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Phase 3 of ADR 0010; not built.
+**Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Built by `build_widget` / `edit_widget` (ADR 0010, `GENUI_WIDGETS_ENABLED`).
 
 **Artifact panel**: a side panel that previews files the coding agent wrote. Phase 4 of ADR 0010; not built. _Avoid_: calling a tool result or a spec an "artifact"; in code, `artifact` also means the UI-only part of a `ToolMessage`.

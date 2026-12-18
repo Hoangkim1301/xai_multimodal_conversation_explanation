@@ -146,7 +146,7 @@ const files = [
 ];
 
 if (process.argv.includes("--check")) {
-  const stale = files.filter(([path, want]) => (existsSync(path) ? readFileSync(path, "utf8") : "") !== want);
+  const stale = files.filter(([path, want]) => (existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "") !== want);
   if (stale.length) {
     console.error(`${stale.map((f) => f[2]).join(" and ")} out of date: run \`npm run genui:export\`.`);
     process.exit(1);

@@ -141,6 +141,10 @@ tools/
 - `load_skill(name)` is built by `build_load_skill_tool(skills)` in `loader.py` and appended by `registry.with_load_skill()` after the tools are known, so `requires_tools` can hide a skill (a flag or `DISABLED_TOOLS` removing its tool). It has no `tools/load_skill/` folder, so `discover_tools()` cannot register it twice. The description holds the index; the result is the body plus the folder path; an unknown name returns an error string. No skill available, or `load_skill` in `DISABLED_TOOLS`: no tool. The scan runs once at import; a new skill needs a restart. Tests: `tests/agent/skills/`.
 - The `generative-ui` skill is generated (`frontend/scripts/export-genui-catalog.mjs`): never edit its `SKILL.md`. Not validated in Python: formulas, unfilled placeholders, `repeat`. Details and open items: `docs/agents/genui.md`.
 
+### Widget tools (`src/agent/tools/widget/`, `GENUI_WIDGETS_ENABLED`)
+
+- `build_widget(request, title, source_call_ids)` and `edit_widget(title, change)`: one `nostream` internal `create_llm()` call each, system prompt `rules.md`, returns `content_and_artifact` (short text, `{title, version, html, source_call_ids}`). Never raise. Both are in `UNGUARDED_TOOLS` (a test keeps the set equal). Tests mock `create_llm`: `tests/agent/tools/widget/`. Details: `docs/agents/genui.md`.
+
 ## LLM Provider Pattern
 
 `create_llm()` in `llm_factory.py` builds the chat model. Only the OpenAI-compatible provider is supported. `TurnContext` (per request), `title.py` and `get_llm_opinion` call it; `build_agent()` itself passes a placeholder model that raises if invoked:
