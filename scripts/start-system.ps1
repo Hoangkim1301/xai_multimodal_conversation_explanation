@@ -33,9 +33,9 @@ if (Test-Path $dotenvPath) {
     foreach ($line in Get-Content $dotenvPath) {
         if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
             $name = $Matches["name"]
-            # RAG_* (document RAG), CODING_* (coding tool), GENUI_* (generative UI) and SKILLS_* settings are
+            # RAG_* (document RAG), CODING_* (coding tool), GENUI_* (generative UI) SKILLS_* and SUBAGENTS_* settings are
             # read from .env too; the shell still wins.
-            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "SKILLS_*") -or $processEnvironment.Contains($name)) {
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "SKILLS_*" -and $name -notlike "SUBAGENTS_*") -or $processEnvironment.Contains($name)) {
                 continue
             }
 

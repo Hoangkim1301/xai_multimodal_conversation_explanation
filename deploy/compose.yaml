@@ -92,6 +92,8 @@ services:
       SKILLS_DIRS: ${SKILLS_DIRS:-}
       SKILLS_ALLOW: ${SKILLS_ALLOW:-}
       SKILLS_MAX_CHARS: ${SKILLS_MAX_CHARS:-40000}
+      SUBAGENTS_ENABLED: ${SUBAGENTS_ENABLED:-false}
+      SUBAGENTS_TIMEOUT_S: ${SUBAGENTS_TIMEOUT_S:-600}
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
     volumes:
       - simxai_uploads:/app/uploads

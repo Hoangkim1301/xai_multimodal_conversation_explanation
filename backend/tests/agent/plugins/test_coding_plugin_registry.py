@@ -45,8 +45,9 @@ def test_the_guard_exempts_the_coding_tool_name():
     from src.coding.plugin import TOOL_NAME
 
     assert TOOL_NAME in mw.UNGUARDED_TOOLS
-    # The render_spec, load_skill and widget names are pinned in tests/agent/tools and skills.
+    # The render_spec, load_skill, widget and task names are pinned in their own tests.
     expected = {TOOL_NAME, "render_spec", "load_skill", "build_widget", "edit_widget"}
+    expected |= {"task", "task_status"}
     assert expected == mw.UNGUARDED_TOOLS
 
 

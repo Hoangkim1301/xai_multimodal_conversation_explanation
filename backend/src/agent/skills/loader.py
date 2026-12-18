@@ -48,12 +48,14 @@ class Skill:
     requires_tools: tuple[str, ...] = ()
 
 
-def parse_skill(folder: Path, max_chars: int) -> Skill:
-    """Read ``folder/SKILL.md``. Raises ``SkillError`` when the folder cannot be offered."""
+def split_frontmatter(path: Path) -> tuple[dict, str]:
+    """Read a Markdown file with YAML frontmatter: ``(meta, body)``. Raises ``SkillError``.
+
+    Shared by ``SKILL.md`` and the subagent ``AGENT.md`` files (docs/adr/0015)."""
     try:
-        text = (folder / SKILL_FILE).read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
-        raise SkillError(f"cannot read {SKILL_FILE}: {exc}") from exc
+        raise SkillError(f"cannot read {path.name}: {exc}") from exc
     text = text.lstrip("\ufeff").replace("\r\n", "\n")
     match = re.match(r"---[ \t]*\n(.*?)\n---[ \t]*(?:\n|$)(.*)", text, re.DOTALL)
     if not match:
@@ -64,6 +66,12 @@ def parse_skill(folder: Path, max_chars: int) -> Skill:
         raise SkillError(f"invalid frontmatter: {exc}") from exc
     if not isinstance(meta, dict):
         raise SkillError("frontmatter is not a mapping")
+    return meta, match.group(2).strip()
+
+
+def parse_skill(folder: Path, max_chars: int) -> Skill:
+    """Read ``folder/SKILL.md``. Raises ``SkillError`` when the folder cannot be offered."""
+    meta, body = split_frontmatter(folder / SKILL_FILE)
     name = meta.get("name")
     if not isinstance(name, str) or not _NAME.match(name) or len(name) > _MAX_NAME_CHARS:
         raise SkillError(f"invalid name {name!r} (lowercase letters, digits and - only)")
@@ -77,7 +85,6 @@ def parse_skill(folder: Path, max_chars: int) -> Skill:
         requires = [requires]
     if not isinstance(requires, list) or not all(isinstance(item, str) for item in requires):
         raise SkillError("requires_tools must be a list of tool names")
-    body = match.group(2).strip()
     if not body:
         raise SkillError("empty body")
     if len(body) > max_chars:
