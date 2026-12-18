@@ -15,7 +15,7 @@ from types import ModuleType
 from langchain_core.tools import BaseTool
 
 from src.agent.plugins import Plugin, load_plugins
-from src.config.runtime_config import coding_enabled, rag_enabled
+from src.config.runtime_config import coding_enabled, genui_enabled, rag_enabled
 from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -86,6 +86,7 @@ def collect_tools(
 PLUGINS = {
     "rag": ("src.rag.plugin", rag_enabled()),
     "coding": ("src.coding.plugin", coding_enabled()),
+    "genui": ("src.genui.plugin", genui_enabled()),
 }
 LOADED_PLUGINS: list[Plugin] = load_plugins(PLUGINS)
 

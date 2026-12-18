@@ -50,12 +50,24 @@ xai = [
 
 rag = [
     # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.
-    # The store is plain psycopg (ticket #258); langchain-postgres is no longer a dependency.
+    # The store is SQLAlchemy Core (sync engine, pooled) on the psycopg 3 driver (ticket #258);
+    # langchain-postgres is no longer a dependency.
     "langchain-text-splitters>=1.2,<2",
+    "sqlalchemy>=2.0,<3",
     "psycopg[binary]>=3.2",
     # PDF text layer (RAG_PARSER=pdfplumber) and page rendering for the VLM parser.
     "pdfplumber>=0.11",
 ]
+
+genui = [
+    # Generative UI plugin (GENUI_ENABLED, docs/adr/0009): spec validation and JSONL patches.
+    "jsonschema>=4.0",
+    "jsonpatch>=1.33",
+]
+
+[tool.setuptools.package-data]
+# The catalog exported by the frontend (npm run genui:export) ships with the genui plugin.
+"*" = ["catalog.json"]
 
 [build-system]
 requires = ["setuptools>=68.0"]

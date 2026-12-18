@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     # Guard layers for the ablation study, comma separated (for example "L1,L2"). Empty: none, and
     # src.guards is never imported (see agent/nodes.py).
     guard_layers: str = ""
+    # Generative UI plugin switch (render_spec). Off: src.genui is never imported (docs/adr/0009).
+    genui_enabled: bool = False
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.
@@ -115,6 +117,9 @@ class Settings(BaseSettings):
     # Upload routes (src/rag/api.py): largest accepted file, and concurrent ingest jobs.
     rag_max_upload_mb: int = 50
     rag_ingest_workers: int = 1
+    # Pooled Postgres connections per process (FastAPI and LangGraph each keep their own pool).
+    rag_db_pool_size: int = Field(default=5, ge=1)
+    rag_db_max_overflow: int = Field(default=5, ge=0)
 
     @property
     def effective_agent_model(self) -> str:

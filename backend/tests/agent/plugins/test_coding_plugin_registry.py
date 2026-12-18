@@ -41,10 +41,12 @@ def test_importing_the_agent_does_not_import_coding():
     assert result.returncode == 0, result.stderr[-500:]
 
 
-def test_the_guard_exempts_exactly_the_coding_tool_name():
+def test_the_guard_exempts_the_coding_tool_name():
     from src.coding.plugin import TOOL_NAME
 
-    assert {TOOL_NAME} == mw.UNGUARDED_TOOLS
+    assert TOOL_NAME in mw.UNGUARDED_TOOLS
+    # The generative UI plugin's names are pinned in tests/genui/test_plugin_registry.py.
+    assert {TOOL_NAME, "render_spec", "read_ui_guide"} == mw.UNGUARDED_TOOLS
 
 
 def _turn_with(ai_messages: int) -> dict:

@@ -62,6 +62,11 @@ def rag_enabled() -> bool:
     return settings.rag_enabled
 
 
+def genui_enabled() -> bool:
+    """Whether the generative UI plugin is on (``GENUI_ENABLED``, default false)."""
+    return settings.genui_enabled
+
+
 def guard_layers() -> list[str]:
     """Guard layers that are on (``GUARD_LAYERS``, comma separated, default none)."""
     return [name.strip().upper() for name in settings.guard_layers.split(",") if name.strip()]
