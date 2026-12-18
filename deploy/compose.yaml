@@ -92,6 +92,9 @@ services:
       MEMORY_ENABLED: ${MEMORY_ENABLED:-false}
       MEMORY_DIR: ${MEMORY_DIR:-/app/memories}
       MEMORY_SCOPE: ${MEMORY_SCOPE:-global}
+      MCP_ENABLED: ${MCP_ENABLED:-false}
+      MCP_CONFIG: /app/mcp.json
+      MCP_APPROVE: ${MCP_APPROVE:-}
       SKILLS_DIRS: ${SKILLS_DIRS:-}
       SKILLS_ALLOW: ${SKILLS_ALLOW:-}
       SKILLS_MAX_CHARS: ${SKILLS_MAX_CHARS:-40000}
@@ -102,6 +105,8 @@ services:
       - simxai_uploads:/app/uploads
       - simxai_langgraph:/app/.langgraph_api
       - simxai_memories:/app/memories
+      # MCP servers (MCP_ENABLED=true): host path of the config file; unset mounts nothing useful.
+      - ${MCP_CONFIG_FILE:-/dev/null}:/app/mcp.json:ro
     ports:
       - "${AGENT_BIND:-127.0.0.1}:${AGENT_PORT:-8123}:8123"
     restart: unless-stopped

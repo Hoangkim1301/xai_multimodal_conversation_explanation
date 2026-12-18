@@ -27,6 +27,7 @@ from src.agent.skills import (
 )
 from src.config.runtime_config import (
     coding_enabled,
+    mcp_enabled,
     memory_enabled,
     rag_enabled,
     subagents_enabled,
@@ -123,6 +124,7 @@ PLUGINS = {
     "coding": ("src.coding.plugin", coding_enabled()),
     "subagents": ("src.subagents.plugin", subagents_enabled()),
     "memory": ("src.memory.plugin", memory_enabled()),
+    "mcp": ("src.mcp_client.plugin", mcp_enabled()),
 }
 LOADED_PLUGINS: list[Plugin] = load_plugins(PLUGINS)
 

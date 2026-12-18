@@ -150,6 +150,12 @@ tools/
 ### Widget tools (`src/agent/tools/widget/`, `GENUI_WIDGETS_ENABLED`)
 
 - `build_widget(request, title, source_call_ids)` and `edit_widget(title, change)`: one `nostream` internal `create_llm()` call each, system prompt `rules.md`, returns `content_and_artifact` (short text, `{title, version, html, source_call_ids}`). Never raise. Both are in `UNGUARDED_TOOLS` (a test keeps the set equal). Tests mock `create_llm`: `tests/agent/tools/widget/`. Details: `docs/agents/genui.md`.
+### MCP client (`src/mcp_client/`, `MCP_ENABLED`, docs/adr/0012)
+
+- Tools of the MCP servers in `MCP_CONFIG` (absolute path, `{"mcpServers": {...}}` format; copy `mcp.example.json`). `langchain.mcp.MCPAdapter` (beta, needs `pip install -e "backend[mcp]"`) does the work; several servers get their name as tool-name prefix. No `${VAR}` expansion: FastMCP has none, so keep tokens in the git-ignored `mcp.json`.
+- Startup check lists tools in a private thread and loop (`MCP_CONNECT_TIMEOUT_S`); any failure is `PluginUnavailable`. Tools are async and connect per call; the adapter turns server errors into tool errors. Server elicitation is declined (no UI form). MCP output is untrusted text; not truncated.
+- The plugin is `unguarded=True`: `XAIToolGuard(unguarded_tool_names(plugins))` lets its tools through, beside `UNGUARDED_TOOLS`.
+- `MCP_APPROVE` (explicit agent-visible names, no `*`) fills `Plugin.approve`. `agent/approvals.py`: with `GUARD_TIER_MODE=local` a `HumanInTheLoopMiddleware` (approve/reject) pauses the call; otherwise (default `hosted`) `RefuseGatedTools` answers with a `not_executed` ToolMessage. The Slack gateway cannot answer interrupts.
 
 ## LLM Provider Pattern
 

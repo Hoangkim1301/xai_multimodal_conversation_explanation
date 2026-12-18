@@ -336,6 +336,12 @@ The model upload modal supports optional CSV training-data upload:
   attachment cannot be safely removed.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
 
+### Interrupts and tool approvals (docs/adr/0012)
+
+- `useXAIRuntime` `load` returns `interrupts` from `state.tasks`; `unstable_createLangGraphStream` already forwards `config.command`, so resumes work through our stream wrapper.
+- A `HumanInTheLoopMiddleware` review (MCP tools in `MCP_APPROVE`) arrives as `part.approval` on the tool-call part; `ToolCall` in `AssistantMessage.jsx` shows Allow/Deny via `part.respondToApproval`. Our own `ToolCall` replaces the stock `ToolFallback`, so approvals must be rendered there.
+- `InterruptPrompt.jsx` answers only the L2T bash confirm (`{type: "approval_request"}`, resume `{decision}`); other interrupts (MCP elicitation) are not shown, the backend declines elicitation.
+
 ### Generative UI (`src/genui/`, backend tool `render_spec`, `GENUI_ENABLED`)
 
 - `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/agent/tools/genui/catalog.json` and `backend/src/agent/skills/generative-ui/SKILL.md` (the guide, loaded by the agent with `load_skill`); `npm run genui:check` and `tests/genui/specState.test.js` fail when they are stale. Keep `catalog.js` free of JSX (Node imports it).

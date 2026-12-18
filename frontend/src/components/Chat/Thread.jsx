@@ -1,5 +1,6 @@
 import { AuiIf, MessagePrimitive, ThreadPrimitive, useAui, useAuiState } from "@assistant-ui/react";
 import AssistantMessage, { BranchPicker } from "./AssistantMessage";
+import InterruptPrompt from "./InterruptPrompt";
 import RunningIndicator from "./RunningIndicator";
 import {
   EmptyState,
@@ -102,6 +103,7 @@ export default function Thread({ suggestions, Composer }) {
           <AuiIf condition={(s) => s.thread.isRunning}>
             <RunningIndicator />
           </AuiIf>
+          <InterruptPrompt />
 
           <AuiIf condition={(s) => !s.thread.isEmpty}>
             <ThreadPrimitive.ViewportFooter className="sticky bottom-0 z-10 mt-auto bg-background pb-4 pt-2">

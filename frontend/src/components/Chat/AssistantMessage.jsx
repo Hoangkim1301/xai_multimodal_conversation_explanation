@@ -15,12 +15,13 @@ import {
 } from "../assistant-ui/elements/reasoning";
 import { Reasoning, ReasoningRoot } from "../assistant-ui/elements/reasoning.aui";
 import { ToolCall as ToolCallTrace } from "../assistant-ui/elements/tool-call";
-import { ghostButton } from "../assistant-ui/elements/surfaces";
+import { ghostButton, inkButton } from "../assistant-ui/elements/surfaces";
 import { cn } from "@/lib/utils";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
 import { getSelectedLlm, subscribeToSelectedLlm } from "../../lib/selectedLlm";
 import { fetchLlmName } from "../../services/api";
 import { formatDuration } from "../../utils/formatDuration";
+import { isPendingApproval } from "../../utils/approvals";
 import { StreamedText } from "../assistant-ui/elements/streamed-text";
 
 function parseToolResult(result) {
@@ -59,6 +60,17 @@ function ToolCall({ part }) {
         </p>
       ) : null}
       {card}
+      {isPendingApproval(part.approval) ? (
+        <div role="group" aria-label={`Approve ${toolName}`} className="flex items-center gap-2 text-sm">
+          <span>{part.approval.prompt ?? `Allow ${toolName}?`}</span>
+          <button type="button" className={cn(inkButton, "rounded-full px-3 py-1")} onClick={() => part.respondToApproval({ approved: true })}>
+            Allow
+          </button>
+          <button type="button" className={cn(ghostButton, "px-3 py-1")} onClick={() => part.respondToApproval({ approved: false })}>
+            Deny
+          </button>
+        </div>
+      ) : null}
       <ToolCallTrace
         label={toolName}
         activeLabel={toolName}

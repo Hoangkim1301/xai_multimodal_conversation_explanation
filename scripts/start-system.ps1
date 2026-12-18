@@ -39,6 +39,9 @@ if (Test-Path $dotenvPath) {
             # RAG_* (document RAG), CODING_* (coding tool), GENUI_* (generative UI), MEMORY_* and SKILLS_* settings are
             # read from .env too; the shell still wins.
             if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "MEMORY_*" -and $name -notlike "SKILLS_*") -or $processEnvironment.Contains($name)) {
+            # RAG_* (document RAG), CODING_* (coding tool), GENUI_* (generative UI), SKILLS_*, MCP_* and GUARD_TIER_MODE settings are
+            # read from .env too; the shell still wins.
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "SKILLS_*" -and $name -notlike "MCP_*" -and $name -ne "GUARD_TIER_MODE") -or $processEnvironment.Contains($name)) {
                 continue
             }
 
@@ -70,6 +73,21 @@ if ($codingEnabled -and -not $slackDisabled) {
     Write-Host "CODING_ENABLED=true cannot run together with the Slack gateway." -ForegroundColor Red
     Write-Host "Change one variable in .env: SLACK_GATEWAY_ENABLED=false (keep coding), or CODING_ENABLED=false (keep Slack)." -ForegroundColor Red
     exit 1
+}
+
+# MCP client (MCP_ENABLED in .env). A stdio server runs a command on this machine, so with one in
+# the config the Slack gateway must be off, as for coding mode.
+$mcpFlag = [Environment]::GetEnvironmentVariable("MCP_ENABLED", "Process")
+$mcpConfigPath = [Environment]::GetEnvironmentVariable("MCP_CONFIG", "Process")
+if ([bool]$mcpFlag -and ($mcpFlag.Trim().ToLower() -in @("true", "1", "yes", "on")) -and -not $slackDisabled `
+        -and $mcpConfigPath -and (Test-Path $mcpConfigPath)) {
+    $mcpServers = (Get-Content $mcpConfigPath -Raw | ConvertFrom-Json).mcpServers
+    $hasStdio = @($mcpServers.PSObject.Properties | Where-Object { $_.Value.command }).Count -gt 0
+    if ($hasStdio) {
+        Write-Host "MCP_ENABLED=true with stdio servers cannot run together with the Slack gateway." -ForegroundColor Red
+        Write-Host "Change one variable in .env: SLACK_GATEWAY_ENABLED=false, or MCP_ENABLED=false." -ForegroundColor Red
+        exit 1
+    }
 }
 
 $environmentParameters = @{

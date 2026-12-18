@@ -60,3 +60,6 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Agent type**: a `backend/src/agent/subagents/<name>/AGENT.md` folder (prompt, tool names or globs, model-call cap) that `task` can start. Shipped: `research`, `general`.
 **Memory**: notes the agent keeps in files under `/memories` with the `memory` tool (`MEMORY_ENABLED`), read back in later chats. Global scope is shared by all chats. _Avoid_: "memory" for the chat history or the LangGraph checkpoint.
+**MCP server**: an external process or HTTP service that offers tools over the Model Context Protocol. Listed in `MCP_CONFIG`; its tools join the agent's tools by the MCP client plugin. Its tool output is untrusted text.
+
+**Approval**: the user's Allow/Deny for one gated tool call (`Plugin.approve`, `MCP_APPROVE`). Local deployments pause the run with an interrupt and the chat shows the buttons; hosted ones refuse the call. _Avoid_: "confirm" (the `L2T` guard's word for the same pause on `bash`).

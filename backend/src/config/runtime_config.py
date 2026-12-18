@@ -92,6 +92,11 @@ def memory_enabled() -> bool:
     return settings.memory_enabled
 
 
+def mcp_enabled() -> bool:
+    """Whether the MCP client plugin is on (``MCP_ENABLED``, default false)."""
+    return settings.mcp_enabled
+
+
 def normalize_provider(value: str) -> str:
     """Return the canonical provider name or raise ``ValueError``."""
     cleaned = (value or "").strip().lower()

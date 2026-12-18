@@ -9,7 +9,7 @@ its own reply.
 import asyncio
 import json
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, hook_config
@@ -324,7 +324,12 @@ class XAIToolGuard(AgentMiddleware):
     Checks, in order: model conflict or unknown model, missing image attachment
     for image tools, argument validation. Valid calls get the resolved model_id
     and the attached image instance, then run through the normal tool handler.
+    ``unguarded`` adds tool names (of plugins marked ``unguarded``) to ``UNGUARDED_TOOLS``.
     """
+
+    def __init__(self, unguarded: Iterable[str] = ()) -> None:
+        super().__init__()
+        self.unguarded = UNGUARDED_TOOLS | frozenset(unguarded)
 
     def _prepare(self, request: ToolCallRequest):
         """Return a refusal ToolMessage, or the request to run and the chosen model_id."""
@@ -334,7 +339,7 @@ class XAIToolGuard(AgentMiddleware):
         active_image_id = request.state.get("active_image_id")
         writer = stream_writer()
 
-        if name in UNGUARDED_TOOLS:
+        if name in self.unguarded:
             writer(
                 {
                     "ns": "step",

@@ -51,6 +51,11 @@ xai = [
     "preshed<3.0.14",
 ]
 
+mcp = [
+    # MCP client plugin (MCP_ENABLED, docs/adr/0012): langchain.mcp.MCPAdapter is beta in 1.7.
+    "langchain>=1.7,<2",
+    "fastmcp>=4.2,<5",
+]
 rag = [
     # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.
     # The store is SQLAlchemy Core (sync engine, pooled) on the psycopg 3 driver (ticket #258);
