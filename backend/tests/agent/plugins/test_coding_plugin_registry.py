@@ -46,7 +46,7 @@ def test_the_guard_exempts_the_coding_tool_name():
 
     assert TOOL_NAME in mw.UNGUARDED_TOOLS
     # The render_spec and load_skill names are pinned in tests/agent/tools/genui and skills.
-    assert {TOOL_NAME, "render_spec", "load_skill"} == mw.UNGUARDED_TOOLS
+    assert {TOOL_NAME, "render_spec", "load_skill", "memory"} == mw.UNGUARDED_TOOLS
 
 
 def _turn_with(ai_messages: int) -> dict:

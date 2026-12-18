@@ -64,6 +64,15 @@ class Settings(BaseSettings):
     guard_layers: str = ""
     # Generative UI switch (render_spec tool). Off: the tool is left out (docs/adr/0009, 0011).
     genui_enabled: bool = False
+    # Memory plugin switch (memory tool, docs/adr/0014). Off: src.memory is never imported.
+    memory_enabled: bool = False
+    # Absolute folder for memory files. Required when memory is on.
+    memory_dir: str = ""
+    # global: one memory shared by all chats (long-term). thread: one folder per chat thread.
+    memory_scope: str = "global"
+    # Longest text one write may carry (characters) and longest view result before it is cut.
+    memory_max_file_chars: int = Field(default=20000, ge=1)
+    memory_max_view_chars: int = Field(default=16000, ge=1)
     # Agent skills (docs/adr/0011). Extra skill roots, absolute paths separated by ; or , (for
     # example ~/.agents/skills). Empty: only the skills shipped in src/agent/skills.
     skills_dirs: str = ""

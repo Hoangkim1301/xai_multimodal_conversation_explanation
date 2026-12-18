@@ -55,3 +55,5 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 **Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Phase 3 of ADR 0010; not built.
 
 **Artifact panel**: a side panel that previews files the coding agent wrote. Phase 4 of ADR 0010; not built. _Avoid_: calling a tool result or a spec an "artifact"; in code, `artifact` also means the UI-only part of a `ToolMessage`.
+
+**Memory**: notes the agent keeps in files under `/memories` with the `memory` tool (`MEMORY_ENABLED`), read back in later chats. Global scope is shared by all chats. _Avoid_: "memory" for the chat history or the LangGraph checkpoint.
