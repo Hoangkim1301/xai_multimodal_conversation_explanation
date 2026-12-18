@@ -5,7 +5,7 @@ export default function RunningIndicator() {
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
-          className="h-1.5 w-1.5 rounded-full bg-faint motion-safe:animate-bounce"
+          className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 motion-safe:animate-bounce"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}

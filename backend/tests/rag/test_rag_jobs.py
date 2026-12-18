@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from rag_fakes import FakeEmbedder, InMemoryStore
 from src.config.settings import settings
-from src.models import loader
 from src.rag import jobs, service
 from src.rag.api import router
 from src.rag.core.ingest import IngestCancelled, IngestResult
@@ -61,11 +60,11 @@ def _wait_for(client, job_id, statuses, timeout_s=10.0):
         time.sleep(0.02)
 
 
-def _upload(client, name="notes.md", content=MD, scope="global", confirm=False):
+def _upload(client, name="notes.md", content=MD, confirm=False):
     return client.post(
         "/rag/uploads",
         files={"file": (name, content, "application/octet-stream")},
-        data={"scope": scope, "confirm": "true" if confirm else "false"},
+        data={"confirm": "true" if confirm else "false"},
     )
 
 
@@ -263,20 +262,36 @@ def test_empty_upload_is_422(client):
     assert _upload(client, content=b"").status_code == 422
 
 
-def test_unknown_model_scope_is_422(client, monkeypatch):
-    monkeypatch.setattr(loader, "get_by_id", lambda model_id: None)
+def test_every_upload_is_global_even_if_a_scope_field_is_sent(client, fake_runtime):
+    job = client.post(
+        "/rag/uploads",
+        files={"file": ("notes.md", MD, "application/octet-stream")},
+        data={"scope": "model-a", "confirm": "true"},
+    ).json()
 
-    assert _upload(client, scope="no-such-model").status_code == 422
-
-
-def test_model_scope_is_accepted_for_a_known_model(client, fake_runtime, monkeypatch):
-    monkeypatch.setattr(loader, "get_by_id", lambda model_id: object())
-
-    job = _upload(client, scope="model-a", confirm=True).json()
-
-    assert job["scope"] == "model-a"
+    assert job["scope"] == "global"
     _wait_for(client, job["job_id"], {"done"})
-    assert client.get("/rag/documents").json()["documents"][0]["scope"] == "model-a"
+    assert client.get("/rag/documents").json()["documents"][0]["scope"] == "global"
+
+
+def test_documents_list_shows_only_global_documents(client, fake_runtime):
+    from src.rag.core.ingest import ingest_bytes
+    from src.rag.core.types import Scope
+
+    ingest_bytes(
+        source="eval.md",
+        content=MD,
+        scope=Scope.for_model("eval-vlm-structure"),
+        chunker=FixedChunker(chunk_size=20, chunk_overlap=0),
+        embedder=FakeEmbedder(),
+        store=fake_runtime,
+    )
+    job = _upload(client, name="shap.md", confirm=True).json()
+    _wait_for(client, job["job_id"], {"done"})
+
+    names = [d["name"] for d in client.get("/rag/documents").json()["documents"]]
+
+    assert names == ["shap.md"]
 
 
 def test_delete_document_removes_it_and_unknown_is_404(client, fake_runtime):

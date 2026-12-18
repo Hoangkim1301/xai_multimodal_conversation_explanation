@@ -109,7 +109,7 @@ FUNCTION_SPECS: dict[str, FunctionSpec] = {
                 description="Expected predicted label (inferred if not provided)",
             ),
         ],
-        returns="Dict with predicted_label, feature_importances, top_positive, top_negative, plot_json.",
+        returns="Dict with predicted_label, feature_importances, top_positive, top_negative.",
     ),
     "get_global_explanation": FunctionSpec(
         name="get_global_explanation",

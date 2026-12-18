@@ -87,6 +87,7 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL}
       LLM_API_KEY: ${LLM_API_KEY:-}
       UPLOAD_DIR: /app/uploads
+      GENUI_ENABLED: ${GENUI_ENABLED:-false}
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
     volumes:
       - simxai_uploads:/app/uploads

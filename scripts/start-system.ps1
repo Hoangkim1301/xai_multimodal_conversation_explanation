@@ -33,9 +33,9 @@ if (Test-Path $dotenvPath) {
     foreach ($line in Get-Content $dotenvPath) {
         if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
             $name = $Matches["name"]
-            # RAG_* (document RAG) and CODING_* (coding tool) settings are read from .env too; the
-            # shell still wins.
-            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*") -or $processEnvironment.Contains($name)) {
+            # RAG_* (document RAG), CODING_* (coding tool) and GENUI_* (generative UI) settings are
+            # read from .env too; the shell still wins.
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*") -or $processEnvironment.Contains($name)) {
                 continue
             }
 
@@ -165,7 +165,8 @@ if (Test-Path '$venvActivatePath') {
 else {
     Write-Warning 'No .venv found; starting LangGraph Server with the current Python environment'
 }
-langgraph dev --no-browser --port 8123
+`$env:PYTHONUTF8 = '1'
+langgraph dev --no-browser --no-reload --port 8123
 "@
 
 $langgraphArgs = @(

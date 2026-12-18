@@ -130,21 +130,21 @@ export default function App() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime} config={config}>
-      <div className="flex h-screen overflow-hidden bg-canvas">
+      <div className="flex h-screen overflow-hidden bg-muted">
         {/* ── Left Sidebar: Conversations ── */}
-        <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-surface dark:border-gray-800">
+        <aside className="w-60 shrink-0 flex flex-col border-r border-gray-200 bg-card dark:border-gray-800">
           {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-line-soft p-4">
+          <div className="flex items-start justify-between gap-3 border-b border-border/50 p-4">
             <div>
-              <h1 className="text-sm font-bold text-strong">XAI Agent</h1>
-              <p className="text-xs text-faint">Conversational Explainability</p>
+              <h1 className="text-sm font-bold text-foreground">XAI Agent</h1>
+              <p className="text-xs text-muted-foreground/70">Conversational Explainability</p>
             </div>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               aria-pressed={theme === "dark"}
-              className="rounded-md p-1.5 text-muted transition-colors hover:bg-subtle hover:text-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-gray-200"
+              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-gray-200"
             >
               <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
             </button>
@@ -156,10 +156,10 @@ export default function App() {
           </div>
 
           {/* Models button at the bottom */}
-          <div className="space-y-2 border-t border-line-soft p-3">
+          <div className="space-y-2 border-t border-border/50 p-3">
             <LlmSwitcher onStatusChange={setLlmStatus} />
             {canToggleThinking && (
-              <label className="mb-3 flex cursor-pointer items-center justify-between gap-2 px-1 text-sm text-body">
+              <label className="mb-3 flex cursor-pointer items-center justify-between gap-2 px-1 text-sm text-foreground">
                 Thinking mode
                 <input
                   type="checkbox"
@@ -176,20 +176,20 @@ export default function App() {
             )}
             <button
               onClick={() => setModelPanelOpen(true)}
-              className="w-full rounded-lg bg-subtle py-2 text-xs font-medium text-soft transition-colors hover:bg-track"
+              className="w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
             >
               ⚙ Models
             </button>
             <button
               onClick={() => setLlmDialogOpen(true)}
-              className="w-full rounded-lg bg-subtle py-2 text-xs font-medium text-soft transition-colors hover:bg-track"
+              className="w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
             >
               ⚙ LLM connection
             </button>
             {SCENARIO_GEN_ENABLED && (
               <button
                 onClick={() => setScenarioGenOpen((open) => !open)}
-                className="w-full rounded-lg bg-subtle py-2 text-xs font-medium text-soft transition-colors hover:bg-track"
+                className="w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
               >
                 ⚙ Scenario generator
               </button>
@@ -202,7 +202,7 @@ export default function App() {
           {llmBusy && (
             <div
               role="status"
-              className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-body backdrop-blur-xs dark:bg-gray-950/80"
+              className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-foreground backdrop-blur-xs dark:bg-gray-950/80"
             >
               Switching language model… chat is unavailable until it has loaded.
             </div>
@@ -225,13 +225,13 @@ export default function App() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
           onClick={(e) => { if (e.target === e.currentTarget) setModelPanelOpen(false); }}
         >
-          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-xl bg-surface shadow-xl">
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-xl bg-card shadow-xl">
             {/* Modal header */}
-            <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
-              <h2 className="text-sm font-bold text-strong">Models</h2>
+            <div className="flex items-center justify-between border-b border-border/50 px-5 py-4">
+              <h2 className="text-sm font-bold text-foreground">Models</h2>
               <button
                 onClick={() => setModelPanelOpen(false)}
-                className="text-lg leading-none text-faint hover:text-gray-600 dark:hover:text-gray-200"
+                className="text-lg leading-none text-muted-foreground/70 hover:text-gray-600 dark:hover:text-gray-200"
                 aria-label="Close"
               >
                 ×
@@ -242,10 +242,10 @@ export default function App() {
             <div className="overflow-y-auto p-5 space-y-5">
               <section className="space-y-3">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     {isImageModel ? "Upload image model (.pt)" : "Upload model (.pkl)"}
                   </p>
-                  <p className="text-[11px] leading-4 text-faint">
+                  <p className="text-[11px] leading-4 text-muted-foreground/70">
                     {isImageModel
                       ? "Image models use a smaller metadata card and skip training CSV fields."
                       : "Tabular and text models can import features from CSV and edit metadata below."}
@@ -264,7 +264,7 @@ export default function App() {
               </section>
 
               <section className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Uploaded models
                 </p>
                 <ModelList refreshTrigger={modelRefresh} />
@@ -272,7 +272,7 @@ export default function App() {
 
               {ragModule && (
                 <section className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Documents
                   </p>
                   <ragModule.RagLibraryPanel />

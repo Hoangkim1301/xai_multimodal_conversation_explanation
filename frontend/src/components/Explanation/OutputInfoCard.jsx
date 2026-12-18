@@ -7,9 +7,9 @@ const OutputInfoCardToolUI = {
 
     if (!result) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded-sm bg-track" />
-          <div className="h-12 rounded-sm bg-track" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-border p-4">
+          <div className="h-3 w-1/4 rounded-sm bg-border" />
+          <div className="h-12 rounded-sm bg-border" />
         </div>
       );
     }
@@ -23,19 +23,19 @@ const OutputInfoCardToolUI = {
     }
 
     return (
-      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Output Information
         </p>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div>
-            <span className="text-faint">Model type</span>
-            <p className="font-medium text-body">{result.model_type || "—"}</p>
+            <span className="text-muted-foreground/70">Model type</span>
+            <p className="font-medium text-foreground">{result.model_type || "—"}</p>
           </div>
           <div>
-            <span className="text-faint">Probabilities</span>
-            <p className="font-medium text-body">
+            <span className="text-muted-foreground/70">Probabilities</span>
+            <p className="font-medium text-foreground">
               {result.has_probabilities ? "Available" : "Not available"}
             </p>
           </div>
@@ -43,15 +43,15 @@ const OutputInfoCardToolUI = {
 
         {result.classes?.length > 0 && (
           <div className="text-xs">
-            <span className="text-faint">Output classes: </span>
-            <span className="font-medium text-body">
+            <span className="text-muted-foreground/70">Output classes: </span>
+            <span className="font-medium text-foreground">
               {result.classes.join(", ")}
             </span>
           </div>
         )}
 
         {result.output_description && (
-          <div className="border-t border-line-soft pt-2 text-xs text-muted">
+          <div className="border-t border-border/50 pt-2 text-xs text-muted-foreground">
             {result.output_description}
           </div>
         )}

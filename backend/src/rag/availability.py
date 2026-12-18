@@ -47,9 +47,11 @@ def invalidate() -> None:
 
 def _count_documents() -> int:
     from src.rag import service  # lazy: the gate module itself stays free of the store
+    from src.rag.core.types import GLOBAL_LABEL
 
     try:
-        return len(service.list_documents())
+        # Only the documents the agent can search (global); eval scopes are not searched.
+        return sum(1 for doc in service.list_documents() if doc.scope == GLOBAL_LABEL)
     except Exception:  # fail-soft: no store means no document tools or prompt text this call
         logger.warning(
             "Could not count indexed documents; document search is left out.", exc_info=True

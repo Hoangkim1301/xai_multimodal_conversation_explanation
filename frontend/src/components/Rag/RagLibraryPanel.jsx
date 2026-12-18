@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteRagDocument, listModels, listRagDocuments } from "../../services/api.js";
+import { deleteRagDocument, listRagDocuments } from "../../services/api.js";
 import { DOCUMENT_ACCEPT } from "./documentAttachmentAdapter.js";
 import {
   cancelRagIndexing,
@@ -12,7 +12,7 @@ import { describeRagJob } from "./ragJobText.js";
 import { useRagJobs } from "./useRagJobs.js";
 
 const BUTTON_CLASS =
-  "rounded-sm border border-line px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40 dark:hover:border-blue-500 dark:hover:text-blue-400";
+  "rounded-sm border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40 dark:hover:border-blue-500 dark:hover:text-blue-400";
 
 function JobRow({ job }) {
   const [busy, setBusy] = useState(false);
@@ -32,10 +32,10 @@ function JobRow({ job }) {
   }
 
   return (
-    <div className="rounded-lg border border-line bg-surface p-2 text-xs">
+    <div className="rounded-lg border border-border bg-card p-2 text-xs">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-strong">{job.name}</p>
+          <p className="truncate font-semibold text-foreground">{job.name}</p>
           <p
             className={`truncate ${job.status === "failed" || error ? "text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}
           >
@@ -67,14 +67,12 @@ function JobRow({ job }) {
 }
 
 /**
- * Library section of the Models dialog (RAG on only): upload with scope and estimate, the jobs
+ * Library section of the Models dialog (RAG on only): upload and estimate, the jobs
  * in progress, and the indexed documents with delete. Chat uploads show up here too.
  */
 export default function RagLibraryPanel() {
   const { jobs, docsVersion } = useRagJobs();
   const [documents, setDocuments] = useState([]);
-  const [models, setModels] = useState([]);
-  const [scope, setScope] = useState("global");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
@@ -90,20 +88,11 @@ export default function RagLibraryPanel() {
 
   useEffect(() => {
     refreshDocuments();
-    listModels()
-      .then((result) => setModels(result.models ?? []))
-      .catch(() => setModels([]));
   }, []);
 
   useEffect(() => {
     if (docsVersion > 0) refreshDocuments();
   }, [docsVersion]);
-
-  function scopeLabel(value) {
-    if (value === "global") return "All models";
-    const model = models.find((entry) => entry.model_id === value);
-    return model ? `Model: ${model.name}` : value;
-  }
 
   async function handleFile(event) {
     const file = event.target.files?.[0];
@@ -112,7 +101,7 @@ export default function RagLibraryPanel() {
     setUploading(true);
     setError(null);
     try {
-      await startRagUpload(file, scope);
+      await startRagUpload(file);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -132,21 +121,8 @@ export default function RagLibraryPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-lg border border-line p-3">
-        <div className="flex items-center gap-2">
-          <select
-            value={scope}
-            onChange={(event) => setScope(event.target.value)}
-            aria-label="Scope for the next document"
-            className="min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 py-1 text-xs text-body"
-          >
-            <option value="global">All models</option>
-            {models.map((model) => (
-              <option key={model.model_id} value={model.model_id}>
-                Only {model.name}
-              </option>
-            ))}
-          </select>
+      <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={uploading}
@@ -163,7 +139,7 @@ export default function RagLibraryPanel() {
             onChange={handleFile}
           />
         </div>
-        <p className="text-[11px] leading-4 text-faint">
+        <p className="text-[11px] leading-4 text-muted-foreground/70">
           PDF, Markdown or text. You see the estimate before anything is indexed.
         </p>
         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
@@ -178,25 +154,25 @@ export default function RagLibraryPanel() {
       )}
 
       {documents.length === 0 ? (
-        <p className="text-xs italic text-faint">No documents indexed yet.</p>
+        <p className="text-xs italic text-muted-foreground/70">No documents indexed yet.</p>
       ) : (
         <div className="space-y-2">
           {documents.map((document) => (
             <div
               key={document.document_id}
-              className="flex items-start justify-between gap-2 rounded-lg border border-line bg-surface p-3 text-xs"
+              className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-3 text-xs"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-strong">{document.name}</p>
-                <p className="text-muted">
-                  {scopeLabel(document.scope)} · {document.chunks} chunks
+                <p className="truncate font-semibold text-foreground">{document.name}</p>
+                <p className="text-muted-foreground">
+                  {document.chunks} chunks
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleDelete(document)}
                 title="Delete document"
-                className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-faint transition-colors hover:border-red-300 hover:text-red-500"
+                className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 text-muted-foreground/70 transition-colors hover:border-red-300 hover:text-red-500"
               >
                 ✕
               </button>

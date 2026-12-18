@@ -8,9 +8,9 @@ const HowToStillCardToolUI = {
 
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/3 rounded-sm bg-track" />
-          <div className="h-20 rounded-sm bg-track" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-border p-4">
+          <div className="h-3 w-1/3 rounded-sm bg-border" />
+          <div className="h-20 rounded-sm bg-border" />
         </div>
       );
     }
@@ -26,26 +26,26 @@ const HowToStillCardToolUI = {
     const inputFeatures = getDisplayableInputFeatures(args?.instance);
 
     return (
-      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Stability Analysis
         </p>
 
         {inputFeatures.length > 0 && (
           <div className="border-b border-gray-100 pb-3 dark:border-gray-700">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Input features
             </p>
             <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {inputFeatures.map(([key, value]) => (
                 <div
                   key={key}
-                  className="min-w-0 rounded-md bg-sunken px-2 py-1"
+                  className="min-w-0 rounded-md bg-muted px-2 py-1"
                 >
-                  <dt className="truncate text-[11px] font-medium text-muted">
+                  <dt className="truncate text-[11px] font-medium text-muted-foreground">
                     {key}
                   </dt>
-                  <dd className="wrap-break-word text-xs text-body">
+                  <dd className="wrap-break-word text-xs text-foreground">
                     {String(value)}
                   </dd>
                 </div>
@@ -54,9 +54,9 @@ const HowToStillCardToolUI = {
           </div>
         )}
 
-        <p className="text-sm text-body">
+        <p className="text-sm text-foreground">
           Current prediction:{" "}
-          <span className="font-bold text-strong">{data.current_prediction}</span>
+          <span className="font-bold text-foreground">{data.current_prediction}</span>
         </p>
 
         {data.stable_features?.length > 0 && (
@@ -95,7 +95,7 @@ const HowToStillCardToolUI = {
 
         {(!data.stable_features || data.stable_features.length === 0) &&
          (!data.sensitive_features || data.sensitive_features.length === 0) && (
-          <p className="text-sm italic text-faint">No stability data.</p>
+          <p className="text-sm italic text-muted-foreground/70">No stability data.</p>
         )}
       </div>
     );

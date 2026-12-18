@@ -41,3 +41,15 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 **Calibration**: measuring a judge's agreement with human labels before it goes live.
 
 **Faithfulness**: responses are grounded in the XAI tool outputs, with no invented content.
+
+**Tool card**: the fixed React component that draws one XAI tool's result (`frontend/src/toolkit.js`). We wrote its layout; the agent only picks the tool. _Avoid_: "generative UI" for a tool card.
+
+**Generative UI**: an interface whose layout the agent chooses at run time. Two kinds here: a spec (catalog components, no model code) and a widget (model-written HTML in a sandbox).
+
+**Catalog**: the components the agent may place in a spec, with a JSON Schema per component. Defined in `frontend/src/genui/catalog.js` and exported to `backend/src/genui/catalog.json`.
+
+**Spec**: a flat JSON description of a screen built from catalog components, with state, bindings and actions, written by the agent as JSONL patches through `render_spec`.
+
+**Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Phase 3 of ADR 0010; not built.
+
+**Artifact panel**: a side panel that previews files the coding agent wrote. Phase 4 of ADR 0010; not built. _Avoid_: calling a tool result or a spec an "artifact"; in code, `artifact` also means the UI-only part of a `ToolMessage`.

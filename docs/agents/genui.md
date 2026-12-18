@@ -1,0 +1,83 @@
+# Generative UI reference
+
+> Read before editing `backend/src/genui/`, `frontend/src/genui/`, `frontend/scripts/export-genui-catalog.mjs`,
+> or turning on `GENUI_ENABLED`. Decisions: `docs/adr/0009-generative-ui-spec-mode-plugin.md` (spec mode) and
+> `docs/adr/0010-sandbox-frame-widgets-and-artifact-panel.md` (sandbox frame, widgets, artifact panel).
+
+## What exists
+
+| Phase | What | State |
+|---|---|---|
+| 1 | `render_spec` and `read_ui_guide` tools (plugin `genui`), catalog, spec renderer, `ToolResult` component | built |
+| 2 | `SandboxFrame` (`frontend/src/genui/SandboxFrame.jsx`) with the isolation settings in `sandboxOptions.js` | built, no feature uses it yet |
+| 3 | Widget tools with a fresh-context writer (`build_widget`, `edit_widget`), `GENUI_WIDGETS_ENABLED` | not built (ADR 0010) |
+| 4 | Artifact panel for coding mode | not built, needs its own ADR |
+
+## How a turn works
+
+1. `GENUI_ENABLED=true` makes `src/agent/tools/registry.py` load `src.genui.plugin`. The agent gets two tools and a
+   short skill text in the system prompt. Off means `src.genui` is never imported (tested).
+2. The model calls `read_ui_guide` once per conversation (the guide is about 24,000 characters, roughly 6,000 tokens,
+   so it is a tool and not part of every prompt), then `render_spec(title, patches)`. `patches` is JSONL, one
+   RFC 6902 operation per line, root first.
+3. The tool applies the patches onto the earlier spec of the same `title` (found in the thread's `render_spec`
+   artifacts, so the tool stays stateless), validates in Python and returns a short text for the model and the full
+   spec as the artifact. Errors come back as text with paths; the model repairs with small patches on the same title.
+4. The frontend (`toolkit.js`, lazy chunk `RenderSpecCard`) draws the artifact with `SpecRenderer`. While the call
+   streams it draws the growing `patches` argument.
+5. A `ToolResult { call_id }` element draws the registered card of an earlier tool call, from the thread messages, with
+   the tool's own result. The model must use it for XAI output and not retype numbers (faithfulness).
+6. A `Button` can send a follow-up with the built-in `sendMessage` action: it appends a user message, which starts a
+   new run. `copyText` writes the clipboard. Both run only from a component event, never from a `watch`.
+
+## Changing the catalog (the contract)
+
+`frontend/src/genui/catalog.js` is the one definition. After any change:
+
+```
+cd frontend
+npm run genui:export      # writes backend/src/genui/catalog.json (commit it)
+npm run genui:check       # fails when the committed file is stale
+```
+
+`catalog.json` carries the component JSON Schemas, the tool description and input schema, the guide text and the
+golden validation cases. `tests/genui/test_validate.py` checks the Python validator against the golden cases computed
+by `generative-frame`'s own `validateSpec`; `frontend/tests/genui/specState.test.js` checks the committed file against
+the frontend catalog. Add a golden case in the export script when you add a validation rule.
+
+## Gotchas
+
+- The Python validator does not check formulas (`invalid-formula`), unfilled placeholders or `repeat` shapes. The
+  renderer shows a placeholder for those.
+- `react-langgraph` does not send client tool schemas to the server, so every tool the model may call exists in Python.
+  `ToolMessage.artifact` does reach the tool part (`convertLangChainMessages`).
+- The vocabulary's tool description names its own `read_me` tool; the export script replaces that sentence with ours.
+- Props that are expressions (`{"$state": ...}`, `{"$template": ...}`) are not checked as literals.
+- `imageOrigins: []` in `buildGenuiCatalog` allows no image origin: the model picks image URLs, and a rendered image
+  sends its URL to that server. Do not widen it without a proxy.
+- The vocabulary CSS (`frontend/src/genui/genui.css`) is vendored from `r.assistant-ui.com/base/generative-ui-style.json`
+  and converted to plain CSS; `.genui-root` maps its shadcn tokens onto ours. Re-vendor on an upgrade of
+  `@assistant-ui/generative-ui`. The default `Diagram` and `Map` draw nothing (the styled versions need
+  `beautiful-mermaid` and `leaflet`); a custom rule in `catalog.js` tells the model not to use them. Remove the rule when
+  the styled versions are wired in (`styledGenerativeUILibrary` from the registry item `generative-ui`).
+- `aui.thread.append(...)` (a property, as `aui.composer` and `aui.message`) is the 0.15 call for a new user message.
+- Generated UI is additive: tool cards, Markdown and specs can appear in one answer.
+
+## Security
+
+- A spec runs no model code. The attack surface is the catalog components and the handlers `useSpecHandlers` passes.
+- `SandboxFrame` (phase 2) is the only place that renders model-written HTML. Settings: opaque origin (a
+  `sandbox="allow-scripts"` frame, no shim domain), CSP with no network, no CDN, no nested frames, no `eval`; the host
+  passes no `onCallTool`, `onUpdateModelContext`, `onCopyText` or `onMessage`; links open only after a confirm; a
+  widget's prompt goes to the composer for review. Checked in a browser: origin `null`, cookies, storage and the parent
+  page blocked, `fetch` refused by the CSP. `tests/genui/sandboxOptions.test.js` pins the settings.
+- A widget can still move data out through `sendPrompt` text, opened links and image or script URLs; the confirm and
+  composer steps are the guard.
+- A `srcdoc` frame inherits the host page's CSP. `index.html` sets none today; a nonce-only `script-src` would block widgets.
+
+## Not verified
+
+- A run against a real model: the tools work through a LangGraph `ToolNode` and the renderer works in a browser with a
+  scripted thread, but no live LLM turn was run. Check that the model calls `read_ui_guide` before `render_spec`, fixes
+  errors with patches, and uses `ToolResult` for XAI output.
+- Docker build of the image with the new `genui` extra.

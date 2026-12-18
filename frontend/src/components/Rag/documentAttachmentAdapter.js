@@ -9,7 +9,6 @@ import {
 } from "./ragJobs.js";
 
 export const DOCUMENT_ACCEPT = ".pdf,.md,.txt";
-const DOCUMENT_SCOPE = "global";
 
 function generateAttachmentId() {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -36,7 +35,7 @@ export function createDocumentAttachmentAdapter() {
         throw new Error("Choose a PDF, Markdown or text file.");
       }
       const id = generateAttachmentId();
-      await startRagUpload(file, DOCUMENT_SCOPE, { attachmentId: id });
+      await startRagUpload(file, { attachmentId: id });
       return {
         id,
         type: "document",

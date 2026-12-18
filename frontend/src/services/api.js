@@ -245,10 +245,9 @@ async function ragRequest(path, init = {}) {
   return body;
 }
 
-export function uploadRagDocument(file, scope) {
+export function uploadRagDocument(file) {
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("scope", scope);
   formData.append("confirm", "false");
   return ragRequest("/rag/uploads", { method: "POST", body: formData });
 }

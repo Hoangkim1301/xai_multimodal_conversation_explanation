@@ -35,7 +35,7 @@ class TabularExplainer(ExplainerBase):
 
         Returns:
             Dict with keys: method, feature_importances, expected_value,
-            predicted_label, plot_json, error (str|None).
+            predicted_label, error (str|None).
         """
         if isinstance(instance, list):
             instance = instance[0] if len(instance) == 1 else instance
@@ -174,13 +174,10 @@ class TabularExplainer(ExplainerBase):
                 reverse=True,
             )
 
-            plot_json = self._build_global_plot_json(importance)
-
             return {
                 "method": "shap_global",
                 "feature_importances": {item["feature"]: item["importance"] for item in importance},
                 "top_features": importance,
-                "plot_json": plot_json,
             }
 
         except Exception as exc:
@@ -507,9 +504,6 @@ class TabularExplainer(ExplainerBase):
         top_positive = [c for c in contributions if c["shap_value"] >= 0][:5]
         top_negative = [c for c in contributions if c["shap_value"] < 0][:5]
 
-        # Build Plotly bar chart
-        plot_json = self._build_local_plot_json(contributions, predicted_label)
-
         return {
             "method": "shap",
             "predicted_label": predicted_label,
@@ -517,7 +511,6 @@ class TabularExplainer(ExplainerBase):
             "feature_importances": {c["feature"]: c["shap_value"] for c in contributions},
             "top_positive": top_positive,
             "top_negative": top_negative,
-            "plot_json": plot_json,
         }
 
     # ------------------------------------------------------------------
@@ -609,69 +602,16 @@ class TabularExplainer(ExplainerBase):
                 contributions.append({"feature": fname, "value": val, "shap_value": weight})
             contributions.sort(key=lambda x: abs(x["shap_value"]), reverse=True)
 
-            plot_json = self._build_local_plot_json(contributions, predicted_label)
-
             return {
                 "method": "lime",
                 "predicted_label": predicted_label,
                 "feature_importances": {c["feature"]: c["shap_value"] for c in contributions},
                 "top_positive": [c for c in contributions if c["shap_value"] >= 0][:5],
                 "top_negative": [c for c in contributions if c["shap_value"] < 0][:5],
-                "plot_json": plot_json,
             }
 
         except Exception as exc:
             return {"error": f"LIME explanation failed: {exc}", "method": "lime"}
-
-    # ------------------------------------------------------------------
-    # Plotly JSON builders
-    # ------------------------------------------------------------------
-
-    def _build_local_plot_json(self, contributions: list[dict], predicted_label: str) -> dict:
-        """Build Plotly-compatible figure dict for a local SHAP/LIME bar chart."""
-        sorted_c = list(reversed(contributions))  # smallest at bottom
-        return {
-            "data": [
-                {
-                    "type": "bar",
-                    "orientation": "h",
-                    "y": [c["feature"] for c in sorted_c],
-                    "x": [c["shap_value"] for c in sorted_c],
-                    "marker": {
-                        "color": [
-                            "#22c55e" if c["shap_value"] >= 0 else "#ef4444" for c in sorted_c
-                        ]
-                    },
-                }
-            ],
-            "layout": {
-                "title": f"Feature Contributions (predicted: {predicted_label})",
-                "xaxis": {"title": "SHAP value"},
-                "margin": {"l": 120, "r": 20, "t": 40, "b": 40},
-                "height": max(300, len(contributions) * 30),
-            },
-        }
-
-    def _build_global_plot_json(self, importance: list[dict]) -> dict:
-        """Build Plotly-compatible figure dict for global feature importance."""
-        rev = list(reversed(importance))
-        return {
-            "data": [
-                {
-                    "type": "bar",
-                    "orientation": "h",
-                    "y": [item["feature"] for item in rev],
-                    "x": [item["importance"] for item in rev],
-                    "marker": {"color": "steelblue"},
-                }
-            ],
-            "layout": {
-                "title": "Global Feature Importance (SHAP)",
-                "xaxis": {"title": "Mean |SHAP value|"},
-                "margin": {"l": 120, "r": 20, "t": 40, "b": 40},
-                "height": max(300, len(importance) * 30),
-            },
-        }
 
     # ------------------------------------------------------------------
     # Helpers
@@ -693,13 +633,10 @@ class TabularExplainer(ExplainerBase):
             reverse=True,
         )
 
-        plot_json = self._build_global_plot_json(importance)
-
         return {
             "method": "feature_importances_",
             "feature_importances": {item["feature"]: item["importance"] for item in importance},
             "top_features": importance,
-            "plot_json": plot_json,
         }
 
     def _prepare_tabular_explanation_inputs(

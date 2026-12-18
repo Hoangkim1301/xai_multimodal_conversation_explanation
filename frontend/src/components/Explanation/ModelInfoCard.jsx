@@ -33,9 +33,9 @@ const ModelInfoCardToolUI = {
 
     if (!data) {
       return (
-        <div className="animate-pulse space-y-2 rounded-lg border border-line p-4">
-          <div className="h-3 w-1/4 rounded-sm bg-track" />
-          <div className="h-16 rounded-sm bg-track" />
+        <div className="animate-pulse space-y-2 rounded-lg border border-border p-4">
+          <div className="h-3 w-1/4 rounded-sm bg-border" />
+          <div className="h-16 rounded-sm bg-border" />
         </div>
       );
     }
@@ -60,65 +60,65 @@ const ModelInfoCardToolUI = {
     const trainingNotes = data.training_notes ?? data.trainingNotes ?? "";
 
     return (
-      <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Model Information
         </p>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div>
-                <span className="text-faint">Name</span>
-                <p className="font-medium text-body">{modelName}</p>
+                <span className="text-muted-foreground/70">Name</span>
+                <p className="font-medium text-foreground">{modelName}</p>
           </div>
           <div>
-                <span className="text-faint">Algorithm</span>
-                <p className="font-medium text-body">{algorithm}</p>
+                <span className="text-muted-foreground/70">Algorithm</span>
+                <p className="font-medium text-foreground">{algorithm}</p>
           </div>
           {data.dataset_name && (
             <div>
-              <span className="text-faint">Dataset</span>
-              <p className="font-medium text-body">{data.dataset_name}</p>
+              <span className="text-muted-foreground/70">Dataset</span>
+              <p className="font-medium text-foreground">{data.dataset_name}</p>
             </div>
           )}
           <div>
-                <span className="text-faint">Framework</span>
-                <p className="font-medium text-body">{framework}</p>
+                <span className="text-muted-foreground/70">Framework</span>
+                <p className="font-medium text-foreground">{framework}</p>
           </div>
           <div>
-                <span className="text-faint">Modality</span>
-                <p className="font-medium text-body">{modality}</p>
+                <span className="text-muted-foreground/70">Modality</span>
+                <p className="font-medium text-foreground">{modality}</p>
           </div>
               <div>
-                <span className="text-faint">Classes</span>
-                <p className="line-clamp-3 wrap-anywhere font-medium text-body">
+                <span className="text-muted-foreground/70">Classes</span>
+                <p className="line-clamp-3 wrap-anywhere font-medium text-foreground">
                   {nClasses != null ? `${nClasses} (${formatList(classes)})` : "Unknown"}
                 </p>
           </div>
           <div>
-                <span className="text-faint">Features</span>
-                <p className="font-medium text-body">{formatCount(featureCount)}</p>
+                <span className="text-muted-foreground/70">Features</span>
+                <p className="font-medium text-foreground">{formatCount(featureCount)}</p>
           </div>
           <div>
-                <span className="text-faint">Model ID</span>
-                <p className="font-mono text-[10px] font-medium text-body">{modelId}</p>
+                <span className="text-muted-foreground/70">Model ID</span>
+                <p className="font-mono text-[10px] font-medium text-foreground">{modelId}</p>
           </div>
         </div>
 
         {description && (
-          <div className="border-t border-line-soft pt-2 text-xs text-muted">
+          <div className="border-t border-border/50 pt-2 text-xs text-muted-foreground">
             {description}
           </div>
         )}
 
         {trainingNotes && (
-          <div className="border-t border-line-soft pt-2 text-xs text-muted">
-            <span className="text-faint">Training: </span>
+          <div className="border-t border-border/50 pt-2 text-xs text-muted-foreground">
+            <span className="text-muted-foreground/70">Training: </span>
             {trainingNotes}
           </div>
         )}
 
         {data.model_card && (
-          <details className="border-t border-line-soft pt-2 text-sm">
+          <details className="border-t border-border/50 pt-2 text-sm">
             <summary className="cursor-pointer">Model card</summary>
             <pre className="my-2 max-h-64 overflow-auto whitespace-pre-wrap wrap-break-word text-xs">
               {data.model_card}{data.model_card_truncated ? "…" : ""}
@@ -130,7 +130,7 @@ const ModelInfoCardToolUI = {
         )}
 
         {!description && !trainingNotes && !data.model_card && (
-          <div className="border-t border-line-soft pt-2 text-xs text-faint">
+          <div className="border-t border-border/50 pt-2 text-xs text-muted-foreground/70">
             No extra model notes were provided with this upload.
           </div>
         )}

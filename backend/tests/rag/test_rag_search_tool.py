@@ -59,21 +59,14 @@ def test_result_cites_the_source_file_and_states_the_dense_mode(runtime_with):
     assert "SHAP attributes a prediction" in text
 
 
-def test_model_scope_hides_another_models_documents(runtime_with):
+def test_the_search_covers_only_global_documents(runtime_with):
+    """Uploads are global. A document stored under a model scope is not searched by the agent."""
     runtime_with()
 
-    text = search_documents.invoke({"query": "private loan data", "model_id": "model-b"})
+    text = search_documents.invoke({"query": "private loan data"})
 
     assert "private loan data" not in text
     assert "secret.md" not in text
-
-
-def test_the_owning_model_sees_its_own_document(runtime_with):
-    runtime_with()
-
-    text = search_documents.invoke({"query": "private loan data", "model_id": "model-a"})
-
-    assert "secret.md" in text
 
 
 def test_the_model_cannot_set_the_scope_through_its_tool_schema():

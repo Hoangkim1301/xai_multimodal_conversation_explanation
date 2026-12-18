@@ -49,7 +49,7 @@ def test_a_pdf_ingested_into_postgres_is_cited_with_its_section_path(
     result = service.ingest_file(_pdf_path(tmp_path), Scope.global_only())
 
     text, _artifact = service.search_passages(
-        "SHAP attributes each prediction to its input features using Shapley values", None
+        "SHAP attributes each prediction to its input features using Shapley values"
     )
 
     assert result.chunks > 1

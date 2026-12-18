@@ -6,27 +6,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --color-strong: rgb(var(--strong));
-  --color-body: rgb(var(--body));
-  --color-soft: rgb(var(--soft));
-  --color-muted: rgb(var(--muted));
-  --color-faint: rgb(var(--faint));
-  --color-surface: rgb(var(--surface));
-  --color-page: rgb(var(--page));
-  --color-canvas: rgb(var(--canvas));
-  --color-sunken: rgb(var(--sunken));
-  --color-subtle: rgb(var(--subtle));
-  --color-track: rgb(var(--track));
-  --color-line: rgb(var(--line));
-  --color-line-soft: rgb(var(--line-soft));
-  --color-line-strong: rgb(var(--line-strong));
-  /* shadcn names the vendored assistant-ui elements use, mapped onto our roles */
-  --color-foreground: rgb(var(--strong));
-  --color-muted-foreground: rgb(var(--muted));
-  --color-background: rgb(var(--surface));
-  --color-popover: rgb(var(--surface));
-  --color-border: rgb(var(--line));
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
 }
 
 /*
@@ -43,44 +31,32 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-line);
+    border-color: var(--border);
   }
 }
 
-/* Neutral roles as "R G B" channels (Tailwind gray scale). Values equal the old
-   `light dark:dark` class pairs, e.g. text-gray-500 dark:text-gray-400 -> text-muted. */
+/* shadcn tokens, as full colors (the Mermaid element passes them to its renderer as is).
+   Values are the Tailwind gray scale. */
 :root {
-  --strong: 31 41 55; /* gray-800 */
-  --body: 55 65 81; /* gray-700 */
-  --soft: 75 85 99; /* gray-600 */
-  --muted: 107 114 128; /* gray-500 */
-  --faint: 156 163 175; /* gray-400 */
-  --surface: 255 255 255; /* white */
-  --page: 255 255 255; /* white (gray-950 in dark) */
-  --canvas: 249 250 251; /* gray-50 */
-  --sunken: 249 250 251; /* gray-50 */
-  --subtle: 243 244 246; /* gray-100 */
-  --track: 229 231 235; /* gray-200 */
-  --line: 229 231 235; /* gray-200 */
-  --line-soft: 243 244 246; /* gray-100 */
-  --line-strong: 209 213 219; /* gray-300 */
+  --background: rgb(255 255 255); /* white */
+  --foreground: rgb(31 41 55); /* gray-800 */
+  --card: rgb(255 255 255); /* white */
+  --popover: rgb(255 255 255);
+  --muted: rgb(243 244 246); /* gray-100, a fill */
+  --muted-foreground: rgb(107 114 128); /* gray-500, secondary text */
+  --border: rgb(229 231 235); /* gray-200 */
+  --input: rgb(209 213 219); /* gray-300 */
 }
 
 .dark {
-  --strong: 243 244 246; /* gray-100 */
-  --body: 229 231 235; /* gray-200 */
-  --soft: 209 213 219; /* gray-300 */
-  --muted: 156 163 175; /* gray-400 */
-  --faint: 107 114 128; /* gray-500 */
-  --surface: 17 24 39; /* gray-900 */
-  --page: 3 7 18; /* gray-950 */
-  --canvas: 3 7 18; /* gray-950 */
-  --sunken: 31 41 55; /* gray-800 */
-  --subtle: 31 41 55; /* gray-800 */
-  --track: 55 65 81; /* gray-700 */
-  --line: 55 65 81; /* gray-700 */
-  --line-soft: 31 41 55; /* gray-800 */
-  --line-strong: 75 85 99; /* gray-600 */
+  --background: rgb(3 7 18); /* gray-950 */
+  --foreground: rgb(243 244 246); /* gray-100 */
+  --card: rgb(17 24 39); /* gray-900 */
+  --popover: rgb(17 24 39);
+  --muted: rgb(31 41 55); /* gray-800 */
+  --muted-foreground: rgb(156 163 175); /* gray-400 */
+  --border: rgb(55 65 81); /* gray-700 */
+  --input: rgb(75 85 99); /* gray-600 */
 }
 
 /*

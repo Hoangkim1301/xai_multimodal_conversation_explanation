@@ -1,3 +1,4 @@
+import { createElement, lazy, Suspense } from "react";
 import { defineToolkit } from "@assistant-ui/react";
 import PredictionCard from "./components/Explanation/PredictionCard";
 import LlmOpinionCard from "./components/Explanation/LlmOpinionCard";
@@ -11,9 +12,22 @@ import ModelInfoCard from "./components/Explanation/ModelInfoCard";
 import DataInfoCard from "./components/Explanation/DataInfoCard";
 import OutputInfoCard from "./components/Explanation/OutputInfoCard";
 
+// Generative UI (docs/adr/0009): the `render_spec` tool exists only when the backend plugin is on
+// (GENUI_ENABLED). The renderer and its libraries are a separate chunk that loads on the first
+// render_spec call, so with the plugin off nothing of it is requested.
+const RenderSpecView = lazy(() =>
+  import("./genui/RenderSpecCard").then((module) => ({ default: module.default.render })),
+);
+const RenderSpecToolUI = {
+  type: "backend",
+  render: (props) =>
+    createElement(Suspense, { fallback: null }, createElement(RenderSpecView, props)),
+};
+
 // UI-only entries: the LangGraph agent defines and runs these tools. The key is the tool name the
 // agent emits; `type: "backend"` + `render` attaches a card to matching tool-call parts.
 export const toolkit = defineToolkit({
+  render_spec: RenderSpecToolUI,
   get_prediction: PredictionCard,
   get_llm_opinion: LlmOpinionCard,
   get_local_explanation: LocalExplanation,

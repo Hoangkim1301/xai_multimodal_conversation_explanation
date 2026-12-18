@@ -45,13 +45,13 @@ const LlmOpinionCardToolUI = {
         <p className="text-2xl font-bold text-amber-800 dark:text-amber-200">
           {data.opinion_label ?? "Unknown"}
         </p>
-        <p className="text-sm text-body">
+        <p className="text-sm text-foreground">
           Confidence: {data.confidence_level ?? data.confidenceLevel ?? "unknown"}
         </p>
-        <p className="text-sm text-body">{data.rationale}</p>
+        <p className="text-sm text-foreground">{data.rationale}</p>
 
         {Array.isArray(data.alternatives) && data.alternatives.length > 0 && (
-          <div className="text-xs text-soft">
+          <div className="text-xs text-muted-foreground">
             <span className="font-semibold">Alternatives:</span>{" "}
             {data.alternatives.join(", ")}
           </div>
@@ -63,10 +63,10 @@ const LlmOpinionCardToolUI = {
 
         {args?.instance && (
           <details className="mt-2">
-            <summary className="cursor-pointer text-xs text-faint hover:text-gray-600 dark:hover:text-gray-200">
+            <summary className="cursor-pointer text-xs text-muted-foreground/70 hover:text-gray-600 dark:hover:text-gray-200">
               Input features
             </summary>
-            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted">
+            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
               {Object.entries(args.instance).map(([k, v]) => (
                 <span key={k}>
                   <span className="font-medium">{k}:</span> {String(v)}
