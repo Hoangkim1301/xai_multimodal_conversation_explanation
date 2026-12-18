@@ -7,7 +7,6 @@ import subprocess
 import sys
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
 from src.agent import middleware as mw
 from src.agent.plugins import load_plugins
 from src.config.runtime_config import genui_enabled

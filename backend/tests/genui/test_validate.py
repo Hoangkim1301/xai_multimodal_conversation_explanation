@@ -4,7 +4,6 @@
 import json
 
 import pytest
-
 from src.genui.core.catalog import CATALOG_PATH, components, load_catalog
 from src.genui.core.spec import apply_patch_lines, build_spec, empty_spec
 from src.genui.core.validate import format_issues, validate_spec

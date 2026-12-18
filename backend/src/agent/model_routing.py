@@ -117,11 +117,7 @@ def _model_sensitive_calls(messages: list) -> list[dict[str, Any]]:
     last_message = messages[-1] if messages else None
     if not isinstance(last_message, AIMessage) or not last_message.tool_calls:
         return []
-    return [
-        call
-        for call in last_message.tool_calls
-        if call.get("name") in MODEL_SENSITIVE_TOOLS
-    ]
+    return [call for call in last_message.tool_calls if call.get("name") in MODEL_SENSITIVE_TOOLS]
 
 
 def _model_ids_in(calls: list[dict[str, Any]]) -> set[str]:
