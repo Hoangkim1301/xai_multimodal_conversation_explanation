@@ -50,9 +50,10 @@ MAX_REJECTED_TOOL_CALLS = 3
 MAX_MODEL_CALLS = 15
 """Model calls allowed in one user turn before the agent stops with a fixed reply."""
 
-UNGUARDED_TOOLS = frozenset({"bash", "render_spec", "load_skill"})
+UNGUARDED_TOOLS = frozenset({"bash", "render_spec", "load_skill", "task", "task_status"})
 """Tools the guard lets through untouched: they have no model, image or FunctionSpec
-(``bash`` of the coding plugin, ``render_spec`` and ``load_skill``; tests keep them equal)."""
+(``bash`` of the coding plugin, ``render_spec``, ``load_skill`` and the subagents plugin's
+``task`` and ``task_status``; tests keep them equal)."""
 
 
 def max_model_calls() -> int:

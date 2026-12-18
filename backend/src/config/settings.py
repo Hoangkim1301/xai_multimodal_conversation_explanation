@@ -71,6 +71,14 @@ class Settings(BaseSettings):
     skills_allow: str = ""
     # Longest skill body (characters) that is loaded; a longer skill is skipped.
     skills_max_chars: int = Field(default=40000, ge=1)
+    # Subagents plugin switch (task and task_status tools, docs/adr/0015). Off: src.subagents is
+    # never imported.
+    subagents_enabled: bool = False
+    # Seconds a foreground subagent may run before it is stopped.
+    subagents_timeout_s: float = Field(default=600.0, gt=0)
+    # LangGraph server URL for background subagent runs. Empty: the in-process server (or the SDK
+    # default http://localhost:8123 outside the server).
+    langgraph_url: str = ""
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.

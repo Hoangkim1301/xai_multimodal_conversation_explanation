@@ -358,3 +358,12 @@ not require FastAPI explanation routes or production instrumentation.
 - Every load goes through `models/scan.py` (`loader._deserialize_model`): `GuardedUnpickler` and a guarded joblib unpickler refuse denied globals (`os`, `subprocess`, `builtins.eval`, ...) in `find_class`, before the callable can run, and `.pt` archives get their pickle members scanned. It is a deny list: a fast reject, not proof of safety, and allowed classes can still run code in their constructors. A refusal raises `UnsafePickleError` (a `ValueError`, so the routes answer 422). The joblib path uses the private `joblib.numpy_pickle` names `NumpyUnpickler` and `_validate_fileobject_and_memmap`; `tests/models/test_scan.py` fails if a joblib upgrade breaks them. If a legitimate model is refused, check `is_denied` before loosening the list. Next planned steps: quarantine plus a status field, and a sandboxed probe worker.
 - `/upload/inspect` still deserializes the artifact (`inspect_model → load_model`), so it is exactly as code-executing as `/upload`; gate or sandbox both together. See `docs/vps-multi-user-analysis.md` for the multi-user/auth analysis.
 - LLM client construction lives in `agent/llm_factory.py` (`create_llm()`), used by `agent/nodes.py` and `api/routes/title.py`; any per-user/BYOK LLM change goes there.
+
+## Subagents
+
+`SUBAGENTS_ENABLED=true` adds `task(agent, instructions, background=False)` and `task_status(task_id)` (`src/subagents/`, ADR 0015). Agent types are `src/agent/subagents/<name>/AGENT.md` (frontmatter `name`, `description`, `tools` names or globs, optional `max_model_calls`, `model`; body is the prompt); shipped `research` and `general`.
+
+- Subagent tools are chosen by name from `registry.TOOLS` at run time, never imported; `task`, `task_status`, `render_*` and `*widget*` tools are excluded. Add a type by adding a folder; restart to pick it up.
+- A subagent is a `create_agent` graph with `SubagentTurn` (prompt, model, cap) and the same `XAIToolGuard`; the parent's `model_catalog`, `active_image_id` and `context` are passed in. Keep new tools of the type out of `UNGUARDED_TOOLS` unless they have no model or FunctionSpec.
+- It must run in an empty `contextvars` context (`runner._isolated`): otherwise its messages leak into the parent's stream (the `nostream` tag does not stop a nested graph).
+- Background runs use the `subagent` graph in `langgraph.json` and the SDK (`LANGGRAPH_URL`, empty = in-process). Tests use `tests/subagents/fakes.py`; never a live LLM.

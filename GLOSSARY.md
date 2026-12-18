@@ -55,3 +55,7 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 **Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Phase 3 of ADR 0010; not built.
 
 **Artifact panel**: a side panel that previews files the coding agent wrote. Phase 4 of ADR 0010; not built. _Avoid_: calling a tool result or a spec an "artifact"; in code, `artifact` also means the UI-only part of a `ToolMessage`.
+
+**Subagent**: a separate `create_agent` run the main agent starts with the `task` tool to do one job in a fresh context and hand back one report (foreground, or as a background run). Plugin `subagents`, ADR 0015. _Avoid_: calling a Langfuse judge or the LangGraph outer graph a subagent.
+
+**Agent type**: a `backend/src/agent/subagents/<name>/AGENT.md` folder (prompt, tool names or globs, model-call cap) that `task` can start. Shipped: `research`, `general`.
