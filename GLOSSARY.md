@@ -59,3 +59,4 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 **Subagent**: a separate `create_agent` run the main agent starts with the `task` tool to do one job in a fresh context and hand back one report (foreground, or as a background run). Plugin `subagents`, ADR 0015. _Avoid_: calling a Langfuse judge or the LangGraph outer graph a subagent.
 
 **Agent type**: a `backend/src/agent/subagents/<name>/AGENT.md` folder (prompt, tool names or globs, model-call cap) that `task` can start. Shipped: `research`, `general`.
+**Memory**: notes the agent keeps in files under `/memories` with the `memory` tool (`MEMORY_ENABLED`), read back in later chats. Global scope is shared by all chats. _Avoid_: "memory" for the chat history or the LangGraph checkpoint.

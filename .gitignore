@@ -45,6 +45,8 @@ IMPLEMENTATION_PLAN.md
 
 # AI coding-agent project memory
 memory/
+!backend/src/memory/
+!backend/tests/memory/
 
 # =============================================================================
 # PYTHON

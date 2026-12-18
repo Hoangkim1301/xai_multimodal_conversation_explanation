@@ -89,6 +89,9 @@ services:
       UPLOAD_DIR: /app/uploads
       GENUI_ENABLED: ${GENUI_ENABLED:-false}
       GENUI_WIDGETS_ENABLED: ${GENUI_WIDGETS_ENABLED:-false}
+      MEMORY_ENABLED: ${MEMORY_ENABLED:-false}
+      MEMORY_DIR: ${MEMORY_DIR:-/app/memories}
+      MEMORY_SCOPE: ${MEMORY_SCOPE:-global}
       SKILLS_DIRS: ${SKILLS_DIRS:-}
       SKILLS_ALLOW: ${SKILLS_ALLOW:-}
       SKILLS_MAX_CHARS: ${SKILLS_MAX_CHARS:-40000}
@@ -98,6 +101,7 @@ services:
     volumes:
       - simxai_uploads:/app/uploads
       - simxai_langgraph:/app/.langgraph_api
+      - simxai_memories:/app/memories
     ports:
       - "${AGENT_BIND:-127.0.0.1}:${AGENT_PORT:-8123}:8123"
     restart: unless-stopped
@@ -218,5 +222,7 @@ volumes:
     name: ${UPLOAD_VOLUME_NAME:-simxai_uploads}
   simxai_langgraph:
     name: ${LANGGRAPH_VOLUME_NAME:-simxai_langgraph}
+  simxai_memories:
+    name: ${MEMORY_VOLUME_NAME:-simxai_memories}
   simxai_rag_pgdata:
     name: ${RAG_PGDATA_VOLUME_NAME:-simxai_rag_pgdata}

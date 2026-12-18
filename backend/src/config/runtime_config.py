@@ -87,6 +87,11 @@ def subagents_enabled() -> bool:
     return settings.subagents_enabled
 
 
+def memory_enabled() -> bool:
+    """Whether the memory plugin is on (``MEMORY_ENABLED``, default false)."""
+    return settings.memory_enabled
+
+
 def normalize_provider(value: str) -> str:
     """Return the canonical provider name or raise ``ValueError``."""
     cleaned = (value or "").strip().lower()

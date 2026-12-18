@@ -51,11 +51,20 @@ MAX_MODEL_CALLS = 15
 """Model calls allowed in one user turn before the agent stops with a fixed reply."""
 
 UNGUARDED_TOOLS = frozenset(
-    {"bash", "render_spec", "load_skill", "build_widget", "edit_widget", "task", "task_status"}
+    {
+        "bash",
+        "render_spec",
+        "load_skill",
+        "build_widget",
+        "edit_widget",
+        "task",
+        "task_status",
+        "memory",
+    }
 )
 """Tools the guard lets through untouched: they have no model, image or FunctionSpec
-(``bash`` of the coding plugin, ``render_spec``, ``load_skill``, the widget tools and the
-subagents plugin's ``task`` and ``task_status``; tests keep them equal)."""
+(``bash``, ``render_spec``, ``load_skill``, the widget tools, ``task`` and ``task_status`` of
+the subagents plugin and ``memory`` of the memory plugin; tests keep them equal)."""
 
 
 def max_model_calls() -> int:

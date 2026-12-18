@@ -25,7 +25,12 @@ from src.agent.skills import (
     build_load_skill_tool,
     scan_skills,
 )
-from src.config.runtime_config import coding_enabled, rag_enabled, subagents_enabled
+from src.config.runtime_config import (
+    coding_enabled,
+    memory_enabled,
+    rag_enabled,
+    subagents_enabled,
+)
 from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -117,6 +122,7 @@ PLUGINS = {
     "rag": ("src.rag.plugin", rag_enabled()),
     "coding": ("src.coding.plugin", coding_enabled()),
     "subagents": ("src.subagents.plugin", subagents_enabled()),
+    "memory": ("src.memory.plugin", memory_enabled()),
 }
 LOADED_PLUGINS: list[Plugin] = load_plugins(PLUGINS)
 
