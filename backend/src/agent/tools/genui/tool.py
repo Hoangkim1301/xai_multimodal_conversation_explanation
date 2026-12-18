@@ -1,11 +1,14 @@
-"""Generative UI plugin entry (``PLUGIN``). The agent registry imports this only when
-GENUI_ENABLED (docs/adr/0009).
+"""The generative UI tool, ``render_spec`` (docs/adr/0009, 0011).
 
-Two tools. ``read_ui_guide`` returns the component reference and composing rules once per
-conversation (it is long, so it is a tool and not part of every prompt). ``render_spec``
-validates a UI spec the model wrote as JSONL patches and returns the full spec as the artifact,
+It validates a UI spec the model wrote as JSONL patches and returns the full spec as the artifact,
 which the browser draws. The tool description and input schema come from ``catalog.json``, which
-the frontend exports, so both sides agree.
+the frontend exports, so both sides agree. The component reference and composing rules are the
+``generative-ui`` skill (``src/agent/skills/generative-ui/SKILL.md``); ``render_spec`` refuses
+until the model has loaded it with ``load_skill``.
+
+Off by default (``GENUI_ENABLED``): ``ENABLED`` makes ``discover_tools()`` skip this module's
+tools. ``jsonschema`` and ``jsonpatch`` are imported inside the functions that need them, so an
+off tool imports neither.
 """
 
 from typing import Annotated, Any
@@ -15,23 +18,20 @@ from langchain_core.messages import BaseMessage, ToolMessage
 from langchain_core.tools import tool
 from pydantic import Field
 
-from src.agent.plugins import Plugin, PluginUnavailable
-from src.genui.core.catalog import CatalogMissing, load_catalog
-from src.genui.core.spec import build_spec, spec_is_too_large
-from src.genui.core.validate import format_issues, validate_spec
+from src.agent.skills.loader import skill_loaded
+from src.agent.tools.genui.core.catalog import load_catalog
+from src.config.runtime_config import genui_enabled
+
+ENABLED = genui_enabled()
+SKILL_NAME = "generative-ui"
 
 _CATALOG = load_catalog()
 TOOL_NAME: str = _CATALOG["tool"]["name"]
-GUIDE_TOOL_NAME: str = _CATALOG["guide_tool"]["name"]
 _PROPS = _CATALOG["tool"]["input_schema"]["properties"]
 
-SKILL = (
-    "Generative UI: besides Markdown and the XAI tool cards you can show an interface built from "
-    f"the app's components. Call {GUIDE_TOOL_NAME} once in a conversation before your first "
-    f"{TOOL_NAME}. Use Markdown for an answer read once, and {TOOL_NAME} for structured content "
-    "the user scans or acts on: comparisons, forms, dashboards, step lists, or an explanation "
-    "arranged around tool results. Show what an XAI tool returned with a ToolResult element, "
-    "never retype its numbers. Add a short sentence of text next to the interface."
+SKILL_NOT_LOADED = (
+    f'ERROR: load the "{SKILL_NAME}" skill first: call load_skill with name "{SKILL_NAME}", '
+    f"read it, then call {TOOL_NAME} again."
 )
 
 
@@ -50,6 +50,9 @@ def run_render_spec(
     messages: list[BaseMessage], title: str, patches: str, spec: dict[str, Any] | None
 ) -> tuple[str, dict[str, Any] | None]:
     """The tool body: ``(text for the model, artifact for the browser)``. Never raises."""
+    from src.agent.tools.genui.core.spec import build_spec, spec_is_too_large
+    from src.agent.tools.genui.core.validate import format_issues, validate_spec
+
     title = (title or "").strip()
     if not title:
         return "ERROR: render_spec needs a title.", None
@@ -82,31 +85,6 @@ def render_spec(
     spec: Annotated[dict | None, Field(description=_PROPS["spec"]["description"])] = None,
 ) -> tuple[str, Any]:
     messages = list((runtime.state or {}).get("messages") or [])
+    if not skill_loaded(messages, SKILL_NAME):
+        return SKILL_NOT_LOADED, None
     return run_render_spec(messages, title, patches, spec)
-
-
-@tool(
-    GUIDE_TOOL_NAME,
-    description=(
-        f"Returns the component reference, the patch format and the composing rules for "
-        f"{TOOL_NAME}. "
-        f"Call it once per conversation, before the first {TOOL_NAME}, and not again."
-    ),
-)
-def read_ui_guide() -> str:
-    return _CATALOG["guide"]
-
-
-def _startup_check() -> None:
-    try:
-        load_catalog()
-    except CatalogMissing as exc:
-        raise PluginUnavailable(str(exc)) from exc
-
-
-PLUGIN = Plugin(
-    name="genui",
-    tools=[read_ui_guide, render_spec],
-    skill=SKILL,
-    startup_check=_startup_check,
-)

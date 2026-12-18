@@ -129,7 +129,7 @@ Model file uploads accept `.pkl` and `.pt` only. Both are deserialized by code-e
 ### Reference docs (read before working in the area)
 
 - `docs/agents/deployment.md` — Docker/compose, image-only server deploy, CI gates and Trivy, standalone image, staging, university GPU LLM config. Read before editing `deploy/`, `docker/`, `Dockerfile*`, `.github/workflows/`, or `scripts/ci/`.
-- `docs/agents/genui.md` — generative UI (spec mode plugin `GENUI_ENABLED`, the catalog contract between `frontend/src/genui/catalog.js` and `backend/src/genui/catalog.json`, `SandboxFrame`, what is not built). Read before editing `backend/src/genui/`, `frontend/src/genui/` or `frontend/scripts/export-genui-catalog.mjs`. After any catalog change run `npm run genui:export` in `frontend/` and commit the JSON.
+- `docs/agents/genui.md` — generative UI (`render_spec` tool `GENUI_ENABLED`, the `generative-ui` skill, the catalog contract between `frontend/src/genui/catalog.js` and `backend/src/agent/tools/genui/catalog.json`, `SandboxFrame`, what is not built) and the skills system (`load_skill`, `SKILLS_*`). Read before editing `backend/src/agent/tools/genui/`, `backend/src/agent/skills/`, `frontend/src/genui/` or `frontend/scripts/export-genui-catalog.mjs`. After any catalog change run `npm run genui:export` in `frontend/` and commit both generated files.
 - `docs/agents/langfuse-eval.md` — Langfuse stack, tracing, `langfuse_eval/` runner, judges, evaluation harness. Read before editing `langfuse/`, `langfuse_eval/`, `agent/tracing.py`, or running benchmarks.
 
 ## Coding Standards

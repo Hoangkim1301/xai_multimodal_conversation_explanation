@@ -1,15 +1,25 @@
-// Writes backend/src/genui/catalog.json from src/genui/catalog.js (docs/adr/0009).
-// Run `npm run genui:export` after changing the catalog, and commit the result.
-// `--check` exits with 1 when the committed file is out of date instead of writing it.
+// Writes backend/src/agent/tools/genui/catalog.json and backend/src/agent/skills/generative-ui/
+// SKILL.md from src/genui/catalog.js (docs/adr/0009, 0011).
+// Run `npm run genui:export` after changing the catalog, and commit both files.
+// `--check` exits with 1 when a committed file is out of date instead of writing it.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSpecTools } from "generative-frame/spec/tools";
 import { formatSpecIssues, parseSpecStream, validateSpec } from "generative-frame/spec";
-import { buildGenuiCatalog, CUSTOM_RULES, GUIDE_TOOL_NAME, HOST_API, TOOL_NAME } from "../src/genui/catalog.js";
+import {
+  buildGenuiCatalog,
+  CUSTOM_RULES,
+  HOST_API,
+  SKILL_DESCRIPTION,
+  SKILL_INTRO,
+  SKILL_NAME,
+  TOOL_NAME,
+} from "../src/genui/catalog.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(here, "../../backend/src/genui/catalog.json");
+const out = resolve(here, "../../backend/src/agent/tools/genui/catalog.json");
+const skillOut = resolve(here, "../../backend/src/agent/skills/generative-ui/SKILL.md");
 
 const { catalog } = buildGenuiCatalog();
 const tools = createSpecTools(catalog, { customRules: CUSTOM_RULES });
@@ -102,15 +112,13 @@ const data = {
   _generated: "by frontend/scripts/export-genui-catalog.mjs; do not edit by hand",
   tool: {
     name: TOOL_NAME,
-    // The vocabulary's wording points at its own `read_me` tool; ours is `read_ui_guide`.
+    // The vocabulary's wording points at its own `read_me` tool; ours is the generative-ui skill.
     description: renderSpec.description.replace(
       "Follow the spec guidance in the system prompt; only when it has none, load the `spec` module with read_me, if read_me offers one.",
-      `Call ${GUIDE_TOOL_NAME} once per conversation before your first ${TOOL_NAME} and follow it.`,
+      `Load the ${SKILL_NAME} skill with load_skill once per conversation before your first ${TOOL_NAME} and follow it.`,
     ),
     input_schema: renderSpec.inputSchema,
   },
-  guide_tool: { name: GUIDE_TOOL_NAME },
-  guide: catalog.prompt({ mode: "jsonl", customRules: CUSTOM_RULES, hostApi: HOST_API }),
   components,
   golden,
   golden_patches: goldenPatches,
@@ -120,15 +128,34 @@ const data = {
 };
 const text = `${JSON.stringify(data, null, 1)}\n`;
 
+// The guide is the body of the generative-ui skill (docs/adr/0011); load_skill returns it.
+const guide = catalog.prompt({ mode: "jsonl", customRules: CUSTOM_RULES, hostApi: HOST_API });
+const skillText = `---
+name: ${SKILL_NAME}
+description: ${SKILL_DESCRIPTION}
+requires_tools: [${TOOL_NAME}]
+---
+${SKILL_INTRO}
+
+${guide}
+`;
+
+const files = [
+  [out, text, "backend/src/agent/tools/genui/catalog.json"],
+  [skillOut, skillText, "backend/src/agent/skills/generative-ui/SKILL.md"],
+];
+
 if (process.argv.includes("--check")) {
-  const current = existsSync(out) ? readFileSync(out, "utf8") : "";
-  if (current !== text) {
-    console.error("backend/src/genui/catalog.json is out of date: run `npm run genui:export`.");
+  const stale = files.filter(([path, want]) => (existsSync(path) ? readFileSync(path, "utf8") : "") !== want);
+  if (stale.length) {
+    console.error(`${stale.map((f) => f[2]).join(" and ")} out of date: run \`npm run genui:export\`.`);
     process.exit(1);
   }
-  console.log("catalog.json is up to date");
+  console.log("catalog.json and SKILL.md are up to date");
 } else {
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, text);
-  console.log(`wrote ${out} (${text.length} chars, guide ${data.guide.length} chars)`);
+  for (const [path, content] of files) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+    console.log(`wrote ${path} (${content.length} chars)`);
+  }
 }

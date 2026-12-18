@@ -336,9 +336,9 @@ The model upload modal supports optional CSV training-data upload:
   attachment cannot be safely removed.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
 
-### Generative UI (`src/genui/`, backend plugin `GENUI_ENABLED`)
+### Generative UI (`src/genui/`, backend tool `render_spec`, `GENUI_ENABLED`)
 
-- `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/genui/catalog.json`; `npm run genui:check` and `tests/genui/specState.test.js` fail when it is stale. Keep `catalog.js` free of JSX (Node imports it).
+- `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/agent/tools/genui/catalog.json` and `backend/src/agent/skills/generative-ui/SKILL.md` (the guide, loaded by the agent with `load_skill`); `npm run genui:check` and `tests/genui/specState.test.js` fail when they are stale. Keep `catalog.js` free of JSX (Node imports it).
 - `toolkit.js` registers `render_spec` with a lazy `import("./genui/RenderSpecCard")`: the renderer, `generative-frame` and the vocabulary CSS are a separate chunk (about 200 kB) requested only on the first `render_spec`. Never import `src/genui/` statically from `App.jsx`, the runtime hook or `toolkit.js`.
 - `RenderSpecCard.jsx` draws `artifact.spec` (from `ToolMessage.artifact`) and, while the call streams, the growing `args.patches` (`specState.js`, pure and tested). `ToolResultElement.jsx` draws the registered tool card of an earlier call found in `s.thread.messages`.
 - `SandboxFrame.jsx` is the only component that may render model-written HTML. Its settings live in `sandboxOptions.js` (opaque origin, closed CSP, no `onCallTool`/`onUpdateModelContext`/`onCopyText`, confirmed links); change them only with ADR 0010 in view, and keep `tests/genui/sandboxOptions.test.js` green. No feature uses it yet.

@@ -62,8 +62,15 @@ class Settings(BaseSettings):
     # Guard layers for the ablation study, comma separated (for example "L1,L2"). Empty: none, and
     # src.guards is never imported (see agent/nodes.py).
     guard_layers: str = ""
-    # Generative UI plugin switch (render_spec). Off: src.genui is never imported (docs/adr/0009).
+    # Generative UI switch (render_spec tool). Off: the tool is left out (docs/adr/0009, 0011).
     genui_enabled: bool = False
+    # Agent skills (docs/adr/0011). Extra skill roots, absolute paths separated by ; or , (for
+    # example ~/.agents/skills). Empty: only the skills shipped in src/agent/skills.
+    skills_dirs: str = ""
+    # Comma-separated skill names to offer. Empty: every skill found.
+    skills_allow: str = ""
+    # Longest skill body (characters) that is loaded; a longer skill is skipped.
+    skills_max_chars: int = Field(default=40000, ge=1)
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.

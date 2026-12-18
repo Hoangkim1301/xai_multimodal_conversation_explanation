@@ -88,6 +88,9 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       UPLOAD_DIR: /app/uploads
       GENUI_ENABLED: ${GENUI_ENABLED:-false}
+      SKILLS_DIRS: ${SKILLS_DIRS:-}
+      SKILLS_ALLOW: ${SKILLS_ALLOW:-}
+      SKILLS_MAX_CHARS: ${SKILLS_MAX_CHARS:-40000}
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
     volumes:
       - simxai_uploads:/app/uploads

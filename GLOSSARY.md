@@ -46,7 +46,9 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Generative UI**: an interface whose layout the agent chooses at run time. Two kinds here: a spec (catalog components, no model code) and a widget (model-written HTML in a sandbox).
 
-**Catalog**: the components the agent may place in a spec, with a JSON Schema per component. Defined in `frontend/src/genui/catalog.js` and exported to `backend/src/genui/catalog.json`.
+**Catalog**: the components the agent may place in a spec, with a JSON Schema per component. Defined in `frontend/src/genui/catalog.js` and exported to `backend/src/agent/tools/genui/catalog.json`.
+
+**Skill**: a `SKILL.md` folder (Agent Skills format) of instructions the agent loads on demand with the `load_skill` tool; the tool description lists each skill's name and one-line description. Shipped in `backend/src/agent/skills/`; more roots through `SKILLS_DIRS`. _Avoid_: "skill" for a plugin's short always-on prompt text (`Plugin.skill`).
 
 **Spec**: a flat JSON description of a screen built from catalog components, with state, bindings and actions, written by the agent as JSONL patches through `render_spec`.
 

@@ -2,13 +2,14 @@
 
 The browser repair loop of ``render_spec`` is JavaScript, so the Python tool validates here.
 Parity with the JavaScript codes and paths is pinned by the golden cases in ``catalog.json``
-(``tests/genui/test_validate.py``). Not checked here: formulas (``invalid-formula``), unfilled
-placeholders and ``repeat`` shapes. The renderer shows a placeholder for those.
+(``tests/agent/tools/genui/test_validate.py``). Not checked here: formulas
+(``invalid-formula``), unfilled placeholders and ``repeat`` shapes. The renderer shows a
+placeholder for those.
 """
 
 from typing import Any
 
-from src.genui.core.catalog import components, props_validator
+from src.agent.tools.genui.core.catalog import components, props_validator
 
 Issue = dict[str, Any]
 

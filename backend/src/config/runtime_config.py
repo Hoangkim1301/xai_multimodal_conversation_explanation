@@ -63,7 +63,7 @@ def rag_enabled() -> bool:
 
 
 def genui_enabled() -> bool:
-    """Whether the generative UI plugin is on (``GENUI_ENABLED``, default false)."""
+    """Whether the generative UI tool is on (``GENUI_ENABLED``, default false)."""
     return settings.genui_enabled
 
 
