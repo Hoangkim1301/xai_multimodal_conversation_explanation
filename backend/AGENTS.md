@@ -157,6 +157,20 @@ tools/
 - The plugin is `unguarded=True`: `XAIToolGuard(unguarded_tool_names(plugins))` lets its tools through, beside `UNGUARDED_TOOLS`.
 - `MCP_APPROVE` (explicit agent-visible names, no `*`) fills `Plugin.approve`. `agent/approvals.py`: with `GUARD_TIER_MODE=local` a `HumanInTheLoopMiddleware` (approve/reject) pauses the call; otherwise (default `hosted`) `RefuseGatedTools` answers with a `not_executed` ToolMessage. The Slack gateway cannot answer interrupts.
 
+## Hardening middleware (`HARDEN_*`, `FALLBACK_MODEL`, docs/adr/0013)
+
+LangChain's built-in middleware, configured in `build_agent()` through `_hardening_middleware`
+(`src/agent/nodes.py`). Retries and the tool-call limit are on by default; summarization and the
+fallback model are off. Off settings add nothing. Settings are read when the agent is built, so a
+change needs a restart. Gotchas:
+
+- Model side goes after `TurnContext`; tool side after `XAIToolGuard`. Keep `test_guards.py`'s
+  "inner guard right after TurnContext" order intact.
+- The model-call cap is still `TurnContext`'s `MAX_MODEL_CALLS`. Do not add `ModelCallLimitMiddleware`.
+- Retry predicate `_retry_predicate` must keep skipping `GraphBubbleUp` and the image-rejection
+  error, or a graph interrupt or the text-only retry gets delayed by backoff.
+- `bash` and `task` are in `NON_RETRYABLE_TOOLS`; add any new side-effecting tool there.
+
 ## LLM Provider Pattern
 
 `create_llm()` in `llm_factory.py` builds the chat model. Only the OpenAI-compatible provider is supported. `TurnContext` (per request), `title.py` and `get_llm_opinion` call it; `build_agent()` itself passes a placeholder model that raises if invoked:

@@ -97,6 +97,32 @@ def mcp_enabled() -> bool:
     return settings.mcp_enabled
 
 
+@dataclass(frozen=True)
+class HardeningConfig:
+    """Built-in middleware switches (docs/adr/0013). Zero or empty means that middleware is off."""
+
+    model_retries: int
+    tool_retries: int
+    tool_call_limit: int
+    summarize: bool
+    summarize_tokens: int
+    summarize_keep: int
+    fallback_model: str
+
+
+def hardening_config() -> HardeningConfig:
+    """The HARDEN_* and FALLBACK_MODEL settings (read once when the agent is built)."""
+    return HardeningConfig(
+        model_retries=settings.harden_model_retries,
+        tool_retries=settings.harden_tool_retries,
+        tool_call_limit=settings.harden_tool_call_limit,
+        summarize=settings.harden_summarize,
+        summarize_tokens=settings.harden_summarize_tokens,
+        summarize_keep=settings.harden_summarize_keep,
+        fallback_model=settings.fallback_model.strip(),
+    )
+
+
 def normalize_provider(value: str) -> str:
     """Return the canonical provider name or raise ``ValueError``."""
     cleaned = (value or "").strip().lower()

@@ -11,20 +11,32 @@ to receive its token-level messages. The client's `context` run parameter
 from typing import Any
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    ModelFallbackMiddleware,
+    ModelRetryMiddleware,
+    SummarizationMiddleware,
+    ToolCallLimitMiddleware,
+    ToolRetryMiddleware,
+)
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
+from langgraph.errors import GraphBubbleUp
 from langgraph.runtime import Runtime
 
 from src.agent.approvals import approval_middleware
 from src.agent.context import XAIContext, available_model_ids
+from src.agent.llm_factory import create_llm
 from src.agent.middleware import ToolSelectedEvents, TurnContext, XAIToolGuard, stream_writer
 from src.agent.model_routing import build_runtime_model_catalog
 from src.agent.plugins import unguarded_tool_names
 from src.agent.state import AgentState
-from src.agent.thread_context import get_active_image_instance_id
+from src.agent.thread_context import get_active_image_instance_id, is_unsupported_multimodal_error
 from src.agent.tools.registry import LOADED_PLUGINS, TOOLS
-from src.config.runtime_config import guard_layers
+from src.config.runtime_config import HardeningConfig, guard_layers, hardening_config
+
+NON_RETRYABLE_TOOLS = frozenset({"bash", "task"})
+"""Tools never retried: a second run would repeat a shell command or start another subagent."""
 
 
 def prepare_turn(state: AgentState, runtime: Runtime[XAIContext]) -> dict:
@@ -75,9 +87,62 @@ def _guard_middleware() -> tuple[list, list]:
     return [g for g in guards if g not in inner], inner
 
 
+def _retry_predicate(exc: Exception) -> bool:
+    """Retry transient failures. Not graph interrupts, and not an image the provider refused:
+    TurnContext answers that with a text-only retry, which a retry first would only delay."""
+    return not isinstance(exc, GraphBubbleUp) and not is_unsupported_multimodal_error(exc)
+
+
+def _hardening_middleware(config: HardeningConfig, tool_names: list[str]) -> tuple[list, list]:
+    """Built-in hardening middleware (docs/adr/0013) as (model side, tool side).
+
+    The model side goes after TurnContext, which sets the turn's model, so the fallback and the
+    retries act on that model. The tool side goes after XAIToolGuard: only validated calls are
+    retried, and the approval gate stays outside the retry. Off settings add nothing.
+    """
+    model_side: list = []
+    tool_side: list = []
+    if config.summarize:
+        model_side.append(
+            SummarizationMiddleware(
+                model=create_llm(),
+                trigger=("tokens", config.summarize_tokens),
+                keep=("messages", config.summarize_keep),
+            )
+        )
+    if config.fallback_model:
+        model_side.append(
+            ModelFallbackMiddleware(
+                create_llm(model=config.fallback_model), fallback_on=_retry_predicate
+            )
+        )
+    if config.model_retries:
+        model_side.append(
+            ModelRetryMiddleware(
+                max_retries=config.model_retries, retry_on=_retry_predicate, on_failure="error"
+            )
+        )
+    if config.tool_retries:
+        retried = [name for name in tool_names if name not in NON_RETRYABLE_TOOLS]
+        tool_side.append(
+            ToolRetryMiddleware(
+                max_retries=config.tool_retries,
+                tools=retried,
+                retry_on=_retry_predicate,
+                on_failure="error",
+            )
+        )
+    if config.tool_call_limit:
+        tool_side.append(
+            ToolCallLimitMiddleware(run_limit=config.tool_call_limit, exit_behavior="continue")
+        )
+    return model_side, tool_side
+
+
 def build_agent():
     """Build the agent graph once. The model is a placeholder; TurnContext sets the real one."""
     outer, inner = _guard_middleware()
+    model_side, tool_side = _hardening_middleware(hardening_config(), [t.name for t in TOOLS])
     return create_agent(
         model=_UnconfiguredModel(),
         tools=TOOLS,
@@ -85,8 +150,10 @@ def build_agent():
             *outer,
             TurnContext(plugins=LOADED_PLUGINS),
             *inner,
+            *model_side,
             *approval_middleware(LOADED_PLUGINS),
             XAIToolGuard(unguarded_tool_names(LOADED_PLUGINS)),
+            *tool_side,
             ToolSelectedEvents(),
         ],
         state_schema=AgentState,
