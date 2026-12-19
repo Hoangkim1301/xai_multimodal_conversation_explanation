@@ -98,6 +98,18 @@ class Settings(BaseSettings):
     # LangGraph server URL for background subagent runs. Empty: the in-process server (or the SDK
     # default http://localhost:8123 outside the server).
     langgraph_url: str = ""
+    # Hardening middleware (docs/adr/0013). Retry counts: 0 turns that retry off.
+    harden_model_retries: int = Field(default=2, ge=0)
+    harden_tool_retries: int = Field(default=2, ge=0)
+    # Tool calls allowed in one agent run before the rest are refused. 0: no limit.
+    harden_tool_call_limit: int = Field(default=25, ge=0)
+    # Summarize older messages once the history reaches this many tokens (off by default).
+    harden_summarize: bool = False
+    harden_summarize_tokens: int = Field(default=60000, ge=1)
+    # Newest messages kept verbatim when summarizing.
+    harden_summarize_keep: int = Field(default=20, ge=1)
+    # Model tried when the chat model call fails after its retries. Empty: no fallback.
+    fallback_model: str = ""
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.
