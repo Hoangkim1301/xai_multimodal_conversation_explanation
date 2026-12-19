@@ -134,7 +134,7 @@ tools/
 
 ### Memory (`src/memory/`, `MEMORY_ENABLED`)
 
-- One tool, `memory(command, ...)`, Anthropic's memory-tool commands on `/memories` (ADR 0014). Off by default; off means `src.memory` is never imported. The commands run on the `anthropic` SDK's `BetaLocalFilesystemMemoryTool` (private module path, extra `memory`, pinned `<3`): if an SDK upgrade moves it, `tests/memory/` fails. `create` refuses an existing file; a URL-encoded `%2e%2e` is just a folder name inside the root.
+- One tool, `memory(command, ...)`, Anthropic's memory-tool commands on `/memories` (ADR 0014). Off by default; off means `src.memory` is never imported. The commands are our own code on plain files (`memory/files.py`, no Anthropic package, no extra). `create` refuses an existing file; a URL-encoded `%2e%2e` is just a folder name inside the root.
 - Settings: `MEMORY_DIR` (absolute, required, else `PluginUnavailable`), `MEMORY_SCOPE` (`global` shared by all chats, or `thread`), `MEMORY_MAX_FILE_CHARS` (20000, per write), `MEMORY_MAX_VIEW_CHARS` (16000). Files sit in `<dir>/global/memories/` or `<dir>/threads/<thread>/memories/`. Compose mounts `simxai_memories` at `/app/memories`.
 - The skill text tells the agent to view `/memories` first and to write lessons to `/memories/lessons.md`. Global memory is shared by every user (no auth). Not built: total size cap, expiry, per-user scope, frontend card.
 

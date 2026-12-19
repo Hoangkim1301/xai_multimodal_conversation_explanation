@@ -1,9 +1,9 @@
-"""Memory plugin entry (``PLUGIN``): one ``memory`` tool with Anthropic's memory-tool commands.
+"""Memory plugin entry (``PLUGIN``): one ``memory`` tool, Anthropic's memory-tool commands.
 The agent registry imports this module only when ``MEMORY_ENABLED`` is true (docs/adr/0014).
 
-The tool is our own function tool with the schema of Anthropic's ``memory_20250818`` tool, so the
-model uses the command set it knows. The command implementation is the Anthropic SDK's
-``BetaLocalFilesystemMemoryTool`` (path checks, symlink-safe file access, reference strings).
+The tool is our own LangChain function tool with the command set of Anthropic's memory tool
+(``memory_20250818``), which the model knows. The commands run on plain files (``files.py``, our
+own code, no Anthropic package).
 Files live under ``MEMORY_DIR``: one shared folder (``MEMORY_SCOPE=global``, memory across chats)
 or one folder per chat thread (``thread``).
 """
@@ -15,13 +15,13 @@ import threading
 from pathlib import Path
 from typing import Annotated, Literal
 
-from anthropic.lib.tools._beta_builtin_memory_tool import BetaLocalFilesystemMemoryTool
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import Field
 
 from src.agent.plugins import Plugin, PluginUnavailable
 from src.config.settings import settings
+from src.memory.files import MemoryFiles
 
 logger = logging.getLogger(__name__)
 
@@ -82,9 +82,9 @@ def run_memory(thread_id: str | None, command: dict) -> str:
         with _locks_guard:
             lock = _locks.setdefault(str(base), threading.Lock())
         with lock:
-            result = str(BetaLocalFilesystemMemoryTool(str(base)).call(command))
-    except Exception as exc:  # the SDK raises ToolError with the reference message
-        return str(exc).removeprefix("memory: ")
+            result = MemoryFiles(base / "memories").run(command)
+    except Exception as exc:  # the commands return their refusals; this is a last resort
+        return f"Error: {type(exc).__name__}: {exc}"
     view = settings.memory_max_view_chars
     if len(result) > view:
         result = result[:view] + f"\n[Truncated at {view} characters. Use `view_range`.]"
