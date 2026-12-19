@@ -1,7 +1,7 @@
 import json
-from typing import Literal
+from typing import Literal, get_args
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -188,6 +188,23 @@ class Settings(BaseSettings):
         model = self.effective_agent_model.strip().lower().rsplit("/", 1)[-1]
         provider = self.llm_provider.strip().lower().replace("_", "-")
         return provider in {"openai", "openai-compatible"} and model.startswith("qwen3.8-27b")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _blank_number_uses_default(cls, data: object) -> object:
+        """A blank ``KEY=`` for a number or flag means "not set", not a parse error.
+
+        Text settings keep their blank value: for some of them blank is a real choice.
+        """
+        if not isinstance(data, dict):
+            return data
+        scalar = (int, float, bool)
+        for name, field in cls.model_fields.items():
+            parts = get_args(field.annotation) or (field.annotation,)
+            kinds = [a for a in parts if a is not type(None)]
+            if data.get(name) == "" and kinds and all(k in scalar for k in kinds):
+                del data[name]
+        return data
 
     model_config = SettingsConfigDict(
         env_file=".env",
