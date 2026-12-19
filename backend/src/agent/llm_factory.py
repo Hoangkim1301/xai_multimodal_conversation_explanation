@@ -21,6 +21,9 @@ def create_llm(*, reasoning: bool = True, timeout_s: float | None = None, **kwar
         kwargs.setdefault("reasoning_effort", "low")
     if timeout_s is not None:
         kwargs["timeout"] = timeout_s
+    # ChatOpenAI asks a streaming server for token counts only on the official OpenAI URL. The
+    # composer's context ring reads them from the message's usage_metadata.
+    kwargs.setdefault("stream_usage", True)
     return ReasoningChatOpenAI(
         model=model_name,
         base_url=base_url,

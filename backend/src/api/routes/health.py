@@ -12,4 +12,5 @@ async def health_check():
         "status": "ok",
         "supports_thinking_toggle": settings.supports_thinking_toggle,
         "llm_name": settings.effective_agent_model,
+        "context_window": settings.llm_context_window,
     }

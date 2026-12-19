@@ -6,6 +6,7 @@ import {
 } from "@assistant-ui/react-langgraph";
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
+import { recordContextTokens } from "../lib/contextUsage";
 import { setRunDuration } from "../lib/runDuration";
 import { deleteThreadInstance, threadInstanceItemContentUrl, uploadInstance } from "../services/api";
 import {
@@ -14,6 +15,7 @@ import {
 } from "../utils/imageAttachmentAdapter";
 import { findForkCheckpointId } from "../utils/checkpointLookup";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
+import { usageFromChunk, usageFromMessages } from "../utils/messageUsage";
 import { withThreadContext } from "../utils/threadContextClient";
 
 /**
@@ -73,6 +75,8 @@ function createStreamWithStepCapture(pendingFilesMap) {
           } else {
             // The last assistant message seen is the run's final answer.
             finalMessageId = getAssistantMessageId(chunk) ?? finalMessageId;
+            // Token counts the server reports per model call feed the composer's context ring.
+            recordContextTokens(usageFromChunk(chunk));
             yield chunk;
           }
         }
@@ -183,6 +187,7 @@ export function useXAIRuntime({ documentAdapter = null } = {}) {
       try {
         const state = await client.threads.getState(id);
         const messages = state?.values?.messages ?? [];
+        recordContextTokens(usageFromMessages(messages));
         // Pending interrupts (tool approvals, L2T confirm) so a reloaded thread still asks.
         const interrupts = (state?.tasks ?? []).flatMap((task) => task.interrupts ?? []);
         return { messages, interrupts };

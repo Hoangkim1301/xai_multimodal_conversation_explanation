@@ -5,15 +5,28 @@ export async function supportsThinkingToggle(signal) {
   return response.ok && (await response.json()).supports_thinking_toggle === true;
 }
 
-let llmNamePromise = null;
+let healthPromise = null;
+
+/** `GET /api/health`, fetched once; null when the backend does not answer. */
+function fetchHealth() {
+  healthPromise ??= fetch(`${API_BASE}/health`)
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  return healthPromise;
+}
+
+/** The chat model's context window in tokens (`LLM_CONTEXT_WINDOW`); null when unavailable. */
+export function fetchContextWindow() {
+  return fetchHealth().then((data) =>
+    Number.isFinite(data?.context_window) && data.context_window > 0 ? data.context_window : null,
+  );
+}
 
 /** The configured agent model name (`AGENT_MODEL`), fetched once; null when unavailable. */
 export function fetchLlmName() {
-  llmNamePromise ??= fetch(`${API_BASE}/health`)
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => (typeof data?.llm_name === "string" && data.llm_name.trim() ? data.llm_name : null))
-    .catch(() => null);
-  return llmNamePromise;
+  return fetchHealth().then((data) =>
+    typeof data?.llm_name === "string" && data.llm_name.trim() ? data.llm_name : null,
+  );
 }
 
 // ---------------------------------------------------------------------------

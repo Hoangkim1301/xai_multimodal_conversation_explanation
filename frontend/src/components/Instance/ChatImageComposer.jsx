@@ -14,6 +14,7 @@ import {
   inkButton,
   paper,
 } from "../assistant-ui/elements/surfaces";
+import ContextRing from "../Chat/ContextRing";
 import ModelPicker from "../Chat/ModelPicker";
 
 /** Object-URL preview of a staged image (the runtime attachment still holds the File). */
@@ -87,6 +88,7 @@ export default function ChatImageComposer({ DocumentChip = null }) {
             <PaperclipIcon className="size-4" />
           </ComposerPrimitive.AddAttachment>
           <div className="flex items-center gap-1">
+            <ContextRing />
             <ModelPicker />
             <AuiIf condition={(s) => !s.thread.isRunning}>
               <ComposerPrimitive.Send

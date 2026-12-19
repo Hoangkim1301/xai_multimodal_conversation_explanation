@@ -1,7 +1,7 @@
 import json
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Blank is a real choice here: an empty embedding model means keyword search only.
@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Whether the chat LLM accepts images. Unset: send the image and retry without it if the
     # provider rejects it. False: never send it (text-only LLM). True: always send it.
     llm_vision: bool | None = None
+    # Context window of the chat model in tokens, for the usage ring in the composer. The server
+    # does not tell us, so it is set here: 256000 or 256k.
+    llm_context_window: int = Field(default=256_000, ge=1)
     active_model_file: str | None = None
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_dir: str = "../uploads"
@@ -191,6 +194,17 @@ class Settings(BaseSettings):
         model = self.effective_agent_model.strip().lower().rsplit("/", 1)[-1]
         provider = self.llm_provider.strip().lower().replace("_", "-")
         return provider in {"openai", "openai-compatible"} and model.startswith("qwen3.8-27b")
+
+    @field_validator("llm_context_window", mode="before")
+    @classmethod
+    def _context_window_with_k(cls, value: object) -> object:
+        """Accept ``256k`` (and ``1.5m``) next to a plain token count."""
+        if isinstance(value, str):
+            text = value.strip().lower().replace("_", "").replace(",", "")
+            factor = {"k": 1_000, "m": 1_000_000}.get(text[-1:], 1)
+            if factor > 1:
+                return round(float(text[:-1]) * factor)
+        return value
 
     @model_validator(mode="before")
     @classmethod

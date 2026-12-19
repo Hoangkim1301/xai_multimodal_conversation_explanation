@@ -163,6 +163,13 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
   (flowchart, sequence, class, state, ER, XY chart only; other types show the raw source). Streaming text is plain words, so
   the diagram appears when the part ends. The system prompt does not ask the model to emit mermaid yet.
 
+### Context ring (`elements/composer-context.tsx`, `Chat/ContextRing.jsx`)
+
+- Vendored from the registry's `composer.tsx` (`ComposerContext`) and trimmed: it takes `used` and `total` in tokens and shows one row, because the server reports one number per call, not a system/tools/messages split. It sits in `ChatImageComposer` next to `ModelPicker`.
+- Used = `usage_metadata.total_tokens` of the newest AI message that has one (a call's prompt plus answer is the whole conversation so far; never sum calls, the history repeats in each). The stream wrapper and `load` in `useLangGraphRuntime.js` record `[messageId, tokens]` in `lib/contextUsage.js`; pure parsing is in `utils/messageUsage.js` (tested). `convertLangChainMessages` drops `usage_metadata`, so the runtime's own messages cannot be used. Keyed by message id: new chats, thread switches and edits need no reset.
+- Window = `LLM_CONTEXT_WINDOW` (default 256k), from `GET /api/health` `context_window` through `fetchContextWindow()`. The OpenAI-compatible server is not asked: `/v1/models` does not report it in general (vLLM adds `max_model_len`, not every server does).
+- It needs the backend to ask for streaming usage: `create_llm()` sets `stream_usage=True`, because `ChatOpenAI` enables it only for the official OpenAI URL. A server that ignores `stream_options.include_usage` leaves the ring at 0.
+
 ### 0.15 API gotchas
 
 - `aui.composer` is a property: `aui.composer.clearAttachments()`, not `aui.composer()`. A call-style

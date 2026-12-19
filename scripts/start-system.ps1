@@ -27,7 +27,7 @@ foreach ($parameterName in $PSBoundParameters.Keys) {
 }
 
 $dotenvPath = Join-Path $repoRoot ".env"
-$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME")
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "LLM_CONTEXT_WINDOW", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME")
 if (Test-Path $dotenvPath) {
     $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
     foreach ($line in Get-Content $dotenvPath) {
