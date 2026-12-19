@@ -15,6 +15,7 @@ from typing import Any
 from langchain.agents.middleware import AgentMiddleware, hook_config
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import Runnable, RunnableLambda
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.config import get_stream_writer
 from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
@@ -107,6 +108,39 @@ def _turn_model_calls(messages: list) -> int:
     return sum(1 for message in _turn_messages(messages) if isinstance(message, AIMessage))
 
 
+def _estimated_tokens(text: str) -> int:
+    """Four characters per token: a rough count, good enough for a usage breakdown."""
+    return len(text) // 4
+
+
+def with_context_split(response: Any, request: Any) -> Any:
+    """Put an estimate of the system prompt and tool schemas on the reply's AI message.
+
+    The server reports one total per call. The composer's context ring splits it into system
+    prompt, tools and messages; the first two are estimated here from what was sent, and the
+    messages share is the reported total minus them (`additional_kwargs["context_split"]`).
+    Never raises: a failed estimate leaves the reply as it was.
+    """
+    try:
+        messages = getattr(response, "result", None)
+        replies = [m for m in (messages if messages is not None else [response]) if m]
+        replies = [m for m in replies if isinstance(m, AIMessage)]
+        if not replies:
+            return response
+        prompt = request.system_message
+        system = _estimated_tokens(str(prompt.content)) if prompt else 0
+        schemas = [
+            tool if isinstance(tool, dict) else convert_to_openai_tool(tool)
+            for tool in request.tools or []
+        ]
+        split = {"system": system, "tools": _estimated_tokens(json.dumps(schemas, default=str))}
+        for reply in replies:
+            reply.additional_kwargs["context_split"] = split
+    except Exception:  # noqa: BLE001 - a usage estimate must never break a model call
+        logger.debug("Could not estimate the context split", exc_info=True)
+    return response
+
+
 def _linked_to_prompt(prompt: Any | None, call: Callable[[], Any]) -> Runnable:
     """A runnable that runs `call` as a parent run carrying the Langfuse prompt.
 
@@ -174,14 +208,16 @@ class TurnContext(AgentMiddleware):
         try:
             messages = with_thread_image(list(request.messages), context)
             run_request, prompt = self._model_request(request, messages)
-            return _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            return with_context_split(response, run_request)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
             # The provider rejected image input: retry once with a text-only notice.
             fallback = with_attachment_unavailable_notice(list(request.messages), context)
             run_request, prompt = self._model_request(request, fallback)
-            return _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            return with_context_split(response, run_request)
 
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
@@ -190,7 +226,8 @@ class TurnContext(AgentMiddleware):
         try:
             messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
             run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
-            return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            return with_context_split(response, run_request)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
@@ -198,7 +235,8 @@ class TurnContext(AgentMiddleware):
                 with_attachment_unavailable_notice, list(request.messages), context
             )
             run_request, prompt = await asyncio.to_thread(self._model_request, request, fallback)
-            return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            return with_context_split(response, run_request)
 
 
 def _tool_name(tool: Any) -> str | None:

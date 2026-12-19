@@ -6,12 +6,13 @@ import {
   subscribeToContextTokens,
 } from "../../lib/contextUsage";
 import { fetchContextWindow } from "../../services/api";
-import { latestTokens } from "../../utils/messageUsage";
+import { latestUsage } from "../../utils/messageUsage";
 import { ComposerContext } from "../assistant-ui/elements/composer-context";
 
 /**
  * Context ring in the composer. Used = the tokens the LLM server reported for the newest
- * model call in this chat (prompt + answer, so the whole conversation so far). Window =
+ * model call in this chat (prompt + answer, so the whole conversation so far), split into
+ * system prompt and tools (both estimated by the backend) and messages (the rest). Window =
  * `LLM_CONTEXT_WINDOW` from `/api/health`: the server cannot be asked for it.
  */
 export default function ContextRing() {
@@ -28,8 +29,8 @@ export default function ContextRing() {
       .join(","),
   );
   useSyncExternalStore(subscribeToContextTokens, getContextTokensVersion);
-  const used = latestTokens(idList ? idList.split(",") : [], getContextTokens());
+  const usage = latestUsage(idList ? idList.split(",") : [], getContextTokens());
 
   if (!windowSize) return null;
-  return <ComposerContext used={used} total={windowSize} />;
+  return <ComposerContext usage={usage} total={windowSize} />;
 }

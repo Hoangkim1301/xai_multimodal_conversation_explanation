@@ -5,8 +5,10 @@ import { cn } from "@/lib/utils";
 import { floating, ghostButton, mono } from "./surfaces";
 
 // Trimmed from the registry's `composer.tsx` (elements-composer): only `ComposerContext`.
-// The registry version takes a system / tools / messages split in thousands. The LLM server
-// reports one number per call, so this takes `used` and `total` in tokens and shows one row.
+// The registry version takes its numbers in thousands. This one takes tokens, and `system` and
+// `tools` are estimates from the backend (the server reports only a total), marked with "~".
+
+export type ContextUsage = { system: number; tools: number; messages: number; tokens: number };
 
 /** 950 -> "950", 12300 -> "12.3k", 256000 -> "256k". */
 export function formatTokens(tokens: number): string {
@@ -16,14 +18,19 @@ export function formatTokens(tokens: number): string {
 }
 
 export function ComposerContext({
-  used,
+  usage,
   total,
   className,
   ...props
-}: Omit<ComponentProps<"div">, "children"> & { used: number; total: number }) {
-  const fraction = total === 0 ? 0 : Math.min(Math.max(used / total, 0), 1);
+}: Omit<ComponentProps<"div">, "children"> & { usage: ContextUsage; total: number }) {
+  const fraction = total === 0 ? 0 : Math.min(Math.max(usage.tokens / total, 0), 1);
   const warn = fraction > 0.85;
   const circumference = 2 * Math.PI * 6;
+  const segments = [
+    { label: "System prompt", value: usage.system, estimate: true, className: "bg-foreground/25" },
+    { label: "Tools", value: usage.tools, estimate: true, className: "bg-foreground/45" },
+    { label: "Messages", value: usage.messages, estimate: false, className: "bg-foreground/80" },
+  ].filter((segment) => segment.value > 0);
 
   return (
     <div
@@ -53,16 +60,43 @@ export function ComposerContext({
             {`${Math.round(fraction * 100)}%`}
           </p>
         </div>
-        <div className="bg-foreground/[0.06] inset-ring-border flex h-[5px] w-full overflow-hidden rounded-full inset-ring forced-colors:border">
-          <span
-            className="bg-foreground/80 h-full transition-[width] duration-700 forced-color-adjust-none motion-reduce:transition-none"
-            style={{ width: `${fraction * 100}%` }}
-          />
+        <div className="bg-foreground/[0.06] inset-ring-border flex h-[5px] w-full gap-px overflow-hidden rounded-full inset-ring forced-colors:border">
+          {segments.map((segment) => (
+            <span
+              key={segment.label}
+              className={cn(
+                "h-full transition-[width] duration-700 forced-color-adjust-none motion-reduce:transition-none",
+                segment.className,
+              )}
+              style={{ width: `${total === 0 ? 0 : (segment.value / total) * 100}%` }}
+            />
+          ))}
         </div>
+        <div className="flex flex-col gap-2">
+          {segments.map((segment) => (
+            <div
+              key={segment.label}
+              className="text-muted-foreground flex items-center gap-2.5 text-[13px]"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 rounded-full forced-color-adjust-none",
+                  segment.className,
+                )}
+              />
+              <span className="flex-1">{segment.label}</span>
+              <span className={cn(mono, "text-muted-foreground tabular-nums")}>
+                {`${segment.estimate ? "~" : ""}${formatTokens(segment.value)}`}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="bg-foreground/[0.06] h-px" />
         <div className="text-muted-foreground flex items-center justify-between text-[13px]">
-          <span>Used</span>
+          <span>Total</span>
           <span className={cn(mono, "text-muted-foreground tabular-nums")}>
-            {`${formatTokens(used)} / ${formatTokens(total)}`}
+            {`${formatTokens(usage.tokens)} / ${formatTokens(total)}`}
           </span>
         </div>
       </div>

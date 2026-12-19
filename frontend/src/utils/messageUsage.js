@@ -15,12 +15,21 @@ export function messageTokens(message) {
   return total > 0 ? total : null;
 }
 
-/** `[messageId, tokens]` for each message with usage. Messages without an id are skipped. */
+/**
+ * `[messageId, { tokens, system?, tools? }]` for each message with usage. `system` and `tools`
+ * are the backend estimates (`additional_kwargs.context_split`, only on the finished message);
+ * the messages share is what is left of `tokens`. Messages without an id are skipped.
+ */
 export function usageFromMessages(messages) {
   if (!Array.isArray(messages)) return [];
   return messages.flatMap((message) => {
     const tokens = messageTokens(message);
-    return typeof message?.id === "string" && tokens ? [[message.id, tokens]] : [];
+    if (typeof message?.id !== "string" || !tokens) return [];
+    const split = message.additional_kwargs?.context_split;
+    const usage = { tokens };
+    if (Number.isFinite(split?.system)) usage.system = split.system;
+    if (Number.isFinite(split?.tools)) usage.tools = split.tools;
+    return [[message.id, usage]];
   });
 }
 
@@ -40,11 +49,18 @@ export function usageFromChunk(chunk) {
   return [];
 }
 
-/** Tokens of the newest message in `ids` (oldest first) that has a known count, else 0. */
-export function latestTokens(ids, tokensById) {
+/**
+ * The newest message in `ids` (oldest first) with a known count, as
+ * `{ tokens, system, tools, messages }`. `system` and `tools` are estimates, cut so they never
+ * exceed `tokens`; `messages` is the rest. All zero when nothing is known.
+ */
+export function latestUsage(ids, usageById) {
   for (let i = ids.length - 1; i >= 0; i -= 1) {
-    const tokens = tokensById.get(ids[i]);
-    if (tokens) return tokens;
+    const usage = usageById.get(ids[i]);
+    if (!usage?.tokens) continue;
+    const system = Math.min(usage.system ?? 0, usage.tokens);
+    const tools = Math.min(usage.tools ?? 0, usage.tokens - system);
+    return { tokens: usage.tokens, system, tools, messages: usage.tokens - system - tools };
   }
-  return 0;
+  return { tokens: 0, system: 0, tools: 0, messages: 0 };
 }

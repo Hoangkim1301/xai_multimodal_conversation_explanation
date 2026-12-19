@@ -1,5 +1,5 @@
 /**
- * Module-level store of the tokens the server reported for each AI message, keyed by the
+ * Module-level store of the token usage of each AI message, keyed by the
  * LangGraph message id. The stream wrapper and `load` (useLangGraphRuntime.js) fill it; the
  * composer's context ring reads it with `useSyncExternalStore`. Keyed by message id, so a new
  * chat, a thread switch or an edit needs no reset: the ring looks up the messages on screen.
@@ -25,10 +25,13 @@ export function subscribeToContextTokens(listener) {
   };
 }
 
-/** Records `[messageId, tokens]` pairs. */
+/**
+ * Records `[messageId, { tokens, system?, tools? }]` pairs. A streamed chunk has the tokens but
+ * not the split, which arrives with the finished message, so a later record only adds to it.
+ */
 export function recordContextTokens(pairs) {
   if (!pairs.length) return;
-  for (const [id, tokens] of pairs) _tokens.set(id, tokens);
+  for (const [id, usage] of pairs) _tokens.set(id, { ..._tokens.get(id), ...usage });
   _version += 1;
   _listeners.forEach((fn) => fn());
 }
