@@ -11,11 +11,16 @@ def test_blank_numbers_and_flags_use_their_default(monkeypatch):
     assert s.llm_vision is None
 
 
-def test_blank_text_setting_stays_blank(monkeypatch):
+def test_blank_text_uses_its_default(monkeypatch):
     monkeypatch.setenv("AGENT_MODEL", "")
-    assert Settings(_env_file=None).agent_model == ""
+    assert Settings(_env_file=None).agent_model == "qwen-3.5-9b"
 
 
-def test_a_set_number_still_wins(monkeypatch):
+def test_blank_embed_model_stays_blank(monkeypatch):
+    monkeypatch.setenv("RAG_EMBED_MODEL", "")
+    assert Settings(_env_file=None).rag_embed_model == ""
+
+
+def test_a_set_value_still_wins(monkeypatch):
     monkeypatch.setenv("SKILLS_MAX_CHARS", "123")
     assert Settings(_env_file=None).skills_max_chars == 123

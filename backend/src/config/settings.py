@@ -1,8 +1,11 @@
 import json
-from typing import Literal, get_args
+from typing import Literal
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Blank is a real choice here: an empty embedding model means keyword search only.
+BLANK_IS_A_VALUE = {"rag_embed_model"}
 
 
 class Settings(BaseSettings):
@@ -191,19 +194,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="before")
     @classmethod
-    def _blank_number_uses_default(cls, data: object) -> object:
-        """A blank ``KEY=`` for a number or flag means "not set", not a parse error.
-
-        Text settings keep their blank value: for some of them blank is a real choice.
-        """
-        if not isinstance(data, dict):
-            return data
-        scalar = (int, float, bool)
-        for name, field in cls.model_fields.items():
-            parts = get_args(field.annotation) or (field.annotation,)
-            kinds = [a for a in parts if a is not type(None)]
-            if data.get(name) == "" and kinds and all(k in scalar for k in kinds):
-                del data[name]
+    def _blank_uses_default(cls, data: object) -> object:
+        """A blank ``KEY=`` means "not set": the default applies, not a parse error."""
+        if isinstance(data, dict):
+            for name in cls.model_fields:
+                if data.get(name) == "" and name not in BLANK_IS_A_VALUE:
+                    del data[name]
         return data
 
     model_config = SettingsConfigDict(
