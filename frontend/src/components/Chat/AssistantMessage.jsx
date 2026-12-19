@@ -113,7 +113,7 @@ export function BranchPicker() {
   );
 }
 
-const actionButton = cn(ghostButton, "size-7");
+export const actionButton = cn(ghostButton, "size-7");
 
 /** Copy, regenerate, model name and run time. Shown on the last message only, once it is done. */
 function Actions() {

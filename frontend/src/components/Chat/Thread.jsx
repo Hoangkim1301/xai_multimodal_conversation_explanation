@@ -1,5 +1,16 @@
-import { AuiIf, MessagePrimitive, ThreadPrimitive, useAui, useAuiState } from "@assistant-ui/react";
-import AssistantMessage, { BranchPicker } from "./AssistantMessage";
+import { PencilIcon } from "lucide-react";
+import {
+  ActionBarPrimitive,
+  AuiIf,
+  ComposerPrimitive,
+  MessagePrimitive,
+  ThreadPrimitive,
+  useAui,
+  useAuiState,
+} from "@assistant-ui/react";
+import AssistantMessage, { BranchPicker, actionButton } from "./AssistantMessage";
+import { cn } from "@/lib/utils";
+import { ghostButton, inkButton } from "../assistant-ui/elements/surfaces";
 import InterruptPrompt from "./InterruptPrompt";
 import RunningIndicator from "./RunningIndicator";
 import {
@@ -63,6 +74,33 @@ function UserMessage() {
         </MessagePrimitive.Parts>
       </div>
       <BranchPicker />
+      <ActionBarPrimitive.Root hideWhenRunning className="mt-1 flex items-center gap-1">
+        <ActionBarPrimitive.Edit aria-label="Edit message" className={actionButton}>
+          <PencilIcon className="size-3.5" />
+        </ActionBarPrimitive.Edit>
+      </ActionBarPrimitive.Root>
+    </MessagePrimitive.Root>
+  );
+}
+
+/** Stock edit composer shown in place of a user bubble while it is being edited. Send forks a branch. */
+function UserEditComposer() {
+  return (
+    <MessagePrimitive.Root className="flex flex-col items-end py-2">
+      <ComposerPrimitive.Root className="flex w-full max-w-[80%] flex-col gap-2 rounded-2xl bg-foreground/[0.04] p-2 dark:bg-foreground/[0.06]">
+        <ComposerPrimitive.Input
+          autoFocus
+          className="min-h-11 w-full resize-none bg-transparent px-2 py-1 text-sm text-foreground outline-none"
+        />
+        <div className="flex justify-end gap-2">
+          <ComposerPrimitive.Cancel className={cn(ghostButton, "px-3 py-1 text-sm")}>
+            Cancel
+          </ComposerPrimitive.Cancel>
+          <ComposerPrimitive.Send className={cn(inkButton, "rounded-full px-3 py-1 text-sm")}>
+            Save
+          </ComposerPrimitive.Send>
+        </div>
+      </ComposerPrimitive.Root>
     </MessagePrimitive.Root>
   );
 }
@@ -90,7 +128,7 @@ export default function Thread({ suggestions, Composer }) {
           <ThreadPrimitive.Messages>
             {({ message }) =>
               message.role === "user" ? (
-                <UserMessage />
+                message.composer.isEditing ? <UserEditComposer /> : <UserMessage />
               ) : (
                 <>
                   <AssistantMessage />

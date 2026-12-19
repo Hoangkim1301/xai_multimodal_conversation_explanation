@@ -12,8 +12,15 @@ import {
   createImageAttachmentAdapter,
   resolvePendingImageUploads,
 } from "../utils/imageAttachmentAdapter";
+import { findForkCheckpointId } from "../utils/checkpointLookup";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
 import { withThreadContext } from "../utils/threadContextClient";
+
+/**
+ * Newest states read when looking for an edit's fork point. Each turn writes several checkpoints
+ * (one per graph step), so the default history page of 10 misses older turns of a long chat.
+ */
+const CHECKPOINT_HISTORY_LIMIT = 500;
 
 /** LangGraph message ID of an assistant message in a `messages*` stream chunk, or null. */
 function getAssistantMessageId(chunk) {
@@ -184,6 +191,16 @@ export function useXAIRuntime({ documentAdapter = null } = {}) {
       }
     },
     stream,
+    // Enables the stock Edit and Reload actions. Without it the runtime shows no edit or reload
+    // buttons, because truncating the client list without forking the server state would be wrong.
+    // The id returned here reaches `stream` as `config.checkpointId` and is forwarded to the run.
+    getCheckpointId: async (threadId, parentMessages) => {
+      const history = await client.threads.getHistory(threadId, {
+        limit: CHECKPOINT_HISTORY_LIMIT,
+        select: ["values.messages", "checkpoint"],
+      });
+      return findForkCheckpointId(history, parentMessages);
+    },
     // Without this the runtime has no `onCancel`, so the composer's Stop button does nothing.
     // Cancelling aborts the stream; the SDK's `onDisconnect: "cancel"` then cancels the run.
     unstable_allowCancellation: true,

@@ -86,9 +86,16 @@ There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed).
   no autohide (copy and regenerate show on every finished message).
 - `elements/markdown-text.tsx` (vendored, `npx assistant-ui setup --products elements/markdown-text` pulls the same files from `r.assistant-ui.com/markdown-text.json`; the CLI's registry name has no `elements-` prefix): renders answers with the element's own classes (no `prose`) once a part has settled, and gives every fenced code block a copy button. Two local edits: the copy control is a plain `<button aria-label="Copy">` (not `TooltipIconButton`, so no `radix-ui` or `components/ui`). Images from model text wait for a click unless the host is in `imageOrigins` (we pass none; the backend never emits markdown images). Links have no `text-primary` token here and inherit the text colour.
 
-Removed on purpose: per-turn grouping of consecutive assistant messages into one trace, the
-reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
-replace the old `components` props and `ThreadPrimitive.If`.
+Removed on purpose: per-turn grouping of consecutive assistant messages into one trace and the
+reasoning accordion. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
+replace the old `components` props and `ThreadPrimitive.If`. Message editing is back (see below).
+
+### Edit and regenerate (checkpoints)
+
+- Edit and Regenerate are the stock runtime actions. `useXAIRuntime` passes `getCheckpointId`, which makes `useLangGraphRuntime` show the buttons and fork the run. Without it there are no buttons.
+- `getCheckpointId(threadId, parentMessages)` calls `client.threads.getHistory` with `limit: 500` and `select: ["values.messages", "checkpoint"]`, then `utils/checkpointLookup.js` picks the newest state whose messages equal the kept prefix (same length, same ids). Message ids come from LangGraph; a user message carries the client-generated id in the run input, and the match assumes LangGraph stores that id (not yet checked against a live server). The id reaches our `stream` as `config.checkpointId`, and `unstable_createLangGraphStream` forwards it. Our wrapper does not touch it.
+- The SDK default history page is 10 states, and each turn writes several checkpoints. Keep the limit high enough to reach the target turn in long chats. A limit that is too low returns `null`, and the run then starts without a fork.
+- UI: `Thread.jsx` shows `ActionBarPrimitive.Edit` under each user bubble and swaps the bubble for a `ComposerPrimitive` edit composer while `message.composer.isEditing`. Regenerate is the existing `Reload` in `AssistantMessage.jsx`. The edit composer has no attachments (an image on the edited message is not re-shown in it).
 
 ### Vendored assistant-ui elements
 
