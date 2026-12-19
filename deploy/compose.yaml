@@ -88,10 +88,31 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       UPLOAD_DIR: /app/uploads
       GENUI_ENABLED: ${GENUI_ENABLED:-false}
+      GENUI_WIDGETS_ENABLED: ${GENUI_WIDGETS_ENABLED:-false}
+      MEMORY_ENABLED: ${MEMORY_ENABLED:-false}
+      MEMORY_DIR: ${MEMORY_DIR:-/app/memories}
+      MEMORY_SCOPE: ${MEMORY_SCOPE:-global}
+      MCP_ENABLED: ${MCP_ENABLED:-false}
+      MCP_CONFIG: /app/mcp.json
+      MCP_APPROVE: ${MCP_APPROVE:-}
+      SKILLS_DIRS: ${SKILLS_DIRS:-}
+      SKILLS_ALLOW: ${SKILLS_ALLOW:-}
+      SKILLS_MAX_CHARS: ${SKILLS_MAX_CHARS:-40000}
+      SUBAGENTS_ENABLED: ${SUBAGENTS_ENABLED:-false}
+      SUBAGENTS_TIMEOUT_S: ${SUBAGENTS_TIMEOUT_S:-600}
+      HARDEN_MODEL_RETRIES: ${HARDEN_MODEL_RETRIES:-2}
+      HARDEN_TOOL_RETRIES: ${HARDEN_TOOL_RETRIES:-2}
+      HARDEN_TOOL_CALL_LIMIT: ${HARDEN_TOOL_CALL_LIMIT:-25}
+      HARDEN_SUMMARIZE: ${HARDEN_SUMMARIZE:-false}
+      HARDEN_SUMMARIZE_TOKENS: ${HARDEN_SUMMARIZE_TOKENS:-60000}
+      HARDEN_SUMMARIZE_KEEP: ${HARDEN_SUMMARIZE_KEEP:-20}
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
     volumes:
       - simxai_uploads:/app/uploads
       - simxai_langgraph:/app/.langgraph_api
+      - simxai_memories:/app/memories
+      # MCP servers (MCP_ENABLED=true): host path of the config file; unset mounts nothing useful.
+      - ${MCP_CONFIG_FILE:-/dev/null}:/app/mcp.json:ro
     ports:
       - "${AGENT_BIND:-127.0.0.1}:${AGENT_PORT:-8123}:8123"
     restart: unless-stopped
@@ -212,5 +233,7 @@ volumes:
     name: ${UPLOAD_VOLUME_NAME:-simxai_uploads}
   simxai_langgraph:
     name: ${LANGGRAPH_VOLUME_NAME:-simxai_langgraph}
+  simxai_memories:
+    name: ${MEMORY_VOLUME_NAME:-simxai_memories}
   simxai_rag_pgdata:
     name: ${RAG_PGDATA_VOLUME_NAME:-simxai_rag_pgdata}

@@ -24,6 +24,16 @@ const RenderSpecToolUI = {
     createElement(Suspense, { fallback: null }, createElement(RenderSpecView, props)),
 };
 
+// Widgets (docs/adr/0010 phase 3): `build_widget` and `edit_widget` exist only with
+// GENUI_WIDGETS_ENABLED. The card and the sandbox frame load on the first widget call.
+const WidgetView = lazy(() =>
+  import("./genui/WidgetCard").then((module) => ({ default: module.default.render })),
+);
+const WidgetToolUI = {
+  type: "backend",
+  render: (props) => createElement(Suspense, { fallback: null }, createElement(WidgetView, props)),
+};
+
 // UI-only entries: the LangGraph agent defines and runs these tools. The key is the tool name the
 // agent emits; `type: "backend"` + `render` attaches a card to matching tool-call parts.
 export const toolkit = defineToolkit({

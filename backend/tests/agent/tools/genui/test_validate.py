@@ -4,9 +4,9 @@
 import json
 
 import pytest
-from src.genui.core.catalog import CATALOG_PATH, components, load_catalog
-from src.genui.core.spec import apply_patch_lines, build_spec, empty_spec
-from src.genui.core.validate import format_issues, validate_spec
+from src.agent.tools.genui.core.catalog import CATALOG_PATH, components, load_catalog
+from src.agent.tools.genui.core.spec import apply_patch_lines, build_spec, empty_spec
+from src.agent.tools.genui.core.validate import format_issues, validate_spec
 
 GOLDEN = load_catalog()["golden"]
 
@@ -24,10 +24,14 @@ def test_the_catalog_has_the_default_vocabulary_and_the_tool_result_component():
     assert {"Card", "Fact", "Table", "Chart", "ToolResult"} <= names
 
 
-def test_the_exported_file_is_committed_json_with_a_guide():
+def test_the_exported_file_is_committed_json_and_the_guide_is_a_skill():
     data = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     assert data["tool"]["name"] == "render_spec"
-    assert "ToolResult" in data["guide"]
+    assert "guide" not in data and "guide_tool" not in data
+    skill = (CATALOG_PATH.parent.parent.parent / "skills" / "generative-ui" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert skill.startswith("---\nname: generative-ui\n") and "ToolResult" in skill
 
 
 def test_patches_build_the_same_spec_as_the_javascript_parser():

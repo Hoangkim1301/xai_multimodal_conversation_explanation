@@ -9,7 +9,7 @@ its own reply.
 import asyncio
 import json
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, hook_config
@@ -50,9 +50,21 @@ MAX_REJECTED_TOOL_CALLS = 3
 MAX_MODEL_CALLS = 15
 """Model calls allowed in one user turn before the agent stops with a fixed reply."""
 
-UNGUARDED_TOOLS = frozenset({"bash", "render_spec", "read_ui_guide"})
-"""Plugin tools the guard lets through untouched: they have no model, image or FunctionSpec
-(``src.coding.plugin.TOOL_NAME`` and the two ``src.genui.plugin`` names; tests keep them equal)."""
+UNGUARDED_TOOLS = frozenset(
+    {
+        "bash",
+        "render_spec",
+        "load_skill",
+        "build_widget",
+        "edit_widget",
+        "task",
+        "task_status",
+        "memory",
+    }
+)
+"""Tools the guard lets through untouched: they have no model, image or FunctionSpec
+(``bash``, ``render_spec``, ``load_skill``, the widget tools, ``task`` and ``task_status`` of
+the subagents plugin and ``memory`` of the memory plugin; tests keep them equal)."""
 
 
 def max_model_calls() -> int:
@@ -312,7 +324,12 @@ class XAIToolGuard(AgentMiddleware):
     Checks, in order: model conflict or unknown model, missing image attachment
     for image tools, argument validation. Valid calls get the resolved model_id
     and the attached image instance, then run through the normal tool handler.
+    ``unguarded`` adds tool names (of plugins marked ``unguarded``) to ``UNGUARDED_TOOLS``.
     """
+
+    def __init__(self, unguarded: Iterable[str] = ()) -> None:
+        super().__init__()
+        self.unguarded = UNGUARDED_TOOLS | frozenset(unguarded)
 
     def _prepare(self, request: ToolCallRequest):
         """Return a refusal ToolMessage, or the request to run and the chosen model_id."""
@@ -322,7 +339,7 @@ class XAIToolGuard(AgentMiddleware):
         active_image_id = request.state.get("active_image_id")
         writer = stream_writer()
 
-        if name in UNGUARDED_TOOLS:
+        if name in self.unguarded:
             writer(
                 {
                     "ns": "step",

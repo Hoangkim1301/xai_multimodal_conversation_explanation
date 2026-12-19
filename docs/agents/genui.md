@@ -1,24 +1,27 @@
 # Generative UI reference
 
-> Read before editing `backend/src/genui/`, `frontend/src/genui/`, `frontend/scripts/export-genui-catalog.mjs`,
-> or turning on `GENUI_ENABLED`. Decisions: `docs/adr/0009-generative-ui-spec-mode-plugin.md` (spec mode) and
-> `docs/adr/0010-sandbox-frame-widgets-and-artifact-panel.md` (sandbox frame, widgets, artifact panel).
+> Read before editing `backend/src/agent/tools/genui/`, `backend/src/agent/skills/`, `frontend/src/genui/`,
+> `frontend/scripts/export-genui-catalog.mjs`, or turning on `GENUI_ENABLED`. Decisions:
+> `docs/adr/0009-generative-ui-spec-mode-plugin.md` (spec mode), `docs/adr/0010-sandbox-frame-widgets-and-artifact-panel.md`
+> (sandbox frame, widgets, artifact panel) and `docs/adr/0011-load-skill-tool.md` (tool and skill instead of a plugin).
 
 ## What exists
 
 | Phase | What | State |
 |---|---|---|
-| 1 | `render_spec` and `read_ui_guide` tools (plugin `genui`), catalog, spec renderer, `ToolResult` component | built |
-| 2 | `SandboxFrame` (`frontend/src/genui/SandboxFrame.jsx`) with the isolation settings in `sandboxOptions.js` | built, no feature uses it yet |
-| 3 | Widget tools with a fresh-context writer (`build_widget`, `edit_widget`), `GENUI_WIDGETS_ENABLED` | not built (ADR 0010) |
+| 1 | `render_spec` tool (`agent/tools/genui/`), the `generative-ui` skill, catalog, spec renderer, `ToolResult` component | built |
+| 2 | `SandboxFrame` (`frontend/src/genui/SandboxFrame.jsx`) with the isolation settings in `sandboxOptions.js` | built; `WidgetCard` uses it |
+| 3 | Widget tools with a fresh-context writer (`build_widget`, `edit_widget`), `GENUI_WIDGETS_ENABLED` | built (ADR 0010 implementation note); no live-model run |
 | 4 | Artifact panel for coding mode | not built, needs its own ADR |
 
 ## How a turn works
 
-1. `GENUI_ENABLED=true` makes `src/agent/tools/registry.py` load `src.genui.plugin`. The agent gets two tools and a
-   short skill text in the system prompt. Off means `src.genui` is never imported (tested).
-2. The model calls `read_ui_guide` once per conversation (the guide is about 24,000 characters, roughly 6,000 tokens,
-   so it is a tool and not part of every prompt), then `render_spec(title, patches)`. `patches` is JSONL, one
+1. `GENUI_ENABLED=true` sets `ENABLED` in `agent/tools/genui/tool.py`, so `discover_tools()` registers `render_spec`, and
+   `load_skill` appears because the `generative-ui` skill (`requires_tools: [render_spec]`) is then available. Off means
+   neither tool exists and `jsonschema`/`jsonpatch` are not imported (tested). Nothing is added to the system prompt.
+2. The model calls `load_skill("generative-ui")` once per conversation (the guide is about 24,000 characters, roughly
+   6,000 tokens, so it is a skill and not part of every prompt), then `render_spec(title, patches)`. `render_spec`
+   returns an error string until the load is in the thread's messages. `patches` is JSONL, one
    RFC 6902 operation per line, root first.
 3. The tool applies the patches onto the earlier spec of the same `title` (found in the thread's `render_spec`
    artifacts, so the tool stays stateless), validates in Python and returns a short text for the model and the full
@@ -30,18 +33,30 @@
 6. A `Button` can send a follow-up with the built-in `sendMessage` action: it appends a user message, which starts a
    new run. `copyText` writes the clipboard. Both run only from a component event, never from a `watch`.
 
+## Widgets (phase 3)
+
+`agent/tools/widget/tool.py` (`ENABLED = genui_widgets_enabled()`, independent of `GENUI_ENABLED`). Each tool makes one
+`nostream` model call with `rules.md` (system prompt), the request and the tool results named in `source_call_ids`
+(read from the thread by `tool_call_id`, `*_b64` dropped, 12,000 characters each). The result is an HTML fragment (the frame
+wants a fragment, not a document): fences and `<html>/<head>/<body>` are stripped; over 200 KB or external resources
+(`<script src>`, `<link href>`, `@import`, `fetch`, `XMLHttpRequest`, `WebSocket`) return an error string. The model gets a
+short text; the artifact `{title, version, html, source_call_ids}` reaches `WidgetCard` like `render_spec`'s. `edit_widget` sends the
+latest HTML of that title plus the change and returns the whole new widget. Both are in `UNGUARDED_TOOLS`. `rules.md` is a plain
+file, not a skill. Generated files use LF (`.gitattributes`; `genui:check` also ignores CRLF).
+
 ## Changing the catalog (the contract)
 
 `frontend/src/genui/catalog.js` is the one definition. After any change:
 
 ```
 cd frontend
-npm run genui:export      # writes backend/src/genui/catalog.json (commit it)
-npm run genui:check       # fails when the committed file is stale
+npm run genui:export      # writes agent/tools/genui/catalog.json and agent/skills/generative-ui/SKILL.md (commit both)
+npm run genui:check       # fails when either committed file is stale
 ```
 
-`catalog.json` carries the component JSON Schemas, the tool description and input schema, the guide text and the
-golden validation cases. `tests/genui/test_validate.py` checks the Python validator against the golden cases computed
+`catalog.json` carries the component JSON Schemas, the tool description and input schema and the golden validation
+cases; `SKILL.md` is the frontmatter, the intro (`SKILL_INTRO` in `catalog.js`) and the generated guide.
+`tests/agent/tools/genui/test_validate.py` checks the Python validator against the golden cases computed
 by `generative-frame`'s own `validateSpec`; `frontend/tests/genui/specState.test.js` checks the committed file against
 the frontend catalog. Add a golden case in the export script when you add a validation rule.
 
@@ -51,7 +66,8 @@ the frontend catalog. Add a golden case in the export script when you add a vali
   renderer shows a placeholder for those.
 - `react-langgraph` does not send client tool schemas to the server, so every tool the model may call exists in Python.
   `ToolMessage.artifact` does reach the tool part (`convertLangChainMessages`).
-- The vocabulary's tool description names its own `read_me` tool; the export script replaces that sentence with ours.
+- The vocabulary's tool description names its own `read_me` tool; the export script replaces that sentence with one that
+  points at the `generative-ui` skill and `load_skill`.
 - Props that are expressions (`{"$state": ...}`, `{"$template": ...}`) are not checked as literals.
 - `imageOrigins: []` in `buildGenuiCatalog` allows no image origin: the model picks image URLs, and a rendered image
   sends its URL to that server. Do not widen it without a proxy.
@@ -78,6 +94,8 @@ the frontend catalog. Add a golden case in the export script when you add a vali
 ## Not verified
 
 - A run against a real model: the tools work through a LangGraph `ToolNode` and the renderer works in a browser with a
-  scripted thread, but no live LLM turn was run. Check that the model calls `read_ui_guide` before `render_spec`, fixes
+  scripted thread, but no live LLM turn was run. Check that the model calls `load_skill` before `render_spec`, fixes
   errors with patches, and uses `ToolResult` for XAI output.
-- Docker build of the image with the new `genui` extra.
+- Docker build of the image (the `genui` extra is gone; `jsonschema` and `jsonpatch` are base dependencies).
+- The skill index sits in the `load_skill` description, not the system prompt. If a live model skips it, move the index into
+  the system prompt through `TurnPlugins` (ADR 0011).

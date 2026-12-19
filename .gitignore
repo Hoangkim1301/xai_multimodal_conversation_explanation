@@ -7,6 +7,7 @@ simxai.env
 simxai.local.env
 .env
 .env.*
+mcp.json
 /docs/superpowers
 /documents
 **/.env
@@ -45,6 +46,8 @@ IMPLEMENTATION_PLAN.md
 
 # AI coding-agent project memory
 memory/
+!backend/src/memory/
+!backend/tests/memory/
 
 # =============================================================================
 # PYTHON

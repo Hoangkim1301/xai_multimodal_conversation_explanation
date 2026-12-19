@@ -2,6 +2,8 @@
 
 Status: proposed (2026-12-18)
 
+Superseded in part by ADR 0011: genui is no longer a plugin (`render_spec` is a discovered tool in `src/agent/tools/genui/`), `read_ui_guide` is gone (the guide is the `generative-ui` skill, loaded with `load_skill`), and the `genui` extra is now base dependencies. The rest stands.
+
 ## Context
 
 The agent answers in Markdown and in fixed tool cards (`frontend/src/toolkit.js`). A tool card is
@@ -42,7 +44,7 @@ Two facts decide the wiring (checked in the installed packages):
   imported: no tool, no prompt text.
 - **The catalog is the contract between both sides.** It is defined once in the frontend
   (`frontend/src/genui/catalog.js`): the 35 default vocabulary components plus our own
-  components. A script (`npm run genui:export`) writes `backend/src/genui/catalog.json` with the
+  components. A script (`npm run genui:export`) writes `backend/src/genui/catalog.json` (now `backend/src/agent/tools/genui/catalog.json`) with the
   catalog (JSON Schema per component), the tool description and input schema, and the guidance
   text the model reads. The file is committed. A test fails when it is missing a catalog
   component or when the schema of the tool changed without a re-export.

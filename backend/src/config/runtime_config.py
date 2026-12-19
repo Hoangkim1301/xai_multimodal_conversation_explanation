@@ -63,8 +63,13 @@ def rag_enabled() -> bool:
 
 
 def genui_enabled() -> bool:
-    """Whether the generative UI plugin is on (``GENUI_ENABLED``, default false)."""
+    """Whether the generative UI tool is on (``GENUI_ENABLED``, default false)."""
     return settings.genui_enabled
+
+
+def genui_widgets_enabled() -> bool:
+    """Whether the widget tools are on (``GENUI_WIDGETS_ENABLED``, default false)."""
+    return settings.genui_widgets_enabled
 
 
 def guard_layers() -> list[str]:
@@ -75,6 +80,45 @@ def guard_layers() -> list[str]:
 def coding_enabled() -> bool:
     """Whether the coding plugin (bash tool) is on (``CODING_ENABLED``, default false)."""
     return settings.coding_enabled
+
+
+def subagents_enabled() -> bool:
+    """Whether the subagents plugin (task tool) is on (``SUBAGENTS_ENABLED``, default false)."""
+    return settings.subagents_enabled
+
+
+def memory_enabled() -> bool:
+    """Whether the memory plugin is on (``MEMORY_ENABLED``, default false)."""
+    return settings.memory_enabled
+
+
+def mcp_enabled() -> bool:
+    """Whether the MCP client plugin is on (``MCP_ENABLED``, default false)."""
+    return settings.mcp_enabled
+
+
+@dataclass(frozen=True)
+class HardeningConfig:
+    """Built-in middleware switches (docs/adr/0013). Zero or empty means that middleware is off."""
+
+    model_retries: int
+    tool_retries: int
+    tool_call_limit: int
+    summarize: bool
+    summarize_tokens: int
+    summarize_keep: int
+
+
+def hardening_config() -> HardeningConfig:
+    """The HARDEN_* settings (read once when the agent is built)."""
+    return HardeningConfig(
+        model_retries=settings.harden_model_retries,
+        tool_retries=settings.harden_tool_retries,
+        tool_call_limit=settings.harden_tool_call_limit,
+        summarize=settings.harden_summarize,
+        summarize_tokens=settings.harden_summarize_tokens,
+        summarize_keep=settings.harden_summarize_keep,
+    )
 
 
 def normalize_provider(value: str) -> str:

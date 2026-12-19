@@ -7,9 +7,11 @@ the Python validator (docs/adr/0009). Nothing here edits it.
 import json
 from functools import cache, lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from jsonschema import Draft202012Validator
+if TYPE_CHECKING:
+    from jsonschema import Draft202012Validator
+
 
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "catalog.json"
 
@@ -33,6 +35,8 @@ def components() -> dict[str, dict[str, Any]]:
 
 
 @cache
-def props_validator(component_type: str) -> Draft202012Validator:
+def props_validator(component_type: str) -> "Draft202012Validator":
     """JSON Schema validator for one component's props."""
+    from jsonschema import Draft202012Validator
+
     return Draft202012Validator(components()[component_type]["props"])

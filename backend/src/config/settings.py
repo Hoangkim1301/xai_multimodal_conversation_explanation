@@ -59,11 +59,55 @@ class Settings(BaseSettings):
     coding_command_timeout_s: float = Field(default=30.0, gt=0)
     # Model calls allowed in one coding turn (MAX_MODEL_CALLS applies when coding is off).
     coding_max_model_calls: int = Field(default=100, ge=1)
+    # MCP client plugin switch (docs/adr/0012). Off: src.mcp_client is never imported.
+    mcp_enabled: bool = False
+    # Absolute path of a JSON file in the {"mcpServers": {...}} format (see mcp.example.json).
+    mcp_config: str = ""
+    # Agent-visible tool names (comma separated) that pause for the user's approval before running.
+    mcp_approve: str = ""
+    # Seconds the startup check may take to connect to the servers and list their tools.
+    mcp_connect_timeout_s: float = Field(default=15.0, gt=0)
     # Guard layers for the ablation study, comma separated (for example "L1,L2"). Empty: none, and
     # src.guards is never imported (see agent/nodes.py).
     guard_layers: str = ""
-    # Generative UI plugin switch (render_spec). Off: src.genui is never imported (docs/adr/0009).
+    # Generative UI switch (render_spec tool). Off: the tool is left out (docs/adr/0009, 0011).
     genui_enabled: bool = False
+    # Widget tools (build_widget, edit_widget): model-written HTML in a sandbox frame (ADR 0010).
+    genui_widgets_enabled: bool = False
+    # Memory plugin switch (memory tool, docs/adr/0014). Off: src.memory is never imported.
+    memory_enabled: bool = False
+    # Absolute folder for memory files. Required when memory is on.
+    memory_dir: str = ""
+    # global: one memory shared by all chats (long-term). thread: one folder per chat thread.
+    memory_scope: str = "global"
+    # Longest text one write may carry (characters) and longest view result before it is cut.
+    memory_max_file_chars: int = Field(default=20000, ge=1)
+    memory_max_view_chars: int = Field(default=16000, ge=1)
+    # Agent skills (docs/adr/0011). Extra skill roots, absolute paths separated by ; or , (for
+    # example ~/.agents/skills). Empty: only the skills shipped in src/agent/skills.
+    skills_dirs: str = ""
+    # Comma-separated skill names to offer. Empty: every skill found.
+    skills_allow: str = ""
+    # Longest skill body (characters) that is loaded; a longer skill is skipped.
+    skills_max_chars: int = Field(default=40000, ge=1)
+    # Subagents plugin switch (task and task_status tools, docs/adr/0015). Off: src.subagents is
+    # never imported.
+    subagents_enabled: bool = False
+    # Seconds a foreground subagent may run before it is stopped.
+    subagents_timeout_s: float = Field(default=600.0, gt=0)
+    # LangGraph server URL for background subagent runs. Empty: the in-process server (or the SDK
+    # default http://localhost:8123 outside the server).
+    langgraph_url: str = ""
+    # Hardening middleware (docs/adr/0013). Retry counts: 0 turns that retry off.
+    harden_model_retries: int = Field(default=2, ge=0)
+    harden_tool_retries: int = Field(default=2, ge=0)
+    # Tool calls allowed in one agent run before the rest are refused. 0: no limit.
+    harden_tool_call_limit: int = Field(default=25, ge=0)
+    # Summarize older messages once the history reaches this many tokens (off by default).
+    harden_summarize: bool = False
+    harden_summarize_tokens: int = Field(default=60000, ge=1)
+    # Newest messages kept verbatim when summarizing.
+    harden_summarize_keep: int = Field(default=20, ge=1)
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.

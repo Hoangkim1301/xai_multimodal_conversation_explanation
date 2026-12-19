@@ -16,6 +16,9 @@ dependencies = [
     "PyYAML>=6.0",
     "python-multipart>=0.0.9",
     "httpx>=0.27.0",
+    # Generative UI tool (GENUI_ENABLED, docs/adr/0011): spec validation and JSONL patches.
+    "jsonschema>=4.0",
+    "jsonpatch>=1.33",
 ]
 
 [project.optional-dependencies]
@@ -48,6 +51,11 @@ xai = [
     "preshed<3.0.14",
 ]
 
+mcp = [
+    # MCP client plugin (MCP_ENABLED, docs/adr/0012): langchain.mcp.MCPAdapter is beta in 1.7.
+    "langchain>=1.7,<2",
+    "fastmcp>=4.2,<5",
+]
 rag = [
     # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.
     # The store is SQLAlchemy Core (sync engine, pooled) on the psycopg 3 driver (ticket #258);
@@ -59,15 +67,9 @@ rag = [
     "pdfplumber>=0.11",
 ]
 
-genui = [
-    # Generative UI plugin (GENUI_ENABLED, docs/adr/0009): spec validation and JSONL patches.
-    "jsonschema>=4.0",
-    "jsonpatch>=1.33",
-]
-
 [tool.setuptools.package-data]
-# The catalog exported by the frontend (npm run genui:export) ships with the genui plugin.
-"*" = ["catalog.json"]
+# The genui catalog and the skills (<name>/SKILL.md next to src/agent/skills) ship in the wheel.
+"*" = ["catalog.json", "*/SKILL.md", "rules.md"]
 
 [build-system]
 requires = ["setuptools>=68.0"]

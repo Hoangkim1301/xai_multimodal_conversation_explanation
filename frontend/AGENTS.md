@@ -80,15 +80,22 @@ There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed).
   under a failed assistant message), running dots, and the composer in
   `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
 - `AssistantMessage.jsx`: text via `StreamedText` (`elements/streamed-text.tsx`: the vendored `streaming-text` word stream while the part runs, then the `MarkdownText` element; while streaming, markdown syntax and newlines show as raw words until the part completes, and the layout shifts at the end), reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
-  `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
-  refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
+  `ToolCall`: a collapsed "Tool trace" (arguments and result as JSON), then the "Model used" line and the
+  registered `part.toolUI` card below it (hidden when the result is a refusal). Tools with no registered UI
   show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
   no autohide (copy and regenerate show on every finished message).
 - `elements/markdown-text.tsx` (vendored, `npx assistant-ui setup --products elements/markdown-text` pulls the same files from `r.assistant-ui.com/markdown-text.json`; the CLI's registry name has no `elements-` prefix): renders answers with the element's own classes (no `prose`) once a part has settled, and gives every fenced code block a copy button. Two local edits: the copy control is a plain `<button aria-label="Copy">` (not `TooltipIconButton`, so no `radix-ui` or `components/ui`). Images from model text wait for a click unless the host is in `imageOrigins` (we pass none; the backend never emits markdown images). Links have no `text-primary` token here and inherit the text colour.
 
-Removed on purpose: per-turn grouping of consecutive assistant messages into one trace, the
-reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
-replace the old `components` props and `ThreadPrimitive.If`.
+Removed on purpose: per-turn grouping of consecutive assistant messages into one trace and the
+reasoning accordion. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
+replace the old `components` props and `ThreadPrimitive.If`. Message editing is back (see below).
+
+### Edit and regenerate (checkpoints)
+
+- Edit and Regenerate are the stock runtime actions. `useXAIRuntime` passes `getCheckpointId`, which makes `useLangGraphRuntime` show the buttons and fork the run. Without it there are no buttons.
+- `getCheckpointId(threadId, parentMessages)` calls `client.threads.getHistory` with `limit: 500` and `select: ["values.messages", "checkpoint"]`, then `utils/checkpointLookup.js` picks the newest state whose messages equal the kept prefix (same length, same ids). Message ids come from LangGraph; a user message carries the client-generated id in the run input, and the match assumes LangGraph stores that id (not yet checked against a live server). The id reaches our `stream` as `config.checkpointId`, and `unstable_createLangGraphStream` forwards it. Our wrapper does not touch it.
+- The SDK default history page is 10 states, and each turn writes several checkpoints. Keep the limit high enough to reach the target turn in long chats. A limit that is too low returns `null`, and the run then starts without a fork.
+- UI: `Thread.jsx` shows `ActionBarPrimitive.Edit` under each user bubble and swaps the bubble for a `ComposerPrimitive` edit composer while `message.composer.isEditing`. Regenerate is the existing `Reload` in `AssistantMessage.jsx`. The edit composer has no attachments (an image on the edited message is not re-shown in it).
 
 ### Vendored assistant-ui elements
 
@@ -336,12 +343,18 @@ The model upload modal supports optional CSV training-data upload:
   attachment cannot be safely removed.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
 
-### Generative UI (`src/genui/`, backend plugin `GENUI_ENABLED`)
+### Interrupts and tool approvals (docs/adr/0012)
 
-- `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/genui/catalog.json`; `npm run genui:check` and `tests/genui/specState.test.js` fail when it is stale. Keep `catalog.js` free of JSX (Node imports it).
+- `useXAIRuntime` `load` returns `interrupts` from `state.tasks`; `unstable_createLangGraphStream` already forwards `config.command`, so resumes work through our stream wrapper.
+- A `HumanInTheLoopMiddleware` review (MCP tools in `MCP_APPROVE`) arrives as `part.approval` on the tool-call part; `ToolCall` in `AssistantMessage.jsx` shows Allow/Deny via `part.respondToApproval`. Our own `ToolCall` replaces the stock `ToolFallback`, so approvals must be rendered there.
+- `InterruptPrompt.jsx` answers only the L2T bash confirm (`{type: "approval_request"}`, resume `{decision}`); other interrupts (MCP elicitation) are not shown, the backend declines elicitation.
+
+### Generative UI (`src/genui/`, backend tool `render_spec`, `GENUI_ENABLED`)
+
+- `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/agent/tools/genui/catalog.json` and `backend/src/agent/skills/generative-ui/SKILL.md` (the guide, loaded by the agent with `load_skill`); `npm run genui:check` and `tests/genui/specState.test.js` fail when they are stale. Keep `catalog.js` free of JSX (Node imports it).
 - `toolkit.js` registers `render_spec` with a lazy `import("./genui/RenderSpecCard")`: the renderer, `generative-frame` and the vocabulary CSS are a separate chunk (about 200 kB) requested only on the first `render_spec`. Never import `src/genui/` statically from `App.jsx`, the runtime hook or `toolkit.js`.
 - `RenderSpecCard.jsx` draws `artifact.spec` (from `ToolMessage.artifact`) and, while the call streams, the growing `args.patches` (`specState.js`, pure and tested). `ToolResultElement.jsx` draws the registered tool card of an earlier call found in `s.thread.messages`.
-- `SandboxFrame.jsx` is the only component that may render model-written HTML. Its settings live in `sandboxOptions.js` (opaque origin, closed CSP, no `onCallTool`/`onUpdateModelContext`/`onCopyText`, confirmed links); change them only with ADR 0010 in view, and keep `tests/genui/sandboxOptions.test.js` green. No feature uses it yet.
+- `SandboxFrame.jsx` is the only component that may render model-written HTML. Its settings live in `sandboxOptions.js` (opaque origin, closed CSP, no `onCallTool`/`onUpdateModelContext`/`onCopyText`, confirmed links); change them only with ADR 0010 in view, and keep `tests/genui/sandboxOptions.test.js` green. `WidgetCard.jsx` (tools `build_widget`, `edit_widget`; lazy in `toolkit.js`; helper `widgetState.js`) renders `artifact.html` through it, with a skeleton while the tool runs.
 - `genui.css` is vendored and converted from the registry (`generative-ui-style.json`); `.genui-root` maps its tokens onto ours.
 
 ### Document RAG UI (`components/Rag/`, optional plugin)

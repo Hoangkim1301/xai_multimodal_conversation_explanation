@@ -125,7 +125,7 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 
 - The automatic `Deploy and Verify` run after `Container Images` is off by default. It runs only when the repository variable `STAGING_DEPLOY_ENABLED` is `true` and the `DEPLOY_SSH_PRIVATE_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST` and `DEPLOY_USER` secrets exist (without them it fails at "Configure SSH trust"). Manual `workflow_dispatch` with an `image_tag` still works. Production promotion needs the staging job to succeed, so nothing deploys while the variable is unset.
 - `deploy/compose.yaml` supports `BACKEND_IMAGE_REF` and `FRONTEND_IMAGE_REF` digest overrides. The CD workflow resolves the published SHA tag to registry digests before deploying; keep the tag fallback for manual/local image-only updates.
-- Staging must override `COMPOSE_PROJECT_NAME`, `UPLOAD_VOLUME_NAME`, and `LANGGRAPH_VOLUME_NAME`, in addition to using different host ports. Fixed volume names otherwise make staging share production uploads or LangGraph chat state on the same Docker host.
+- Staging must override `COMPOSE_PROJECT_NAME`, `UPLOAD_VOLUME_NAME`, `LANGGRAPH_VOLUME_NAME`, and `MEMORY_VOLUME_NAME`, in addition to using different host ports. Fixed volume names otherwise make staging share production uploads or LangGraph chat state on the same Docker host.
 - `scripts/staging-smoke.sh` checks direct and frontend-proxy health endpoints, service state, and the exact LLM model from inside the agent container. Health checks alone do not prove browser/SSE/XAI readiness; enable the canonical staging evaluator only after the staging model catalog and reachable proxy URLs are provisioned.
 
 ## Runtime
