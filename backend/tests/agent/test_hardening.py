@@ -6,7 +6,6 @@ No network: the models are fakes, and ``create_llm`` is patched so no client is 
 import pytest
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
-    ModelFallbackMiddleware,
     ModelRetryMiddleware,
     SummarizationMiddleware,
     ToolCallLimitMiddleware,
@@ -21,7 +20,6 @@ from src.config.runtime_config import HardeningConfig
 
 HARDENING_TYPES = (
     SummarizationMiddleware,
-    ModelFallbackMiddleware,
     ModelRetryMiddleware,
     ToolRetryMiddleware,
     ToolCallLimitMiddleware,
@@ -34,7 +32,6 @@ OFF = HardeningConfig(
     summarize=False,
     summarize_tokens=60000,
     summarize_keep=20,
-    fallback_model="",
 )
 DEFAULT = HardeningConfig(
     **{**OFF.__dict__, "model_retries": 2, "tool_retries": 2, "tool_call_limit": 25}
@@ -113,16 +110,12 @@ def test_defaults_add_model_retry_tool_retry_and_tool_call_limit():
     assert tool_side[1].run_limit == 25
 
 
-def test_summarize_and_fallback_are_added_only_when_set():
-    config = HardeningConfig(**{**DEFAULT.__dict__, "summarize": True, "fallback_model": "fb"})
+def test_summarize_is_added_only_when_set():
+    config = HardeningConfig(**{**DEFAULT.__dict__, "summarize": True})
 
     model_side, _ = nodes._hardening_middleware(config, [])
 
-    assert _types(model_side) == [
-        SummarizationMiddleware,
-        ModelFallbackMiddleware,
-        ModelRetryMiddleware,
-    ]
+    assert _types(model_side) == [SummarizationMiddleware, ModelRetryMiddleware]
 
 
 def test_tool_retry_skips_bash_and_task():
@@ -140,10 +133,9 @@ def test_tool_retry_skips_bash_and_task():
         (OFF, []),
         (DEFAULT, [ModelRetryMiddleware, ToolRetryMiddleware, ToolCallLimitMiddleware]),
         (
-            HardeningConfig(**{**DEFAULT.__dict__, "summarize": True, "fallback_model": "fb"}),
+            HardeningConfig(**{**DEFAULT.__dict__, "summarize": True}),
             [
                 SummarizationMiddleware,
-                ModelFallbackMiddleware,
                 ModelRetryMiddleware,
                 ToolRetryMiddleware,
                 ToolCallLimitMiddleware,
@@ -193,22 +185,6 @@ def test_model_retry_reraises_after_its_retries_are_used_up():
     with pytest.raises(ConnectionError):
         agent.invoke({"messages": [HumanMessage(content="hi")]})
     assert model.calls == 3  # the first call and two retries
-
-
-def test_fallback_model_answers_when_the_primary_keeps_failing(monkeypatch):
-    fallback = _FlakyModel(failures=0, reply="from fallback")
-    monkeypatch.setattr(
-        nodes, "create_llm", lambda **kwargs: fallback if kwargs.get("model") == "fb" else _Chat()
-    )
-    config = HardeningConfig(**{**OFF.__dict__, "fallback_model": "fb"})
-    model_side, _ = nodes._hardening_middleware(config, [])
-    primary = _FlakyModel(failures=99)
-    agent = create_agent(model=primary, tools=[], middleware=model_side)
-
-    result = agent.invoke({"messages": [HumanMessage(content="hi")]})
-
-    assert result["messages"][-1].content == "from fallback"
-    assert fallback.calls == 1
 
 
 def test_flaky_tool_call_is_retried():

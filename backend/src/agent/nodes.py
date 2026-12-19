@@ -12,7 +12,6 @@ from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
-    ModelFallbackMiddleware,
     ModelRetryMiddleware,
     SummarizationMiddleware,
     ToolCallLimitMiddleware,
@@ -96,7 +95,7 @@ def _retry_predicate(exc: Exception) -> bool:
 def _hardening_middleware(config: HardeningConfig, tool_names: list[str]) -> tuple[list, list]:
     """Built-in hardening middleware (docs/adr/0013) as (model side, tool side).
 
-    The model side goes after TurnContext, which sets the turn's model, so the fallback and the
+    The model side goes after TurnContext, which sets the turn's model, so the
     retries act on that model. The tool side goes after XAIToolGuard: only validated calls are
     retried, and the approval gate stays outside the retry. Off settings add nothing.
     """
@@ -108,12 +107,6 @@ def _hardening_middleware(config: HardeningConfig, tool_names: list[str]) -> tup
                 model=create_llm(),
                 trigger=("tokens", config.summarize_tokens),
                 keep=("messages", config.summarize_keep),
-            )
-        )
-    if config.fallback_model:
-        model_side.append(
-            ModelFallbackMiddleware(
-                create_llm(model=config.fallback_model), fallback_on=_retry_predicate
             )
         )
     if config.model_retries:

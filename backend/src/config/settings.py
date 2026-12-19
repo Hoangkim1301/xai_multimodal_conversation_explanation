@@ -108,8 +108,6 @@ class Settings(BaseSettings):
     harden_summarize_tokens: int = Field(default=60000, ge=1)
     # Newest messages kept verbatim when summarizing.
     harden_summarize_keep: int = Field(default=20, ge=1)
-    # Model tried when the chat model call fails after its retries. Empty: no fallback.
-    fallback_model: str = ""
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.

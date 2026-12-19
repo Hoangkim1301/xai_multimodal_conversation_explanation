@@ -107,11 +107,10 @@ class HardeningConfig:
     summarize: bool
     summarize_tokens: int
     summarize_keep: int
-    fallback_model: str
 
 
 def hardening_config() -> HardeningConfig:
-    """The HARDEN_* and FALLBACK_MODEL settings (read once when the agent is built)."""
+    """The HARDEN_* settings (read once when the agent is built)."""
     return HardeningConfig(
         model_retries=settings.harden_model_retries,
         tool_retries=settings.harden_tool_retries,
@@ -119,7 +118,6 @@ def hardening_config() -> HardeningConfig:
         summarize=settings.harden_summarize,
         summarize_tokens=settings.harden_summarize_tokens,
         summarize_keep=settings.harden_summarize_keep,
-        fallback_model=settings.fallback_model.strip(),
     )
 
 

@@ -6,11 +6,11 @@ Status: accepted (2026-12-19)
 
 The agent runs one tool loop. It has a per-turn model-call cap (`MAX_MODEL_CALLS`, in
 `TurnContext.before_model`) and nothing else that bounds it. A failed model call or tool call
-fails the turn at once. The context grows with every turn. There is no fallback model.
+fails the turn at once. The context grows with every turn.
 
 The installed `langchain` (1.7.0) already ships the middleware for these gaps:
 `ModelRetryMiddleware`, `ToolRetryMiddleware`, `ToolCallLimitMiddleware`,
-`SummarizationMiddleware` and `ModelFallbackMiddleware`.
+and `SummarizationMiddleware`.
 
 ## Decision
 
@@ -29,8 +29,7 @@ by a setting, with the default in the table below. The settings are read once, w
   `ModelCallLimitMiddleware` (it would duplicate that cap).
 - **Summarization** is off. When on, it runs once the history reaches 60000 tokens and keeps the
   newest 20 messages. It summarizes with the chat model from `create_llm()`.
-- **Fallback** (`ModelFallbackMiddleware`) is off. When `FALLBACK_MODEL` names a model, it is
-  tried after the primary's retries have failed, through the same `create_llm()` endpoint.
+- **No fallback model.** `ModelFallbackMiddleware` was dropped as unnecessary.
 
 Ordering, from the middleware list in `build_agent()`:
 
@@ -55,7 +54,6 @@ call are retried.
 | `HARDEN_SUMMARIZE` | `false` | Summarize older messages. |
 | `HARDEN_SUMMARIZE_TOKENS` | `60000` | Token count of the history that triggers summarization. |
 | `HARDEN_SUMMARIZE_KEEP` | `20` | Newest messages kept verbatim when summarizing. |
-| `FALLBACK_MODEL` | empty | Model tried when the primary fails after its retries. Empty = off. |
 
 ## Not decided
 
