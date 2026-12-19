@@ -43,7 +43,7 @@ function toJsonText(value) {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
-/** One tool call: the model used, its registered result card, and the collapsed request/result trace. */
+/** One tool call: the collapsed request/result trace, then the model used and the registered result card below it. */
 function ToolCall({ part }) {
   const [open, setOpen] = useState(false);
   const parsed = parseToolResult(part.result);
@@ -53,13 +53,6 @@ function ToolCall({ part }) {
 
   return (
     <div className="my-2 space-y-2">
-      {card && modelUsed ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Model used: <strong>{modelUsed.name}</strong>
-          {[modelUsed.modality, modelUsed.model_type].filter(Boolean).map((t) => ` · ${t}`)}
-        </p>
-      ) : null}
-      {card}
       {isPendingApproval(part.approval) ? (
         <div role="group" aria-label={`Approve ${toolName}`} className="flex items-center gap-2 text-sm">
           <span>{part.approval.prompt ?? `Allow ${toolName}?`}</span>
@@ -82,6 +75,13 @@ function ToolCall({ part }) {
         open={open}
         onOpenChange={setOpen}
       />
+      {card && modelUsed ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Model used: <strong>{modelUsed.name}</strong>
+          {[modelUsed.modality, modelUsed.model_type].filter(Boolean).map((t) => ` · ${t}`)}
+        </p>
+      ) : null}
+      {card}
     </div>
   );
 }
