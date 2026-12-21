@@ -1,6 +1,6 @@
 # Document RAG spike results (Phase 0, issue #245)
 
-Date: 2026-12-05. Throwaway scripts: `spikes/document-rag/`. Downloaded PDFs and outputs sit in the
+Date: 2026-12-05. The throwaway scripts in `spikes/document-rag/` named below have since been removed (see Git history). Downloaded PDFs and outputs sit in the
 git-ignored `spikes/document-rag/.data/`. Machine: Windows 11, Docker Desktop 29.9.2, Python 3.13.12.
 
 | # | Check | Result |
