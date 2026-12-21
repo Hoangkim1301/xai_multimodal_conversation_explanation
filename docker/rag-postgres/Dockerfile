@@ -1,5 +1,5 @@
 # Postgres 18 with pgvector (dense search, HNSW) and pg_textsearch (BM25, used by a later ticket).
-# Built from the phase-0 spike (spikes/document-rag/Dockerfile.postgres, ADR 0006). The
+# Built from the phase-0 spike (ADR 0006). The
 # extension tag is pinned; the build compiles pg_textsearch from source, so a cold build takes
 # a few minutes. Credentials come from the compose environment; the image has no default secret.
 FROM postgres:18-bookworm AS build
