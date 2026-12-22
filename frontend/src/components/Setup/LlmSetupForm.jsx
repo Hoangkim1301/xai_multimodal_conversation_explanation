@@ -37,7 +37,10 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
   const [saving, setSaving] = useState(false);
   const [savedResult, setSavedResult] = useState(null);
 
-  const keyAlreadySaved = Boolean(status?.api_key_set && status.provider === values.provider);
+  // The server reuses the saved key only for the saved address.
+  const keyAlreadySaved = Boolean(
+    status?.api_key_set && values.baseUrl.trim().replace(/\/+$/, "") === status.base_url
+  );
   const option = providerOption(values.provider);
 
   function update(field, value) {

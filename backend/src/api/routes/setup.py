@@ -2,7 +2,8 @@
 
 - ``GET  /setup/status`` says whether an LLM connection is configured. It never returns the API key.
 - ``POST /setup/llm`` probes the endpoint and, when reachable, saves the settings to the data
-  volume (``SIMXAI_DATA_DIR/config/llm.json``). A blank ``api_key`` keeps the saved key.
+  volume (``SIMXAI_DATA_DIR/config/llm.json``). A blank ``api_key`` keeps the saved key only
+  while the address is unchanged, so the key is never sent to another server.
 
 The app has no authentication (see AGENTS.md), so these routes are as open as the rest of the API.
 """
@@ -186,7 +187,7 @@ async def save_setup(request: LLMSetupRequest) -> LLMSetupResponse:
     api_key = (request.api_key or "").strip() or None
     if api_key is None:
         previous = saved_config()
-        if previous is not None and previous.provider == provider:
+        if previous is not None and previous.base_url == base_url:
             api_key = previous.api_key
 
     if setup_file_path() is None:
