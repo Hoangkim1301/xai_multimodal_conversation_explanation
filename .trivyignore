@@ -1,4 +1,4 @@
-# Trivy vulnerability exceptions for the backend and frontend images.
+# Trivy vulnerability exceptions for the container images.
 #
 # Policy: CRITICAL and HIGH findings that have a fix available fail the
 # "Build container images" job. Unfixed findings are not gated (ignore-unfixed).
@@ -10,32 +10,19 @@
 # Example:
 # CVE-2099-0000  # not reachable: only affects X, we do not use X. owner: @user, expires 2099-01-01
 
-# python-cryptography 46.0.7: langgraph-api 0.8.7 (via langgraph-cli 0.4.26) pins
-# cryptography<47, so the fixed versions (48.0.1 / 49.0.0 / 50.0.0) cannot be installed
-# without a larger LangGraph upgrade. Reachability in this app has not been verified.
-# Owner: @Hoangkim1301. Tracking: issue #158. Expires: 2026-12-31.
-CVE-2026-69247
-CVE-2026-69249
-GHSA-537c-gmf6-5ccf
+# Go standard library 1.26.10 inside core-server, the binary shipped by
+# langgraph-api-core-bin 0.20.6 (net/http denial of service and HTTPS proxy findings; fixed in
+# Go 1.26.12). 0.20.6 was the newest release on 2026-12-22, so there is nothing to upgrade to.
+# core-server runs in the agent container and listens on 127.0.0.1 only; outside requests
+# reach it only through the LangGraph API server, so direct exposure is not expected. Whether
+# crafted input can pass through that server to the affected code has not been verified.
+# Owner: @Hoangkim1301. Expires: 2027-01-31.
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
 
-# langgraph-api 0.8.7 (CVE-2026-118668, fixed in 0.15.0): langgraph-cli 0.4.26 pins
-# langgraph-api<0.9.0, so the fix cannot be installed without a larger LangGraph upgrade.
-# The advisory concerns custom authentication of JavaScript graphs; langgraph.json declares
-# only the Python graph and configures no custom auth.
-# Owner: @Hoangkim1301. Tracking: issue #158. Expires: 2026-12-31.
-CVE-2026-118668
-
-# Vendored inside pip 26.2.2 (pip/_vendor: msgpack 1.1.2, setuptools 70.3.0, urllib3). pip is a
-# build-time tool and is not imported by the application; the application's own installed
-# msgpack, setuptools, and urllib3 are upgraded to fixed releases. No newer pip is available.
-# Owner: @Hoangkim1301. Expires: 2026-12-31.
-GHSA-6v7p-g79w-8964
+# setuptools 70.3.0 vendored inside pip (pip/_vendor). pip is a build-time tool that the
+# application does not import; the application's own setuptools is a fixed release.
+# Owner: @Hoangkim1301. Expires: 2027-01-31.
 CVE-2025-47273
-CVE-2026-97687
-CVE-2026-97689
-CVE-2026-114613
-
-# langgraph-sdk 0.3.15 (CVE-2026-104873, fixed only in 0.4.4): the authorization bypass is in the
-# SDK's server-side auth handler registration. The Slack gateway uses only the HTTP client, and
-# the 0.4 line is rejected by langgraph 1.2.0 (see AGENTS.md). Owner: @Hoangkim1301. Expires: 2026-12-31.
-CVE-2026-104873
