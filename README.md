@@ -72,10 +72,10 @@ OpenAI-compatible LLM endpoint with tool calling. No clone and no `.env` file.
 docker run -d --name simxai -p 127.0.0.1:8080:8080 --add-host=host.docker.internal:host-gateway -v simxai-data:/data ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
 ```
 
-Open <http://localhost:8080>, enter your LLM server address (and API key, if it needs one) in the
-setup window, then pick a model in the message box. For an LLM server on the same machine, use
-`host.docker.internal` instead of `localhost`. Uploads, chats and settings are kept in the
-`simxai-data` volume. The download is large (several GB).
+Open <http://localhost:8080>, enter your LLM server address (and API key, if it needs one) and
+choose a model. For an LLM server on the same machine, use `host.docker.internal` instead of
+`localhost`. Uploads, chats and settings are kept in the `simxai-data` volume. The download is
+large (several GB).
 
 ### Run from source
 
