@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getLlmModels } from "../../services/setupApi";
+import { getLlmModels, onLlmSetupSaved } from "../../services/setupApi";
 import {
   getSelectedLlm,
   setSelectedLlm,
@@ -37,6 +37,9 @@ export default function ModelPicker() {
   const selected = useSyncExternalStore(subscribeToSelectedLlm, getSelectedLlm);
   const [{ models, default: configured }, setList] = useState({ models: [], default: null });
   const [open, setOpen] = useState(false);
+  const [setupVersion, setSetupVersion] = useState(0);
+
+  useEffect(() => onLlmSetupSaved(() => setSetupVersion((value) => value + 1)), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,7 +47,7 @@ export default function ModelPicker() {
       .then(setList)
       .catch(() => {});
     return () => controller.abort();
-  }, [open]);
+  }, [open, setupVersion]);
 
   useEffect(() => {
     if (!open) return undefined;

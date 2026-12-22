@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PROVIDER_OPTIONS,
+  defaultModelChoice,
   emptySetupValues,
   providerOption,
   trimSetupValues,
@@ -53,11 +54,13 @@ test("trimSetupValues produces the API payload and drops a blank key to null", (
       provider: "openai-compatible",
       baseUrl: "  http://host:8000/v1  ",
       apiKey: "   ",
+      model: " served-model ",
     }),
     {
       provider: "openai-compatible",
       base_url: "http://host:8000/v1",
       api_key: null,
+      agent_model: "served-model",
     },
   );
 });
@@ -67,5 +70,19 @@ test("empty defaults start on OpenAI-compatible with blank fields", () => {
     provider: "openai-compatible",
     baseUrl: "",
     apiKey: "",
+    model: "",
   });
+});
+
+test("a model is required only when saving", () => {
+  assert.equal(validateSetupValues({ ...complete, model: "" }).model, undefined);
+  assert.ok(validateSetupValues({ ...complete, model: " " }, { requireModel: true }).model);
+  assert.deepEqual(validateSetupValues({ ...complete, model: "m" }, { requireModel: true }), {});
+});
+
+test("preselects the model in use, else the only one, else none", () => {
+  assert.equal(defaultModelChoice(["a", "b"], "b"), "b");
+  assert.equal(defaultModelChoice(["a"], "gone"), "a");
+  assert.equal(defaultModelChoice(["a", "b"], "gone"), "");
+  assert.equal(defaultModelChoice([], "typed"), "typed");
 });
