@@ -1,9 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getLlmStatus, selectLlm } from "../../services/api";
-
-const POLL_LOADING_MS = 3000;
-const POLL_IDLE_MS = 30000;
-
 function formatElapsed(seconds) {
   const minutes = Math.floor(seconds / 60);
   return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
@@ -13,49 +7,14 @@ function formatElapsed(seconds) {
  * Lets the user pick the LLM served by the cluster's single GPU. Switching
  * unloads one model and loads the next (minutes), so it applies to everyone
  * and the chat is blocked until the new model is ready. Renders nothing when
- * the deployment has no model controller.
+ * the deployment has no model controller. State comes from useClusterLlm().
  */
-export default function LlmSwitcher({ onStatusChange }) {
-  const [status, setStatus] = useState(null);
-  const [requestError, setRequestError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const onStatusChangeRef = useRef(onStatusChange);
-
-  useEffect(() => {
-    onStatusChangeRef.current = onStatusChange;
-  }, [onStatusChange]);
-
-  const refresh = useCallback(async (signal) => {
-    let next;
-    try {
-      next = await getLlmStatus(signal);
-    } catch {
-      // A failed poll must not hide the switching overlay: keep the last known status.
-      return;
-    }
-    if (signal?.aborted) return;
-    setStatus(next);
-    onStatusChangeRef.current?.(next);
-  }, []);
-
-  const loading = status?.state === "loading";
-
-  useEffect(() => {
-    const controller = new AbortController();
-    refresh(controller.signal);
-    const timer = setInterval(
-      () => refresh(controller.signal),
-      loading ? POLL_LOADING_MS : POLL_IDLE_MS,
-    );
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [loading, refresh]);
+export default function LlmSwitcher({ cluster }) {
+  const { status, loading, submitting, requestError, select } = cluster;
 
   if (!status) return null;
 
-  async function handleChange(event) {
+  function handleChange(event) {
     const id = event.target.value;
     if (!id || id === status.active) return;
     const label = status.models.find((model) => model.id === id)?.label ?? id;
@@ -63,18 +22,7 @@ export default function LlmSwitcher({ onStatusChange }) {
       `Switch the LLM to ${label}?\n\nThis takes a few minutes, applies to everyone using ` +
         "this server, and chat is unavailable until the model has loaded.",
     );
-    if (!confirmed) return;
-    setSubmitting(true);
-    setRequestError(null);
-    try {
-      const next = await selectLlm(id);
-      setStatus(next);
-      onStatusChangeRef.current?.(next);
-    } catch (error) {
-      setRequestError(error.message);
-    } finally {
-      setSubmitting(false);
-    }
+    if (confirmed) select(id);
   }
 
   const target = status.models.find((model) => model.id === status.target);
@@ -82,7 +30,7 @@ export default function LlmSwitcher({ onStatusChange }) {
   const errorMessage = status.state === "error" ? status.error : requestError;
 
   return (
-    <div className="mb-3 px-1 text-sm text-foreground">
+    <div className="mb-4 border-b border-border/50 pb-4 text-sm text-foreground">
       <label
         className="mb-1 block text-xs font-medium text-muted-foreground"
         htmlFor="llm-select"

@@ -82,8 +82,8 @@ docker run -d --name simxai -p 8080:8080 -v simxai-data:/data simxai-standalone:
 - On first visit the app opens with the LLM setup window over it. It calls
   `GET /api/setup/status` and `POST /api/setup/llm`; the POST probes the endpoint and saves
   only if it is reachable (or the user chooses "Save anyway"). The window can be closed; chat
-  and models stay locked until a connection exists, and the sidebar's "Set up LLM" button
-  ("LLM connection" afterwards) reopens it.
+  and the Models and Documents tabs stay locked until a connection exists, and the sidebar's
+  "Set up LLM" button ("Settings" afterwards) reopens it.
 - The setup file overrides `LLM_*` / `AGENT_MODEL` env vars. The env vars are the fallback, so
   Compose deployments that set them skip the setup window (`config_source()` reports
   `environment`).

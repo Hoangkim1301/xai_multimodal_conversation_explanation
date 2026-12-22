@@ -67,7 +67,7 @@ function JobRow({ job }) {
 }
 
 /**
- * Library section of the Models dialog (RAG on only): upload and estimate, the jobs
+ * Documents tab of the settings window (RAG on only): upload and estimate, the jobs
  * in progress, and the indexed documents with delete. Chat uploads show up here too.
  */
 export default function RagLibraryPanel() {
