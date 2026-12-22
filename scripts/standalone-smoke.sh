@@ -22,10 +22,12 @@ docker run -d --name "${NAME}" -p "127.0.0.1:${PORT}:8080" \
   -v "${VOLUME}:/data" "${IMAGE}" >/dev/null
 
 # /healthz is answered by nginx itself, so it is up before the backend. Wait on a route
-# that nginx proxies to FastAPI; a 502 means the backend is not listening yet.
+# that nginx proxies to FastAPI and one it proxies to the agent server; a 502 means that
+# service is not listening.
 healthy=0
 for _ in $(seq 1 90); do
-  if curl -fsS "${BASE}/healthz" >/dev/null 2>&1     && curl -fsS "${BASE}/api/setup/status" >/dev/null 2>&1; then
+  if curl -fsS "${BASE}/healthz" >/dev/null 2>&1     && curl -fsS "${BASE}/api/setup/status" >/dev/null 2>&1 \
+    && curl -fsS "${BASE}/langgraph/ok" >/dev/null 2>&1; then
     healthy=1
     break
   fi

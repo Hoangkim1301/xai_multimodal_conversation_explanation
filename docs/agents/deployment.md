@@ -131,3 +131,10 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 ## Runtime
 
 Limited-user, single-node production on the LangGraph in-memory runtime. The one-agent-container rule and `/app/.langgraph_api` volume details live in `backend/AGENTS.md` ("Limited-User Docker Deployment").
+
+## Image gotchas
+
+- A graph listed in `langgraph.json` whose file is not copied into an image stops the agent server
+  at startup. `Dockerfile.backend` and `Dockerfile.standalone` drop `scenario_gen` for this reason.
+- Image scans run only on `main` and tags, not on pull requests. Build and scan locally to check a
+  dependency or `.trivyignore` change before merging.
