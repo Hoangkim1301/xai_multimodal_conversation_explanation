@@ -61,6 +61,12 @@ def client_api_key(config: LLMConfig) -> str:
     return config.api_key or PLACEHOLDER_API_KEY
 
 
+def _flag(name: str) -> bool:
+    """A feature switch: the value saved in the Settings window, else the environment."""
+    saved = saved_app_settings().get(name)
+    return saved if isinstance(saved, bool) else getattr(settings, name)
+
+
 def rag_enabled() -> bool:
     """Whether the document-RAG plugin is on (``RAG_ENABLED``, default false)."""
     return settings.rag_enabled
@@ -68,12 +74,12 @@ def rag_enabled() -> bool:
 
 def genui_enabled() -> bool:
     """Whether the generative UI tool is on (``GENUI_ENABLED``, default false)."""
-    return settings.genui_enabled
+    return _flag("genui_enabled")
 
 
 def genui_widgets_enabled() -> bool:
     """Whether the widget tools are on (``GENUI_WIDGETS_ENABLED``, default false)."""
-    return settings.genui_widgets_enabled
+    return _flag("genui_widgets_enabled")
 
 
 def guard_layers() -> list[str]:
@@ -88,12 +94,12 @@ def coding_enabled() -> bool:
 
 def subagents_enabled() -> bool:
     """Whether the subagents plugin (task tool) is on (``SUBAGENTS_ENABLED``, default false)."""
-    return settings.subagents_enabled
+    return _flag("subagents_enabled")
 
 
 def memory_enabled() -> bool:
     """Whether the memory plugin is on (``MEMORY_ENABLED``, default false)."""
-    return settings.memory_enabled
+    return _flag("memory_enabled")
 
 
 def mcp_enabled() -> bool:

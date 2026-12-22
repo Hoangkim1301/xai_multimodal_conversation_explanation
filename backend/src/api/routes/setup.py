@@ -1,6 +1,7 @@
 """First-run setup: show and save the LLM connection used by the agent.
 
 - ``GET/POST /setup/preferences`` read and save the model options (``config/app.json``).
+- ``GET/POST /setup/features`` switch optional agent features; saving restarts the agent.
 - ``GET  /setup/status`` says whether an LLM connection is configured. It never returns the API key.
 - ``POST /setup/check`` probes unsaved settings and lists the server's models to choose from.
 - ``POST /setup/llm`` probes the endpoint and, when reachable, saves the settings to the data
@@ -10,6 +11,9 @@
 The app has no authentication (see AGENTS.md), so these routes are as open as the rest of the API.
 """
 
+import logging
+import shlex
+import subprocess
 from urllib.parse import urlsplit
 
 import httpx
@@ -20,19 +24,25 @@ from src.config.runtime_config import (
     LLMConfig,
     config_source,
     context_window,
+    genui_enabled,
+    genui_widgets_enabled,
     llm_config,
     llm_vision,
+    memory_enabled,
     normalize_provider,
     save_app_settings,
     save_llm_config,
     saved_config,
     setup_file_path,
+    subagents_enabled,
 )
-from src.config.settings import parse_token_count
+from src.config.settings import parse_token_count, settings
 
 router = APIRouter(prefix="/setup", tags=["setup"])
 
 PROBE_TIMEOUT_SECONDS = 10.0
+RESTART_TIMEOUT_SECONDS = 45.0
+logger = logging.getLogger(__name__)
 
 
 class SetupStatus(BaseModel):
@@ -296,3 +306,55 @@ def save_preferences(request: PreferencesUpdate) -> Preferences:
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return _preferences()
+
+
+class Features(BaseModel):
+    genui_enabled: bool
+    genui_widgets_enabled: bool
+    memory_enabled: bool
+    subagents_enabled: bool
+
+
+class FeatureStatus(Features):
+    automatic_restart: bool
+
+
+def _features() -> FeatureStatus:
+    return FeatureStatus(
+        genui_enabled=genui_enabled(),
+        genui_widgets_enabled=genui_widgets_enabled(),
+        memory_enabled=memory_enabled(),
+        subagents_enabled=subagents_enabled(),
+        automatic_restart=bool(settings.simxai_agent_restart_cmd.strip()),
+    )
+
+
+def _restart_agent() -> None:
+    """Run the configured restart command. The agent reads the features only when it starts."""
+    command = shlex.split(settings.simxai_agent_restart_cmd)
+    if not command:
+        return
+    try:
+        # The command comes from the deployment environment, never from a request.
+        subprocess.run(command, check=True, capture_output=True, timeout=RESTART_TIMEOUT_SECONDS)  # noqa: S603
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.error("Restarting the agent failed: %s", exc)
+        raise HTTPException(
+            status_code=500,
+            detail="Saved, but the agent could not be restarted. Restart the app to apply.",
+        ) from exc
+
+
+@router.get("/features", response_model=FeatureStatus)
+def get_features() -> FeatureStatus:
+    return _features()
+
+
+@router.post("/features", response_model=FeatureStatus)
+def save_features(request: Features) -> FeatureStatus:
+    try:
+        save_app_settings(request.model_dump())
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    _restart_agent()
+    return _features()

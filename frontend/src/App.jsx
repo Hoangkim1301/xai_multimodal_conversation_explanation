@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { AssistantRuntimeProvider, AuiConfig, Tools } from "@assistant-ui/react";
-import { Boxes, FileText, Plug, SlidersHorizontal } from "lucide-react";
+import { Blocks, Boxes, FileText, Plug, SlidersHorizontal } from "lucide-react";
 import Thread from "./components/Chat/Thread";
 import ConversationList from "./components/Chat/ConversationList";
 import ChatImageComposer from "./components/Instance/ChatImageComposer";
 import ConnectionPanel from "./components/Settings/ConnectionPanel";
+import FeaturesPanel from "./components/Settings/FeaturesPanel";
 import GeneralPanel from "./components/Settings/GeneralPanel";
 import ModelsPanel from "./components/Settings/ModelsPanel";
 import SettingsDialog from "./components/Settings/SettingsDialog";
@@ -137,6 +138,13 @@ export default function App() {
       content: <ConnectionPanel cluster={cluster} onClose={closeSettings} />,
     },
     { id: "models", label: "Models", icon: Boxes, disabled: needsSetup, content: <ModelsPanel /> },
+    {
+      id: "features",
+      label: "Features",
+      icon: Blocks,
+      disabled: needsSetup,
+      content: <FeaturesPanel />,
+    },
     ragModule && {
       id: "documents",
       label: "Documents",

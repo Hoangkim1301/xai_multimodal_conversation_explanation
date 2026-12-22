@@ -406,3 +406,34 @@ def test_preferences_reject_a_bad_context_window(client, value):
 
     assert response.status_code == 422
     assert runtime_config.saved_app_settings() == {}
+
+
+def test_features_are_saved_and_the_agent_is_restarted(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(settings, "simxai_agent_restart_cmd", "restart agent")
+    monkeypatch.setattr(setup_routes.subprocess, "run", lambda cmd, **_: calls.append(cmd))
+    wanted = {
+        "genui_enabled": True,
+        "genui_widgets_enabled": False,
+        "memory_enabled": True,
+        "subagents_enabled": False,
+    }
+
+    response = client.post("/setup/features", json=wanted)
+
+    assert response.json() == {**wanted, "automatic_restart": True}
+    assert calls == [["restart", "agent"]]
+    assert runtime_config.memory_enabled() is True
+    assert client.get("/setup/features").json()["genui_enabled"] is True
+
+
+def test_a_failed_restart_keeps_the_saved_features(client, monkeypatch):
+    monkeypatch.setattr(settings, "simxai_agent_restart_cmd", "no-such-command-simxai")
+    wanted = dict.fromkeys(
+        ["genui_enabled", "genui_widgets_enabled", "memory_enabled", "subagents_enabled"], True
+    )
+
+    response = client.post("/setup/features", json=wanted)
+
+    assert response.status_code == 500
+    assert runtime_config.subagents_enabled() is True

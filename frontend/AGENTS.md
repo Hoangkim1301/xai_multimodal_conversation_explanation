@@ -281,7 +281,7 @@ The Models settings tab supports optional CSV training-data upload:
   left out and the backend's configured model runs. Title generation and tool-side LLM calls still use the
   configured model, and the cluster `LlmSwitcher` (Connection tab) is a separate GPU switch that stays.
 - All settings live in one window, `Settings/SettingsDialog.jsx`, opened by the only sidebar
-  button. Tabs are listed in `App.jsx` (`settingsTabs`): Connection, Models, Documents (RAG on
+  button. Tabs are listed in `App.jsx` (`settingsTabs`): Connection, Models, Features, Documents (RAG on
   only), General. Add new settings there, not as new sidebar buttons. Models and Documents are
   disabled until configured. Enabled tabs use `forceMount`, because Radix unmounts hidden
   content and a half-filled upload form would be lost. Tabs come from the registry
