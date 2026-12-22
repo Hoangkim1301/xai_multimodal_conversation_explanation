@@ -209,8 +209,14 @@ def test_openai_compatible_saves_without_a_key(client, monkeypatch):
     assert status["api_key_set"] is False
 
 
-def test_blank_key_keeps_the_saved_key(client, monkeypatch):
-    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+def test_new_address_never_receives_the_saved_key(client, monkeypatch):
+    sent_keys = []
+
+    def probe(config, transport=None, check_model=True):
+        sent_keys.append(config.api_key)
+        return _probe_ok(config)
+
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", probe)
     client.post(
         "/setup/llm",
         json={
@@ -231,7 +237,8 @@ def test_blank_key_keeps_the_saved_key(client, monkeypatch):
         },
     )
 
-    assert saved_config().api_key == "cloud-key"
+    assert sent_keys == ["cloud-key", None]
+    assert saved_config().api_key is None
 
 
 def test_blank_model_keeps_the_saved_model(client, monkeypatch):
@@ -303,3 +310,78 @@ def test_models_route_returns_an_empty_list_when_the_server_is_down(client, monk
 
     assert body["models"] == []
     assert "ConnectError" in body["message"]
+
+
+def test_check_lists_models_without_saving(client, monkeypatch, tmp_path):
+    seen = {}
+
+    def probe(config, transport=None, check_model=True):
+        seen["key"] = config.api_key
+        return setup_routes.ProbeResult(reachable=True, message="Connected.", models=["a", "b"])
+
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", probe)
+
+    body = client.post(
+        "/setup/check",
+        json={"provider": "openai-compatible", "base_url": "http://x:8000/v1", "api_key": "k"},
+    ).json()
+
+    assert body["models"] == ["a", "b"]
+    assert seen["key"] == "k"
+    assert not (tmp_path / "config" / "llm.json").exists()
+
+
+@pytest.mark.parametrize(
+    "base_url, expected_key",
+    [("http://gpu-host:8000/v1/", "saved-key"), ("http://other-host:8000/v1", None)],
+)
+def test_check_reuses_the_saved_key_only_for_the_saved_address(
+    client, monkeypatch, base_url, expected_key
+):
+    seen = {}
+
+    def probe(config, transport=None, check_model=True):
+        seen["key"] = config.api_key
+        return setup_routes.ProbeResult(reachable=True, message="Connected.")
+
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+    client.post(
+        "/setup/llm",
+        json={
+            "provider": "openai-compatible",
+            "base_url": "http://gpu-host:8000/v1",
+            "agent_model": "m",
+            "api_key": "saved-key",
+        },
+    )
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", probe)
+
+    client.post("/setup/check", json={"provider": "openai-compatible", "base_url": base_url})
+
+    assert seen["key"] == expected_key
+
+
+def test_probe_returns_the_sorted_model_names():
+    def handler(request):
+        return httpx.Response(200, json={"data": [{"id": "b"}, {"id": "a"}]})
+
+    config = LLMConfig("openai-compatible", "http://h:8000/v1", None, "")
+    result = setup_routes.probe_llm_endpoint(
+        config, transport=httpx.MockTransport(handler), check_model=False
+    )
+
+    assert result.models == ["a", "b"]
+
+
+def test_health_reports_the_model_saved_in_setup(client, monkeypatch):
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+    client.post(
+        "/setup/llm",
+        json={
+            "provider": "openai-compatible",
+            "base_url": "http://gpu-host:8000/v1",
+            "agent_model": "chosen-model",
+        },
+    )
+
+    assert client.get("/health").json()["llm_name"] == "chosen-model"

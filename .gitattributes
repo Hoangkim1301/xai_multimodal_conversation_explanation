@@ -2,3 +2,6 @@
 # `npm run genui:check` fail. SKILL.md files are also read as frontmatter text.
 backend/src/agent/tools/genui/catalog.json text eol=lf
 backend/src/agent/skills/**/SKILL.md text eol=lf
+
+# Shell scripts run inside Linux containers; CRLF breaks their shebang line.
+*.sh text eol=lf

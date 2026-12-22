@@ -2,60 +2,87 @@
 
 # SIMXAI Conversational Agent
 
-A web app for asking questions about machine-learning classifiers in plain language. Upload a
-tabular, image or text model, and a tool-calling LLM answers by running SHAP, LIME, Grad-CAM or DiCE
-on it.
+**Ask a black-box classifier why, in plain language.**
 
-[![Container images](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/container-images.yml/badge.svg)](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/container-images.yml)
+Upload a tabular, image or text model. A tool-calling LLM picks the right explanation method,
+runs it, and answers from its output.
+
 [![Quality & security](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/quality-security.yml/badge.svg)](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/actions/workflows/quality-security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
-[Quickstart](#quickstart) ·
 [Features](#features) ·
+[Quickstart](#quickstart) ·
 [Architecture](#architecture) ·
 [XAI tools](#xai-tools) ·
-[Deployment](#docker-deployment)
+[Deployment](#deployment)
+
+<img src="docs/assets/demo.gif" alt="Demo: upload a scikit-learn model and ask about it, then a text model with LIME word highlights and an image model with a Grad-CAM heatmap" width="860">
+
+<sub>A tabular model explained with SHAP, a text model with LIME and an image model with Grad-CAM, all in one chat.</sub>
 
 </div>
 
-<div align="center">
-  <img src="docs/assets/demo.gif" alt="Demo: upload a scikit-learn model and ask about it, then a text model with LIME word highlights and an image model with a Grad-CAM heatmap" width="860">
-  <br>
-  <sub>Upload a tabular model and ask which features matter (SHAP); then a text question (LIME) and an image question (Grad-CAM).</sub>
-</div>
+## Why
 
----
+Explanation libraries answer precise questions, but only for people who know which method to call
+and how to read its output. Conversational XAI systems close that gap, often with a pipeline of
+intent classifiers, slot fillers and answer templates. Following the SIMXAI framework, this
+project replaces the pipeline with a single tool-calling LLM: the model decides what to explain,
+established XAI methods compute it, and the answer is grounded in their results.
 
-## Overview
-
-Conversational XAI systems are often built as a pipeline of intent classifiers, slot fillers and
-template generators. SIMXAI replaces that pipeline with a single tool-calling LLM. The LLM calls
-existing XAI methods (SHAP, LIME, Grad-CAM, DiCE) and answers from their output instead of from its
-own guesses.
+It is a research project developed at Marburg University.
 
 ## Features
 
-- 10 explanation tools, plus an opt-in `get_llm_opinion` tool, called from natural-language questions.
-- Tabular, image and text classifiers.
-- SHAP and LIME attributions rendered as charts and highlighted text.
-- Image saliency (Grad-CAM or occlusion sensitivity), projected back onto the original image.
-- Counterfactuals: DiCE for tabular data and text-specific counterfactuals.
-- Multi-model routing: the agent picks a model from your catalog on every turn.
-- Per-model `.md` and `.txt` documentation, searched on demand.
-- Token streaming and tool-progress indicators through LangGraph SSE and AssistantUI.
-- Any OpenAI-compatible endpoint with tool calling (vLLM, hosted APIs).
-- Docker packaging: GHCR images, Docker Compose, Nginx proxy, staging pipeline.
+- **Three modalities:** tabular, image and text classifiers.
+- **10 explanation tools:** predictions, local and global attributions, contrastive and
+  counterfactual questions, performance and dataset facts.
+- **Visual answers:** feature-importance charts, highlighted text and saliency maps (Grad-CAM or
+  occlusion) in the chat.
+- **Counterfactuals:** DiCE for tabular data, dedicated methods for text and images.
+- **Multi-model routing:** the agent chooses a model from your catalog on every turn.
+- **Guarded tool calls:** each call is validated in code, and the agent asks when information is
+  missing.
+- **Bring your own LLM:** any OpenAI-compatible endpoint with tool calling (vLLM or a hosted API).
+
+### Optional plugins
+
+All are configured in `.env`; see [`.env.example`](.env.example).
+
+| Plugin | What it adds | Switch |
+|--------|--------------|--------|
+| Document RAG | Answers from uploaded documents (PostgreSQL and pgvector) | `RAG_ENABLED` |
+| Generative UI | Answers as interfaces built from the app's components | `GENUI_ENABLED` |
+| Coding mode | A shell tool for technical users; runs commands on the host | `CODING_ENABLED` |
+| [Slack gateway](slack_gateway/README.md) | Use the agent from Slack threads | `SLACK_GATEWAY_ENABLED` |
+| Guard layers | Prompt-injection defences, with an [ablation study](promptfoo/README.md) | `GUARD_LAYERS` |
+
+Tracing and evaluation use [Langfuse](langfuse/README.md) and the harness in
+[`langfuse_eval/`](langfuse_eval/).
 
 ## Quickstart
 
-### Prerequisites
+### Run with Docker
 
-| Tool | Version | Notes |
-|------|---------|-------|
-| Python | 3.10+ | Backend and agent |
-| Node.js | 18+ | Frontend (npm 9+) |
-| LLM endpoint | — | An OpenAI-compatible API with tool calling (for example vLLM or a hosted API) |
+The published image holds the web app, the API and the agent server. You need Docker and an
+OpenAI-compatible LLM endpoint with tool calling. No clone and no `.env` file.
 
-### 1. Install
+```bash
+docker run -d --name simxai -p 127.0.0.1:8080:8080 --add-host=host.docker.internal:host-gateway -v simxai-data:/data ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
+```
+
+Open <http://localhost:8080>, enter your LLM server address (and API key, if it needs one) and
+choose a model. For an LLM server on the same machine, use `host.docker.internal` instead of
+`localhost`. Uploads, chats and settings are kept in the `simxai-data` volume. The download is
+large (several GB).
+
+### Run from source
+
+**Prerequisites:** Python 3.10+, Node.js 20+, and an OpenAI-compatible LLM endpoint with tool
+calling.
+
+#### 1. Install
 
 ```bash
 git clone https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation.git
@@ -63,47 +90,66 @@ cd xai_multimodal_conversation_explanation
 
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
-pip install -e "backend/[dev,xai]"
+pip install -e "backend/[dev,xai]" "langgraph-cli[inmem]==0.5.1"
+python -m spacy download en_core_web_sm    # used by text counterfactuals
 
 npm --prefix frontend install
 ```
 
-### 2. Configure the LLM
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Edit `.env` (Git-ignored, so credentials stay local) and set at least:
+#### 2. Configure
 
 ```bash
+cp .env.example .env
+```
+
+Set the LLM connection in `.env`, and turn the Slack gateway off unless you have Slack tokens:
+
+```ini
 LLM_PROVIDER=openai-compatible
 LLM_BASE_URL=http://localhost:8000/v1
 LLM_API_KEY=
 AGENT_MODEL=your-served-model-name
+SLACK_GATEWAY_ENABLED=false
 ```
 
-The start script reads these settings from `.env`. A variable already set in your shell wins.
+`.env` is Git-ignored.
 
-### 3. Run
+#### 3. Run
+
+**Windows (PowerShell):**
 
 ```powershell
 .\scripts\start-system.ps1
 ```
 
-Then open **http://localhost:5173** and upload your first model.
+**Linux / macOS**, one terminal per service, from the repository root with `.venv` active. In the
+first two, export the `LLM_*` and `AGENT_MODEL` values above and a shared upload folder:
 
-| Service | URL | Purpose |
-|---------|-----|---------|
-| Frontend | http://localhost:5173 | Chat interface |
-| LangGraph server | http://localhost:8123 | Threads and agent SSE runs |
-| FastAPI backend | http://localhost:8001 | Uploads, health, models, titles |
+```bash
+export LLM_PROVIDER=openai-compatible LLM_BASE_URL=http://localhost:8000/v1
+export LLM_API_KEY= AGENT_MODEL=your-served-model-name
+export UPLOAD_DIR="$PWD/uploads"
+```
 
-### Fill classifier details from a model card
+```bash
+langgraph dev --no-browser --port 8123                  # terminal 1: agent server
+cd backend && python -m uvicorn src.api.app:app --port 8001   # terminal 2: API
+npm --prefix frontend run dev                           # terminal 3: web app
+```
 
-In **Models**, select the model file and then its Markdown model card (up to 1 MiB).
-Review the fields marked **Model card**, make any edits, and select **Upload model**.
-For example, an Iris classifier card can start with this YAML front matter.
+Open <http://localhost:5173> and upload a model.
+
+> [!TIP]
+> No model at hand? [`benchmark_models/`](benchmark_models/) has training scripts for tabular,
+> image and text classifiers.
+
+### Model cards
+
+In **Models**, you can select a Markdown model card (up to 1 MiB) next to the model file to fill
+in the classifier details. Review the fields marked **Model card** before you upload.
+
+<details>
+<summary><b>Example model card</b></summary>
 
 ```yaml
 ---
@@ -122,10 +168,11 @@ dataset:
 ---
 ```
 
-Plain Markdown cards can also use a title, headings such as `## Description`,
-or labeled lines such as `**Dataset name:** Iris`. For API uploads, send the
-card as the multipart `model_card` field to `POST /upload`. Values supplied
-in the `metadata` JSON form field override the corresponding card fields.
+Plain Markdown cards with a title, headings such as `## Description` or lines such as
+`**Dataset name:** Iris` work too. API uploads send the card as the multipart `model_card` field of
+`POST /upload`.
+
+</details>
 
 ## Architecture
 
@@ -135,55 +182,42 @@ flowchart TD
     UI -- "REST: uploads, models, titles" --> API["FastAPI backend<br/>:8001"]
     LG --> ALG["SIMXAI 6-step loop<br/>(conv/)"]
     ALG --> TOOLS["Auto-discovered XAI tools<br/>(agent/tools/)"]
-    TOOLS --> XAI["Framework-pure XAI methods<br/>SHAP · LIME · Grad-CAM · DiCE"]
+    TOOLS --> XAI["Framework-independent XAI methods<br/>SHAP · LIME · Grad-CAM · DiCE"]
     LG <--> LLM[("OpenAI-compatible LLM")]
 ```
 
-Every turn follows the SIMXAI loop:
+Every turn follows the SIMXAI loop: **decide** whether a tool is needed, **select** it,
+**extract** its arguments from the conversation, **clarify** with the user if something is
+missing, **execute** it, and **generate** an answer from the result.
 
-| Step | What happens |
-|------|--------------|
-| 1. **Decide** | Does this request need an XAI tool? |
-| 2. **Select** | Which function matches the user's intent? |
-| 3. **Extract** | Pull arguments from the query and dialogue history. |
-| 4. **Clarify** | Ask the user when arguments are still missing. |
-| 5. **Execute** | Run the tool against the selected model. |
-| 6. **Generate** | Answer in natural language, grounded in the tool output. |
+The layers are kept independent: `xai/` and `conv/` import no LangGraph, LangChain or FastAPI,
+and `agent/` never imports from `api/`.
 
-The codebase enforces three independence boundaries: `xai/` and `conv/` have **zero** LangGraph,
-LangChain, or FastAPI imports, and `agent/` never imports from `api/`.
+**Stack:** Python, LangGraph, FastAPI, React 18, Vite, Tailwind CSS, AssistantUI, SHAP, LIME,
+DiCE and PyTorch.
 
 <details>
 <summary><b>Project structure</b></summary>
 
 ```text
-backend/
-├── src/
-│   ├── xai/       # Framework-independent XAI methods
-│   ├── conv/      # SIMXAI algorithm (pure Python)
-│   ├── agent/     # LangGraph graph and auto-discovered tool wrappers
-│   ├── api/       # FastAPI application and routes
-│   └── config/    # Environment settings and prompts
-└── tests/
-
-frontend/src/
-├── components/    # Chat, upload, progress, and XAI result components
-├── hooks/         # AssistantUI/LangGraph runtime integration
-├── lib/           # LangGraph client configuration
-└── services/      # Direct FastAPI requests
-
-deploy/            # Image-only production Compose + env templates
-scripts/           # Start and test helpers
-langgraph.json     # LangGraph server entry point
+backend/          Agent, API and XAI methods (src/) with tests
+frontend/         React web app
+slack_gateway/    Optional Slack transport
+langfuse/         Self-hosted Langfuse stack for tracing
+langfuse_eval/    Evaluation harness and judges
+promptfoo/        Red-team and guard-layer experiments
+benchmark_models/ Training scripts and data for test classifiers
+deploy/, docker/  Compose files and container configuration
+docs/             Architecture decisions and deployment guides
 ```
 
 </details>
 
 ## XAI tools
 
-| Function | Example request |
-|----------|-----------------|
-| `get_prediction` | "What does the model predict for this instance?" · *also handles what-if* |
+| Function | Example question |
+|----------|------------------|
+| `get_prediction` | "What does the model predict for this instance?" (also what-if questions) |
 | `get_local_explanation` | "Why did it make this prediction?" |
 | `get_global_explanation` | "Which features matter overall?" |
 | `explain_why_not` | "Why was class B not predicted?" |
@@ -193,162 +227,68 @@ langgraph.json     # LangGraph server entry point
 | `get_model_information` | "What kind of model is this?" |
 | `get_data_information` | "What data was this trained on?" |
 | `get_output_information` | "What do the output labels mean?" |
-| `get_llm_opinion` *(opt-in)* | "What is your independent assessment of this instance?" |
 
-> [!NOTE]
-> What-if questions are answered by `get_prediction` on a modified instance; there is no
-> separate `explain_what_if` tool. Image-facing tools require an explicit uploaded
-> `instance_id`; there is no "latest image" fallback.
+An opt-in `get_llm_opinion` tool adds the LLM's own assessment of an instance.
 
 <details>
 <summary><b>Image model input contract</b></summary>
 
 Image classifiers declare their input contract on upload: target `[height, width]`, color mode,
-letterbox resize policy, padding value, and optional channel normalization. The backend keeps the
-original image, resizes it without changing the aspect ratio, and pads it to the target size.
-Results report the applied preprocessing, and saliency maps are projected back onto the original
-image when possible. Uploads without a reliable target size are rejected; the system never assumes
-a default such as 32×32.
+letterbox resize policy, padding value and optional channel normalization. The backend keeps the
+original image, resizes it without changing the aspect ratio and pads it to the target size.
+Saliency maps are projected back onto the original image when possible. Uploads without a
+reliable target size are rejected.
 
 </details>
 
-## Configuration
+## Deployment
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `AGENT_MODEL` | *(none)* | Model name, which must match what the LLM server serves |
-| `LLM_PROVIDER` | `openai-compatible` | The only supported provider |
-| `LLM_BASE_URL` | `http://localhost:8000/v1` | LLM API base URL |
-| `LLM_API_KEY` | *(empty)* | API key for hosted endpoints |
-| `UPLOAD_DIR` | `uploads/` | Shared model and instance storage |
-
-## Run with one Docker command
-
-The standalone image runs the frontend, API and agent in one container. You don't need a `.env`
-file: enter the LLM connection in the app after it starts.
-
-> [!WARNING]
-> Trusted users only. The app has no login. Anyone who can reach the port can use it and change
-> the LLM connection. Run it on your own machine, or on a server that only trusted people can reach.
-
-The image is private until the repository is published. Collaborators log in once with a GitHub
-personal access token that has the `read:packages` scope:
+**Single container:** see [Run with Docker](#run-with-docker). To build the image yourself:
 
 ```bash
-echo <YOUR_TOKEN> | docker login ghcr.io -u <your-github-username> --password-stdin
+docker build -f Dockerfile.standalone -t simxai .
 ```
 
-Start the app:
+Open <http://localhost:8080> and enter the LLM connection in the setup window. For an LLM server
+on the same machine, use `host.docker.internal` instead of `localhost`. Uploads, chats and
+settings are kept in the `simxai-data` volume.
 
-```bash
-docker run -d --name simxai --restart unless-stopped -p 8080:8080 \
-  --add-host=host.docker.internal:host-gateway \
-  -v simxai-data:/data \
-  ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
-```
+The image answers only to `localhost` by default. To open it by another name or IP address, add
+`-e SIMXAI_ALLOWED_HOSTS=my-server.example` (comma-separated; no port). This is not a login.
 
-Open <http://localhost:8080>. The first visit shows the **LLM setup** window. Fill in the fields
-for your model server:
-
-| Field | Value |
-|-------|-------|
-| Provider | `openai-compatible` |
-| Base URL | `http://host.docker.internal:8000/v1` for vLLM on the same machine, or your hosted endpoint |
-| API key | empty for a local server, your key for a hosted one |
-| Model | the name from `--served-model-name`, or the hosted model name |
-
-Notes:
-
-- **Inside the container, `localhost` means the container itself.** Use `host.docker.internal` to
-  reach a server on the same machine. A remote server uses its own address.
-- **Servers on the same machine must accept connections from Docker.** Start vLLM with
-  `--host 0.0.0.0` if the container cannot reach it.
-- The save only succeeds when the endpoint answers. Choose **Save anyway** to keep an endpoint that
-  is currently unreachable.
-- Change the connection later from the **LLM connection** dialog in the sidebar.
-- Your uploads, chats and LLM settings live in the `simxai-data` volume. Keep it to keep your data.
-
-Useful commands:
-
-```bash
-docker logs -f simxai                      # watch the logs
-docker stop simxai && docker rm simxai     # stop and remove the container; the volume stays
-docker pull ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
-```
-
-To upgrade, pull the new image, remove the container, and run the start command again. The volume
-is kept.
-
-## Docker deployment
-
-The production deployment is **image-only**: the server needs no source checkout. Three
-containers run from two GHCR images (`backend` and `agent` share the backend image). Uploads and
-LangGraph state live in named volumes.
-
-```bash
-# /opt/simxai contains compose.yaml (from deploy/) and simxai.env (from simxai.env.example)
-cd /opt/simxai
-cp simxai.env.example simxai.env && chmod 600 simxai.env   # then set the LLM settings
-
-docker login ghcr.io --username Hoangkim1301               # token with read:packages
-docker compose --env-file simxai.env -f compose.yaml config --quiet
-docker compose --env-file simxai.env -f compose.yaml pull
-docker compose --env-file simxai.env -f compose.yaml up -d --no-build
-```
-
-To update, adjust `IMAGE_TAG` if needed and rerun `pull` + `up -d --no-build`. **Do not remove
-the named volumes.**
-
-> [!IMPORTANT]
-> The stack is single-node and must run exactly **one** agent container. Horizontal scaling
-> requires the PostgreSQL/Redis work tracked in
-> [issue #81](https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation/issues/81).
-
-See [docs/deployment.md](docs/deployment.md) for LLM setup, rollback, backups, staging, and
-hardening.
+**Docker Compose** for a server: see [docs/deployment.md](docs/deployment.md) for setup,
+rollback, backups and hardening. The stack is single-node and runs exactly one agent container.
 
 ## Testing
 
-```powershell
-# Backend: run from backend/
-cd backend; pytest
-
-# Frontend
-npm --prefix frontend run build
+```bash
+(cd backend && pytest)              # backend tests
+npm --prefix frontend test          # frontend tests
+npm --prefix frontend run build     # production build
 ```
-
-## Troubleshooting
-
-| Problem | Fix |
-|---------|-----|
-| `langgraph` not found | Activate `.venv` and install `backend/[dev,xai]` |
-| LangGraph exits immediately | Run from the repository root; check that `langgraph.json` exists |
-| Frontend cannot connect | Confirm LangGraph on `:8123` and FastAPI on `:8001` |
-| Model never calls tools | Use a tool-calling model such as `llama3.1` |
-| Streamed `ConnectError` events | The configured LLM endpoint is unreachable |
-| `.pkl` upload fails | The artifact must load in the active Python env (legacy joblib `.pkl` is supported) |
-| `ModuleNotFoundError: src` in tests | Run `pytest` from `backend/`, not the repository root |
 
 ## Security
 
 > [!WARNING]
-> Uploaded pickle files are **untrusted** and can execute arbitrary code when loaded. The API is
-> currently unauthenticated. Keep the deployment inside a trusted, private network; public
-> exposure requires authentication, isolation, and sandboxing.
-
-- Never commit `.env` files, API keys, or model artifacts.
-- Upload filenames are sanitized; keep upload storage outside public static directories.
+> This is a research demo for trusted users. Uploaded model files are **untrusted code**:
+> loading a pickle can execute anything. The app has no authentication. Do not expose it to the
+> public internet.
 
 ## Contributing
 
 Use `feat/…` or `fix/…` branches and
-[Conventional Commits](https://www.conventionalcommits.org/). Before opening a PR, run the
-backend tests, the frontend build, and Ruff (`ruff check --config backend/pyproject.toml`).
+[Conventional Commits](https://www.conventionalcommits.org/). Before opening a pull request, run
+the tests, the frontend build and `ruff check --config backend/pyproject.toml`.
+
+## Contributors
+
+[Kim Long Hoang](https://github.com/Hoangkim1301),
+[Akshay Krishna N A](https://github.com/akshay-krishna-na), HNSchmiede and Bach.
 
 ## Acknowledgements
 
 Built on the SIMXAI framework and on [SHAP](https://github.com/slundberg/shap),
-[LIME](https://github.com/marcotcr/lime), [Alibi](https://github.com/SeldonIO/alibi),
+[LIME](https://github.com/marcotcr/lime), [DiCE](https://github.com/interpretml/DiCE),
 [Captum](https://github.com/pytorch/captum),
 [LangGraph](https://langchain-ai.github.io/langgraph/) and
 [AssistantUI](https://www.assistant-ui.com/).

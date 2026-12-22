@@ -131,3 +131,15 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 ## Runtime
 
 Limited-user, single-node production on the LangGraph in-memory runtime. The one-agent-container rule and `/app/.langgraph_api` volume details live in `backend/AGENTS.md` ("Limited-User Docker Deployment").
+
+## Image gotchas
+
+- The standalone image accepts only `localhost`, `127.0.0.1` and `[::1]` as `Host`, and only a
+  same-origin `Origin` (`docker/standalone/nginx.conf`). Opening it by another name or IP needs
+  `SIMXAI_ALLOWED_HOSTS`. A reverse proxy in front must pass `Host` through unchanged. This is
+  not a login: anyone who can reach the port can still use the app.
+
+- A graph listed in `langgraph.json` whose file is not copied into an image stops the agent server
+  at startup. `Dockerfile.backend` and `Dockerfile.standalone` drop `scenario_gen` for this reason.
+- Image scans run only on `main` and tags, not on pull requests. Build and scan locally to check a
+  dependency or `.trivyignore` change before merging.

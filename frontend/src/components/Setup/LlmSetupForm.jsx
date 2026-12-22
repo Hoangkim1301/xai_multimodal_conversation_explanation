@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { saveLlmSetup } from "../../services/setupApi";
+import { checkLlmSetup, saveLlmSetup } from "../../services/setupApi";
+import { setSelectedLlm } from "../../lib/selectedLlm";
 import {
   PROVIDER_OPTIONS,
+  defaultModelChoice,
   emptySetupValues,
   providerOption,
   trimSetupValues,
@@ -21,6 +23,7 @@ function initialValues(status) {
     provider: status.provider ?? "openai-compatible",
     baseUrl: status.base_url ?? "",
     apiKey: "",
+    model: status.agent_model ?? "",
   };
 }
 
@@ -36,17 +39,56 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
   const [warning, setWarning] = useState("");
   const [saving, setSaving] = useState(false);
   const [savedResult, setSavedResult] = useState(null);
+  // null until the connection has been checked; the model field shows after that.
+  const [models, setModels] = useState(null);
 
-  const keyAlreadySaved = Boolean(status?.api_key_set && status.provider === values.provider);
+  // The server reuses the saved key only for the saved address.
+  const keyAlreadySaved = Boolean(
+    status?.api_key_set && values.baseUrl.trim().replace(/\/+$/, "") === status.base_url
+  );
   const option = providerOption(values.provider);
 
   function update(field, value) {
     setValues((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    if (field !== "model") {
+      setModels(null);
+      setSubmitError("");
+      setUnreachable(null);
+    }
+  }
+
+  async function connect() {
+    const errors = validateSetupValues(values);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    setSaving(true);
+    setSubmitError("");
+    setUnreachable(null);
+    try {
+      const check = await checkLlmSetup(trimSetupValues(values));
+      const names = check.models ?? [];
+      if (!check.reachable) {
+        setSubmitError(check.message);
+        setUnreachable(check);
+      }
+      setModels(names);
+      setValues((current) => ({
+        ...current,
+        model: defaultModelChoice(names, current.model),
+      }));
+    } catch (error) {
+      setSubmitError(error.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function submit(skipCheck) {
-    const errors = validateSetupValues(values);
+    const errors = validateSetupValues(values, { requireModel: true });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       return;
@@ -61,6 +103,8 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
         ...trimSetupValues(values),
         skip_check: skipCheck,
       });
+      // A model picked earlier in the composer would hide the new default.
+      setSelectedLlm(null);
       if ((skipCheck && !result.check?.reachable)) {
         setWarning(result.check?.message ?? "Saved.");
         setSavedResult(result);
@@ -79,7 +123,11 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
 
   function handleSubmit(event) {
     event.preventDefault();
-    submit(false);
+    if (models === null || unreachable) {
+      connect();
+    } else {
+      submit(false);
+    }
   }
 
   const wrapperClass =
@@ -167,6 +215,47 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
             {fieldErrors.apiKey && <p className={ERROR_CLASS}>{fieldErrors.apiKey}</p>}
           </div>
 
+          {models !== null && (
+            <div>
+              <label htmlFor="llm-model" className={LABEL_CLASS}>
+                Model
+              </label>
+              {models.length > 0 ? (
+                <select
+                  id="llm-model"
+                  value={values.model}
+                  onChange={(event) => update("model", event.target.value)}
+                  className={INPUT_CLASS}
+                  disabled={saving}
+                >
+                  <option value="" disabled>
+                    Choose a model
+                  </option>
+                  {models.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id="llm-model"
+                  type="text"
+                  value={values.model}
+                  placeholder="Model name as the server serves it"
+                  onChange={(event) => update("model", event.target.value)}
+                  className={INPUT_CLASS}
+                  disabled={saving}
+                  autoComplete="off"
+                />
+              )}
+              {fieldErrors.model && <p className={ERROR_CLASS}>{fieldErrors.model}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">
+                Used by default. It needs tool calling. You can switch models in the chat.
+              </p>
+            </div>
+          )}
+
           {submitError && (
             <p
               role="alert"
@@ -222,7 +311,7 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
               disabled={saving}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {saving ? "Checking connection..." : "Test and save"}
+              {saving ? "Checking connection..." : models === null ? "Connect" : unreachable ? "Try again" : "Save"}
             </button>
           </div>
         </form>
