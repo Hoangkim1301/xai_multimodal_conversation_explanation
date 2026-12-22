@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from src.config.runtime_config import llm_config
 from src.config.settings import settings
 
 router = APIRouter()
@@ -11,5 +12,5 @@ async def health_check():
     return {
         "status": "ok",
         "supports_thinking_toggle": settings.supports_thinking_toggle,
-        "llm_name": settings.effective_agent_model,
+        "llm_name": llm_config().agent_model,
     }
