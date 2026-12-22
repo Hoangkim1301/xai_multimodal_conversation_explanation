@@ -15,6 +15,11 @@ function fetchHealth() {
   return healthPromise;
 }
 
+/** Drops the cached health answer, after a setting it reports was changed. */
+export function refreshHealth() {
+  healthPromise = null;
+}
+
 /** The chat model's context window in tokens (`LLM_CONTEXT_WINDOW`); null when unavailable. */
 export function fetchContextWindow() {
   return fetchHealth().then((data) =>

@@ -1,5 +1,6 @@
 """First-run setup: show and save the LLM connection used by the agent.
 
+- ``GET/POST /setup/preferences`` read and save the model options (``config/app.json``).
 - ``GET  /setup/status`` says whether an LLM connection is configured. It never returns the API key.
 - ``POST /setup/check`` probes unsaved settings and lists the server's models to choose from.
 - ``POST /setup/llm`` probes the endpoint and, when reachable, saves the settings to the data
@@ -18,12 +19,16 @@ from pydantic import BaseModel, Field
 from src.config.runtime_config import (
     LLMConfig,
     config_source,
+    context_window,
     llm_config,
+    llm_vision,
     normalize_provider,
+    save_app_settings,
     save_llm_config,
     saved_config,
     setup_file_path,
 )
+from src.config.settings import parse_token_count
 
 router = APIRouter(prefix="/setup", tags=["setup"])
 
@@ -250,3 +255,44 @@ async def save_setup(request: LLMSetupRequest) -> LLMSetupResponse:
         )
     save_llm_config(candidate)
     return LLMSetupResponse(saved=True, check=check)
+
+
+class Preferences(BaseModel):
+    llm_vision: bool
+    llm_context_window: int
+
+
+class PreferencesUpdate(BaseModel):
+    """Only the fields that are sent are saved."""
+
+    llm_vision: bool | None = None
+    llm_context_window: int | str | None = None
+
+
+def _preferences() -> Preferences:
+    return Preferences(llm_vision=llm_vision(), llm_context_window=context_window())
+
+
+@router.get("/preferences", response_model=Preferences)
+def get_preferences() -> Preferences:
+    return _preferences()
+
+
+@router.post("/preferences", response_model=Preferences)
+def save_preferences(request: PreferencesUpdate) -> Preferences:
+    changes = request.model_dump(exclude_none=True)
+    if "llm_context_window" in changes:
+        try:
+            tokens = int(parse_token_count(changes["llm_context_window"]))
+        except (ValueError, OverflowError):
+            tokens = 0
+        if tokens < 1:
+            raise HTTPException(
+                status_code=422, detail="Context window must be a number such as 32000 or 256k."
+            )
+        changes["llm_context_window"] = tokens
+    try:
+        save_app_settings(changes)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return _preferences()

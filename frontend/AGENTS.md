@@ -288,6 +288,8 @@ The Models settings tab supports optional CSV training-data upload:
   (`components/ui/tabs.tsx`, vertical). The kit's Dialog and Switch exist for Base UI only, so the
   dialog uses the `radix-ui` primitive directly and `components/ui/switch.tsx` is our Radix port.
   A setting with one control goes in a `Settings/SettingRow.jsx`.
+  `Settings/ModelOptions.jsx` (Connection tab) saves each control on change through
+  `savePreferences()`, which also drops the cached `/api/health` answer.
 - The cluster model status is polled in `hooks/useClusterLlm.js`, called by `App.jsx`. Keep it
   there: the chat stays blocked during a model switch also when the window is closed.
 - `LlmSetupForm.jsx` is used by first run and later changes (`Settings/ConnectionPanel.jsx`).

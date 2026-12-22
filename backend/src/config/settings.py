@@ -8,6 +8,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BLANK_IS_A_VALUE = {"rag_embed_model"}
 
 
+def parse_token_count(value: object) -> object:
+    """``256k`` or ``1.5m`` as a token count. Anything else is returned unchanged."""
+    if isinstance(value, str):
+        text = value.strip().lower().replace("_", "").replace(",", "")
+        factor = {"k": 1_000, "m": 1_000_000}.get(text[-1:], 1)
+        if factor > 1:
+            return round(float(text[:-1]) * factor)
+    return value
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment variables.
 
@@ -199,12 +209,7 @@ class Settings(BaseSettings):
     @classmethod
     def _context_window_with_k(cls, value: object) -> object:
         """Accept ``256k`` (and ``1.5m``) next to a plain token count."""
-        if isinstance(value, str):
-            text = value.strip().lower().replace("_", "").replace(",", "")
-            factor = {"k": 1_000, "m": 1_000_000}.get(text[-1:], 1)
-            if factor > 1:
-                return round(float(text[:-1]) * factor)
-        return value
+        return parse_token_count(value)
 
     @model_validator(mode="before")
     @classmethod

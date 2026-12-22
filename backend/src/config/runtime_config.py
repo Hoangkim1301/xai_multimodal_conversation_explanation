@@ -1,10 +1,13 @@
-"""Runtime LLM connection settings saved by the first-run setup window.
+"""Runtime settings saved from the app's Settings window.
 
 Precedence (highest first):
 
 1. The setup file ``<SIMXAI_DATA_DIR>/config/llm.json`` written by ``POST /setup/llm``.
 2. Environment variables / ``.env`` (``LLM_PROVIDER``, ``LLM_BASE_URL``, ``LLM_API_KEY``,
    ``AGENT_MODEL``) as loaded by :mod:`src.config.settings`.
+
+Other settings changed in the window are saved to ``<SIMXAI_DATA_DIR>/config/app.json``. That file
+holds only the values the user changed; every other one still comes from the environment.
 
 The FastAPI process and the LangGraph server are separate processes that share the data volume.
 The file is re-read whenever its mtime or size changes, so a change saved in the setup window is
@@ -30,6 +33,7 @@ logger = logging.getLogger(__name__)
 SUPPORTED_PROVIDERS = ("openai-compatible",)
 _PROVIDER_ALIASES = {"openai": "openai-compatible", "openai_compatible": "openai-compatible"}
 _SETUP_FILE_NAME = "llm.json"
+_APP_FILE_NAME = "app.json"
 
 _cache_lock = threading.Lock()
 _cache: tuple[tuple[int, int], LLMConfig] | None = None
@@ -231,7 +235,6 @@ def save_llm_config(config: LLMConfig) -> Path:
     if path is None:
         raise RuntimeError("SIMXAI_DATA_DIR is not set, so the LLM settings cannot be saved.")
 
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "provider": config.provider,
         "base_url": config.base_url,
@@ -239,7 +242,17 @@ def save_llm_config(config: LLMConfig) -> Path:
         "agent_model": config.agent_model,
         "saved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".llm-", suffix=".json.tmp")
+    _write_json_atomic(path, payload)
+
+    global _cache
+    with _cache_lock:
+        _cache = None
+    return path
+
+
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".cfg-", suffix=".json.tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2)
@@ -251,7 +264,50 @@ def save_llm_config(config: LLMConfig) -> Path:
         Path(tmp_name).unlink(missing_ok=True)
         raise
 
-    global _cache
-    with _cache_lock:
-        _cache = None
-    return path
+
+def app_settings_path() -> Path | None:
+    """Path of the saved app settings, or ``None`` when no data directory is configured."""
+    path = setup_file_path()
+    return None if path is None else path.with_name(_APP_FILE_NAME)
+
+
+def saved_app_settings() -> dict:
+    """The values changed in the Settings window; empty when nothing was saved."""
+    path = app_settings_path()
+    if path is None:
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        logger.error("Ignoring unreadable settings file %s: %s", path, exc)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_app_settings(changes: dict) -> None:
+    """Merge ``changes`` into the saved app settings.
+
+    Raises ``RuntimeError`` when no data directory is configured.
+    """
+    path = app_settings_path()
+    if path is None:
+        raise RuntimeError("SIMXAI_DATA_DIR is not set, so the settings cannot be saved.")
+    _write_json_atomic(path, {**saved_app_settings(), **changes})
+
+
+def llm_vision() -> bool:
+    """Whether chat images are sent to the model (``LLM_VISION``, on unless set to false)."""
+    saved = saved_app_settings().get("llm_vision")
+    if isinstance(saved, bool):
+        return saved
+    return settings.llm_vision is not False
+
+
+def context_window() -> int:
+    """The chat model's context window in tokens (``LLM_CONTEXT_WINDOW``)."""
+    saved = saved_app_settings().get("llm_context_window")
+    if isinstance(saved, int) and saved > 0:
+        return saved
+    return settings.llm_context_window

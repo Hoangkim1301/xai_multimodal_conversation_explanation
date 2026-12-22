@@ -9,6 +9,7 @@ from src.agent.context import XAIContext
 from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
 from src.models.instance_store import InstanceRecord
+from src.config.settings import settings
 
 
 def _image_tool_state(instance: dict) -> AgentState:
@@ -136,7 +137,7 @@ def _stage_image(monkeypatch, tmp_path):
 @pytest.mark.parametrize("llm_vision", [None, True])
 def test_image_is_attached_unless_llm_vision_is_false(monkeypatch, tmp_path, llm_vision):
     _stage_image(monkeypatch, tmp_path)
-    monkeypatch.setattr(thread_context.settings, "llm_vision", llm_vision)
+    monkeypatch.setattr(settings, "llm_vision", llm_vision)
 
     result = thread_context.with_thread_image([HumanMessage(content="Look")], XAIContext())
 
@@ -145,7 +146,7 @@ def test_image_is_attached_unless_llm_vision_is_false(monkeypatch, tmp_path, llm
 
 def test_llm_vision_false_sends_only_a_text_note(monkeypatch, tmp_path):
     _stage_image(monkeypatch, tmp_path)
-    monkeypatch.setattr(thread_context.settings, "llm_vision", False)
+    monkeypatch.setattr(settings, "llm_vision", False)
 
     result = thread_context.with_thread_image([HumanMessage(content="Look")], XAIContext())
 

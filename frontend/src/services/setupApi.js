@@ -1,5 +1,7 @@
 // Client for the first-run LLM setup endpoints (backend: src/api/routes/setup.py).
 
+import { refreshHealth } from "./api.js";
+
 const API_BASE = "/api";
 const _savedListeners = new Set();
 
@@ -74,4 +76,31 @@ export async function getLlmModels(signal) {
     models: Array.isArray(body.models) ? body.models : [],
     default: typeof body.default === "string" ? body.default : null,
   };
+}
+
+/** The model options: `{ llm_vision, llm_context_window }`. */
+export async function getPreferences() {
+  const response = await fetch(`${API_BASE}/setup/preferences`);
+  if (!response.ok) {
+    throw new Error(`Could not read the settings (HTTP ${response.status}).`);
+  }
+  return response.json();
+}
+
+/** Saves the given model options and resolves with all of them. */
+export async function savePreferences(changes) {
+  const response = await fetch(`${API_BASE}/setup/preferences`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body.detail === "string" ? body.detail : `Saving failed (HTTP ${response.status}).`
+    );
+  }
+  refreshHealth();
+  _savedListeners.forEach((listener) => listener());
+  return body;
 }

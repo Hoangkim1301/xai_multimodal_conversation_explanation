@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import LlmSwitcher from "../Chat/LlmSwitcher";
 import LlmSetupForm from "../Setup/LlmSetupForm";
+import ModelOptions from "./ModelOptions";
 import { getSetupStatus } from "../../services/setupApi";
 
 /** "Connection" tab: the LLM server and, on a cluster, the model loaded on it. */
@@ -26,6 +27,7 @@ export default function ConnectionPanel({ cluster, onClose }) {
         </p>
       )}
       {status && <LlmSetupForm status={status} onCancel={onClose} onSaved={onClose} />}
+      {status?.configured && <ModelOptions />}
     </>
   );
 }

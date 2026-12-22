@@ -6,6 +6,7 @@ import {
   subscribeToContextTokens,
 } from "../../lib/contextUsage";
 import { fetchContextWindow } from "../../services/api";
+import { onLlmSetupSaved } from "../../services/setupApi";
 import { latestUsage } from "../../utils/messageUsage";
 import { ComposerContext } from "../assistant-ui/elements/composer-context";
 
@@ -18,7 +19,9 @@ import { ComposerContext } from "../assistant-ui/elements/composer-context";
 export default function ContextRing() {
   const [windowSize, setWindowSize] = useState(null);
   useEffect(() => {
-    fetchContextWindow().then(setWindowSize);
+    const load = () => fetchContextWindow().then(setWindowSize);
+    load();
+    return onLlmSetupSaved(load);
   }, []);
 
   // Assistant message ids, oldest first, as one string so the selector result stays stable.

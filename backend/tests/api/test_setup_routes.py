@@ -385,3 +385,24 @@ def test_health_reports_the_model_saved_in_setup(client, monkeypatch):
     )
 
     assert client.get("/health").json()["llm_name"] == "chosen-model"
+
+
+def test_preferences_override_the_environment_and_keep_other_values(client, monkeypatch):
+    monkeypatch.setattr(settings, "llm_vision", None)
+    monkeypatch.setattr(settings, "llm_context_window", 256_000)
+    start = client.get("/setup/preferences").json()
+    assert start == {"llm_vision": True, "llm_context_window": 256_000}
+
+    client.post("/setup/preferences", json={"llm_vision": False})
+    body = client.post("/setup/preferences", json={"llm_context_window": "32k"}).json()
+
+    assert body == {"llm_vision": False, "llm_context_window": 32_000}
+    assert client.get("/health").json()["context_window"] == 32_000
+
+
+@pytest.mark.parametrize("value", ["", "abc", "0", "-5", "infk"])
+def test_preferences_reject_a_bad_context_window(client, value):
+    response = client.post("/setup/preferences", json={"llm_context_window": value})
+
+    assert response.status_code == 422
+    assert runtime_config.saved_app_settings() == {}
