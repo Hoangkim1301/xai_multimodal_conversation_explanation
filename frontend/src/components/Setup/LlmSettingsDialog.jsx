@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getSetupStatus } from "../../services/setupApi";
 import LlmSetupForm from "./LlmSetupForm";
 
-/** Dialog for changing the saved LLM connection after first-run setup. */
+/** Window for the LLM connection: opens by itself on first run, and from the sidebar. */
 export default function LlmSettingsDialog({ onClose }) {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState("");
@@ -22,7 +22,9 @@ export default function LlmSettingsDialog({ onClose }) {
     >
       <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl bg-card shadow-xl">
         <div className="flex items-center justify-between border-b border-border/50 px-5 py-4">
-          <h2 className="text-sm font-bold text-foreground">LLM connection</h2>
+          <h2 className="text-sm font-bold text-foreground">
+            {status && !status.configured ? "Connect a language model" : "LLM connection"}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -37,10 +39,15 @@ export default function LlmSettingsDialog({ onClose }) {
           {!error && !status && (
             <p className="text-xs text-muted-foreground">Loading settings...</p>
           )}
+          {status && !status.configured && (
+            <p className="mb-4 text-xs text-muted-foreground">
+              Choose the server that runs the chat model. These settings are saved on the server,
+              so you only enter them once.
+            </p>
+          )}
           {status && (
             <LlmSetupForm
               status={status}
-              variant="modal"
               onCancel={onClose}
               onSaved={onClose}
             />

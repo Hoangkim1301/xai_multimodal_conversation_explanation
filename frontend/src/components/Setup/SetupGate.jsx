@@ -1,26 +1,21 @@
-import { useCallback, useEffect, useState } from "react";
-import { getSetupStatus } from "../../services/setupApi";
-import LlmSetupForm from "./LlmSetupForm";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getSetupStatus, onLlmSetupSaved } from "../../services/setupApi";
+import { SetupContext } from "./setupContext";
 
 /**
- * Shows the LLM setup page until the backend reports a configured connection, then renders the app.
- * The chat runtime is only mounted (as children) after setup, so it never starts without a model.
+ * Renders the app once the backend answers, and tells it whether an LLM connection is saved.
+ * Until then the app is shown but locked (see App.jsx), with the setup window over it.
  */
 export default function SetupGate({ children }) {
-  const [phase, setPhase] = useState("loading");
   const [status, setStatus] = useState(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setPhase("loading");
     setError("");
     try {
-      const next = await getSetupStatus();
-      setStatus(next);
-      setPhase(next.configured ? "ready" : "setup");
+      setStatus(await getSetupStatus());
     } catch (loadError) {
       setError(loadError.message);
-      setPhase("error");
     }
   }, []);
 
@@ -28,25 +23,26 @@ export default function SetupGate({ children }) {
     load();
   }, [load]);
 
+  // Also covers "Save anyway", where the window stays open on a warning.
+  useEffect(() => onLlmSetupSaved(load), [load]);
+
   // The backend can take a few seconds to start after the page loads, so retry on its own.
   useEffect(() => {
-    if (phase !== "error") return undefined;
+    if (!error) return undefined;
     const timer = setTimeout(load, 3000);
     return () => clearTimeout(timer);
-  }, [phase, load]);
+  }, [error, load]);
 
-  if (phase === "ready") {
-    return children;
-  }
+  const setup = useMemo(() => ({ configured: Boolean(status?.configured) }), [status]);
 
-  if (phase === "setup") {
-    return <LlmSetupForm status={status} variant="page" onSaved={load} />;
+  if (status) {
+    return <SetupContext.Provider value={setup}>{children}</SetupContext.Provider>;
   }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted p-4">
       <div className="max-w-md space-y-3 text-center">
-        {phase === "loading" ? (
+        {!error ? (
           <p className="text-sm text-muted-foreground">Checking the server...</p>
         ) : (
           <>

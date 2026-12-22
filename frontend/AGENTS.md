@@ -264,9 +264,15 @@ The model upload modal supports optional CSV training-data upload:
 ## First-Run LLM Setup
 
 - `main.jsx` wraps `<App />` in `components/Setup/SetupGate.jsx`. The gate calls
-  `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
-  `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
-  every 3 s while the backend is still starting.
+  `GET /api/setup/status` (via `services/setupApi.js`), renders the app as soon as the
+  backend answers, and passes `configured` down through `useSetup()`
+  (`Setup/setupContext.js`). It reloads after every save and retries every 3 s while the
+  backend is still starting.
+- While not configured, `App.jsx` shows the app locked: chat area and conversation list are
+  `inert` (React 18 needs `inert=""`, not a boolean), Models is disabled, `ModelPicker` is
+  hidden, and the setup window starts open. It can be closed; a click on the locked chat area
+  or the sidebar's "Set up LLM" button reopens it. The app is mounted before setup, so
+  anything read once from the configured model must also refetch on `onLlmSetupSaved`.
 - The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
   `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`; it takes an `icon` slot) lists `GET /api/setup/models`
   (the server's `/models`, re-read each time the menu opens). The choice lives in `lib/selectedLlm.js`
@@ -274,8 +280,8 @@ The model upload modal supports optional CSV training-data upload:
   change mid-chat; the backend reads `XAIContext.llm_model` in `TurnContext`. Until the user picks one the key is
   left out and the backend's configured model runs. Title generation and tool-side LLM calls still use the
   configured model, and the sidebar's cluster `LlmSwitcher` is a separate GPU switch that stays.
-- `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
-  from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
+- `LlmSetupForm.jsx` is shown in one window, `LlmSettingsDialog.jsx`, for first run and for
+  later changes. Its validation lives in `utils/llmSetup.js`
   (tested in `tests/utils/llmSetup.test.js`).
 - The form never displays a saved API key. A blank key field keeps the saved one. If the
   endpoint is unreachable, the save is rejected unless the user picks "Save anyway" (sends

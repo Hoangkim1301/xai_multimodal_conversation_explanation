@@ -9,9 +9,11 @@ import MetadataForm from "./components/Upload/MetadataForm";
 import ModelList from "./components/Upload/ModelList";
 import ChatImageComposer from "./components/Instance/ChatImageComposer";
 import LlmSettingsDialog from "./components/Setup/LlmSettingsDialog";
+import { useSetup } from "./components/Setup/setupContext";
 import { toolkit, withRagTool } from "./toolkit";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
+import { onLlmSetupSaved } from "./services/setupApi";
 
 // Scenario generator test UI (plugin, off by default). With the flag unset the chunk is never
 // requested: the lazy import is only reached when the button exists.
@@ -81,6 +83,9 @@ export default function App() {
   const llmBusy = llmStatus?.state === "loading";
   const activeLlm = llmStatus?.active ?? null;
 
+  const [setupSaves, setSetupSaves] = useState(0);
+  useEffect(() => onLlmSetupSaved(() => setSetupSaves((count) => count + 1)), []);
+
   // Re-check after every model switch: only some models support the toggle.
   useEffect(() => {
     if (llmBusy) return undefined;
@@ -91,11 +96,15 @@ export default function App() {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [activeLlm, llmBusy]);
+  }, [activeLlm, llmBusy, setupSaves]);
 
   const [theme, setTheme] = useState(getInitialTheme);
   const [modelPanelOpen, setModelPanelOpen] = useState(false);
-  const [llmDialogOpen, setLlmDialogOpen] = useState(false);
+  // Without a saved connection the app is visible but locked, and the setup window starts open.
+  const { configured } = useSetup();
+  const needsSetup = !configured;
+  const locked = needsSetup ? "" : undefined; // value for the `inert` attribute
+  const [llmDialogOpen, setLlmDialogOpen] = useState(needsSetup);
   const [scenarioGenOpen, setScenarioGenOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [imageModelMode, setImageModelMode] = useState(false);
@@ -151,7 +160,7 @@ export default function App() {
           </div>
 
           {/* Conversation list (includes "New Chat" button) */}
-          <div className="flex-1 overflow-y-auto">
+          <div className={`flex-1 overflow-y-auto ${needsSetup ? "opacity-50" : ""}`} inert={locked}>
             <ConversationList />
           </div>
 
@@ -176,15 +185,20 @@ export default function App() {
             )}
             <button
               onClick={() => setModelPanelOpen(true)}
-              className="w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
+              disabled={needsSetup}
+              className="w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border disabled:opacity-50 disabled:hover:bg-muted"
             >
               ⚙ Models
             </button>
             <button
               onClick={() => setLlmDialogOpen(true)}
-              className="w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
+              className={
+                needsSetup
+                  ? "w-full rounded-lg bg-blue-600 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700"
+                  : "w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
+              }
             >
-              ⚙ LLM connection
+              {needsSetup ? "⚙ Set up LLM" : "⚙ LLM connection"}
             </button>
             {SCENARIO_GEN_ENABLED && (
               <button
@@ -198,21 +212,37 @@ export default function App() {
         </aside>
 
         {/* ── Main Chat Area ── */}
-        <main className="relative flex-1 min-w-0">
-          {llmBusy && (
+        <main
+          className="relative flex min-w-0 flex-1 flex-col"
+          onClick={needsSetup ? () => setLlmDialogOpen(true) : undefined}
+        >
+          {needsSetup && (
             <div
               role="status"
-              className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-foreground backdrop-blur-xs dark:bg-gray-950/80"
+              className="flex items-center justify-center gap-3 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
             >
-              Switching language model… chat is unavailable until it has loaded.
+              Connect a language model to start chatting.
+              <button type="button" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
+                Set up
+              </button>
             </div>
           )}
-          <Thread suggestions={WELCOME_SUGGESTIONS} Composer={ThreadComposer} />
-          {SCENARIO_GEN_ENABLED && scenarioGenOpen && (
-            <Suspense fallback={null}>
-              <ScenarioGenPanel onClose={() => setScenarioGenOpen(false)} />
-            </Suspense>
-          )}
+          <div className="relative min-h-0 flex-1" inert={locked}>
+            {llmBusy && (
+              <div
+                role="status"
+                className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-foreground backdrop-blur-xs dark:bg-gray-950/80"
+              >
+                Switching language model… chat is unavailable until it has loaded.
+              </div>
+            )}
+            <Thread suggestions={WELCOME_SUGGESTIONS} Composer={ThreadComposer} />
+            {SCENARIO_GEN_ENABLED && scenarioGenOpen && (
+              <Suspense fallback={null}>
+                <ScenarioGenPanel onClose={() => setScenarioGenOpen(false)} />
+              </Suspense>
+            )}
+          </div>
         </main>
       </div>
 
