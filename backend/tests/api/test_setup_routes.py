@@ -209,8 +209,14 @@ def test_openai_compatible_saves_without_a_key(client, monkeypatch):
     assert status["api_key_set"] is False
 
 
-def test_blank_key_keeps_the_saved_key(client, monkeypatch):
-    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", _probe_ok)
+def test_new_address_never_receives_the_saved_key(client, monkeypatch):
+    sent_keys = []
+
+    def probe(config, transport=None, check_model=True):
+        sent_keys.append(config.api_key)
+        return _probe_ok(config)
+
+    monkeypatch.setattr(setup_routes, "probe_llm_endpoint", probe)
     client.post(
         "/setup/llm",
         json={
@@ -231,7 +237,8 @@ def test_blank_key_keeps_the_saved_key(client, monkeypatch):
         },
     )
 
-    assert saved_config().api_key == "cloud-key"
+    assert sent_keys == ["cloud-key", None]
+    assert saved_config().api_key is None
 
 
 def test_blank_model_keeps_the_saved_model(client, monkeypatch):

@@ -42,7 +42,10 @@ export default function LlmSetupForm({ status, onSaved, onCancel, variant = "pag
   // null until the connection has been checked; the model field shows after that.
   const [models, setModels] = useState(null);
 
-  const keyAlreadySaved = Boolean(status?.api_key_set && status.provider === values.provider);
+  // The server reuses the saved key only for the saved address.
+  const keyAlreadySaved = Boolean(
+    status?.api_key_set && values.baseUrl.trim().replace(/\/+$/, "") === status.base_url
+  );
   const option = providerOption(values.provider);
 
   function update(field, value) {

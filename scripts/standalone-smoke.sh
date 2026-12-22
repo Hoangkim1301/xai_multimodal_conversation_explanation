@@ -40,6 +40,22 @@ if [[ "${healthy}" -ne 1 ]]; then
   exit 1
 fi
 
+expect_status() {
+  local expected="$1" actual
+  shift
+  actual="$(curl -s -o /dev/null -w '%{http_code}' "$@")"
+  if [[ "${actual}" != "${expected}" ]]; then
+    echo "expected HTTP ${expected}, got ${actual}: $*" >&2
+    exit 1
+  fi
+}
+
+# DNS rebinding arrives with the attacker's Host; a cross-site post with its Origin.
+expect_status 403 -H "Host: attacker.example" "${BASE}/api/setup/status"
+expect_status 403 -H "Origin: http://attacker.example" -F "file=@/dev/null" "${BASE}/api/upload"
+expect_status 403 -H "Host: attacker.example" "${BASE}/langgraph/ok"
+expect_status 200 -H "Origin: ${BASE}" "${BASE}/api/setup/status"
+
 if ! status="$(curl -fsS "${BASE}/api/setup/status")"; then
   echo "setup status request failed; container logs:" >&2
   docker logs "${NAME}" >&2 || true

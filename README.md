@@ -249,6 +249,13 @@ reliable target size are rejected.
 docker build -f Dockerfile.standalone -t simxai .
 ```
 
+Open <http://localhost:8080> and enter the LLM connection in the setup window. For an LLM server
+on the same machine, use `host.docker.internal` instead of `localhost`. Uploads, chats and
+settings are kept in the `simxai-data` volume.
+
+The image answers only to `localhost` by default. To open it by another name or IP address, add
+`-e SIMXAI_ALLOWED_HOSTS=my-server.example` (comma-separated; no port). This is not a login.
+
 **Docker Compose** for a server: see [docs/deployment.md](docs/deployment.md) for setup,
 rollback, backups and hardening. The stack is single-node and runs exactly one agent container.
 
