@@ -63,10 +63,26 @@ Tracing and evaluation use [Langfuse](langfuse/README.md) and the harness in
 
 ## Quickstart
 
+### Run with Docker
+
+The published image holds the web app, the API and the agent server. You need Docker and an
+OpenAI-compatible LLM endpoint with tool calling. No clone and no `.env` file.
+
+```bash
+docker run -d --name simxai -p 127.0.0.1:8080:8080 --add-host=host.docker.internal:host-gateway -v simxai-data:/data ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest
+```
+
+Open <http://localhost:8080>, enter your LLM server address (and API key, if it needs one) and
+choose a model. For an LLM server on the same machine, use `host.docker.internal` instead of
+`localhost`. Uploads, chats and settings are kept in the `simxai-data` volume. The download is
+large (several GB).
+
+### Run from source
+
 **Prerequisites:** Python 3.10+, Node.js 20+, and an OpenAI-compatible LLM endpoint with tool
 calling.
 
-### 1. Install
+#### 1. Install
 
 ```bash
 git clone https://github.com/Hoangkim1301/xai_multimodal_conversation_explanation.git
@@ -80,7 +96,7 @@ python -m spacy download en_core_web_sm    # used by text counterfactuals
 npm --prefix frontend install
 ```
 
-### 2. Configure
+#### 2. Configure
 
 ```bash
 cp .env.example .env
@@ -98,7 +114,7 @@ SLACK_GATEWAY_ENABLED=false
 
 `.env` is Git-ignored.
 
-### 3. Run
+#### 3. Run
 
 **Windows (PowerShell):**
 
@@ -227,13 +243,10 @@ reliable target size are rejected.
 
 ## Deployment
 
-**Single container** (frontend, API and agent), built from source:
+**Single container:** see [Run with Docker](#run-with-docker). To build the image yourself:
 
 ```bash
 docker build -f Dockerfile.standalone -t simxai .
-docker run -d --name simxai -p 8080:8080 \
-  --add-host=host.docker.internal:host-gateway \
-  -v simxai-data:/data simxai
 ```
 
 Open <http://localhost:8080> and enter the LLM connection in the setup window. For an LLM server

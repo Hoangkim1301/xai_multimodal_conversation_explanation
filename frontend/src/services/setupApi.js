@@ -1,6 +1,31 @@
 // Client for the first-run LLM setup endpoints (backend: src/api/routes/setup.py).
 
 const API_BASE = "/api";
+const _savedListeners = new Set();
+
+/** Calls `listener` after the LLM connection is saved. Returns the unsubscribe function. */
+export function onLlmSetupSaved(listener) {
+  _savedListeners.add(listener);
+  return () => _savedListeners.delete(listener);
+}
+
+/**
+ * Probes unsaved settings. Resolves with `{ reachable, message, models }`.
+ */
+export async function checkLlmSetup({ provider, base_url, api_key }) {
+  const response = await fetch(`${API_BASE}/setup/check`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, base_url, api_key }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body.detail === "string" ? body.detail : `Check failed (HTTP ${response.status}).`
+    );
+  }
+  return body;
+}
 
 export async function getSetupStatus() {
   const response = await fetch(`${API_BASE}/setup/status`);
@@ -33,6 +58,7 @@ export async function saveLlmSetup(payload) {
     error.check = typeof detail === "object" ? detail?.check ?? null : null;
     throw error;
   }
+  _savedListeners.forEach((listener) => listener());
   return body;
 }
 

@@ -1,6 +1,7 @@
 """First-run setup: show and save the LLM connection used by the agent.
 
 - ``GET  /setup/status`` says whether an LLM connection is configured. It never returns the API key.
+- ``POST /setup/check`` probes unsaved settings and lists the server's models to choose from.
 - ``POST /setup/llm`` probes the endpoint and, when reachable, saves the settings to the data
   volume (``SIMXAI_DATA_DIR/config/llm.json``). A blank ``api_key`` keeps the saved key only
   while the address is unchanged, so the key is never sent to another server.
@@ -43,7 +44,7 @@ class LLMSetupRequest(BaseModel):
     provider: str = Field(description="openai-compatible")
     base_url: str
     agent_model: str = ""
-    """Optional. The chat model is chosen in the composer; a blank value keeps the saved one."""
+    """The default chat model. The composer can override it; a blank value keeps the saved one."""
     api_key: str | None = None
     skip_check: bool = False
 
@@ -52,6 +53,13 @@ class ProbeResult(BaseModel):
     reachable: bool
     model_listed: bool | None = None
     message: str
+    models: list[str] = []
+
+
+class LLMCheckRequest(BaseModel):
+    provider: str = Field(description="openai-compatible")
+    base_url: str
+    api_key: str | None = None
 
 
 class LLMSetupResponse(BaseModel):
@@ -111,7 +119,8 @@ def probe_llm_endpoint(
         payload = response.json()
     except ValueError:
         payload = None
-    listed = _listed_model_names(config, payload)
+    listed = _listed_model_names(config, payload) - {""}
+    names = sorted(listed)
     if not listed:
         return ProbeResult(
             reachable=True,
@@ -119,12 +128,15 @@ def probe_llm_endpoint(
             message="Connected. The server did not list models, so the model name is unchecked.",
         )
     if not check_model:
-        return ProbeResult(reachable=True, model_listed=None, message="Connected.")
+        return ProbeResult(reachable=True, message="Connected.", models=names)
     if config.agent_model in listed:
-        return ProbeResult(reachable=True, model_listed=True, message="Connected. Model found.")
+        return ProbeResult(
+            reachable=True, model_listed=True, message="Connected. Model found.", models=names
+        )
     return ProbeResult(
         reachable=True,
         model_listed=False,
+        models=names,
         message=f"Connected, but model {config.agent_model!r} is not in the server's list. "
         "Check the spelling.",
     )
@@ -174,6 +186,27 @@ async def list_models() -> ModelList:
         message = f"Could not read the model list: {exc.__class__.__name__}."
         return ModelList(models=[], default=config.agent_model, message=message)
     return ModelList(models=names, default=config.agent_model)
+
+
+@router.post("/check", response_model=ProbeResult)
+def check_setup(request: LLMCheckRequest) -> ProbeResult:
+    """Probe settings before they are saved, so the setup window can offer the server's models.
+
+    The saved key is only reused for the saved address: it is never sent to a new one from here.
+    """
+    try:
+        provider = normalize_provider(request.provider)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    base_url = _validate_base_url(request.base_url)
+    api_key = (request.api_key or "").strip() or None
+    previous = saved_config()
+    if api_key is None and previous is not None and previous.base_url == base_url:
+        api_key = previous.api_key
+
+    candidate = LLMConfig(provider=provider, base_url=base_url, api_key=api_key, agent_model="")
+    return probe_llm_endpoint(candidate, check_model=False)
 
 
 @router.post("/llm", response_model=LLMSetupResponse)
