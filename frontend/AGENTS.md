@@ -290,6 +290,11 @@ The Models settings tab supports optional CSV training-data upload:
   A setting with one control goes in a `Settings/SettingRow.jsx`.
   `Settings/ModelOptions.jsx` (Connection tab) saves each control on change through
   `savePreferences()`, which also drops the cached `/api/health` answer.
+- The Models tab (`Settings/ModelsPanel.jsx`) shows the list and, behind "Add model", the upload
+  form; both stay mounted. The list has a select box (bulk actions, only on rows the filter shows)
+  and a switch (model scope) per row. Built to stay usable with 100+ models; its pure logic is in
+  `utils/modelList.js`. Not done: the agent still gets every switched-on model in its system
+  prompt (about 11k tokens for 100), there is no bulk upload, and the list is not virtualised.
 - The cluster model status is polled in `hooks/useClusterLlm.js`, called by `App.jsx`. Keep it
   there: the chat stays blocked during a model switch also when the window is closed.
 - `LlmSetupForm.jsx` is used by first run and later changes (`Settings/ConnectionPanel.jsx`).

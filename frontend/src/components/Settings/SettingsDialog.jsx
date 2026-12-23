@@ -18,6 +18,9 @@ export default function SettingsDialog({ tabs, tab, onTabChange, onClose }) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
+          onEscapeKeyDown={(event) => {
+            if (event.target.dataset?.keepsEscape !== undefined) event.preventDefault();
+          }}
           // Focus the window itself, not the first tab or button, which would show a ring.
           onOpenAutoFocus={(event) => {
             event.preventDefault();

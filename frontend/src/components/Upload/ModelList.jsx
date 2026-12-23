@@ -1,46 +1,42 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { getModelScope, setModelScope, subscribeToModelScope } from "../../lib/modelScope";
-import { activateModel, deleteModel, listModels, renameModel } from "../../services/api";
-import { describeScope, isModelOn, toggleModel } from "../../utils/modelScope";
+import { deleteModel, listModels, renameModel } from "../../services/api";
+import { filterModels, setModelsOn } from "../../utils/modelList";
+import { describeScope, isModelOn } from "../../utils/modelScope";
+import { Switch } from "../ui/switch";
 
-function EditableName({ modelId, name, onRenamed }) {
+const MODALITIES = [
+  { value: "all", label: "All types" },
+  { value: "tabular", label: "Tabular" },
+  { value: "text", label: "Text" },
+  { value: "image", label: "Image" },
+];
+
+const iconButton =
+  "rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-muted disabled:opacity-40";
+const bulkButton =
+  "rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted disabled:opacity-40";
+
+function ModelName({ model, onRenamed, onError }) {
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name);
+  const [value, setValue] = useState(model.name);
   const inputRef = useRef(null);
-
-  function handleStart() {
-    setValue(name);
-    setEditing(true);
-  }
+  const cancelled = useRef(false);
 
   useEffect(() => {
-    if (editing) {
-      inputRef.current?.select();
-    }
+    if (editing) inputRef.current?.select();
   }, [editing]);
 
-  async function handleSave() {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed === name) {
-      setEditing(false);
-      setValue(name);
-      return;
-    }
-    try {
-      await renameModel(modelId, trimmed);
-      onRenamed();
-    } catch {
-      setValue(name);
-    }
+  async function save() {
     setEditing(false);
-  }
-
-  function handleKeyDown(e) {
-    if (e.key === "Enter") {
-      inputRef.current?.blur();
-    } else if (e.key === "Escape") {
-      setValue(name);
-      setEditing(false);
+    const trimmed = value.trim();
+    if (cancelled.current || !trimmed || trimmed === model.name) return;
+    try {
+      await renameModel(model.model_id, trimmed);
+      onRenamed();
+    } catch (renameError) {
+      onError(renameError.message);
     }
   }
 
@@ -48,40 +44,56 @@ function EditableName({ modelId, name, onRenamed }) {
     return (
       <input
         ref={inputRef}
-        type="text"
+        aria-label={`New name for ${model.name}`}
+        // Tells the settings window that Escape belongs to this field.
+        data-keeps-escape
         value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={handleSave}
-        onKeyDown={handleKeyDown}
-        className="w-full rounded-sm border border-blue-300 bg-card px-1 py-0.5 text-xs font-semibold text-foreground focus:outline-hidden focus:ring-1 focus:ring-blue-400 dark:border-blue-600"
+        onChange={(event) => setValue(event.target.value)}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") cancelled.current = true;
+          if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+        }}
+        className="w-full rounded-sm border border-blue-300 bg-card px-1 text-sm text-foreground focus:outline-hidden dark:border-blue-600"
       />
     );
   }
 
   return (
     <button
-      onClick={handleStart}
-      className="group inline-flex items-center gap-1"
+      type="button"
+      title="Rename"
+      onClick={() => {
+        cancelled.current = false;
+        setValue(model.name);
+        setEditing(true);
+      }}
+      className="group flex max-w-full items-center gap-1.5 text-left"
     >
-      <span className="max-w-[160px] truncate font-semibold text-foreground">{name}</span>
-      <span className="text-[10px] text-gray-300 transition-colors group-hover:text-blue-500 dark:text-gray-600">✎</span>
+      <span className="truncate text-sm font-medium text-foreground">{model.name}</span>
+      <Pencil
+        aria-hidden="true"
+        className="size-3 shrink-0 text-muted-foreground/30 group-hover:text-blue-500"
+      />
     </button>
   );
 }
 
+/** The uploaded models: find them, choose which ones the agent may use, delete them. */
 export default function ModelList({ refreshTrigger }) {
-  const [data, setData] = useState({ models: [] });
-  const [activating, setActivating] = useState(null);
-  const [deleting, setDeleting] = useState(null);
+  const [models, setModels] = useState(null);
+  const [query, setQuery] = useState("");
+  const [modality, setModality] = useState("all");
+  const [selected, setSelected] = useState(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const scope = useSyncExternalStore(subscribeToModelScope, getModelScope);
-  const allIds = data.models.map((model) => model.model_id);
 
   async function fetchModels() {
     try {
-      const result = await listModels();
-      setData(result);
-    } catch {
-      // Server may not be ready yet — fail silently
+      setModels((await listModels()).models);
+    } catch (loadError) {
+      setError(loadError.message);
     }
   }
 
@@ -89,103 +101,162 @@ export default function ModelList({ refreshTrigger }) {
     fetchModels();
   }, [refreshTrigger]);
 
-  async function handleActivate(modelId) {
-    setActivating(modelId);
-    try {
-      await activateModel(modelId);
-      await fetchModels();
-    } catch (err) {
-      console.error("Activate failed:", err);
-    } finally {
-      setActivating(null);
+  if (!models) {
+    return <p className="text-xs text-muted-foreground">{error || "Loading models..."}</p>;
+  }
+  if (models.length === 0) {
+    return <p className="text-xs italic text-muted-foreground/70">No models uploaded yet.</p>;
+  }
+
+  const allIds = models.map((model) => model.model_id);
+  const shown = filterModels(models, query, modality);
+  // A bulk action only touches selected models that are on screen.
+  const chosen = shown.filter((model) => selected.has(model.model_id));
+  const chosenIds = chosen.map((model) => model.model_id);
+  const allChosen = shown.length > 0 && chosen.length === shown.length;
+
+  function toggleSelected(id) {
+    const next = new Set(selected);
+    if (!next.delete(id)) next.add(id);
+    setSelected(next);
+  }
+
+  function switchModels(ids, on) {
+    setModelScope(setModelsOn(scope, allIds, ids, on));
+  }
+
+  async function remove(targets) {
+    const what = targets.length === 1 ? `"${targets[0].name}"` : `${targets.length} models`;
+    if (!window.confirm(`Delete ${what}? This also removes the files from disk.`)) return;
+    setBusy(true);
+    setError("");
+    const failed = [];
+    const deleted = new Set();
+    // One at a time: every delete rewrites the same model registry file.
+    for (const model of targets) {
+      try {
+        await deleteModel(model.model_id);
+        deleted.add(model.model_id);
+      } catch {
+        failed.push(model.name);
+      }
     }
+    if (failed.length > 0) setError(`Could not delete: ${failed.join(", ")}.`);
+    // With only switched-on models left, the scope is "all" again, so later uploads are on.
+    const left = allIds.filter((id) => !deleted.has(id));
+    setModelScope(setModelsOn(getModelScope(), left, [], true));
+    setSelected(new Set());
+    await fetchModels();
+    setBusy(false);
   }
-
-  async function handleDelete(modelId, modelName) {
-    if (!window.confirm(`Delete "${modelName}"? This also removes the .pkl file from disk.`)) return;
-    setDeleting(modelId);
-    try {
-      await deleteModel(modelId);
-      await fetchModels();
-    } catch (err) {
-      console.error("Delete failed:", err);
-    } finally {
-      setDeleting(null);
-    }
-  }
-
-  if (data.models.length === 0) {
-    return (
-      <p className="text-xs italic text-muted-foreground/70">No models uploaded yet.</p>
-    );
-  }
-
-  const scopeButton =
-    "rounded-sm border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-blue-300 hover:text-blue-600";
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span title="Choose before the first message of a chat; the choice is fixed for that chat. With several models on, the agent still picks the matching one.">
-          New chats: {describeScope(scope, allIds).toLowerCase()}
-        </span>
-        <span className="flex gap-1">
-          <button onClick={() => setModelScope(null)} className={scopeButton}>
-            All
-          </button>
-          <button onClick={() => setModelScope([])} className={scopeButton}>
-            None
-          </button>
-        </span>
-      </div>
-      {data.models.map((model) => (
-        <div
-          key={model.model_id}
-          className={`rounded-lg border border-border bg-card p-3 text-xs transition-colors ${
-            isModelOn(scope, model.model_id) ? "" : "opacity-50"
-          }`}
+      <div className="flex gap-2">
+        <input
+          type="search"
+          aria-label="Search models"
+          placeholder="Search by name or dataset"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground"
+        />
+        <select
+          aria-label="Model type"
+          value={modality}
+          onChange={(event) => setModality(event.target.value)}
+          className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground"
         >
-          <div className="flex items-start justify-between gap-2">
+          {MODALITIES.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={allChosen}
+            disabled={shown.length === 0}
+            onChange={() =>
+              setSelected(new Set(allChosen ? [] : shown.map((model) => model.model_id)))
+            }
+            className="accent-blue-600"
+          />
+          {chosen.length > 0 ? `${chosen.length} selected` : "Select all"}
+        </label>
+        {chosen.length > 0 ? (
+          <span className="flex gap-1">
+            <button type="button" className={bulkButton} onClick={() => switchModels(chosenIds, true)}>
+              Turn on
+            </button>
+            <button type="button" className={bulkButton} onClick={() => switchModels(chosenIds, false)}>
+              Turn off
+            </button>
+            <button
+              type="button"
+              className={`${bulkButton} hover:text-red-500`}
+              disabled={busy}
+              onClick={() => remove(chosen)}
+            >
+              Delete
+            </button>
+          </span>
+        ) : (
+          <span title="Set before the first message of a chat; it is then fixed for that chat.">
+            New chats: {describeScope(scope, allIds).toLowerCase()}
+          </span>
+        )}
+      </div>
+
+      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {shown.map((model) => (
+          <li key={model.model_id} className="flex items-center gap-2 px-2 py-1.5">
             <input
               type="checkbox"
-              checked={isModelOn(scope, model.model_id)}
-              onChange={() => setModelScope(toggleModel(scope, allIds, model.model_id))}
-              title="Available to the agent"
-              aria-label={`Make ${model.name} available to the agent`}
-              className="mt-0.5 shrink-0 accent-blue-600"
+              aria-label={`Select ${model.name}`}
+              checked={selected.has(model.model_id)}
+              onChange={() => toggleSelected(model.model_id)}
+              className="shrink-0 accent-blue-600"
             />
             <div className="min-w-0 flex-1">
-              <EditableName
-                modelId={model.model_id}
-                name={model.name}
-                onRenamed={fetchModels}
-              />
-              <p className="text-muted-foreground">
-                {model.framework} · {model.model_type}
-                {model.n_classes != null && ` · ${model.n_classes} classes`}
+              <ModelName model={model} onRenamed={fetchModels} onError={setError} />
+              <p className="truncate text-xs text-muted-foreground">
+                {[
+                  model.modality,
+                  model.model_type,
+                  model.n_classes != null && `${model.n_classes} classes`,
+                  model.dataset_name,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-              {model.feature_names.length > 0 && (
-                <p className="truncate text-muted-foreground/70">
-                  {model.feature_names.length} feature
-                  {model.feature_names.length !== 1 ? "s" : ""}:{" "}
-                  {model.feature_names.slice(0, 4).join(", ")}
-                  {model.feature_names.length > 4 && "…"}
-                </p>
-              )}
             </div>
-            <div className="shrink-0 flex items-center gap-1">
-              <button
-                onClick={() => handleDelete(model.model_id, model.name)}
-                disabled={deleting === model.model_id}
-                title="Delete model"
-                className="rounded-sm border border-border px-1.5 py-0.5 text-muted-foreground/70 transition-colors hover:border-red-300 hover:text-red-500 disabled:opacity-40"
-              >
-                {deleting === model.model_id ? "…" : "✕"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ))}
+            <Switch
+              aria-label={`Let the agent use ${model.name}`}
+              checked={isModelOn(scope, model.model_id)}
+              onCheckedChange={(on) => switchModels([model.model_id], on)}
+            />
+            <button
+              type="button"
+              aria-label={`Delete ${model.name}`}
+              disabled={busy}
+              onClick={() => remove([model])}
+              className={`${iconButton} hover:text-red-500`}
+            >
+              <Trash2 aria-hidden="true" className="size-3.5" />
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 && (
+          <li className="px-3 py-3 text-xs text-muted-foreground">No model matches.</li>
+        )}
+      </ul>
     </div>
   );
 }
