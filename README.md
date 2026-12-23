@@ -77,6 +77,9 @@ choose a model. For an LLM server on the same machine, use `host.docker.internal
 `localhost`. Uploads, chats and settings are kept in the `simxai-data` volume. The download is
 large (several GB).
 
+To try it without a model of your own, click **Load sample models**: it adds a Palmer penguins
+classifier and a BANKING77 text classifier. The agent still needs your LLM connection to answer.
+
 ### Run from source
 
 **Prerequisites:** Python 3.10+, Node.js 20+, and an OpenAI-compatible LLM endpoint with tool

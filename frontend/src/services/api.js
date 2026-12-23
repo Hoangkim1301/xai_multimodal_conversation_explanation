@@ -1,3 +1,5 @@
+import { notifyModelsChanged } from "../lib/modelsChanged.js";
+
 const API_BASE = "/api";
 
 export async function supportsThinkingToggle(signal) {
@@ -85,7 +87,9 @@ export async function uploadModel(file, metadata, modelCard) {
     throw new Error(error.detail ?? `Upload failed: ${response.status}`);
   }
 
-  return response.json();
+  const result = await response.json();
+  notifyModelsChanged();
+  return result;
 }
 
 export async function inspectModelCard(file, signal) {
@@ -122,6 +126,25 @@ export async function inspectModel(file) {
 // Model registry
 // ---------------------------------------------------------------------------
 
+export async function listSamples() {
+  const response = await fetch(`${API_BASE}/models/samples`);
+  if (!response.ok) {
+    throw new Error(`Failed to list sample models: ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function loadSamples() {
+  const response = await fetch(`${API_BASE}/models/samples`, { method: "POST" });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail ?? `Could not load the sample models: ${response.status}`);
+  }
+  const result = await response.json();
+  notifyModelsChanged();
+  return result;
+}
+
 export async function listModels() {
   const response = await fetch(`${API_BASE}/models`);
   if (!response.ok) {
@@ -149,7 +172,9 @@ export async function deleteModel(modelId) {
     const error = await response.json().catch(() => ({}));
     throw new Error(error.detail ?? `Delete failed: ${response.status}`);
   }
-  return response.json();
+  const result = await response.json();
+  notifyModelsChanged();
+  return result;
 }
 
 export async function renameModel(modelId, name) {
@@ -162,7 +187,9 @@ export async function renameModel(modelId, name) {
     const error = await response.json().catch(() => ({}));
     throw new Error(error.detail ?? `Rename failed: ${response.status}`);
   }
-  return response.json();
+  const result = await response.json();
+  notifyModelsChanged();
+  return result;
 }
 
 // ---------------------------------------------------------------------------

@@ -106,7 +106,7 @@ function UserEditComposer() {
 }
 
 /** Chat area: welcome prompts when empty, the messages, and the composer pinned below. */
-export default function Thread({ suggestions, Composer }) {
+export default function Thread({ suggestions, Composer, emptyExtra }) {
   return (
     <ThreadPrimitive.Root className="flex h-full flex-col bg-background">
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
@@ -122,6 +122,7 @@ export default function Thread({ suggestions, Composer }) {
                   </ThreadPrimitive.Suggestion>
                 ))}
               </EmptyStateSuggestions>
+              {emptyExtra}
             </EmptyState>
           </AuiIf>
 

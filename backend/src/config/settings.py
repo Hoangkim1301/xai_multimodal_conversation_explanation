@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # Command that restarts the agent server after a feature is switched in Settings. Empty: the
     # user restarts the app. The all-in-one image sets it (docker/standalone/supervisord.conf).
     simxai_agent_restart_cmd: str = ""
+    # Folder of sample models that "Load sample models" registers (src/models/samples.py).
+    simxai_samples_dir: str = ""
     llm_base_url: str = "http://localhost:8000/v1"
     llm_api_key: str | None = None
     agent_model: str = "qwen-3.5-9b"

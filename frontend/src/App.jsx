@@ -7,14 +7,17 @@ import ChatImageComposer from "./components/Instance/ChatImageComposer";
 import ConnectionPanel from "./components/Settings/ConnectionPanel";
 import FeaturesPanel from "./components/Settings/FeaturesPanel";
 import GeneralPanel from "./components/Settings/GeneralPanel";
+import LoadSamplesButton from "./components/Samples/LoadSamplesButton";
 import ModelsPanel from "./components/Settings/ModelsPanel";
 import SettingsDialog from "./components/Settings/SettingsDialog";
 import { useSetup } from "./components/Setup/setupContext";
 import { useClusterLlm } from "./hooks/useClusterLlm";
+import { useModels } from "./hooks/useModels";
 import { toolkit, withRagTool } from "./toolkit";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
 import { onLlmSetupSaved } from "./services/setupApi";
+import { welcomeSuggestions } from "./utils/welcome";
 
 // Scenario generator test UI (plugin, off by default). With the flag unset the chunk is never
 // requested: the lazy import is only reached when the button exists.
@@ -25,19 +28,6 @@ const ScenarioGenPanel = SCENARIO_GEN_ENABLED
 
 const THINKING_STORAGE_KEY = "xai-thinking-enabled";
 const THEME_STORAGE_KEY = "xai-theme";
-
-// Empty-chat prompts. Each maps to a tool the agent already has.
-const WELCOME_SUGGESTIONS = [
-  { text: "What models are available?", prompt: "What models are available?" },
-  {
-    text: "Show a model's performance",
-    prompt: "Show the performance metrics of the sentiment model.",
-  },
-  {
-    text: "What data was a model trained on?",
-    prompt: "What data was the heart-risk model trained on?",
-  },
-];
 
 function getInitialTheme() {
   const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -102,6 +92,7 @@ export default function App() {
   const [theme, setTheme] = useState(getInitialTheme);
   // Without a saved connection the app is visible but locked, and the setup window starts open.
   const { configured } = useSetup();
+  const models = useModels();
   const needsSetup = !configured;
   const locked = needsSetup ? "" : undefined; // value for the `inert` attribute
   // The open tab of the settings window, or null while it is closed.
@@ -232,7 +223,11 @@ export default function App() {
                 Switching language model… chat is unavailable until it has loaded.
               </div>
             )}
-            <Thread suggestions={WELCOME_SUGGESTIONS} Composer={ThreadComposer} />
+            <Thread
+              suggestions={welcomeSuggestions(models ?? [])}
+              Composer={ThreadComposer}
+              emptyExtra={models?.length === 0 ? <LoadSamplesButton className="mt-3" /> : null}
+            />
             {SCENARIO_GEN_ENABLED && scenarioGenOpen && (
               <Suspense fallback={null}>
                 <ScenarioGenPanel onClose={() => setScenarioGenOpen(false)} />

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { getModelScope, setModelScope, subscribeToModelScope } from "../../lib/modelScope";
 import { deleteModel, listModels, renameModel } from "../../services/api";
+import { onModelsChanged } from "../../lib/modelsChanged";
 import { filterModels, setModelsOn } from "../../utils/modelList";
 import { describeScope, isModelOn } from "../../utils/modelScope";
+import LoadSamplesButton from "../Samples/LoadSamplesButton";
 import { Switch } from "../ui/switch";
 
 const MODALITIES = [
@@ -101,11 +103,18 @@ export default function ModelList({ refreshTrigger }) {
     fetchModels();
   }, [refreshTrigger]);
 
+  useEffect(() => onModelsChanged(fetchModels), []);
+
   if (!models) {
     return <p className="text-xs text-muted-foreground">{error || "Loading models..."}</p>;
   }
   if (models.length === 0) {
-    return <p className="text-xs italic text-muted-foreground/70">No models uploaded yet.</p>;
+    return (
+      <div className="flex flex-col items-center gap-3 py-4">
+        <p className="text-xs italic text-muted-foreground/70">No models uploaded yet.</p>
+        <LoadSamplesButton />
+      </div>
+    );
   }
 
   const allIds = models.map((model) => model.model_id);

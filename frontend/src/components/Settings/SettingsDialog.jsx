@@ -32,7 +32,7 @@ export default function SettingsDialog({ tabs, tab, onTabChange, onClose }) {
             orientation="vertical"
             value={tab}
             onValueChange={onTabChange}
-            className="min-h-0 flex-1 gap-0"
+            className="min-h-0 min-w-0 flex-1 gap-0"
           >
             <div className="w-36 shrink-0 border-r border-border/50 bg-muted/40 p-3 sm:w-48">
               <Dialog.Title className="px-2 pt-1 pb-3 text-sm font-bold text-foreground">

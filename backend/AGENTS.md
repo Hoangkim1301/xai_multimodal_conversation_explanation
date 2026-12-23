@@ -400,3 +400,11 @@ not require FastAPI explanation routes or production instrumentation.
 - A subagent is a `create_agent` graph with `SubagentTurn` (prompt, model, cap) and the same `XAIToolGuard`; the parent's `model_catalog`, `active_image_id` and `context` are passed in. Keep new tools of the type out of `UNGUARDED_TOOLS` unless they have no model or FunctionSpec.
 - It must run in an empty `contextvars` context (`runner._isolated`): otherwise its messages leak into the parent's stream (the `nostream` tag does not stop a nested graph).
 - Background runs use the `subagent` graph in `langgraph.json` and the SDK (`LANGGRAPH_URL`, empty = in-process). Tests use `tests/subagents/fakes.py`; never a live LLM.
+
+## Sample models
+
+`src/models/samples.py` registers the folders in `SIMXAI_SAMPLES_DIR` (`GET`/`POST /models/samples`).
+Only the standalone image sets it; `docker/standalone/build_samples.py` trains the samples at image
+build time (needs network), so no `.pkl` is committed. A sample's model name is its folder name, and
+`frontend/src/utils/welcome.js` matches its questions on that name. Bundle only datasets whose
+license allows redistribution (`financial-phrasebank` is non-commercial).
