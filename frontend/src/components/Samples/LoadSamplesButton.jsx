@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { getModelScope, setModelScope } from "../../lib/modelScope";
 import { listSamples, loadSamples } from "../../services/api";
 
@@ -36,10 +37,18 @@ export default function LoadSamplesButton({ className = "" }) {
         type="button"
         onClick={load}
         disabled={busy}
-        className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-60"
+        className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-60"
       >
+        {busy && (
+          <Loader2 aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />
+        )}
         {busy ? "Loading sample models..." : "Load sample models"}
       </button>
+      {busy && (
+        <p role="status" className="text-xs text-muted-foreground">
+          This takes a few seconds.
+        </p>
+      )}
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
