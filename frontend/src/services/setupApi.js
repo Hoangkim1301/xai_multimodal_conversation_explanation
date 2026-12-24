@@ -128,6 +128,33 @@ export async function saveFeatures(features) {
     );
   }
   if (body.automatic_restart) await waitForAgent();
+  _savedListeners.forEach((listener) => listener());
+  return body;
+}
+
+/** The embedding model for document search: `{ mode, model, base_url, api_key_set }`. */
+export async function getEmbedding() {
+  const response = await fetch(`${API_BASE}/setup/embedding`);
+  if (!response.ok) {
+    throw new Error(`Could not read the embedding model (HTTP ${response.status}).`);
+  }
+  return response.json();
+}
+
+/** Saves the embedding model. The server tries it first, then restarts the agent. */
+export async function saveEmbedding(embedding) {
+  const response = await fetch(`${API_BASE}/setup/embedding`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(embedding),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body.detail === "string" ? body.detail : `Saving failed (HTTP ${response.status}).`
+    );
+  }
+  await waitForAgent();
   return body;
 }
 

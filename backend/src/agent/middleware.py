@@ -38,7 +38,7 @@ from src.agent.thread_context import (
     with_thread_image,
 )
 from src.config.prompts import resolve_system_prompt
-from src.config.runtime_config import coding_enabled
+from src.config.runtime_config import coding_enabled, supports_thinking_toggle, thinking_enabled
 from src.config.settings import settings
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
@@ -196,8 +196,10 @@ class TurnContext(AgentMiddleware):
         for plugin in self._plugins:
             if plugin.history is not None:
                 view = plugin.history(view)
+        model = llm_model(request.runtime.context)
+        thinking_off = not thinking_enabled() and supports_thinking_toggle(model)
         overrides: dict[str, Any] = {
-            "model": create_llm(model=llm_model(request.runtime.context)),
+            "model": create_llm(model=model, reasoning=not thinking_off, effort_off="none"),
             "system_message": SystemMessage(content=prompt_text),
             "messages": view,
         }

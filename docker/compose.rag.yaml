@@ -13,7 +13,7 @@ services:
     environment:
       RAG_ENABLED: "true"
       RAG_DATABASE_URL: postgresql://rag:${RAG_POSTGRES_PASSWORD:-simxai-local}@rag-postgres:5432/rag
-      RAG_EMBED_MODEL: ${RAG_EMBED_MODEL:-bge-m3}
+      RAG_EMBED_MODEL: ${RAG_EMBED_MODEL-bge-m3}
     ports:
       - "127.0.0.1:8080:8080"
     extra_hosts:

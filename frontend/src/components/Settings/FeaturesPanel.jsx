@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { getFeatures, saveFeatures } from "../../services/setupApi";
 import { Switch } from "../ui/switch";
+import EmbeddingModel from "./EmbeddingModel";
 import McpServers from "./McpServers";
 import SettingRow from "./SettingRow";
 
 const FEATURES = [
+  ["rag_enabled", "Document search (RAG)", "Upload documents and ask about them."],
   ["genui_enabled", "Charts and tables", "The assistant can draw charts and tables in the chat."],
   [
     "genui_widgets_enabled",
@@ -49,7 +51,10 @@ export default function FeaturesPanel() {
     setMessage("");
     try {
       const values = Object.fromEntries(FEATURES.map(([k]) => [k, draft[k]]));
-      if (draft.mcp_enabled === saved.mcp_enabled) delete values.mcp_enabled;
+      // Only a switch the user moved is saved, so the environment value is not pinned.
+      for (const key of ["mcp_enabled", "rag_enabled"]) {
+        if (draft[key] === saved[key]) delete values[key];
+      }
       const next = await saveFeatures(values);
       show(next);
       setMessage(next.automatic_restart ? "Applied." : "Saved. Restart the app to apply.");
@@ -71,13 +76,19 @@ export default function FeaturesPanel() {
           <SettingRow
             key={key}
             label={label}
-            description={description}
+            description={
+              key === "rag_enabled" && !draft.rag_available
+                ? "Needs its database: install with docker/compose.rag.yaml."
+                : description
+            }
           >
             <Switch
               aria-label={label}
               checked={Boolean(draft[key])}
               disabled={
-                applying || (key === "mcp_enabled" && !draft[key] && !draft.mcp_servers?.length)
+                applying ||
+                (key === "mcp_enabled" && !draft[key] && !draft.mcp_servers?.length) ||
+                (key === "rag_enabled" && !draft[key] && !draft.rag_available)
               }
               onCheckedChange={(checked) => {
                 setDraft({ ...draft, [key]: checked });
@@ -104,6 +115,7 @@ export default function FeaturesPanel() {
           Apply
         </button>
       </div>
+      {saved.rag_enabled && <EmbeddingModel />}
       <McpServers servers={draft.mcp_servers} disabled={applying} onChange={serversChanged} />
     </>
   );

@@ -16,7 +16,7 @@ import { useModels } from "./hooks/useModels";
 import { toolkit, withRagTool } from "./toolkit";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
 import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
-import { onLlmSetupSaved } from "./services/setupApi";
+import { onLlmSetupSaved, getPreferences, savePreferences } from "./services/setupApi";
 import { welcomeSuggestions } from "./utils/welcome";
 
 // Scenario generator test UI (plugin, off by default). With the flag unset the chunk is never
@@ -26,7 +26,6 @@ const ScenarioGenPanel = SCENARIO_GEN_ENABLED
   ? lazy(() => import("./plugins/scenario-gen/ScenarioGenPanel.jsx"))
   : null;
 
-const THINKING_STORAGE_KEY = "xai-thinking-enabled";
 const THEME_STORAGE_KEY = "xai-theme";
 
 function getInitialTheme() {
@@ -39,9 +38,7 @@ export default function App() {
   // both the sidebar (ConversationList) and the chat area. This lets
   // ConversationList use useThreadListNew / useThreadListItemTrigger.
   const [canToggleThinking, setCanToggleThinking] = useState(false);
-  const [thinkingEnabled, setThinkingEnabled] = useState(
-    () => window.localStorage.getItem(THINKING_STORAGE_KEY) !== "false",
-  );
+  const [thinkingEnabled, setThinkingEnabled] = useState(true);
   // Document RAG UI: a separate chunk, loaded only when the backend mounts the RAG routes.
   // With RAG off nothing from components/Rag is imported or rendered.
   const [ragModule, setRagModule] = useState(null);
@@ -59,23 +56,30 @@ export default function App() {
     };
   }, [ragModule]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    checkRagAvailable(controller.signal)
-      .then((enabled) => (enabled ? import("./components/Rag/index.js") : null))
-      .then((loaded) => {
-        if (loaded && !controller.signal.aborted) setRagModule(loaded);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
   const cluster = useClusterLlm();
   const llmBusy = cluster.loading;
   const activeLlm = cluster.status?.active ?? null;
 
   const [setupSaves, setSetupSaves] = useState(0);
   useEffect(() => onLlmSetupSaved(() => setSetupSaves((count) => count + 1)), []);
+
+  // Checked again after a settings change: document search can be switched on and off.
+  useEffect(() => {
+    const controller = new AbortController();
+    checkRagAvailable(controller.signal)
+      .then((enabled) => (enabled ? import("./components/Rag/index.js") : null))
+      .then((loaded) => {
+        if (!controller.signal.aborted) setRagModule(loaded);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [setupSaves]);
+
+  useEffect(() => {
+    getPreferences()
+      .then((preferences) => setThinkingEnabled(preferences.thinking_enabled !== false))
+      .catch(() => {});
+  }, [setupSaves]);
 
   // Re-check after every model switch: only some models support the toggle.
   useEffect(() => {
@@ -117,7 +121,7 @@ export default function App() {
 
   function changeThinking(enabled) {
     setThinkingEnabled(enabled);
-    window.localStorage.setItem(THINKING_STORAGE_KEY, String(enabled));
+    savePreferences({ thinking_enabled: enabled }).catch(() => setThinkingEnabled(!enabled));
   }
 
   const settingsTabs = [

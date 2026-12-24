@@ -393,12 +393,12 @@ def test_preferences_override_the_environment_and_keep_other_values(client, monk
     monkeypatch.setattr(settings, "llm_vision", None)
     monkeypatch.setattr(settings, "llm_context_window", 256_000)
     start = client.get("/setup/preferences").json()
-    assert start == {"llm_vision": True, "llm_context_window": 256_000}
+    assert start == {"llm_vision": True, "llm_context_window": 256_000, "thinking_enabled": True}
 
     client.post("/setup/preferences", json={"llm_vision": False})
     body = client.post("/setup/preferences", json={"llm_context_window": "32k"}).json()
 
-    assert body == {"llm_vision": False, "llm_context_window": 32_000}
+    assert body == {"llm_vision": False, "llm_context_window": 32_000, "thinking_enabled": True}
     assert client.get("/health").json()["context_window"] == 32_000
 
 
@@ -414,6 +414,7 @@ def test_features_are_saved_and_the_agent_is_restarted(client, monkeypatch):
     calls = []
     monkeypatch.setattr(settings, "simxai_agent_restart_cmd", "restart agent")
     monkeypatch.setattr(setup_routes.subprocess, "run", lambda cmd, **_: calls.append(cmd))
+    monkeypatch.setattr(settings, "rag_database_url", "")
     wanted = {
         "genui_enabled": True,
         "genui_widgets_enabled": False,
@@ -427,6 +428,8 @@ def test_features_are_saved_and_the_agent_is_restarted(client, monkeypatch):
         **wanted,
         "mcp_enabled": False,
         "mcp_servers": [],
+        "rag_enabled": False,
+        "rag_available": False,
         "automatic_restart": True,
     }
     assert calls == [["restart", "agent"]]

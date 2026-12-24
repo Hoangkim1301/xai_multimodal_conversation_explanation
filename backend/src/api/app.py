@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.agent.tools import registry as agent_registry
@@ -11,15 +11,29 @@ from src.api.routes.models import router as models_router
 from src.api.routes.setup import router as setup_router
 from src.api.routes.title import router as title_router
 from src.api.routes.upload import router as upload_router
-from src.config.runtime_config import llm_config
+from src.config.runtime_config import llm_config, rag_available, rag_enabled
 from src.config.settings import settings
 
 
+def _require_rag() -> None:
+    if not rag_enabled():
+        raise HTTPException(status_code=404, detail="Document search is switched off.")
+
+
 def _mount_plugin_routes(app: FastAPI) -> None:
-    """Mount the routes of every plugin the agent loaded. An off or unavailable plugin has none."""
+    """Mount the routes of every plugin the agent loaded. An off or unavailable plugin has none.
+
+    With a document store configured, the RAG routes are mounted even while RAG is off: it is
+    switched on in the Settings window, which restarts only the agent. They answer 404 until then.
+    """
     for plugin in agent_registry.LOADED_PLUGINS:
-        if plugin.routes is not None:
+        if plugin.routes is not None and plugin.name != "rag":
             app.include_router(plugin.routes)
+    loaded = any(plugin.name == "rag" for plugin in agent_registry.LOADED_PLUGINS)
+    if loaded or rag_available():
+        from src.rag.api import router as rag_router
+
+        app.include_router(rag_router, dependencies=[Depends(_require_rag)])
 
 
 @asynccontextmanager

@@ -97,7 +97,70 @@ def _flag(name: str) -> bool:
 
 def rag_enabled() -> bool:
     """Whether the document-RAG plugin is on (``RAG_ENABLED``, default false)."""
-    return settings.rag_enabled
+    return _flag("rag_enabled")
+
+
+def rag_available() -> bool:
+    """Whether a document store is configured, so RAG can be switched on in the Settings window."""
+    return bool(settings.rag_database_url.strip())
+
+
+def thinking_enabled() -> bool:
+    """Whether the chat model reasons before it answers. On until switched off."""
+    saved = saved_app_settings().get("thinking_enabled")
+    return saved if isinstance(saved, bool) else True
+
+
+def supports_thinking_toggle(model: str | None = None) -> bool:
+    """Whether ``model`` (default: the configured one) lets a request switch thinking off."""
+    name = (model or llm_config().agent_model).strip().lower().rsplit("/", 1)[-1]
+    return name.startswith("qwen-3.8-27b") or name.startswith("qwen3.8-27b")
+
+
+@dataclass(frozen=True)
+class EmbeddingConfig:
+    """Where document embeddings come from. An empty ``model`` means keyword search only."""
+
+    mode: str  # "llm" (the chat server), "custom" (another server) or "none"
+    model: str
+    base_url: str = ""  # empty: the chat server's address
+    api_key: str | None = None
+    use_llm_key: bool = True  # never true for a server entered in the Settings window
+
+
+def embedding_config() -> EmbeddingConfig:
+    """The value saved in the Settings window, else ``RAG_EMBED_MODEL`` and its base URL."""
+    saved = _saved_data().get("embedding")
+    if isinstance(saved, dict):
+        mode = saved.get("mode")
+        model = str(saved.get("model") or "").strip()
+        if mode == "none":
+            return EmbeddingConfig(mode="none", model="")
+        if mode == "llm" and model:
+            return EmbeddingConfig(mode="llm", model=model)
+        base_url = str(saved.get("base_url") or "").strip().rstrip("/")
+        if mode == "custom" and model and base_url:
+            return EmbeddingConfig(
+                mode="custom",
+                model=model,
+                base_url=base_url,
+                api_key=str(saved.get("api_key") or "").strip() or None,
+                use_llm_key=False,
+            )
+    model = settings.rag_embed_model.strip()
+    base_url = settings.rag_embed_base_url.strip()
+    mode = "none" if not model else "custom" if base_url else "llm"
+    return EmbeddingConfig(mode=mode, model=model, base_url=base_url)
+
+
+def saved_embedding() -> dict:
+    saved = _saved_data().get("embedding")
+    return saved if isinstance(saved, dict) else {}
+
+
+def save_embedding(value: dict) -> None:
+    """Replace the saved embedding settings; ``{}`` goes back to the environment values."""
+    _save_section("embedding", value)
 
 
 def genui_enabled() -> bool:

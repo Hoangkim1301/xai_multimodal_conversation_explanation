@@ -207,13 +207,6 @@ class Settings(BaseSettings):
                 pass
         return self.agent_model
 
-    @property
-    def supports_thinking_toggle(self) -> bool:
-        """The deployed Qwen thinking template accepts a per-request boolean."""
-        model = self.effective_agent_model.strip().lower().rsplit("/", 1)[-1]
-        provider = self.llm_provider.strip().lower().replace("_", "-")
-        return provider in {"openai", "openai-compatible"} and model.startswith("qwen3.8-27b")
-
     @field_validator("llm_context_window", mode="before")
     @classmethod
     def _context_window_with_k(cls, value: object) -> object:

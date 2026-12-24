@@ -91,8 +91,10 @@ large (several GB).
 docker compose -f compose.rag.yaml up -d
 ```
 
-This adds a Postgres store and a **Documents** tab. Your LLM server must also serve a
-1024-dimension embedding model (default `bge-m3`, or set `RAG_EMBED_MODEL`).
+This adds a Postgres store and a **Documents** tab. Switch document search off and on in
+**Settings > Features**. There you also choose the embedding model: on your LLM server (default
+`bge-m3`), on another server, or none. It must give 1024 dimensions. Without one, documents are
+searched by keyword only. Delete the documents before changing to a different embedding model.
 
 **MCP tools, optional.** In **Settings > Features**, add a server by its URL and switch MCP tools
 on. For a server on the same machine, use `host.docker.internal` instead of `localhost`.
