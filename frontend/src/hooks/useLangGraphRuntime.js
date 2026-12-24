@@ -7,6 +7,7 @@ import {
 import { createAssistantStream } from "assistant-stream";
 import { client } from "../lib/langgraph";
 import { recordContextTokens } from "../lib/contextUsage";
+import { recordMessageModels } from "../lib/messageModel";
 import { setRunDuration } from "../lib/runDuration";
 import { deleteThreadInstance, threadInstanceItemContentUrl, uploadInstance } from "../services/api";
 import {
@@ -15,7 +16,12 @@ import {
 } from "../utils/imageAttachmentAdapter";
 import { findForkCheckpointId } from "../utils/checkpointLookup";
 import { isInternalAgentMessage } from "../utils/isInternalAgentMessage";
-import { usageFromChunk, usageFromMessages } from "../utils/messageUsage";
+import {
+  messagesFromChunk,
+  modelsFromMessages,
+  usageFromChunk,
+  usageFromMessages,
+} from "../utils/messageUsage";
 import { withThreadContext } from "../utils/threadContextClient";
 
 /**
@@ -77,6 +83,7 @@ function createStreamWithStepCapture(pendingFilesMap) {
             finalMessageId = getAssistantMessageId(chunk) ?? finalMessageId;
             // Token counts the server reports per model call feed the composer's context ring.
             recordContextTokens(usageFromChunk(chunk));
+            recordMessageModels(modelsFromMessages(messagesFromChunk(chunk)));
             yield chunk;
           }
         }
@@ -188,6 +195,7 @@ export function useXAIRuntime({ documentAdapter = null } = {}) {
         const state = await client.threads.getState(id);
         const messages = state?.values?.messages ?? [];
         recordContextTokens(usageFromMessages(messages));
+        recordMessageModels(modelsFromMessages(messages));
         // Pending interrupts (tool approvals, L2T confirm) so a reloaded thread still asks.
         const interrupts = (state?.tasks ?? []).flatMap((task) => task.interrupts ?? []);
         return { messages, interrupts };

@@ -34,19 +34,41 @@ export function usageFromMessages(messages) {
 }
 
 /**
- * Usage carried by one stream chunk: a `messages` tuple `[message, metadata]`, or an `updates`
- * object `{ node: { messages: [...] } }` (also nested by subgraph).
+ * `[messageId, modelName]` for each AI message that names its model. `llm_model` is set by the
+ * backend; `response_metadata.model_name` is the server's own name, kept for older chats.
  */
-export function usageFromChunk(chunk) {
+export function modelsFromMessages(messages) {
+  if (!Array.isArray(messages)) return [];
+  return messages.flatMap((message) => {
+    const model =
+      message?.additional_kwargs?.llm_model ?? message?.response_metadata?.model_name;
+    return typeof message?.id === "string" && typeof model === "string" && model
+      ? [[message.id, model]]
+      : [];
+  });
+}
+
+/**
+ * Messages carried by one stream chunk: a `messages` tuple `[message, metadata]`, or an
+ * `updates` object `{ node: { messages: [...] } }` (also nested by subgraph).
+ */
+export function messagesFromChunk(chunk) {
   const event = chunk?.event;
   if (typeof event !== "string") return [];
   if (event.startsWith("messages")) {
-    return usageFromMessages(Array.isArray(chunk.data) ? [chunk.data[0]] : []);
+    return Array.isArray(chunk.data) ? [chunk.data[0]] : [];
   }
   if (event.startsWith("updates") && chunk.data && typeof chunk.data === "object") {
-    return Object.values(chunk.data).flatMap((update) => usageFromMessages(update?.messages));
+    return Object.values(chunk.data).flatMap((update) =>
+      Array.isArray(update?.messages) ? update.messages : [],
+    );
   }
   return [];
+}
+
+/** Usage carried by one stream chunk. */
+export function usageFromChunk(chunk) {
+  return usageFromMessages(messagesFromChunk(chunk));
 }
 
 /**

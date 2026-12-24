@@ -134,8 +134,12 @@ def with_context_split(response: Any, request: Any) -> Any:
             for tool in request.tools or []
         ]
         split = {"system": system, "tools": _estimated_tokens(json.dumps(schemas, default=str))}
+        model = getattr(getattr(request, "model", None), "model_name", None)
         for reply in replies:
             reply.additional_kwargs["context_split"] = split
+            # Saved with the message, so the UI names the model that wrote this reply.
+            if isinstance(model, str):
+                reply.additional_kwargs["llm_model"] = model
     except Exception:  # noqa: BLE001 - a usage estimate must never break a model call
         logger.debug("Could not estimate the context split", exc_info=True)
     return response

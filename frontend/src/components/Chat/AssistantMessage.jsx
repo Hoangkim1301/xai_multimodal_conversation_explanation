@@ -1,5 +1,5 @@
 import { CheckIcon, CopyIcon, RefreshCwIcon } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ActionBarPrimitive,
   AuiIf,
@@ -18,8 +18,7 @@ import { ToolCall as ToolCallTrace } from "../assistant-ui/elements/tool-call";
 import { ghostButton, inkButton } from "../assistant-ui/elements/surfaces";
 import { cn } from "@/lib/utils";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
-import { getSelectedLlm, subscribeToSelectedLlm } from "../../lib/selectedLlm";
-import { fetchLlmName } from "../../services/api";
+import { getMessageModel, subscribeToMessageModels } from "../../lib/messageModel";
 import { formatDuration } from "../../utils/formatDuration";
 import { isPendingApproval } from "../../utils/approvals";
 import { StreamedText } from "../assistant-ui/elements/streamed-text";
@@ -117,12 +116,8 @@ export const actionButton = cn(ghostButton, "size-7");
 
 /** Copy, regenerate, model name and run time. Shown on the last message only, once it is done. */
 function Actions() {
-  const [llmName, setLlmName] = useState(null);
-  useEffect(() => {
-    fetchLlmName().then(setLlmName);
-  }, []);
-  const pickedLlm = useSyncExternalStore(subscribeToSelectedLlm, getSelectedLlm);
   const messageId = useAuiState((s) => s.message.id);
+  const llmName = useSyncExternalStore(subscribeToMessageModels, () => getMessageModel(messageId));
   const durationMs = useSyncExternalStore(subscribeToRunDuration, () => getRunDuration(messageId));
   const duration = formatDuration(durationMs);
 
@@ -142,7 +137,7 @@ function Actions() {
       <ActionBarPrimitive.Reload aria-label="Regenerate response" className={actionButton}>
         <RefreshCwIcon className="size-3.5" />
       </ActionBarPrimitive.Reload>
-      {pickedLlm ?? llmName ? <span className="ml-2">LLM: {pickedLlm ?? llmName}</span> : null}
+      {llmName ? <span className="ml-2">LLM: {llmName}</span> : null}
       {duration ? <span className="ml-2">Took {duration}</span> : null}
     </ActionBarPrimitive.Root>
   );

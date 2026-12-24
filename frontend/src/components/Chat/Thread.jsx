@@ -110,7 +110,7 @@ export default function Thread({ suggestions, Composer, emptyExtra }) {
   return (
     <ThreadPrimitive.Root className="flex h-full flex-col bg-background">
       <ThreadPrimitive.Viewport className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           <AuiIf condition={(s) => s.thread.isEmpty}>
             <EmptyState className="m-auto max-w-2xl">
               <EmptyStateGreeting className="text-foreground">How can I help?</EmptyStateGreeting>

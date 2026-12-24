@@ -3,7 +3,6 @@ from types import SimpleNamespace
 from langchain.agents.middleware.types import ModelResponse
 from langchain_core.messages import AIMessage, SystemMessage
 from langchain_core.tools import tool
-
 from src.agent.middleware import with_context_split
 
 
@@ -47,3 +46,13 @@ def test_a_failed_estimate_leaves_the_reply_alone():
 
     assert with_context_split(reply, broken) is reply
     assert "context_split" not in reply.additional_kwargs
+
+
+def test_the_reply_records_the_model_that_wrote_it():
+    request = _request()
+    request.model = type("Model", (), {"model_name": "qwen-test"})()
+    reply = AIMessage(content="hi")
+
+    with_context_split(reply, request)
+
+    assert reply.additional_kwargs["llm_model"] == "qwen-test"
