@@ -1,0 +1,48 @@
+# SimXAI with document search (RAG): the all-in-one app plus its Postgres store.
+#
+#   docker compose -f compose.rag.yaml up -d      then open http://localhost:8080
+#
+# No clone and no .env file needed. The LLM connection is entered in the app. Your LLM server must
+# also serve an embedding model with 1024 dimensions (default bge-m3; set RAG_EMBED_MODEL for
+# another one). Without RAG, the single "docker run" command in the README is enough.
+name: simxai-rag
+
+services:
+  simxai:
+    image: ${SIMXAI_IMAGE:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-standalone:latest}
+    environment:
+      RAG_ENABLED: "true"
+      RAG_DATABASE_URL: postgresql://rag:${RAG_POSTGRES_PASSWORD:-simxai-local}@rag-postgres:5432/rag
+      RAG_EMBED_MODEL: ${RAG_EMBED_MODEL:-bge-m3}
+    ports:
+      - "127.0.0.1:8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - data:/data
+    depends_on:
+      rag-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Reachable only inside this compose network: no port is published.
+  rag-postgres:
+    image: ${RAG_POSTGRES_IMAGE:-ghcr.io/hoangkim1301/xai-multimodel-conversation-explaination-rag-postgres:latest}
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_DB: rag
+      POSTGRES_PASSWORD: ${RAG_POSTGRES_PASSWORD:-simxai-local}
+    volumes:
+      - rag-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rag", "-d", "rag"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  # The same volume as the "docker run" command, so settings and models carry over.
+  data:
+    name: simxai-data
+  rag-pgdata:

@@ -48,7 +48,7 @@ RUN python -c "import json, pathlib; p = pathlib.Path('/app/langgraph.json'); \
 # Same Python dependency set as Dockerfile.backend.
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
-    && pip install --no-cache-dir "/app/backend[xai]" "langgraph-cli[inmem]==0.5.1" \
+    && pip install --no-cache-dir "/app/backend[xai,mcp,rag]" "langgraph-cli[inmem]==0.5.1" \
         "filelock>=4.2.1" "msgpack>=1.2.1" "urllib3>=2.8.0" \
     && pip install --no-cache-dir --upgrade "setuptools>=78.1.1" "wheel>=0.46.2" \
     && python -m spacy download en_core_web_sm \

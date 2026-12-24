@@ -83,6 +83,20 @@ choose a model. For an LLM server on the same machine, use `host.docker.internal
 `localhost`. Uploads, chats and settings are kept in the `simxai-data` volume. The download is
 large (several GB).
 
+**With document search (RAG), optional.** Download
+[`docker/compose.rag.yaml`](docker/compose.rag.yaml), remove the container above if you started it
+(`docker rm -f simxai`; its data stays), then run:
+
+```bash
+docker compose -f compose.rag.yaml up -d
+```
+
+This adds a Postgres store and a **Documents** tab. Your LLM server must also serve a
+1024-dimension embedding model (default `bge-m3`, or set `RAG_EMBED_MODEL`).
+
+**MCP tools, optional.** In **Settings > Features**, add a server by its URL and switch MCP tools
+on. For a server on the same machine, use `host.docker.internal` instead of `localhost`.
+
 To try it without a model of your own, click **Load sample models**: it adds a Palmer penguins
 classifier and a BANKING77 text classifier. The agent still needs your LLM connection to answer.
 
