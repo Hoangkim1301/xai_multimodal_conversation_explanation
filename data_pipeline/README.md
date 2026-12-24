@@ -39,7 +39,7 @@ python -m factory_pipeline.cli all        # download, load, dbt, train, score, d
 python -m factory_pipeline.cli run-day --date 2015-12-01
 ```
 
-Airflow (UI on http://localhost:8080):
+Airflow (UI on http://localhost:18780):
 
 ```bash
 docker compose --profile airflow up -d --build airflow

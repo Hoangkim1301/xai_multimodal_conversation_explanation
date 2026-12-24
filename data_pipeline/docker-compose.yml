@@ -23,7 +23,7 @@ services:
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-factory}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-factory-local-secret}
-    ports: ["127.0.0.1:9100:9000", "127.0.0.1:9101:9001"]
+    ports: ["127.0.0.1:19200:9000", "127.0.0.1:19201:9001"]
     volumes: [minio_data:/data]
 
   airflow:
@@ -41,7 +41,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:-factory}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-factory-local}
       PIPELINE_DATA_DIR: /opt/pipeline/data
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:18780:8080"]
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
       - ./factory_pipeline:/opt/pipeline/factory_pipeline:ro
