@@ -8,8 +8,8 @@ from src.agent import middleware, thread_context
 from src.agent.context import XAIContext
 from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
-from src.models.instance_store import InstanceRecord
 from src.config.settings import settings
+from src.models.instance_store import InstanceRecord
 
 
 def _image_tool_state(instance: dict) -> AgentState:

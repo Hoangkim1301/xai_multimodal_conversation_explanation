@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getFeatures, saveFeatures } from "../../services/setupApi";
 import { Switch } from "../ui/switch";
+import McpServers from "./McpServers";
 import SettingRow from "./SettingRow";
 
 const FEATURES = [
@@ -12,6 +13,7 @@ const FEATURES = [
   ],
   ["memory_enabled", "Memory", "Keep notes across chats. They are shared by all chats."],
   ["subagents_enabled", "Subagents", "Hand long jobs to a helper agent. Uses more tokens."],
+  ["mcp_enabled", "MCP tools", "Use the tools of your MCP servers. Add a server below first."],
 ];
 
 /** "Features" tab. The agent reads these when it starts, so changes are applied together. */
@@ -35,12 +37,20 @@ export default function FeaturesPanel() {
 
   const changed = draft && FEATURES.some(([key]) => draft[key] !== saved[key]);
 
+  // Adding or removing a server is saved at once; switches not yet applied stay as they are.
+  function serversChanged({ mcp_servers, mcp_enabled }) {
+    setSaved((current) => ({ ...current, mcp_servers, mcp_enabled }));
+    setDraft((current) => ({ ...current, mcp_servers }));
+  }
+
   async function apply() {
     setApplying(true);
     setError("");
     setMessage("");
     try {
-      const next = await saveFeatures(Object.fromEntries(FEATURES.map(([k]) => [k, draft[k]])));
+      const values = Object.fromEntries(FEATURES.map(([k]) => [k, draft[k]]));
+      if (draft.mcp_enabled === saved.mcp_enabled) delete values.mcp_enabled;
+      const next = await saveFeatures(values);
       show(next);
       setMessage(next.automatic_restart ? "Applied." : "Saved. Restart the app to apply.");
     } catch (saveError) {
@@ -58,11 +68,17 @@ export default function FeaturesPanel() {
     <>
       <div className="divide-y divide-border">
         {FEATURES.map(([key, label, description]) => (
-          <SettingRow key={key} label={label} description={description}>
+          <SettingRow
+            key={key}
+            label={label}
+            description={description}
+          >
             <Switch
               aria-label={label}
-              checked={draft[key]}
-              disabled={applying}
+              checked={Boolean(draft[key])}
+              disabled={
+                applying || (key === "mcp_enabled" && !draft[key] && !draft.mcp_servers?.length)
+              }
               onCheckedChange={(checked) => {
                 setDraft({ ...draft, [key]: checked });
                 setMessage("");
@@ -88,6 +104,7 @@ export default function FeaturesPanel() {
           Apply
         </button>
       </div>
+      <McpServers servers={draft.mcp_servers} disabled={applying} onChange={serversChanged} />
     </>
   );
 }

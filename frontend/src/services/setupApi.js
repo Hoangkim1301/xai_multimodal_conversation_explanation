@@ -140,3 +140,28 @@ async function waitForAgent() {
   }
   throw new Error("Saved, but the agent has not come back. Restart the app.");
 }
+
+async function changeMcpServers(path, options) {
+  const response = await fetch(`${API_BASE}/setup/mcp${path}`, options);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body.detail === "string" ? body.detail : `Saving failed (HTTP ${response.status}).`
+    );
+  }
+  if (body.automatic_restart && body.mcp_enabled) await waitForAgent();
+  return body;
+}
+
+/** Adds an MCP server reached by URL. Resolves with the features. */
+export function addMcpServer(server) {
+  return changeMcpServers("", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(server),
+  });
+}
+
+export function removeMcpServer(name) {
+  return changeMcpServers(`/${encodeURIComponent(name)}`, { method: "DELETE" });
+}

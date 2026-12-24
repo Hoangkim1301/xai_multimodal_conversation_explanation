@@ -27,7 +27,7 @@ foreach ($parameterName in $PSBoundParameters.Keys) {
 }
 
 $dotenvPath = Join-Path $repoRoot ".env"
-$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "LLM_CONTEXT_WINDOW", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME")
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "LLM_CONTEXT_WINDOW", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME", "SIMXAI_DATA_DIR")
 if (Test-Path $dotenvPath) {
     $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
     foreach ($line in Get-Content $dotenvPath) {
@@ -73,6 +73,11 @@ if ($codingEnabled -and -not $slackDisabled) {
 # the config the Slack gateway must be off, as for coding mode.
 $mcpFlag = [Environment]::GetEnvironmentVariable("MCP_ENABLED", "Process")
 $mcpConfigPath = [Environment]::GetEnvironmentVariable("MCP_CONFIG", "Process")
+# Same default as the backend: mcp.json in SIMXAI_DATA_DIR, else ~/.simxai.
+if (-not $mcpConfigPath) {
+    $dataDir = if ($env:SIMXAI_DATA_DIR) { $env:SIMXAI_DATA_DIR } else { Join-Path $HOME ".simxai" }
+    $mcpConfigPath = Join-Path $dataDir "mcp.json"
+}
 if ([bool]$mcpFlag -and ($mcpFlag.Trim().ToLower() -in @("true", "1", "yes", "on")) -and -not $slackDisabled `
         -and $mcpConfigPath -and (Test-Path $mcpConfigPath)) {
     $mcpServers = (Get-Content $mcpConfigPath -Raw | ConvertFrom-Json).mcpServers
@@ -158,7 +163,11 @@ $env:LLM_BASE_URL = $LlmBaseUrl
 $env:LLM_PROVIDER = if ($LlmProvider) { $LlmProvider } else { "openai-compatible" }
 # Absolute path so both LangGraph Server (runs from repo root) and FastAPI
 # (runs from backend/) resolve to the same uploads directory.
-$env:UPLOAD_DIR = Join-Path $repoRoot "uploads"
+if (-not $env:UPLOAD_DIR) {
+    $dataDir = if ($env:SIMXAI_DATA_DIR) { $env:SIMXAI_DATA_DIR } else { Join-Path $HOME ".simxai" }
+    $env:UPLOAD_DIR = Join-Path $dataDir "uploads"
+    & (Join-Path $PSScriptRoot "migrate-uploads.ps1") -From (Join-Path $repoRoot "uploads") -To $env:UPLOAD_DIR
+}
 
 if ($ApiKey) {
     $env:LLM_API_KEY = $ApiKey

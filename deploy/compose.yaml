@@ -42,8 +42,13 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:5173"]}'
       UPLOAD_DIR: /app/uploads
+      # Settings window files; one volume for backend and agent.
+      SIMXAI_DATA_DIR: /app/data
+      # The Features tab lists, adds and removes the MCP servers (mcp.json in the data volume).
+      MCP_ENABLED: ${MCP_ENABLED:-false}
     volumes:
       - simxai_uploads:/app/uploads
+      - simxai_data:/app/data
     ports:
       - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8001}:8001"
     restart: unless-stopped
@@ -89,13 +94,14 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL}
       LLM_API_KEY: ${LLM_API_KEY:-}
       UPLOAD_DIR: /app/uploads
+      # Settings window files; one volume for backend and agent.
+      SIMXAI_DATA_DIR: /app/data
       GENUI_ENABLED: ${GENUI_ENABLED:-false}
       GENUI_WIDGETS_ENABLED: ${GENUI_WIDGETS_ENABLED:-false}
       MEMORY_ENABLED: ${MEMORY_ENABLED:-false}
       MEMORY_DIR: ${MEMORY_DIR:-/app/memories}
       MEMORY_SCOPE: ${MEMORY_SCOPE:-global}
       MCP_ENABLED: ${MCP_ENABLED:-false}
-      MCP_CONFIG: /app/mcp.json
       MCP_APPROVE: ${MCP_APPROVE:-}
       SKILLS_DIRS: ${SKILLS_DIRS:-}
       SKILLS_ALLOW: ${SKILLS_ALLOW:-}
@@ -111,10 +117,9 @@ services:
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
     volumes:
       - simxai_uploads:/app/uploads
+      - simxai_data:/app/data
       - simxai_langgraph:/app/.langgraph_api
       - simxai_memories:/app/memories
-      # MCP servers (MCP_ENABLED=true): host path of the config file; unset mounts nothing useful.
-      - ${MCP_CONFIG_FILE:-/dev/null}:/app/mcp.json:ro
     ports:
       - "${AGENT_BIND:-127.0.0.1}:${AGENT_PORT:-8123}:8123"
     restart: unless-stopped
@@ -176,8 +181,8 @@ services:
 
   # Optional document-RAG store (pgvector and pg_textsearch). Started only with
   # COMPOSE_PROFILES containing "rag". The agent uses it only when RAG_ENABLED=true and
-  # RAG_DATABASE_URL is set; otherwise the search tool is not registered. No image is published
-  # yet: build it on the host with deploy/compose.vm-build.yaml.
+  # RAG_DATABASE_URL is set; otherwise the search tool is not registered. Set
+  # RAG_POSTGRES_IMAGE_REF to the published image, or build it with deploy/compose.vm-build.yaml.
   rag-postgres:
     profiles: ["rag"]
     image: ${RAG_POSTGRES_IMAGE_REF:-simxai-rag-postgres:local}
@@ -235,6 +240,8 @@ volumes:
     name: ${UPLOAD_VOLUME_NAME:-simxai_uploads}
   simxai_langgraph:
     name: ${LANGGRAPH_VOLUME_NAME:-simxai_langgraph}
+  simxai_data:
+    name: ${DATA_VOLUME_NAME:-simxai_data}
   simxai_memories:
     name: ${MEMORY_VOLUME_NAME:-simxai_memories}
   simxai_rag_pgdata:

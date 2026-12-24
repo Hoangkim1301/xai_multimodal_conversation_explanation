@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -51,7 +53,7 @@ def test_save_writes_config_and_status_reports_it_without_the_key(client, monkey
 
     assert response.status_code == 200
     assert response.json()["saved"] is True
-    assert (tmp_path / "config" / "llm.json").exists()
+    assert (tmp_path / "simxai.json").exists()
 
     status_response = client.get("/setup/status")
     status = status_response.json()
@@ -86,7 +88,7 @@ def test_unreachable_endpoint_is_rejected_and_nothing_is_saved(client, monkeypat
 
     assert response.status_code == 400
     assert response.json()["detail"]["message"] == "Could not reach endpoint."
-    assert not (tmp_path / "config" / "llm.json").exists()
+    assert not (tmp_path / "simxai.json").exists()
 
 
 def test_skip_check_saves_even_when_endpoint_is_unreachable(client, monkeypatch, tmp_path):
@@ -103,7 +105,7 @@ def test_skip_check_saves_even_when_endpoint_is_unreachable(client, monkeypatch,
     )
 
     assert response.status_code == 200
-    assert (tmp_path / "config" / "llm.json").exists()
+    assert (tmp_path / "simxai.json").exists()
 
 
 @pytest.mark.parametrize(
@@ -328,7 +330,7 @@ def test_check_lists_models_without_saving(client, monkeypatch, tmp_path):
 
     assert body["models"] == ["a", "b"]
     assert seen["key"] == "k"
-    assert not (tmp_path / "config" / "llm.json").exists()
+    assert not (tmp_path / "simxai.json").exists()
 
 
 @pytest.mark.parametrize(
@@ -421,10 +423,36 @@ def test_features_are_saved_and_the_agent_is_restarted(client, monkeypatch):
 
     response = client.post("/setup/features", json=wanted)
 
-    assert response.json() == {**wanted, "automatic_restart": True}
+    assert response.json() == {
+        **wanted,
+        "mcp_enabled": False,
+        "mcp_servers": [],
+        "automatic_restart": True,
+    }
     assert calls == [["restart", "agent"]]
     assert runtime_config.memory_enabled() is True
     assert client.get("/setup/features").json()["genui_enabled"] is True
+
+
+def test_mcp_with_a_stdio_server_needs_the_slack_gateway_off(client, monkeypatch, tmp_path):
+    config = tmp_path / "mcp.json"
+    config.write_text('{"mcpServers": {"files": {"command": "npx", "args": ["secret"]}}}')
+    monkeypatch.setattr(settings, "mcp_config", str(config))
+    monkeypatch.setattr(settings, "mcp_enabled", False)
+    monkeypatch.delenv("SLACK_GATEWAY_ENABLED", raising=False)
+    wanted = dict.fromkeys(
+        ["genui_enabled", "genui_widgets_enabled", "memory_enabled", "subagents_enabled"], False
+    ) | {"mcp_enabled": True}
+
+    assert client.post("/setup/features", json=wanted).status_code == 422
+    assert runtime_config.mcp_enabled() is False
+
+    monkeypatch.setenv("SLACK_GATEWAY_ENABLED", "false")
+    response = client.post("/setup/features", json=wanted)
+
+    assert response.json()["mcp_enabled"] is True
+    assert response.json()["mcp_servers"] == [{"name": "files", "transport": "stdio"}]
+    assert "secret" not in response.text
 
 
 def test_a_failed_restart_keeps_the_saved_features(client, monkeypatch):
@@ -437,3 +465,55 @@ def test_a_failed_restart_keeps_the_saved_features(client, monkeypatch):
 
     assert response.status_code == 500
     assert runtime_config.subagents_enabled() is True
+
+
+@pytest.fixture
+def mcp_file(tmp_path, monkeypatch):
+    path = tmp_path / "mcp.json"
+    monkeypatch.setattr(settings, "mcp_config", str(path))
+    monkeypatch.setattr(settings, "mcp_enabled", False)
+
+    async def two_tools(name, server):
+        return 2
+
+    monkeypatch.setattr(setup_routes, "_count_mcp_tools", two_tools)
+    return path
+
+
+def test_a_url_server_is_added_and_removed_without_returning_the_token(client, mcp_file):
+    request = {"name": "docs", "url": "https://example.com/mcp", "token": "s3cret"}
+    response = client.post("/setup/mcp", json=request)
+
+    assert response.status_code == 200
+    assert response.json()["mcp_servers"] == [{"name": "docs", "transport": "http"}]
+    assert "s3cret" not in response.text
+    assert json.loads(mcp_file.read_text())["mcpServers"]["docs"]["headers"] == {
+        "Authorization": "Bearer s3cret"
+    }
+    assert client.post("/setup/mcp", json=request).status_code == 409
+    assert client.delete("/setup/mcp/docs").json()["mcp_servers"] == []
+    assert client.delete("/setup/mcp/docs").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "request_body",
+    [
+        {"name": "bad name", "url": "https://example.com/mcp"},
+        {"name": "docs", "url": "file:///etc/passwd"},
+        {"name": "docs", "command": "bash"},
+    ],
+)
+def test_only_url_servers_can_be_added(client, mcp_file, request_body):
+    assert client.post("/setup/mcp", json=request_body).status_code == 422
+    assert not mcp_file.exists()
+
+
+def test_command_servers_and_broken_files_are_left_alone(client, mcp_file):
+    mcp_file.write_text('{"mcpServers": {"local": {"command": "python"}}}')
+    assert client.delete("/setup/mcp/local").status_code == 409
+    assert "local" in mcp_file.read_text()
+
+    mcp_file.write_text("not json")
+    request = {"name": "docs", "url": "https://example.com/mcp"}
+    assert client.post("/setup/mcp", json=request).status_code == 500
+    assert mcp_file.read_text() == "not json"

@@ -77,7 +77,7 @@ docker run -d --name simxai -p 8080:8080 -v simxai-data:/data simxai-standalone:
 ```
 
 - All state lives in the `/data` volume: uploads (`/data/uploads`), LangGraph threads
-  (`/data/langgraph`), and the LLM setup file (`/data/config/llm.json`, mode 0600). Keep the
+  (`/data/langgraph`), and the LLM setup file (`/data/simxai.json`, mode 0600). Keep the
   volume across upgrades.
 - On first visit the app opens with the LLM setup window over it. It calls
   `GET /api/setup/status` and `POST /api/setup/llm`; the POST probes the endpoint and saves

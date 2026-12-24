@@ -78,6 +78,9 @@ The package is not named `mcp`, which would shadow the MCP SDK.
 
 ## What was built (deviations from the plan above)
 
+- 2026-12-24: the Features tab adds and removes URL servers. Command (stdio) servers stay
+  file-only, because the API has no authentication. Both Python images install the `mcp` extra.
+
 Kept to the smallest version that works:
 
 - No own keys in the JSON (`prefix`, `disabled_tools`, `approve`, `enabled`) and no `${VAR}`

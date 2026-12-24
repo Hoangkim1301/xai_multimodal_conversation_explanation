@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -41,7 +42,8 @@ class Settings(BaseSettings):
     llm_context_window: int = Field(default=256_000, ge=1)
     active_model_file: str | None = None
     cors_origins: list[str] = ["http://localhost:5173"]
-    upload_dir: str = "../uploads"
+    # Uploaded models and instances. Unset: uploads/ in SIMXAI_DATA_DIR (~/.simxai).
+    upload_dir: str = ""
     max_upload_size_mb: int = 200
     max_instance_mb: int = 10
     max_image_pixels: int = 16_777_216
@@ -64,8 +66,9 @@ class Settings(BaseSettings):
     gefa_baseline: str = "blur"
     ig_steps: int = 50
     ig_baseline: str = "blur"
-    # Persistent data volume (standalone image). Holds the LLM setup file at config/llm.json.
-    simxai_data_dir: str = ""
+    # Where the Settings window saves (simxai.json). Default: ~/.simxai.
+    # Containers set it to a volume that the API and the agent share.
+    simxai_data_dir: str = Field(default_factory=lambda: str(Path.home() / ".simxai"))
     # Comma-separated tool names to leave out of the agent (see agent/tools/registry.py).
     disabled_tools: str = ""
     # Coding plugin switch (bash tool). Off: src.coding is never imported. It runs commands on
@@ -83,6 +86,7 @@ class Settings(BaseSettings):
     # MCP client plugin switch (docs/adr/0012). Off: src.mcp_client is never imported.
     mcp_enabled: bool = False
     # Absolute path of a JSON file in the {"mcpServers": {...}} format (see mcp.example.json).
+    # Unset: mcp.json in SIMXAI_DATA_DIR (~/.simxai).
     mcp_config: str = ""
     # Agent-visible tool names (comma separated) that pause for the user's approval before running.
     mcp_approve: str = ""
@@ -215,6 +219,15 @@ class Settings(BaseSettings):
     def _context_window_with_k(cls, value: object) -> object:
         """Accept ``256k`` (and ``1.5m``) next to a plain token count."""
         return parse_token_count(value)
+
+    @model_validator(mode="after")
+    def _paths_in_data_dir(self) -> "Settings":
+        data_dir = self.simxai_data_dir.strip()
+        if not self.mcp_config.strip() and data_dir:
+            self.mcp_config = str(Path(data_dir) / "mcp.json")
+        if not self.upload_dir.strip():
+            self.upload_dir = str(Path(data_dir or Path.home() / ".simxai") / "uploads")
+        return self
 
     @model_validator(mode="before")
     @classmethod

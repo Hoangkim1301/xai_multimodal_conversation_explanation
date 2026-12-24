@@ -2,12 +2,13 @@
 
 Precedence (highest first):
 
-1. The setup file ``<SIMXAI_DATA_DIR>/config/llm.json`` written by ``POST /setup/llm``.
+1. The ``llm`` section of ``<SIMXAI_DATA_DIR>/simxai.json``, written by ``POST /setup/llm``.
 2. Environment variables / ``.env`` (``LLM_PROVIDER``, ``LLM_BASE_URL``, ``LLM_API_KEY``,
    ``AGENT_MODEL``) as loaded by :mod:`src.config.settings`.
 
-Other settings changed in the window are saved to ``<SIMXAI_DATA_DIR>/config/app.json``. That file
-holds only the values the user changed; every other one still comes from the environment.
+Other settings changed in the window are saved to the ``settings`` section of the same file. It
+holds only the values the user changed; every other one still comes from the environment. Until that
+file exists, the older ``config/llm.json`` and ``config/app.json`` are read.
 
 The FastAPI process and the LangGraph server are separate processes that share the data volume.
 The file is re-read whenever its mtime or size changes, so a change saved in the setup window is
@@ -32,11 +33,12 @@ logger = logging.getLogger(__name__)
 
 SUPPORTED_PROVIDERS = ("openai-compatible",)
 _PROVIDER_ALIASES = {"openai": "openai-compatible", "openai_compatible": "openai-compatible"}
-_SETUP_FILE_NAME = "llm.json"
-_APP_FILE_NAME = "app.json"
+_FILE_NAME = "simxai.json"
+# Section of simxai.json -> the file that held it before.
+_LEGACY_FILES = {"llm": "llm.json", "settings": "app.json"}
 
 _cache_lock = threading.Lock()
-_cache: tuple[tuple[int, int], LLMConfig] | None = None
+_cache: tuple[tuple[Path, int, int], dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -61,10 +63,36 @@ def client_api_key(config: LLMConfig) -> str:
     return config.api_key or PLACEHOLDER_API_KEY
 
 
+_reported_overrides: set[str] = set()
+
+
+def _note_override(field: str, saved: object) -> None:
+    """Log once that a saved value wins over one set in the environment or ``.env``.
+
+    Only the setting's name is logged, never a value: one of them is the API key.
+    """
+    if field in _reported_overrides or field not in _explicit_settings_fields():
+        return
+    env = getattr(settings, field)
+    if isinstance(env, str):
+        env = env.strip().rstrip("/")
+    if env in (None, "") or env == saved:
+        return
+    _reported_overrides.add(field)
+    logger.warning(
+        "%s is taken from %s; the value in the environment or .env is ignored.",
+        field.upper(),
+        setup_file_path(),
+    )
+
+
 def _flag(name: str) -> bool:
     """A feature switch: the value saved in the Settings window, else the environment."""
     saved = saved_app_settings().get(name)
-    return saved if isinstance(saved, bool) else getattr(settings, name)
+    if isinstance(saved, bool):
+        _note_override(name, saved)
+        return saved
+    return getattr(settings, name)
 
 
 def rag_enabled() -> bool:
@@ -102,9 +130,83 @@ def memory_enabled() -> bool:
     return _flag("memory_enabled")
 
 
+def mcp_servers() -> list[dict[str, str]]:
+    """Name and transport of each server in ``MCP_CONFIG``; empty when it cannot be read.
+
+    Commands, URLs and headers are left out: they can hold tokens.
+    """
+    path = Path(settings.mcp_config.strip()).expanduser()
+    if not path.is_absolute():
+        return []
+    try:
+        servers = json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
+        return [
+            {"name": name, "transport": "stdio" if "command" in server else "http"}
+            for name, server in servers.items()
+        ]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def _mcp_config_file() -> tuple[Path, dict]:
+    """The ``MCP_CONFIG`` path and its content, ready to be changed.
+
+    Raises ``RuntimeError`` when the file cannot be used, so it is never overwritten.
+    """
+    path = Path(settings.mcp_config.strip()).expanduser()
+    if not path.is_absolute():
+        raise RuntimeError("MCP_CONFIG must be an absolute path.")
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return path, {"mcpServers": {}}
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(f"{path} cannot be read. Fix or delete the file first.") from exc
+    if not isinstance(config, dict) or not isinstance(config.get("mcpServers", {}), dict):
+        raise RuntimeError(f'{path} has no "mcpServers" object. Fix or delete the file first.')
+    config.setdefault("mcpServers", {})
+    return path, config
+
+
+def add_mcp_server(name: str, server: dict) -> None:
+    """Add one server to ``MCP_CONFIG``. Raises ``ValueError`` when the name is taken."""
+    path, config = _mcp_config_file()
+    if name in config["mcpServers"]:
+        raise ValueError(f"A server named {name!r} already exists.")
+    config["mcpServers"][name] = server
+    _write_json_atomic(path, config)
+
+
+def remove_mcp_server(name: str) -> None:
+    """Remove a URL server from ``MCP_CONFIG``.
+
+    Raises ``KeyError`` when there is none, and ``ValueError`` for a server that runs a command:
+    those are added by editing the file, so they are removed there too.
+    """
+    path, config = _mcp_config_file()
+    if "command" in config["mcpServers"][name]:
+        raise ValueError(f"{name!r} runs a command. Remove it by editing {path}.")
+    del config["mcpServers"][name]
+    _write_json_atomic(path, config)
+
+
+def mcp_slack_conflict() -> bool:
+    """A stdio server runs a command on this machine, so the Slack gateway must be off."""
+    slack = os.environ.get("SLACK_GATEWAY_ENABLED", "").strip().lower()
+    return slack not in ("false", "0", "no", "off") and any(
+        server["transport"] == "stdio" for server in mcp_servers()
+    )
+
+
 def mcp_enabled() -> bool:
-    """Whether the MCP client plugin is on (``MCP_ENABLED``, default false)."""
-    return settings.mcp_enabled
+    """Whether the MCP client plugin is on (``MCP_ENABLED``, default false).
+
+    ``scripts/start-system.ps1`` checks the Slack rule for the environment value only, so a value
+    switched on in the Settings window is checked here.
+    """
+    if not _flag("mcp_enabled"):
+        return False
+    return settings.mcp_enabled or not mcp_slack_conflict()
 
 
 @dataclass(frozen=True)
@@ -142,11 +244,11 @@ def normalize_provider(value: str) -> str:
 
 
 def setup_file_path() -> Path | None:
-    """Path of the saved setup file, or ``None`` when no data directory is configured."""
+    """Path of ``simxai.json``, or ``None`` when no data directory is configured."""
     data_dir = settings.simxai_data_dir.strip()
     if not data_dir:
         return None
-    return Path(data_dir) / "config" / _SETUP_FILE_NAME
+    return Path(data_dir) / _FILE_NAME
 
 
 def _explicit_settings_fields() -> set[str]:
@@ -180,47 +282,82 @@ def _environment_config() -> LLMConfig:
     )
 
 
-def _read_saved_config(path: Path) -> LLMConfig | None:
+def _read_json(path: Path) -> dict:
+    """The object in ``path``; empty when the file is missing or unreadable."""
     global _cache
     try:
         stat = path.stat()
     except FileNotFoundError:
-        _cache = None
-        return None
+        return {}
 
-    signature = (stat.st_mtime_ns, stat.st_size)
+    signature = (path, stat.st_mtime_ns, stat.st_size)
     with _cache_lock:
         if _cache is not None and _cache[0] == signature:
             return _cache[1]
 
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        config = LLMConfig(
+    except (OSError, ValueError) as exc:
+        logger.error("Ignoring unreadable settings file %s: %s", path, exc)
+        return {}
+    if not isinstance(data, dict):
+        return {}
+
+    with _cache_lock:
+        _cache = (signature, data)
+    return data
+
+
+def _saved_data() -> dict:
+    """The sections of ``simxai.json``, or of the older files while it does not exist."""
+    path = setup_file_path()
+    if path is None:
+        return {}
+    if path.exists():
+        return _read_json(path)
+    legacy = path.parent / "config"
+    return {section: _read_json(legacy / name) for section, name in _LEGACY_FILES.items()}
+
+
+def _save_section(section: str, value: dict) -> Path:
+    """Atomically replace one section of ``simxai.json`` and return the file's path."""
+    global _cache
+    path = setup_file_path()
+    if path is None:
+        raise RuntimeError("SIMXAI_DATA_DIR is not set, so the settings cannot be saved.")
+    _write_json_atomic(path, {**_saved_data(), section: value})
+    with _cache_lock:
+        _cache = None
+    return path
+
+
+def saved_config() -> LLMConfig | None:
+    """The config saved by the setup window, or ``None`` if none has been saved."""
+    data = _saved_data().get("llm")
+    if not data:
+        return None
+    try:
+        return LLMConfig(
             provider=normalize_provider(str(data["provider"])),
             base_url=str(data["base_url"]).strip().rstrip("/"),
             api_key=(str(data.get("api_key") or "").strip() or None),
             agent_model=str(data["agent_model"]).strip(),
         )
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        logger.error("Ignoring unreadable LLM setup file %s: %s", path, exc)
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        logger.error("Ignoring unreadable LLM settings in %s: %s", setup_file_path(), exc)
         return None
-
-    with _cache_lock:
-        _cache = (signature, config)
-    return config
-
-
-def saved_config() -> LLMConfig | None:
-    """The config saved by the setup window, or ``None`` if none has been saved."""
-    path = setup_file_path()
-    if path is None:
-        return None
-    return _read_saved_config(path)
 
 
 def llm_config() -> LLMConfig:
     """The effective LLM configuration. Call this per use, never cache the result."""
-    return saved_config() or _environment_config()
+    saved = saved_config()
+    if saved is None:
+        return _environment_config()
+    _note_override("llm_provider", saved.provider)
+    _note_override("llm_base_url", saved.base_url)
+    _note_override("llm_api_key", saved.api_key)
+    _note_override("agent_model", saved.agent_model)
+    return saved
 
 
 def config_source() -> str:
@@ -233,27 +370,20 @@ def config_source() -> str:
 
 
 def save_llm_config(config: LLMConfig) -> Path:
-    """Atomically write ``config`` to the setup file and return its path.
+    """Save ``config`` as the LLM connection and return the settings file's path.
 
     Raises ``RuntimeError`` when no data directory is configured.
     """
-    path = setup_file_path()
-    if path is None:
-        raise RuntimeError("SIMXAI_DATA_DIR is not set, so the LLM settings cannot be saved.")
-
-    payload = {
-        "provider": config.provider,
-        "base_url": config.base_url,
-        "api_key": config.api_key or "",
-        "agent_model": config.agent_model,
-        "saved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }
-    _write_json_atomic(path, payload)
-
-    global _cache
-    with _cache_lock:
-        _cache = None
-    return path
+    return _save_section(
+        "llm",
+        {
+            "provider": config.provider,
+            "base_url": config.base_url,
+            "api_key": config.api_key or "",
+            "agent_model": config.agent_model,
+            "saved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        },
+    )
 
 
 def _write_json_atomic(path: Path, payload: dict) -> None:
@@ -271,25 +401,10 @@ def _write_json_atomic(path: Path, payload: dict) -> None:
         raise
 
 
-def app_settings_path() -> Path | None:
-    """Path of the saved app settings, or ``None`` when no data directory is configured."""
-    path = setup_file_path()
-    return None if path is None else path.with_name(_APP_FILE_NAME)
-
-
 def saved_app_settings() -> dict:
     """The values changed in the Settings window; empty when nothing was saved."""
-    path = app_settings_path()
-    if path is None:
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError) as exc:
-        logger.error("Ignoring unreadable settings file %s: %s", path, exc)
-        return {}
-    return data if isinstance(data, dict) else {}
+    saved = _saved_data().get("settings")
+    return saved if isinstance(saved, dict) else {}
 
 
 def save_app_settings(changes: dict) -> None:
@@ -297,16 +412,14 @@ def save_app_settings(changes: dict) -> None:
 
     Raises ``RuntimeError`` when no data directory is configured.
     """
-    path = app_settings_path()
-    if path is None:
-        raise RuntimeError("SIMXAI_DATA_DIR is not set, so the settings cannot be saved.")
-    _write_json_atomic(path, {**saved_app_settings(), **changes})
+    _save_section("settings", {**saved_app_settings(), **changes})
 
 
 def llm_vision() -> bool:
     """Whether chat images are sent to the model (``LLM_VISION``, on unless set to false)."""
     saved = saved_app_settings().get("llm_vision")
     if isinstance(saved, bool):
+        _note_override("llm_vision", saved)
         return saved
     return settings.llm_vision is not False
 
@@ -315,5 +428,6 @@ def context_window() -> int:
     """The chat model's context window in tokens (``LLM_CONTEXT_WINDOW``)."""
     saved = saved_app_settings().get("llm_context_window")
     if isinstance(saved, int) and saved > 0:
+        _note_override("llm_context_window", saved)
         return saved
     return settings.llm_context_window

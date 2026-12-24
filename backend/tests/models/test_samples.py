@@ -4,7 +4,6 @@ import pickle
 import pandas as pd
 import pytest
 from sklearn.linear_model import LogisticRegression
-
 from src.config.settings import settings
 from src.models import loader, samples
 from src.models import metadata as meta_module

@@ -1,5 +1,4 @@
 import pytest
-
 from src.config.settings import Settings
 
 
@@ -22,7 +21,6 @@ def test_context_window_defaults_to_256k_when_unset_or_blank(monkeypatch):
 def test_the_health_route_reports_the_context_window(monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-
     from src.api.routes import health
     from src.config.settings import settings
 

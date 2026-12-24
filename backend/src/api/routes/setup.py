@@ -1,16 +1,18 @@
 """First-run setup: show and save the LLM connection used by the agent.
 
-- ``GET/POST /setup/preferences`` read and save the model options (``config/app.json``).
+- ``GET/POST /setup/preferences`` read and save the model options (``simxai.json``).
 - ``GET/POST /setup/features`` switch optional agent features; saving restarts the agent.
+- ``POST /setup/mcp`` and ``DELETE /setup/mcp/{name}`` add and remove URL-based MCP servers.
 - ``GET  /setup/status`` says whether an LLM connection is configured. It never returns the API key.
 - ``POST /setup/check`` probes unsaved settings and lists the server's models to choose from.
 - ``POST /setup/llm`` probes the endpoint and, when reachable, saves the settings to the data
-  volume (``SIMXAI_DATA_DIR/config/llm.json``). A blank ``api_key`` keeps the saved key only
+  volume (``SIMXAI_DATA_DIR/simxai.json``). A blank ``api_key`` keeps the saved key only
   while the address is unchanged, so the key is never sent to another server.
 
 The app has no authentication (see AGENTS.md), so these routes are as open as the rest of the API.
 """
 
+import asyncio
 import logging
 import shlex
 import subprocess
@@ -22,14 +24,19 @@ from pydantic import BaseModel, Field
 
 from src.config.runtime_config import (
     LLMConfig,
+    add_mcp_server,
     config_source,
     context_window,
     genui_enabled,
     genui_widgets_enabled,
     llm_config,
     llm_vision,
+    mcp_enabled,
+    mcp_servers,
+    mcp_slack_conflict,
     memory_enabled,
     normalize_provider,
+    remove_mcp_server,
     save_app_settings,
     save_llm_config,
     saved_config,
@@ -313,10 +320,18 @@ class Features(BaseModel):
     genui_widgets_enabled: bool
     memory_enabled: bool
     subagents_enabled: bool
+    # Optional: only sent when the user changes it, so the environment value is not pinned.
+    mcp_enabled: bool | None = None
+
+
+class McpServer(BaseModel):
+    name: str
+    transport: str
 
 
 class FeatureStatus(Features):
     automatic_restart: bool
+    mcp_servers: list[McpServer]
 
 
 def _features() -> FeatureStatus:
@@ -325,8 +340,74 @@ def _features() -> FeatureStatus:
         genui_widgets_enabled=genui_widgets_enabled(),
         memory_enabled=memory_enabled(),
         subagents_enabled=subagents_enabled(),
+        mcp_enabled=mcp_enabled(),
+        mcp_servers=mcp_servers(),
         automatic_restart=bool(settings.simxai_agent_restart_cmd.strip()),
     )
+
+
+class McpServerRequest(BaseModel):
+    """A server reached by URL. A server that runs a command is added by editing the file."""
+
+    name: str = Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
+    url: str
+    token: str = ""
+
+
+async def _count_mcp_tools(name: str, server: dict) -> int:
+    """Connect once, so a wrong address is reported before it is saved."""
+    try:
+        from src.mcp_client.plugin import list_mcp_tools
+
+        tools = await list_mcp_tools({"mcpServers": {name: server}}, settings.mcp_connect_timeout_s)
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=501, detail="MCP support is not installed in this app."
+        ) from exc
+    except Exception as exc:  # noqa: BLE001 - every failure means "cannot use this server"
+        logger.info("MCP server %s is not usable: %s", name, type(exc).__name__)
+        raise HTTPException(
+            status_code=422,
+            detail="Could not connect to this MCP server. Check the address and the token.",
+        ) from exc
+    return len(tools)
+
+
+@router.post("/mcp", response_model=FeatureStatus)
+async def add_mcp(request: McpServerRequest) -> FeatureStatus:
+    url = request.url.strip()
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise HTTPException(status_code=422, detail="URL must start with http:// or https://.")
+    server: dict = {"url": url}
+    if request.token.strip():
+        server["headers"] = {"Authorization": f"Bearer {request.token.strip()}"}
+    if not await _count_mcp_tools(request.name, server):
+        raise HTTPException(status_code=422, detail="This MCP server offers no tools.")
+    try:
+        add_mcp_server(request.name, server)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (RuntimeError, OSError) as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    if mcp_enabled():
+        await asyncio.to_thread(_restart_agent)
+    return _features()
+
+
+@router.delete("/mcp/{name}", response_model=FeatureStatus)
+def delete_mcp(name: str) -> FeatureStatus:
+    try:
+        remove_mcp_server(name)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="No such MCP server.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (RuntimeError, OSError) as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    if mcp_enabled():
+        _restart_agent()
+    return _features()
 
 
 def _restart_agent() -> None:
@@ -352,8 +433,14 @@ def get_features() -> FeatureStatus:
 
 @router.post("/features", response_model=FeatureStatus)
 def save_features(request: Features) -> FeatureStatus:
+    if request.mcp_enabled and not settings.mcp_enabled and mcp_slack_conflict():
+        raise HTTPException(
+            status_code=422,
+            detail="MCP servers that run a command cannot be used with the Slack gateway. "
+            "Set SLACK_GATEWAY_ENABLED=false first.",
+        )
     try:
-        save_app_settings(request.model_dump())
+        save_app_settings(request.model_dump(exclude_none=True))
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     _restart_agent()
