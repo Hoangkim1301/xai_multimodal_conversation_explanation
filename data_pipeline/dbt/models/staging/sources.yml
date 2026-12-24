@@ -1,0 +1,15 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    meta:
+      # DuckDB reads the lake files directly. Snowflake uses tables in schema RAW instead.
+      external_location: >
+        read_parquet('{{ env_var("LAKE_URI") }}/raw/{name}/*/*.parquet', hive_partitioning = true)
+    tables:
+      - name: telemetry
+      - name: errors
+      - name: maintenance
+      - name: failures
+      - name: machine_logs
+      - name: machines

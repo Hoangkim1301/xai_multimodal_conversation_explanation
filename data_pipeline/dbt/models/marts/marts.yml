@@ -1,0 +1,50 @@
+version: 2
+models:
+  - name: dim_machine
+    description: One row per machine version (slowly changing dimension, type 2).
+    columns:
+      - name: machine_key
+        tests: [unique, not_null]
+      - name: production_line
+        description: Simulated attribute, A to D.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [A, B, C, D]
+  - name: dim_date
+    description: Calendar days.
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+  - name: fact_telemetry
+    description: Hourly sensor readings, deduplicated.
+    columns:
+      - name: machine_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_machine')
+                field: machine_key
+  - name: fact_error
+    description: Non-fatal error events.
+  - name: fact_maintenance
+    description: Component replacements.
+  - name: fact_failure
+    description: Component failures.
+  - name: agg_machine_daily
+    description: Daily summary per machine, meant for dashboards and self-service reports.
+    columns:
+      - name: avg_vibration
+        description: Mean of the hourly vibration readings of that day.
+      - name: failure_count
+        description: Component failures recorded on that day.
+  - name: ml_features
+    description: Model input every 3 hours, with the 24 hour failure label.
+    columns:
+      - name: failure_next_24h
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

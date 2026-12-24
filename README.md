@@ -23,6 +23,12 @@ runs it, and answers from its output.
 
 </div>
 
+## Data Engineering use case
+
+[`data_pipeline/`](data_pipeline/README.md) is an ELT pipeline for a simulated factory: MySQL to a
+Parquet lake, dbt star schema with tests, daily Airflow run, failure prediction and a dashboard.
+The agent then explains why a machine is flagged.
+
 ## Why
 
 Explanation libraries answer precise questions, but only for people who know which method to call
