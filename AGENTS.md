@@ -173,6 +173,7 @@ SIMXAI source: https://anonymous.4open.science/r/SimXAI-CB30/ · SHAP, LIME, Ali
 
 ## Cross-cutting gotchas
 
+- `data_pipeline/` is a standalone ELT demo (MySQL, dbt-duckdb, Airflow) with its own venv and compose project. It imports nothing from `backend/`; the agent only receives its model files by upload. Its pickle needs the same scikit-learn version as the backend. See `data_pipeline/README.md`.
 - `slack_gateway/` is an optional Slack transport (`python -m slack_gateway`, see its README).
   `scripts/start-system.ps1` starts it unless `SLACK_GATEWAY_ENABLED=false` in `.env`;
   `deploy/compose.yaml` runs it as the `slack-gateway` service only with `COMPOSE_PROFILES=slack`

@@ -1,0 +1,9 @@
+# SCD type 2: a new version whenever updated_at moves forward.
+snapshots:
+  - name: snap_machines
+    relation: ref('stg_machines')
+    config:
+      schema: snapshots
+      unique_key: machine_id
+      strategy: timestamp
+      updated_at: updated_at

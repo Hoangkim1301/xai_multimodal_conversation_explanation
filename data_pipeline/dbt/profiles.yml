@@ -1,0 +1,28 @@
+factory:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:            # DuckDB, free and local. Lake in a folder.
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH') }}"
+      threads: 4
+    minio:          # DuckDB reading the lake from MinIO or AWS S3.
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH') }}"
+      threads: 4
+      extensions: [httpfs]
+      settings:
+        s3_endpoint: "{{ env_var('S3_ENDPOINT', 's3.amazonaws.com') }}"
+        s3_access_key_id: "{{ env_var('S3_ACCESS_KEY', '') }}"
+        s3_secret_access_key: "{{ env_var('S3_SECRET_KEY', '') }}"
+        s3_use_ssl: "{{ env_var('S3_USE_SSL', 'true') }}"
+        s3_url_style: path
+    snowflake:      # Optional cloud target. NOT TESTED, see snowflake/README.md.
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: FACTORY_TRANSFORMER
+      warehouse: FACTORY_WH
+      database: FACTORY
+      schema: ANALYTICS
+      threads: 4
