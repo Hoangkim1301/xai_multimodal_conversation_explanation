@@ -4,7 +4,7 @@ import duckdb
 import pandas as pd
 import pytest
 
-from factory_pipeline import cli, config, simulate
+from factory_pipeline import cli, config, insights, simulate
 from factory_pipeline.features import FEATURES
 from tests import fixture_lake
 
@@ -77,3 +77,18 @@ def test_simulated_arrivals_are_deterministic():
     pd.testing.assert_frame_equal(first, simulate.add_arrival(events, seed=1))
     assert len(first) > len(events)  # some rows are sent twice
     assert (first["ingested_at"] > first["event_time"]).all()
+
+
+def test_agent_queries_hide_what_happened_after_as_of(warehouse):
+    uri, path = warehouse
+    fixture_lake.build(uri, days=4)
+    cli.dbt("build")
+
+    history = insights.get_machine_history(1, days=30, as_of="2015-01-02", warehouse=path)
+    assert {event["kind"] for event in history["events"]} == {"error", "maintenance", "failure"}
+    assert max(event["event_time"] for event in history["events"]) < "2015-01-03"
+
+    row = insights.get_model_input(1, as_of="2015-01-03", warehouse=path)
+    assert list(row["instance"]) == FEATURES
+    assert row["feature_time"] <= "2015-01-03 23:59"
+    assert row["stored_prediction"] is None

@@ -83,3 +83,30 @@ Open in the agent: upload `data/model/factory_failure_model.pkl` with `metadata.
 - About 880,000 rows: this is not big data.
 - Features at a point in time use readings that may have arrived later (about 1% arrive late).
 - The Snowflake target is written but not tested, see `snowflake/`.
+
+## Ask the warehouse from an AI agent (MCP)
+
+`factory_pipeline/mcp_server.py` offers four read-only tools: `list_at_risk_machines`,
+`get_machine_history`, `get_sensor_trend` and `get_model_input`. The queries are fixed, so an
+agent chooses values and never writes SQL.
+
+```bash
+pip install -r requirements-mcp.txt
+```
+
+Point any MCP client at it. For SIMXAI, set `MCP_ENABLED=true` and `MCP_CONFIG` to the absolute
+path of a file like this (with the Slack gateway off), then upload the factory model:
+
+```json
+{"mcpServers": {"factory": {
+  "command": "<absolute path>/data_pipeline/.venv/Scripts/python.exe",
+  "args": ["-m", "factory_pipeline.mcp_server"],
+  "env": {"PYTHONPATH": "<absolute path>/data_pipeline"}
+}}}
+```
+
+Ask: "Which machines are at risk today?" and then "Why is the first one flagged?"
+
+Limits: tool results are sent to the LLM server; the agent copies the model input row from one
+tool to the next, so check it in the tool trace; its wording of an explanation can overstate what
+the numbers show.
