@@ -64,6 +64,15 @@ Tests (no database or download needed): `python -m pytest tests`.
 | Features look back only, the label looks forward only | no leakage, checked by a test |
 | Time based train/test split | a random split would mix past and future |
 | Upsert predictions by machine, time, model version | reruns do not duplicate |
+| Alert outbox, broker confirms, ack only after the insert | an alert is not lost, and a redelivery is a no-op |
+
+## Alerts through RabbitMQ
+
+Scoring stores each flagged machine in an outbox together with its prediction. The DAG task
+`publish_alerts` sends what is unsent, and the `alert-consumer` service records it in MySQL.
+`docker compose --profile airflow up -d --build` starts all of it. Without `RABBITMQ_URL`
+nothing is sent and the alerts stay in the outbox. Design, checks and limits:
+`docs/rabbitmq-plan.md`.
 
 ## Model
 
@@ -74,6 +83,25 @@ regularly. Real machine data will not behave like this.
 
 Open in the agent: upload `data/model/factory_failure_model.pkl` with `metadata.json`, then
 `training.csv`. `example_instances.json` has machines to ask about.
+
+## Factory dashboard in SIMXAI
+
+A web page over the exported files:
+
+| Tab | Shows |
+|---|---|
+| Overview | key figures, one tile per machine by production line, failures per month, alerts received |
+| Machines | risk table; per machine the four sensors with errors, maintenance and failures marked |
+| Maintenance | replacements after a failure or not, failures by component and age, error codes |
+| Data pipeline | rows arrived, rejected, duplicated, late and loaded; dbt test results |
+| Model | recall, precision, outcomes per week and feature importance on data not trained on |
+
+"Ask why" opens a chat with the machine's input row. The last two tabs read
+`pipeline_report.json`, which `export` writes; `run-day` and the Airflow DAG export at the end.
+
+1. `python -m factory_pipeline.cli dbt build`, then `... export` (the page shows the files).
+2. In the repo-root `.env` set `FACTORY_ENABLED=true`, and `pip install -e "backend[factory]"`.
+3. Start SIMXAI with `scripts/start-system.ps1`, then upload the factory model for "Ask why".
 
 ## Limits
 
@@ -110,3 +138,8 @@ Ask: "Which machines are at risk today?" and then "Why is the first one flagged?
 Limits: tool results are sent to the LLM server; the agent copies the model input row from one
 tool to the next, so check it in the tool trace; its wording of an explanation can overstate what
 the numbers show.
+
+## Related
+
+- `docs/rabbitmq-plan.md` — alerts through RabbitMQ.
+- `docs/powerbi.md` — dashboard notes.

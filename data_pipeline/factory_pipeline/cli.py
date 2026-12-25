@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from datetime import date, datetime, timedelta
@@ -22,6 +23,11 @@ def dbt(*args: str) -> None:
     folder = str(config.ROOT / "dbt")
     command = [str(executable), *args, "--project-dir", folder, "--profiles-dir", folder]
     subprocess.run(command, check=True, env=env)
+    if args[0] in ("build", "test"):
+        # Kept with the data of this run: `dbt/target` is shared, also with the test suite.
+        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        results = Path(folder) / "target" / "run_results.json"
+        shutil.copyfile(results, config.DATA_DIR / "dbt_run_results.json")
 
 
 def parse_day(text: str) -> date:
@@ -40,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
         sub.add_argument("--to", dest="last", type=parse_day)
     build = commands.add_parser("dbt", help="Run any dbt command, e.g. `dbt build`.")
     build.add_argument("args", nargs=argparse.REMAINDER)
-    for name in ("train", "dashboard", "export"):
+    for name in ("train", "dashboard", "export", "publish-alerts"):
         commands.add_parser(name)
     change = commands.add_parser("change-machine", help="Create a new SCD2 version.")
     change.add_argument("machine_id", type=int)
@@ -77,6 +83,10 @@ def main(argv: list[str] | None = None) -> None:
         from factory_pipeline.export import export
 
         export()
+    elif args.command == "publish-alerts":
+        from factory_pipeline.outbox import publish_pending
+
+        publish_pending()
     elif args.command == "dashboard":
         from factory_pipeline.dashboard import build as build_dashboard
 
@@ -100,6 +110,12 @@ def main(argv: list[str] | None = None) -> None:
             from factory_pipeline.score import score
 
             print(score(args.date), "rows scored")
+            from factory_pipeline.export import export
+
+            export()
+            from factory_pipeline.outbox import publish_pending
+
+            publish_pending()
     elif args.command == "all":
         first_run()
 

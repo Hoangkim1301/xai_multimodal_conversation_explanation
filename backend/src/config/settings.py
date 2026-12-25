@@ -133,6 +133,10 @@ class Settings(BaseSettings):
     harden_summarize_tokens: int = Field(default=60000, ge=1)
     # Newest messages kept verbatim when summarizing.
     harden_summarize_keep: int = Field(default=20, ge=1)
+    # Factory dashboard plugin: read-only web views of the data_pipeline Parquet export.
+    # Off: src.factory is never imported. Blank directory: data_pipeline/data/export.
+    factory_enabled: bool = False
+    factory_data_dir: str = ""
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.

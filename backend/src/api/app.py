@@ -79,6 +79,11 @@ def create_app() -> FastAPI:
     app.include_router(title_router, tags=["title"])
     app.include_router(setup_router)
     _mount_plugin_routes(app)
+    # A web-only plugin: the agent does not load it, so it is mounted here.
+    if settings.factory_enabled:
+        from src.factory.api import router as factory_router
+
+        app.include_router(factory_router)
 
     return app
 

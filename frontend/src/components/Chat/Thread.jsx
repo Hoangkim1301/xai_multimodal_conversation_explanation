@@ -56,7 +56,7 @@ function RunError() {
 function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex flex-col items-end py-2">
-      <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-blue-600 px-4 py-2 text-sm text-white">
+      <div className="max-w-[80%] whitespace-pre-wrap wrap-anywhere rounded-2xl bg-blue-600 px-4 py-2 text-sm text-white">
         <MessagePrimitive.Parts>
           {({ part }) => {
             if (part.type === "text") return part.text;

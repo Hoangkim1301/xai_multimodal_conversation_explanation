@@ -10,3 +10,4 @@ numpy==2.5.5
 plotly==7.3.0
 pytest==9.2.0
 joblib==1.6.0
+pika==1.5.2

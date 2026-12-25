@@ -33,9 +33,9 @@ if (Test-Path $dotenvPath) {
     foreach ($line in Get-Content $dotenvPath) {
         if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
             $name = $Matches["name"]
-            # RAG_*, CODING_*, GENUI_*, SKILLS_*, SUBAGENTS_*, MEMORY_*, MCP_* and GUARD_TIER_MODE settings are
+            # RAG_*, CODING_*, GENUI_*, SKILLS_*, SUBAGENTS_*, MEMORY_*, MCP_*, FACTORY_* and GUARD_TIER_MODE settings are
             # read from .env too; the shell still wins.
-            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "SKILLS_*" -and $name -notlike "SUBAGENTS_*" -and $name -notlike "MEMORY_*" -and $name -notlike "MCP_*" -and $name -ne "GUARD_TIER_MODE") -or $processEnvironment.Contains($name)) {
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "SKILLS_*" -and $name -notlike "SUBAGENTS_*" -and $name -notlike "MEMORY_*" -and $name -notlike "MCP_*" -and $name -notlike "FACTORY_*" -and $name -ne "GUARD_TIER_MODE") -or $processEnvironment.Contains($name)) {
                 continue
             }
 

@@ -394,6 +394,14 @@ The Models settings tab supports optional CSV training-data upload:
 - 0.14 composer API: there is no `composer().removeAttachment(id)` and no `getAttachmentByIndex`. The composer holds one draft, so `aui.composer().clearAttachments()` is the way to drop it. That call runs the adapter's `remove()`, which cancels an unsent job.
 - Job state is browser-side in `components/Rag/ragJobs.js` (polls `GET /rag/jobs/{id}`; a reload drops the list, not the server jobs). `search_documents` results are plain text; `parseSearchResult.js` is the only parser.
 
+## Factory dashboard (`components/Factory/`, optional plugin)
+
+- A page next to the chat over the `data_pipeline` export, not a chat tool. `App.jsx` calls `checkFactoryAvailable()` (`GET /api/factory/status`, 404 means off) and then imports `components/Factory/index.js`; never import that folder statically. The chat stays mounted (hidden) while the page is shown.
+- Numbers for filtered tabs come from `/api/factory/overview` and `/maintenance` (`line`, `days`; computed in `backend/src/factory/data.py`, not in the browser). The Data pipeline and Model tabs read `/pipeline`, the `pipeline_report.json` written by `data_pipeline/factory_pipeline/report.py`.
+- Column charts, tables and the pipeline steps are assistant-ui vocabulary nodes (`Chart`, `Table`, `Steps`) drawn by `Vocab.jsx` with `renderGenerativeUI`; no model is involved. Custom on purpose: `MachineTable` (the vocabulary `Table` and the Data table element take values only, no buttons), the sensor charts (event marks), bar lists, donut and floor map. Element `flow-graph` nodes hold a label only.
+- The Overview "Alerts received" panel reads `/api/factory/alerts`: two status files written by the pipeline's RabbitMQ publisher and consumer (`data_pipeline/docs/rabbitmq-plan.md`). The consumer counts as running when its file is under a minute old.
+- "Ask why" opens a new chat and appends a message that carries the machine's input row (`question.js`), so it needs the factory model uploaded (matched by name) but no MCP.
+
 ## Per-message model name
 
 The "LLM: ..." line comes from the message itself (`additional_kwargs.llm_model`, set in

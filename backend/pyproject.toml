@@ -51,6 +51,11 @@ xai = [
     "preshed<3.0.14",
 ]
 
+factory = [
+    # Factory dashboard (FACTORY_ENABLED): reads the data_pipeline Parquet export.
+    "pandas>=2.0",
+    "pyarrow>=15",
+]
 mcp = [
     # MCP client plugin (MCP_ENABLED, docs/adr/0012): langchain.mcp.MCPAdapter is beta in 1.7.
     "langchain>=1.7,<2",

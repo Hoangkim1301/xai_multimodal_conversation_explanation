@@ -1,10 +1,12 @@
 """End to end on the invented lake: dbt build, then check the things that matter."""
 
+import json
+
 import duckdb
 import pandas as pd
 import pytest
 
-from factory_pipeline import cli, config, insights, simulate
+from factory_pipeline import cli, config, insights, report, simulate
 from factory_pipeline.features import FEATURES
 from tests import fixture_lake
 
@@ -15,6 +17,9 @@ def warehouse(tmp_path, monkeypatch):
     path = tmp_path / "warehouse.duckdb"
     monkeypatch.setattr(config, "LAKE_URI", uri)
     monkeypatch.setattr(config, "WAREHOUSE_PATH", path)
+    # The dbt test results and the model of the real project must not leak into a test.
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "MODEL_DIR", tmp_path / "model")
     monkeypatch.setenv("LAKE_URI", uri)
     monkeypatch.setenv("DUCKDB_PATH", path.as_posix())
     monkeypatch.setenv("DBT_TARGET", "dev")
@@ -34,6 +39,29 @@ def test_duplicates_and_broken_rows_are_handled(warehouse):
     rejected = query(path, "select count(*) as n from main_staging.stg_rejected_telemetry")
     assert facts["n"][0] == 4 * 24 * 2
     assert rejected["n"][0] == 1
+
+
+def test_report_counts_what_happened_to_the_rows(warehouse, tmp_path):
+    uri, path = warehouse
+    fixture_lake.build(uri, days=4)
+    cli.dbt("build")
+    with duckdb.connect(str(path)) as con:  # scoring creates this table; there is no model here
+        con.execute("create schema ml")
+        con.execute("create table ml.fact_prediction (machine_id integer)")
+
+    body = json.loads(report.build_report(tmp_path / "report.json").read_text(encoding="utf-8"))
+
+    telemetry = body["sources"][0]
+    assert telemetry == {
+        "table": "telemetry",
+        "arrived": 4 * 24 * 2 + 2,
+        "rejected": 1,
+        "duplicates": 1,
+        "late": 0,
+        "loaded": 4 * 24 * 2,
+    }
+    assert body["checks"] and {check["status"] for check in body["checks"]} == {"pass"}
+    assert body["model"] is None
 
 
 def test_later_data_does_not_change_past_features(warehouse):

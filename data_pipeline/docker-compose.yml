@@ -26,6 +26,22 @@ services:
     ports: ["127.0.0.1:19200:9000", "127.0.0.1:19201:9001"]
     volumes: [minio_data:/data]
 
+  rabbitmq:
+    image: rabbitmq:4-management
+    profiles: [events, airflow]
+    # A fixed node name: RabbitMQ stores its data under it, so a new container keeps the queues.
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-factory}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-factory-local}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
   airflow:
     build:
       context: .
@@ -41,6 +57,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:-factory}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-factory-local}
       PIPELINE_DATA_DIR: /opt/pipeline/data
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-factory}:${RABBITMQ_PASSWORD:-factory-local}@rabbitmq:5672/
     ports: ["127.0.0.1:18780:8080"]
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
@@ -52,6 +69,35 @@ services:
       mysql:
         condition: service_healthy
 
+  # Runs beside Airflow, not as a task of it: it listens all the time. It uses the Airflow image,
+  # so build that first: `docker compose --profile airflow build airflow`.
+  alert-consumer:
+    image: factory-pipeline-airflow:local
+    pull_policy: never
+    profiles: [events, airflow]
+    entrypoint: ["/opt/pipeline/venv/bin/python", "-m", "factory_pipeline.consumer"]
+    working_dir: /opt/pipeline
+    init: true
+    restart: unless-stopped
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-factory}
+      MYSQL_USER: ${MYSQL_USER:-factory}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-factory-local}
+      PIPELINE_DATA_DIR: /opt/pipeline/data
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-factory}:${RABBITMQ_PASSWORD:-factory-local}@rabbitmq:5672/
+    volumes:
+      - ./factory_pipeline:/opt/pipeline/factory_pipeline:ro
+      - ./data:/opt/pipeline/data
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   mysql_data:
   minio_data:
+  rabbitmq_data:

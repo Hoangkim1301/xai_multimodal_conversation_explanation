@@ -280,6 +280,14 @@ export async function checkRagAvailable(signal) {
   return (response.headers.get("content-type") ?? "").includes("application/json");
 }
 
+/** True when the backend mounts the factory dashboard routes (FACTORY_ENABLED). */
+export async function checkFactoryAvailable(signal) {
+  const response = await fetch(`${API_BASE}/factory/status`, { signal });
+  return (
+    response.ok && (response.headers.get("content-type") ?? "").includes("application/json")
+  );
+}
+
 async function ragRequest(path, init = {}) {
   const response = await fetch(`${API_BASE}${path}`, init);
   if (response.status === 204) return null;

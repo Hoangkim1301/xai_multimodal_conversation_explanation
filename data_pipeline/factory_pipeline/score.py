@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 import duckdb
 import joblib
 
-from factory_pipeline import config
+from factory_pipeline import config, outbox
 from factory_pipeline.features import FEATURES
 
 
@@ -40,5 +40,9 @@ def score(first: date, last: date | None = None) -> int:
         result["failure_probability"] = model.predict_proba(rows[FEATURES])[:, failure]
         result["scored_at"] = datetime.now()
         con.register("result", result)
+        # One transaction: a stored failure prediction always has its alert in the outbox.
+        con.begin()
         con.execute("insert or replace into ml.fact_prediction select * from result")
+        outbox.enqueue(con, result)
+        con.commit()
     return len(result)

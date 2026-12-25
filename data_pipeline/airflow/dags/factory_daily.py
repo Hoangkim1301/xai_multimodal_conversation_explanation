@@ -1,4 +1,5 @@
-"""One run per simulated day: arrive, extract, transform and test, score, publish.
+"""One run per simulated day: arrive, extract, transform and test, score, publish, send
+alerts.
 
 Every task can run again for the same day and gives the same result.
 """
@@ -31,4 +32,7 @@ with DAG(
         bash_command=CLI + " export && venv/bin/python -m factory_pipeline.cli dashboard",
     )
 
-    arrive >> extract >> transform >> score >> publish
+    # After publish: a broker that is down turns this task red, but the dashboard is up to date.
+    alerts = BashOperator(task_id="publish_alerts", bash_command=CLI + " publish-alerts")
+
+    arrive >> extract >> transform >> score >> publish >> alerts

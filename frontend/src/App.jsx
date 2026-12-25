@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { AssistantRuntimeProvider, AuiConfig, Tools } from "@assistant-ui/react";
-import { Blocks, Boxes, FileText, Plug, SlidersHorizontal } from "lucide-react";
+import { Blocks, Boxes, Factory, FileText, Plug, SlidersHorizontal } from "lucide-react";
 import Thread from "./components/Chat/Thread";
 import ConversationList from "./components/Chat/ConversationList";
 import ChatImageComposer from "./components/Instance/ChatImageComposer";
@@ -15,7 +15,7 @@ import { useClusterLlm } from "./hooks/useClusterLlm";
 import { useModels } from "./hooks/useModels";
 import { toolkit, withRagTool } from "./toolkit";
 import { useXAIRuntime } from "./hooks/useLangGraphRuntime";
-import { checkRagAvailable, supportsThinkingToggle } from "./services/api";
+import { checkFactoryAvailable, checkRagAvailable, supportsThinkingToggle } from "./services/api";
 import { onLlmSetupSaved, getPreferences, savePreferences } from "./services/setupApi";
 import { welcomeSuggestions } from "./utils/welcome";
 
@@ -55,6 +55,26 @@ export default function App() {
       );
     };
   }, [ragModule]);
+
+  // Factory dashboard: a separate chunk, loaded only when the backend mounts the factory routes.
+  const [factoryModule, setFactoryModule] = useState(null);
+  const [view, setView] = useState("chat");
+  useEffect(() => {
+    const controller = new AbortController();
+    checkFactoryAvailable(controller.signal)
+      .then((enabled) => (enabled ? import("./components/Factory/index.js") : null))
+      .then((loaded) => {
+        if (!controller.signal.aborted) setFactoryModule(loaded);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  async function askAboutMachine(question) {
+    setView("chat");
+    await runtime.threads.switchToNewThread();
+    runtime.thread.append(question);
+  }
 
   const cluster = useClusterLlm();
   const llmBusy = cluster.loading;
@@ -183,7 +203,26 @@ export default function App() {
           </div>
 
           {/* Conversation list (includes "New Chat" button) */}
-          <div className={`flex-1 overflow-y-auto ${needsSetup ? "opacity-50" : ""}`} inert={locked}>
+          {factoryModule && (
+            <nav className="border-b border-border/50 p-3">
+              <button
+                type="button"
+                aria-pressed={view === "factory"}
+                onClick={() => setView(view === "factory" ? "chat" : "factory")}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted aria-pressed:bg-blue-50 aria-pressed:text-blue-700 dark:aria-pressed:bg-blue-950/40 dark:aria-pressed:text-blue-300"
+              >
+                <Factory className="size-4" aria-hidden="true" />
+                Factory dashboard
+              </button>
+            </nav>
+          )}
+
+          {/* Any click in the conversation list goes back to the chat. */}
+          <div
+            className={`flex-1 overflow-y-auto ${needsSetup ? "opacity-50" : ""}`}
+            inert={locked}
+            onClick={() => setView("chat")}
+          >
             <ConversationList />
           </div>
 
@@ -205,9 +244,16 @@ export default function App() {
         {/* ── Main Chat Area ── */}
         <main
           className="relative flex min-w-0 flex-1 flex-col"
-          onClick={needsSetup ? () => openSettings("connection") : undefined}
+          onClick={needsSetup && view === "chat" ? () => openSettings("connection") : undefined}
         >
-          {needsSetup && (
+          {factoryModule && view === "factory" && (
+            <factoryModule.FactoryDashboard
+              models={models}
+              canAsk={!needsSetup && !llmBusy}
+              onAsk={askAboutMachine}
+            />
+          )}
+          {needsSetup && view === "chat" && (
             <div
               role="status"
               className="flex items-center justify-center gap-3 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground"
@@ -218,7 +264,7 @@ export default function App() {
               </button>
             </div>
           )}
-          <div className="relative min-h-0 flex-1" inert={locked}>
+          <div className={view === "chat" ? "relative min-h-0 flex-1" : "hidden"} inert={locked}>
             {llmBusy && (
               <div
                 role="status"
