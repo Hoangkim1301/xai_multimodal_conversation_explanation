@@ -1,4 +1,4 @@
--- Run once as ACCOUNTADMIN. NOT TESTED against a real account.
+-- Run once as ACCOUNTADMIN. Run on a trial account.
 create warehouse if not exists factory_wh warehouse_size = 'XSMALL'
     auto_suspend = 60 auto_resume = true initially_suspended = true;
 create database if not exists factory;

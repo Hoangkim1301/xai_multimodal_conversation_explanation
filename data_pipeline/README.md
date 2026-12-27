@@ -110,7 +110,7 @@ A web page over the exported files:
 - Arrival times, late rows, duplicates, broken rows, production lines and JSON logs are simulated.
 - About 880,000 rows: this is not big data.
 - Features at a point in time use readings that may have arrived later (about 1% arrive late).
-- The Snowflake target is written but not tested, see `snowflake/`.
+- The Snowflake target was run once on a trial account, see `snowflake/`.
 
 ## Ask the warehouse from an AI agent (MCP)
 

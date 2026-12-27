@@ -26,3 +26,17 @@ factory:
       database: FACTORY
       schema: ANALYTICS
       threads: 4
+    snowflake_trial: # Same target with password auth — the short path for a trial account.
+      # Key-pair auth (target above) needs openssl and a fingerprint in Snowflake;
+      # password auth needs neither, so a 30-day trial only has to create a user
+      # with a password. Everything else (role, warehouse, database, schema) is
+      # overrideable so the same profile works against a differently named trial.
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'FACTORY_TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'FACTORY_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'FACTORY') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'ANALYTICS') }}"
+      threads: 4
