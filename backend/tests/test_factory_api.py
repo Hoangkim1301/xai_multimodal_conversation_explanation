@@ -7,7 +7,6 @@ import pandas as pd
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from src.config.settings import settings
 from src.factory.api import router
 
@@ -159,4 +158,3 @@ def test_alerts_report_the_consumer_and_what_is_waiting(client, export):
         assert body["consumer_alive"] is alive
         assert body["queue"] == {"waiting": 2, "dead": 1}
         assert body["alerts"] == [{"machine_id": 2}]
-

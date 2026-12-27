@@ -199,8 +199,14 @@ def machine_history(machine_id: int, days: int = DEFAULT_DAYS) -> list[dict[str,
     if days:
         rows = rows.tail(days)
     columns = [
-        "date_day", "avg_volt", "avg_rotate", "avg_pressure", "avg_vibration",
-        "error_count", "maintenance_count", "failure_count",
+        "date_day",
+        "avg_volt",
+        "avg_rotate",
+        "avg_pressure",
+        "avg_vibration",
+        "error_count",
+        "maintenance_count",
+        "failure_count",
     ]
     rows = rows[columns].round(1)
     rows["date_day"] = rows["date_day"].astype(str)
