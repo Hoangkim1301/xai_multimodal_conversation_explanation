@@ -147,9 +147,9 @@ export default function App() {
   const settingsTabs = [
     {
       id: "connection",
-      label: "Connection",
+      label: "Connections",
       icon: Plug,
-      heading: needsSetup ? "Connect a language model" : "Connection",
+      heading: needsSetup ? "Connect a language model" : "Connections",
       content: <ConnectionPanel cluster={cluster} onClose={closeSettings} />,
     },
     { id: "models", label: "Models", icon: Boxes, disabled: needsSetup, content: <ModelsPanel /> },

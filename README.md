@@ -96,8 +96,8 @@ This adds a Postgres store and a **Documents** tab. Switch document search off a
 `bge-m3`), on another server, or none. It must give 1024 dimensions. Without one, documents are
 searched by keyword only. Delete the documents before changing to a different embedding model.
 
-**MCP tools, optional.** In **Settings > Features**, add a server by its URL and switch MCP tools
-on. For a server on the same machine, use `host.docker.internal` instead of `localhost`.
+**MCP servers, optional.** In **Settings > Connections**, add a server by its URL and switch MCP
+servers on. For a server on the same machine, use `host.docker.internal` instead of `localhost`.
 
 To try it without a model of your own, click **Load sample models**: it adds a Palmer penguins
 classifier and a BANKING77 text classifier. The agent still needs your LLM connection to answer.

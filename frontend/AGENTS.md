@@ -270,7 +270,7 @@ The Models settings tab supports optional CSV training-data upload:
   backend is still starting.
 - While not configured, `App.jsx` shows the app locked: chat area and conversation list are
   `inert` (React 18 needs `inert=""`, not a boolean), `ModelPicker` is hidden, and the settings
-  window starts open on its Connection tab. It can be closed; a click on the locked chat area or
+  window starts open on its Connections tab. It can be closed; a click on the locked chat area or
   the sidebar's "Set up LLM" button reopens it. The app is mounted before setup, so anything read
   once from the configured model must also refetch on `onLlmSetupSaved`.
 - The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
@@ -279,16 +279,16 @@ The Models settings tab supports optional CSV training-data upload:
   (localStorage `simxai.llmModel`) and `withThreadContext()` sends it as `llm_model` on every run, so it can
   change mid-chat; the backend reads `XAIContext.llm_model` in `TurnContext`. Until the user picks one the key is
   left out and the backend's configured model runs. Title generation and tool-side LLM calls still use the
-  configured model, and the cluster `LlmSwitcher` (Connection tab) is a separate GPU switch that stays.
+  configured model, and the cluster `LlmSwitcher` (Connections tab) is a separate GPU switch that stays.
 - All settings live in one window, `Settings/SettingsDialog.jsx`, opened by the only sidebar
-  button. Tabs are listed in `App.jsx` (`settingsTabs`): Connection, Models, Features, Documents (RAG on
+  button. Tabs are listed in `App.jsx` (`settingsTabs`): Connections, Models, Features, Documents (RAG on
   only), General. Add new settings there, not as new sidebar buttons. Models and Documents are
   disabled until configured. Enabled tabs use `forceMount`, because Radix unmounts hidden
   content and a half-filled upload form would be lost. Tabs come from the registry
   (`components/ui/tabs.tsx`, vertical). The kit's Dialog and Switch exist for Base UI only, so the
   dialog uses the `radix-ui` primitive directly and `components/ui/switch.tsx` is our Radix port.
   A setting with one control goes in a `Settings/SettingRow.jsx`.
-  `Settings/ModelOptions.jsx` (Connection tab) saves each control on change through
+  `Settings/ModelOptions.jsx` (Connections tab) saves each control on change through
   `savePreferences()`, which also drops the cached `/api/health` answer.
 - The Models tab (`Settings/ModelsPanel.jsx`) shows the list and, behind "Add model", the upload
   form; both stay mounted. The list has a select box (bulk actions, only on rows the filter shows)

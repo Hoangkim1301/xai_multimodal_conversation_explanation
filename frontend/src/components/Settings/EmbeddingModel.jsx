@@ -50,11 +50,11 @@ export default function EmbeddingModel() {
   }
 
   if (!form) {
-    return error ? <p className="mt-4 text-xs text-red-600 dark:text-red-400">{error}</p> : null;
+    return error ? <p className="text-xs text-red-600 dark:text-red-400">{error}</p> : null;
   }
 
   return (
-    <form onSubmit={save} className="mt-4 space-y-2 border-t border-border pt-4">
+    <form onSubmit={save} className="space-y-2">
       <h3 className="text-sm font-medium">Embedding model for document search</h3>
       <label className="block text-xs text-muted-foreground">
         Where it runs

@@ -334,7 +334,17 @@ class Features(BaseModel):
     genui_widgets_enabled: bool
     memory_enabled: bool
     subagents_enabled: bool
-    # Optional: only sent when the user changes it, so the environment value is not pinned.
+    mcp_enabled: bool | None = None
+    rag_enabled: bool | None = None
+
+
+class FeaturesUpdate(BaseModel):
+    """Only the fields that are sent are saved."""
+
+    genui_enabled: bool | None = None
+    genui_widgets_enabled: bool | None = None
+    memory_enabled: bool | None = None
+    subagents_enabled: bool | None = None
     mcp_enabled: bool | None = None
     rag_enabled: bool | None = None
 
@@ -450,7 +460,7 @@ def get_features() -> FeatureStatus:
 
 
 @router.post("/features", response_model=FeatureStatus)
-def save_features(request: Features) -> FeatureStatus:
+def save_features(request: FeaturesUpdate) -> FeatureStatus:
     if request.mcp_enabled and not settings.mcp_enabled and mcp_slack_conflict():
         raise HTTPException(
             status_code=422,

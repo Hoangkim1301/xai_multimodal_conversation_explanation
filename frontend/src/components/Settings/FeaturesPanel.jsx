@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { getFeatures, saveFeatures } from "../../services/setupApi";
 import { Switch } from "../ui/switch";
 import EmbeddingModel from "./EmbeddingModel";
-import McpServers from "./McpServers";
 import SettingRow from "./SettingRow";
 
 const FEATURES = [
@@ -15,8 +14,11 @@ const FEATURES = [
   ],
   ["memory_enabled", "Memory", "Keep notes across chats. They are shared by all chats."],
   ["subagents_enabled", "Subagents", "Hand long jobs to a helper agent. Uses more tokens."],
-  ["mcp_enabled", "MCP tools", "Use the tools of your MCP servers. Add a server below first."],
 ];
+
+function SubSettings({ children }) {
+  return <div className="mb-4 border-l-2 border-border pl-3">{children}</div>;
+}
 
 /** "Features" tab. The agent reads these when it starts, so changes are applied together. */
 export default function FeaturesPanel() {
@@ -39,12 +41,6 @@ export default function FeaturesPanel() {
 
   const changed = draft && FEATURES.some(([key]) => draft[key] !== saved[key]);
 
-  // Adding or removing a server is saved at once; switches not yet applied stay as they are.
-  function serversChanged({ mcp_servers, mcp_enabled }) {
-    setSaved((current) => ({ ...current, mcp_servers, mcp_enabled }));
-    setDraft((current) => ({ ...current, mcp_servers }));
-  }
-
   async function apply() {
     setApplying(true);
     setError("");
@@ -52,9 +48,7 @@ export default function FeaturesPanel() {
     try {
       const values = Object.fromEntries(FEATURES.map(([k]) => [k, draft[k]]));
       // Only a switch the user moved is saved, so the environment value is not pinned.
-      for (const key of ["mcp_enabled", "rag_enabled"]) {
-        if (draft[key] === saved[key]) delete values[key];
-      }
+      if (draft.rag_enabled === saved.rag_enabled) delete values.rag_enabled;
       const next = await saveFeatures(values);
       show(next);
       setMessage(next.automatic_restart ? "Applied." : "Saved. Restart the app to apply.");
@@ -72,30 +66,36 @@ export default function FeaturesPanel() {
   return (
     <>
       <div className="divide-y divide-border">
-        {FEATURES.map(([key, label, description]) => (
-          <SettingRow
-            key={key}
-            label={label}
-            description={
-              key === "rag_enabled" && !draft.rag_available
-                ? "Needs its database: install with docker/compose.rag.yaml."
-                : description
-            }
-          >
-            <Switch
-              aria-label={label}
-              checked={Boolean(draft[key])}
-              disabled={
-                applying ||
-                (key === "mcp_enabled" && !draft[key] && !draft.mcp_servers?.length) ||
-                (key === "rag_enabled" && !draft[key] && !draft.rag_available)
+        {FEATURES.map(([key, label, description], index) => (
+          <div key={key} className={index ? "pt-4" : undefined}>
+            <SettingRow
+              label={label}
+              description={
+                key === "rag_enabled" && !draft.rag_available
+                  ? "Needs its database: install with docker/compose.rag.yaml."
+                  : description
               }
-              onCheckedChange={(checked) => {
-                setDraft({ ...draft, [key]: checked });
-                setMessage("");
-              }}
-            />
-          </SettingRow>
+            >
+              <Switch
+                aria-label={label}
+                checked={Boolean(draft[key])}
+                disabled={
+                  applying ||
+                    (key === "rag_enabled" && !draft[key] && !draft.rag_available)
+                }
+                onCheckedChange={(checked) => {
+                  setDraft({ ...draft, [key]: checked });
+                  setMessage("");
+                }}
+              />
+            </SettingRow>
+            {/* A feature's own settings sit under its switch. */}
+            {key === "rag_enabled" && saved.rag_enabled && (
+              <SubSettings>
+                <EmbeddingModel />
+              </SubSettings>
+            )}
+          </div>
         ))}
       </div>
       <p className="mt-4 text-xs text-muted-foreground">
@@ -115,8 +115,6 @@ export default function FeaturesPanel() {
           Apply
         </button>
       </div>
-      {saved.rag_enabled && <EmbeddingModel />}
-      <McpServers servers={draft.mcp_servers} disabled={applying} onChange={serversChanged} />
     </>
   );
 }
