@@ -1,0 +1,90 @@
+/// One row per machine version (SCD2). Machine 7 has two.
+table dim_machine
+	lineageTag: f06e4c1f-8928-40c5-b3c9-eed9362ad761
+
+	column machine_key
+		dataType: string
+		isHidden
+		lineageTag: e67b2fad-fcd8-4549-948e-9b6ee45cf2a8
+		summarizeBy: none
+		sourceColumn: machine_key
+
+	column machine_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b2e3705-de2b-4925-b21a-9acaac9637aa
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column model
+		dataType: string
+		lineageTag: bb2f1c09-035a-43ee-bcd1-5e9380fbf42d
+		summarizeBy: none
+		sourceColumn: model
+
+	column age_years
+		dataType: int64
+		formatString: 0
+		lineageTag: 092aa9ef-f510-45d8-8d8e-7761b2d7274f
+		summarizeBy: none
+		sourceColumn: age_years
+
+	column production_line
+		dataType: string
+		lineageTag: 13f50574-6136-46a1-b0a8-2a73873ee8bb
+		summarizeBy: none
+		sourceColumn: production_line
+
+	column version_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 585ce02f-fb5c-4159-a6dc-9b1832211a9a
+		summarizeBy: none
+		sourceColumn: version_number
+
+	column valid_from
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: cebf5ebd-2ab9-45df-8608-6b39cfb796ed
+		summarizeBy: none
+		sourceColumn: valid_from
+
+	column valid_to
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 47aeaa23-05f0-4b2e-993f-cded2a357650
+		summarizeBy: none
+		sourceColumn: valid_to
+
+	column is_current
+		dataType: boolean
+		isHidden
+		lineageTag: 8f236f3d-af25-43c8-bc95-e4a8f1eb21e2
+		summarizeBy: none
+		sourceColumn: is_current
+
+	/// Place in the machine map: machines of a line in order of their number. Not a real location.
+	column 'Map position' =
+			VAR Line = dim_machine[production_line]
+			VAR Machine = dim_machine[machine_id]
+			RETURN
+			    IF (
+			        dim_machine[is_current],
+			        COUNTROWS ( FILTER ( ALLNOBLANKROW ( dim_machine ), dim_machine[is_current] && dim_machine[production_line] = Line && dim_machine[machine_id] <= Machine ) )
+			    )
+		dataType: int64
+		formatString: 0
+		lineageTag: bdf495f5-2c22-4ee0-b7c7-a82a48ddae84
+		summarizeBy: none
+
+	partition dim_machine = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\dim_machine.parquet"))
+				in
+				    Source
+

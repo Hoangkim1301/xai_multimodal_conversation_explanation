@@ -1,0 +1,6 @@
+/// Folder with the exported Parquet files. open_report.py fills it in.
+expression ExportFolder = "C:\path\to\data_pipeline\data\export" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: f14fff0a-ecd4-4838-8c92-b7812fe41d93
+
+	annotation PBI_ResultType = Text
+

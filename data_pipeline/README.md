@@ -143,4 +143,4 @@ the numbers show.
 ## Related
 
 - `docs/rabbitmq-plan.md` — alerts through RabbitMQ.
-- `docs/powerbi.md` — dashboard notes.
+- `docs/powerbi.md` — the Power BI report in `powerbi/`: open it, data model, expected numbers.

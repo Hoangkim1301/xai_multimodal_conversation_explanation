@@ -1,0 +1,50 @@
+/// One row per machine, hour and replaced component.
+table fact_maintenance
+	lineageTag: e0f7ae31-5c76-443a-afbf-d3bceef2bdca
+
+	column machine_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 502ba724-abb3-4460-8349-98922b3e66b9
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column machine_key
+		dataType: string
+		isHidden
+		lineageTag: 1c22f72e-0279-48e1-95fe-28c747e1c95b
+		summarizeBy: none
+		sourceColumn: machine_key
+
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 6561bb16-9076-414f-8169-3b87450e911c
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column event_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 2a2beb0c-aeaf-483a-9cfc-622cc6575766
+		summarizeBy: none
+		sourceColumn: event_time
+
+	column component
+		dataType: string
+		lineageTag: 5cd2400d-76f9-4ccf-8a67-890805cd3cc3
+		summarizeBy: none
+		sourceColumn: component
+
+	partition fact_maintenance = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\fact_maintenance.parquet"))
+				in
+				    Source
+

@@ -1,0 +1,56 @@
+/// One row per machine, hour and error. An error does not stop the machine.
+table fact_error
+	lineageTag: af468cc9-edfb-46c6-9a74-a799cd5bb0de
+
+	column machine_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8f7bb946-a4f7-4ca7-ac0e-c47465146f92
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column machine_key
+		dataType: string
+		isHidden
+		lineageTag: fdb75757-c495-4ddb-a268-0c70c4e18968
+		summarizeBy: none
+		sourceColumn: machine_key
+
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: ad48e73e-d114-4800-b025-db705b098395
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column event_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: cd3f62f5-de06-4f7c-aec0-d20b13c28a87
+		summarizeBy: none
+		sourceColumn: event_time
+
+	column error_id
+		dataType: string
+		lineageTag: 9c501740-ec9a-4717-ba77-5eca5a7543b5
+		summarizeBy: none
+		sourceColumn: error_id
+
+	/// Readable name for people who do not know the source codes.
+	column 'Error name' = "Error " & RIGHT ( fact_error[error_id], 1 )
+		dataType: string
+		lineageTag: 7bfa4e95-9339-4cd1-a887-101ea488c2e6
+		summarizeBy: none
+
+	partition fact_error = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\fact_error.parquet"))
+				in
+				    Source
+

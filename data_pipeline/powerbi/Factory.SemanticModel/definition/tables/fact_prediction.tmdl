@@ -1,0 +1,85 @@
+/// One row per machine and scored hour: the chance of a failure in the next 24 hours.
+table fact_prediction
+	lineageTag: 622c170c-3357-4129-af8f-bfa93f44fadf
+
+	column machine_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 42fdf662-aa45-4247-a9d3-fda453784117
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column feature_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: b6ab588a-5557-4964-9362-56b2b4dcfbf8
+		summarizeBy: none
+		sourceColumn: feature_time
+
+	column model_version
+		dataType: string
+		isHidden
+		lineageTag: 37b1835d-c6de-4be6-82ad-8c48fe5f1df2
+		summarizeBy: none
+		sourceColumn: model_version
+
+	column prediction
+		dataType: string
+		lineageTag: 92a440d8-38ec-416e-95c1-9b540ecf50fa
+		summarizeBy: none
+		sourceColumn: prediction
+
+	column failure_probability
+		dataType: double
+		formatString: 0%
+		lineageTag: 65e47987-34f1-4568-b364-4f4af818d9d1
+		summarizeBy: none
+		sourceColumn: failure_probability
+
+	column scored_at
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 667d509d-8707-40e0-81f7-d88d5bdb3649
+		summarizeBy: none
+		sourceColumn: scored_at
+
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: fddef872-dce7-420e-b969-ceee5ae5f576
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// The machine version that was valid at the reading (SCD2).
+	column machine_key =
+			VAR ReadingTime = fact_prediction[feature_time]
+			VAR Machine = fact_prediction[machine_id]
+			RETURN
+			    MAXX (
+			        FILTER (
+			            ALLNOBLANKROW ( dim_machine ),
+			            dim_machine[machine_id] = Machine
+			                && dim_machine[valid_from] <= ReadingTime
+			                && ( ISBLANK ( dim_machine[valid_to] ) || ReadingTime < dim_machine[valid_to] )
+			        ),
+			        dim_machine[machine_key]
+			    )
+		dataType: string
+		isHidden
+		lineageTag: 361ad4b5-55f9-4a71-b631-c908c41d67b8
+		summarizeBy: none
+
+	partition fact_prediction = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\fact_prediction.parquet")),
+				    WithDay = Table.AddColumn(Source, "date_day", each DateTime.Date([feature_time]), type date)
+				in
+				    WithDay
+

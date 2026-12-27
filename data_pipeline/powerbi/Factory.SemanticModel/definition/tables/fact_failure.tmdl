@@ -1,0 +1,56 @@
+/// One row per machine, hour and failed component.
+table fact_failure
+	lineageTag: f907e168-0878-4593-801f-c9784a6721f2
+
+	column machine_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 827e5fd7-8fc1-4463-a8ec-747076b9ddc1
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column machine_key
+		dataType: string
+		isHidden
+		lineageTag: bbd6b56a-0938-44b4-be7a-60c2b5d44270
+		summarizeBy: none
+		sourceColumn: machine_key
+
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 8e91cbf8-b298-4678-90b4-8f537cf3606d
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column event_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: b4245333-e003-4dca-9ff7-b9e60203caa8
+		summarizeBy: none
+		sourceColumn: event_time
+
+	column component
+		dataType: string
+		lineageTag: f3181c0f-0bc9-4bb1-a032-0fd416667f75
+		summarizeBy: none
+		sourceColumn: component
+
+	/// Readable name for people who do not know the source codes.
+	column 'Component name' = "Component " & RIGHT ( fact_failure[component], 1 )
+		dataType: string
+		lineageTag: 964eb21d-8810-45d6-844d-6c8995e26b5f
+		summarizeBy: none
+
+	partition fact_failure = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\fact_failure.parquet"))
+				in
+				    Source
+

@@ -1,0 +1,56 @@
+/// What happened to the rows of each source table, from the report the pipeline writes.
+table pipeline_sources
+	lineageTag: 60dfa688-58e4-4ac1-a1e9-75e578f4331a
+
+	column 'Source table'
+		dataType: string
+		lineageTag: 6546429e-fd7d-459c-8952-fe7b309174e3
+		summarizeBy: none
+		sourceColumn: Source table
+
+	column Arrived
+		dataType: int64
+		formatString: #,0
+		lineageTag: 526fff0f-2516-40c1-829e-5d26550c0bd6
+		summarizeBy: sum
+		sourceColumn: Arrived
+
+	column Rejected
+		dataType: int64
+		formatString: #,0
+		lineageTag: 762fc687-92c0-4f75-8297-f1c215130b06
+		summarizeBy: sum
+		sourceColumn: Rejected
+
+	column Duplicates
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1b81fff3-eefc-474a-8dea-5ac41ac1ccad
+		summarizeBy: sum
+		sourceColumn: Duplicates
+
+	column Late
+		dataType: int64
+		formatString: #,0
+		lineageTag: 65569976-200b-469b-8d67-f26bf16d6eba
+		summarizeBy: sum
+		sourceColumn: Late
+
+	column Loaded
+		dataType: int64
+		formatString: #,0
+		lineageTag: 894bdd9e-7404-438e-b1f3-6af0109d95a7
+		summarizeBy: sum
+		sourceColumn: Loaded
+
+	partition pipeline_sources = m
+		mode: import
+		source =
+				let
+				    Report = Json.Document(File.Contents(ExportFolder & "\pipeline_report.json")),
+				    Rows = Table.FromRecords(Report[sources], {"table", "arrived", "rejected", "duplicates", "late", "loaded"}),
+				    Renamed = Table.RenameColumns(Rows, List.Zip({{"table", "arrived", "rejected", "duplicates", "late", "loaded"}, {"Source table", "Arrived", "Rejected", "Duplicates", "Late", "Loaded"}})),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Source table", type text}, {"Arrived", Int64.Type}, {"Rejected", Int64.Type}, {"Duplicates", Int64.Type}, {"Late", Int64.Type}, {"Loaded", Int64.Type}})
+				in
+				    Typed
+

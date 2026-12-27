@@ -1,0 +1,448 @@
+/// All measures of the report.
+table _Measures
+	lineageTag: 7ec95388-4627-4b56-b727-5944a331bfb2
+
+	/// Component failures.
+	measure Failures = COUNTROWS ( fact_failure )
+		formatString: #,0
+		lineageTag: c11c11b3-78ea-4173-9c54-00f59de7d8ee
+
+	/// Error events. An error does not stop the machine.
+	measure Errors = COUNTROWS ( fact_error )
+		formatString: #,0
+		lineageTag: c799093b-7c38-44fb-9f36-f8511f18b42c
+
+	/// Replaced components.
+	measure Replacements = COUNTROWS ( fact_maintenance )
+		formatString: #,0
+		lineageTag: 7e104909-9e9a-4b4a-bb2c-a28d7f0d237a
+
+	/// Machines, not machine versions.
+	measure Machines = DISTINCTCOUNT ( dim_machine[machine_id] )
+		formatString: #,0
+		lineageTag: 0c685f61-4adc-4768-9648-62fd118c5b45
+
+	/// Failures divided by the machines in the selection.
+	measure 'Failures per machine' = DIVIDE ( [Failures], [Machines] )
+		formatString: 0.0
+		lineageTag: c5a304e8-1ae0-4eb9-8486-aac3a3ef7eb1
+
+	/// Days with at least one reading, per machine.
+	measure 'Machine days' = COUNTROWS ( agg_machine_daily )
+		formatString: #,0
+		lineageTag: 204eda89-fc9d-4a6b-ac3f-1490342cb4dd
+
+	/// Share of machine days with all 24 hourly readings.
+	measure 'Complete days %' = DIVIDE ( CALCULATE ( [Machine days], agg_machine_daily[readings] = 24 ) + 0, [Machine days] )
+		formatString: 0.0%
+		lineageTag: e0980b0b-b730-42c4-8af9-bceea8145c1e
+
+	/// Hourly readings missing on the days that have data.
+	measure 'Missing readings' = [Machine days] * 24 - SUM ( agg_machine_daily[readings] )
+		formatString: #,0
+		lineageTag: 20465e6a-34e6-46b0-9523-857595524c58
+
+	/// Duplicate and rejected rows, as a share of the rows that arrived.
+	measure 'Not loaded %' = DIVIDE ( SUM ( pipeline_sources[Arrived] ) - SUM ( pipeline_sources[Loaded] ), SUM ( pipeline_sources[Arrived] ) )
+		formatString: 0.00%
+		lineageTag: 21db4839-7e72-4a1a-9373-d5e888ea4f95
+
+	/// Last day with readings in the selection.
+	measure 'Data until' = FORMAT ( MAX ( agg_machine_daily[date_day] ), "yyyy-MM-dd" )
+		lineageTag: d23acf8c-24a8-4169-95d7-b80672022c5e
+
+	/// Average running days of one machine per failure.
+	measure 'Days between failures' = DIVIDE ( [Machine days], [Failures] )
+		formatString: 0
+		lineageTag: 4868e289-1938-484a-a39a-e42bc3f68324
+
+	/// Share of failures with at least one error on the same machine in the 48 hours before.
+	measure 'Failures announced %' =
+			VAR Announced =
+			    FILTER (
+			        fact_failure,
+			        VAR M = fact_failure[machine_id]
+			        VAR T = fact_failure[event_time]
+			        RETURN
+			            NOT ISEMPTY ( CALCULATETABLE ( fact_error, REMOVEFILTERS (), fact_error[machine_id] = M, fact_error[event_time] >= T - 2, fact_error[event_time] <= T ) )
+			    )
+			RETURN
+			    DIVIDE ( COUNTROWS ( Announced ), [Failures] )
+		formatString: 0%
+		lineageTag: 41ad4753-fcc6-46a3-9fe1-7951c6261d7f
+
+	/// Share of errors after which the same machine fails within 48 hours.
+	measure 'Errors followed by failure %' =
+			VAR Followed =
+			    FILTER (
+			        fact_error,
+			        VAR M = fact_error[machine_id]
+			        VAR T = fact_error[event_time]
+			        RETURN
+			            NOT ISEMPTY ( CALCULATETABLE ( fact_failure, REMOVEFILTERS (), fact_failure[machine_id] = M, fact_failure[event_time] >= T, fact_failure[event_time] <= T + 2 ) )
+			    )
+			RETURN
+			    DIVIDE ( COUNTROWS ( Followed ), [Errors] )
+		formatString: 0%
+		lineageTag: 1dfb4485-c610-4a3d-9096-6fafbc66f530
+
+	/// Average of the sensor on the axis.
+	measure 'Sensor value' =
+			SWITCH (
+			    SELECTEDVALUE ( sensor[Sensor] ),
+			    "Voltage", AVERAGE ( agg_machine_daily[avg_volt] ),
+			    "Rotation", AVERAGE ( agg_machine_daily[avg_rotate] ),
+			    "Pressure", AVERAGE ( agg_machine_daily[avg_pressure] ),
+			    "Vibration", AVERAGE ( agg_machine_daily[avg_vibration] )
+			)
+		formatString: 0.0
+		lineageTag: 91620b93-76a7-4069-9776-be9b3dae68e2
+
+	/// Average of the sensor over all machines and days.
+	measure 'Sensor normal' = CALCULATE ( [Sensor value], REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_machine ) )
+		formatString: 0.0
+		lineageTag: d5bfc817-4f50-4507-8d94-e147f6681643
+
+	/// Sensor value against the average of all machines and days.
+	measure 'Difference from normal %' = DIVIDE ( [Sensor value] - [Sensor normal], [Sensor normal] )
+		formatString: +0%;-0%;0%
+		lineageTag: 384e25dd-83b8-4f6c-947b-569be79415bf
+
+	/// The same difference, only on days with a failure and for one machine.
+	measure 'Failure day' = IF ( HASONEVALUE ( dim_machine[machine_id] ) && [Failures] > 0, [Difference from normal %] )
+		formatString: +0%;-0%;0%
+		lineageTag: 609c7f3a-3c7b-4489-a5c4-d9903edcf5ac
+
+	/// Sensor difference from normal, a number of days before or after a failure.
+	measure 'Difference around failure %' =
+			-- Moves every failure by the day on the axis. Without an axis: the day before the failure.
+			VAR DayShift = SELECTEDVALUE ( failure_window[Day], -1 )
+			VAR MachineDays = SELECTCOLUMNS ( fact_failure, "Machine", fact_failure[machine_id], "Day", fact_failure[date_day] + DayShift )
+			VAR AroundFailure = CALCULATE ( [Sensor value], REMOVEFILTERS ( dim_date ), TREATAS ( MachineDays, agg_machine_daily[machine_id], agg_machine_daily[date_day] ) )
+			RETURN
+			    ROUND ( DIVIDE ( AroundFailure - [Sensor normal], [Sensor normal] ), 2 ) + 0
+		formatString: +0%;-0%;0%
+		lineageTag: 6ed537d3-5823-4877-9d95-f6f6be4a6092
+
+	/// Cell color: orange above normal, blue below, grey within 5%.
+	measure 'Difference color' =
+			VAR Difference = [Difference around failure %]
+			RETURN
+			    SWITCH ( TRUE (), Difference >= 0.05, "#F6B183", Difference <= -0.05, "#8DB8EE", "#F1F3F6" )
+		displayFolder: Report texts and colors
+		lineageTag: f0778b93-ae95-4511-94a7-71b0a2bb5cdf
+
+	/// Errors per machine, a number of days before or after a failure.
+	measure 'Errors around failure' =
+			VAR DayShift = SELECTEDVALUE ( failure_window[Day], -1 )
+			VAR MachineDays = SELECTCOLUMNS ( fact_failure, "Machine", fact_failure[machine_id], "Day", fact_failure[date_day] + DayShift )
+			VAR Around = CALCULATETABLE ( agg_machine_daily, REMOVEFILTERS ( dim_date ), TREATAS ( MachineDays, agg_machine_daily[machine_id], agg_machine_daily[date_day] ) )
+			RETURN
+			    AVERAGEX ( Around, agg_machine_daily[error_count] )
+		formatString: 0.0
+		lineageTag: 79e58c7f-c30a-42f4-826e-ab1733e3cc8d
+
+	/// Cell color: the darker, the more failures per machine.
+	measure 'Failures per machine color' =
+			VAR Share = DIVIDE ( [Failures per machine], MAXX ( ALLSELECTED ( dim_machine[production_line], dim_machine[model] ), [Failures per machine] ) )
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( [Failures] ), "#FFFFFF", Share > 0.85, "#F08A4B", Share > 0.65, "#F6B183", Share > 0.45, "#FAD5BC", "#FDEEE4" )
+		displayFolder: Report texts and colors
+		lineageTag: c51fd4e0-0d56-4d14-a857-381d59e8aeba
+
+	/// Start of the period with predictions.
+	measure 'First scored reading' = CALCULATE ( MIN ( fact_prediction[feature_time] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: f5285ad2-d6b9-464b-955e-b30bcf0e80f6
+
+	/// Last reading with a prediction.
+	measure 'Latest reading' = CALCULATE ( MAX ( fact_prediction[feature_time] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 142ce300-e344-4ab8-820f-e118f770c88e
+
+	/// Chance of a failure in the next 24 hours at the latest reading. For several machines: the highest.
+	measure 'Failure probability' =
+			VAR LatestTime = [Latest reading]
+			RETURN
+			    CALCULATE ( MAX ( fact_prediction[failure_probability] ), REMOVEFILTERS ( dim_date ), fact_prediction[feature_time] = LatestTime )
+		formatString: 0%
+		lineageTag: 205178eb-4582-4750-a351-f33c1e912f9d
+
+	/// Machines the model flags at the latest reading.
+	measure 'Machines to check' =
+			VAR LatestTime = [Latest reading]
+			RETURN
+			    CALCULATE ( DISTINCTCOUNT ( fact_prediction[machine_id] ), REMOVEFILTERS ( dim_date ), fact_prediction[feature_time] = LatestTime, fact_prediction[prediction] = "failure" ) + 0
+		formatString: 0
+		lineageTag: 60311575-51ce-4c89-8dd9-73ab33155c86
+
+	/// Machines flagged at least once in the period.
+	measure 'Machines flagged' = CALCULATE ( DISTINCTCOUNT ( fact_prediction[machine_id] ), fact_prediction[prediction] = "failure" )
+		formatString: 0
+		lineageTag: ebd5a4b0-1203-4f55-ac2c-c76fb5702863
+
+	/// Failures with a full day of predictions before them.
+	measure 'Failures to predict' = COUNTROWS ( CALCULATETABLE ( fact_failure, FILTER ( VALUES ( fact_failure[event_time] ), fact_failure[event_time] >= [First scored reading] + 1 && fact_failure[event_time] <= [Latest reading] ) ) )
+		formatString: #,0
+		lineageTag: ffc4a194-c6c5-461c-a5bf-ef31bca07275
+
+	/// Failures the model flagged in the 24 hours before.
+	measure 'Warned before' =
+			SUMX (
+			    CALCULATETABLE ( fact_failure, FILTER ( VALUES ( fact_failure[event_time] ), fact_failure[event_time] >= [First scored reading] + 1 && fact_failure[event_time] <= [Latest reading] ) ),
+			    VAR M = fact_failure[machine_id]
+			    VAR T = fact_failure[event_time]
+			    RETURN
+			        IF ( NOT ISBLANK ( CALCULATE ( MIN ( fact_prediction[feature_time] ), REMOVEFILTERS (), fact_prediction[machine_id] = M, fact_prediction[prediction] = "failure", fact_prediction[feature_time] >= T - 1, fact_prediction[feature_time] < T ) ), 1 )
+			)
+		formatString: #,0
+		lineageTag: a207e38e-e48b-436e-9d81-ad84d1dc1bcb
+
+	/// Failures without a flag in the 24 hours before.
+	measure 'Not warned' =
+			VAR Missed = [Failures to predict] - [Warned before]
+			RETURN
+			    IF ( Missed > 0, Missed )
+		formatString: #,0
+		lineageTag: 8b5d8254-a506-49a5-8e5b-017abb7c24a6
+
+	/// Share of failures the model flagged in the 24 hours before.
+	measure 'Warned before %' = DIVIDE ( [Warned before], [Failures to predict] )
+		formatString: 0%
+		lineageTag: 4bb247f2-cadd-43e2-9849-f259504b496b
+
+	/// Hours between the first flag and the failure. At most 24, because the model looks 24 hours ahead.
+	measure 'Warning time (hours)' =
+			AVERAGEX (
+			    CALCULATETABLE ( fact_failure, FILTER ( VALUES ( fact_failure[event_time] ), fact_failure[event_time] >= [First scored reading] + 1 && fact_failure[event_time] <= [Latest reading] ) ),
+			    VAR M = fact_failure[machine_id]
+			    VAR T = fact_failure[event_time]
+			    VAR FirstFlag = CALCULATE ( MIN ( fact_prediction[feature_time] ), REMOVEFILTERS (), fact_prediction[machine_id] = M, fact_prediction[prediction] = "failure", fact_prediction[feature_time] >= T - 1, fact_prediction[feature_time] < T )
+			    RETURN
+			        IF ( NOT ISBLANK ( FirstFlag ), ( T - FirstFlag ) * 24 )
+			)
+		formatString: 0
+		lineageTag: 80290c27-7963-4d65-9751-38b745f315e1
+
+	/// Days since comp1 was last replaced, on any production line.
+	measure 'Days since comp1' =
+			VAR LastChange = CALCULATE ( MAX ( fact_maintenance[event_time] ), REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_machine ), TREATAS ( VALUES ( dim_machine[machine_id] ), fact_maintenance[machine_id] ), fact_maintenance[component] = "comp1" )
+			RETURN
+			    IF ( NOT ISBLANK ( LastChange ), INT ( [Latest reading] - LastChange ) )
+		formatString: 0
+		lineageTag: b7e5efd4-98bc-40cd-8b69-46d7d65bdf74
+
+	/// Days since comp2 was last replaced, on any production line.
+	measure 'Days since comp2' =
+			VAR LastChange = CALCULATE ( MAX ( fact_maintenance[event_time] ), REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_machine ), TREATAS ( VALUES ( dim_machine[machine_id] ), fact_maintenance[machine_id] ), fact_maintenance[component] = "comp2" )
+			RETURN
+			    IF ( NOT ISBLANK ( LastChange ), INT ( [Latest reading] - LastChange ) )
+		formatString: 0
+		lineageTag: 9374c041-d7ee-4654-bc1d-d0c12c050ee4
+
+	/// Days since comp3 was last replaced, on any production line.
+	measure 'Days since comp3' =
+			VAR LastChange = CALCULATE ( MAX ( fact_maintenance[event_time] ), REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_machine ), TREATAS ( VALUES ( dim_machine[machine_id] ), fact_maintenance[machine_id] ), fact_maintenance[component] = "comp3" )
+			RETURN
+			    IF ( NOT ISBLANK ( LastChange ), INT ( [Latest reading] - LastChange ) )
+		formatString: 0
+		lineageTag: cb3a15ea-11fe-4bd7-8c5d-36c014c0a922
+
+	/// Days since comp4 was last replaced, on any production line.
+	measure 'Days since comp4' =
+			VAR LastChange = CALCULATE ( MAX ( fact_maintenance[event_time] ), REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_machine ), TREATAS ( VALUES ( dim_machine[machine_id] ), fact_maintenance[machine_id] ), fact_maintenance[component] = "comp4" )
+			RETURN
+			    IF ( NOT ISBLANK ( LastChange ), INT ( [Latest reading] - LastChange ) )
+		formatString: 0
+		lineageTag: 89e7d696-3976-496b-8f5c-7b166201985f
+
+	/// Date of the last failure in the selection.
+	measure 'Last failure' = FORMAT ( MAX ( fact_failure[event_time] ), "yyyy-MM-dd" )
+		lineageTag: f28ed7a7-9127-4778-b43b-7993dac10979
+
+	/// Error codes in the 48 hours before the failure.
+	measure 'Errors before' =
+			VAR T = MAX ( fact_failure[event_time] )
+			VAR M = MAX ( fact_failure[machine_id] )
+			RETURN
+			    CONCATENATEX ( CALCULATETABLE ( VALUES ( fact_error[Error name] ), REMOVEFILTERS (), fact_error[machine_id] = M, fact_error[event_time] >= T - 2, fact_error[event_time] <= T ), RIGHT ( fact_error[Error name], 1 ), ", ", fact_error[Error name] )
+		lineageTag: 250b0350-9244-4481-ba29-49cba69155b5
+
+	/// Predicted failures whose next 24 hours are already known. One prediction every 3 hours.
+	measure Flags = COUNTROWS ( CALCULATETABLE ( fact_prediction, fact_prediction[prediction] = "failure", FILTER ( VALUES ( fact_prediction[feature_time] ), fact_prediction[feature_time] <= [Latest reading] - 1 ) ) )
+		formatString: #,0
+		lineageTag: 390feede-f8cf-42c6-8683-154ea3182488
+
+	/// Predicted failures with no failure in the next 24 hours.
+	measure 'False alarms' =
+			COUNTROWS (
+			    FILTER (
+			        CALCULATETABLE ( fact_prediction, fact_prediction[prediction] = "failure", FILTER ( VALUES ( fact_prediction[feature_time] ), fact_prediction[feature_time] <= [Latest reading] - 1 ) ),
+			        VAR M = fact_prediction[machine_id]
+			        VAR T = fact_prediction[feature_time]
+			        RETURN
+			            ISEMPTY ( CALCULATETABLE ( fact_failure, REMOVEFILTERS (), fact_failure[machine_id] = M, fact_failure[event_time] > T, fact_failure[event_time] <= T + 1 ) )
+			    )
+			) + 0
+		formatString: #,0
+		lineageTag: d17804f5-767b-4abc-96a5-5a7f440953c2
+
+	/// Line under a key figure.
+	measure 'Text flags' = "Out of " & FORMAT ( [Flags], "#,0" ) & " predicted failures"
+		displayFolder: Report texts and colors
+		lineageTag: fae6295f-c5b1-451d-8aa1-1888061677a1
+
+	/// Hourly sensor readings that were loaded.
+	measure Readings = SUM ( agg_machine_daily[readings] )
+		formatString: #,0
+		lineageTag: b5b84bb4-6feb-40a2-890b-9b730f76f0b8
+
+	/// Machine number in one cell of the map.
+	measure 'Machine on map' = SELECTEDVALUE ( dim_machine[machine_id] )
+		formatString: 0
+		lineageTag: 6985b26e-4f00-4538-9980-efdb9c3ab398
+
+	/// Errors in the 48 hours before the latest reading, on any production line.
+	measure 'Errors in the last 48 h' =
+			VAR LatestTime = [Latest reading]
+			RETURN
+			    CALCULATE ( [Errors], REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_machine ), TREATAS ( VALUES ( dim_machine[machine_id] ), fact_error[machine_id] ), fact_error[event_time] > LatestTime - 2, fact_error[event_time] <= LatestTime ) + 0
+		formatString: 0
+		lineageTag: f87c7fd2-4126-42ae-8102-a101ce618cbc
+
+	/// Check now: failure predicted. Watch: an error in the last 48 hours. OK: neither. No data: no prediction at the latest reading.
+	measure Status =
+			SWITCH (
+			    TRUE (),
+			    ISBLANK ( [Failure probability] ), "No data",
+			    [Machines to check] > 0, "Check now",
+			    [Errors in the last 48 h] > 0, "Watch",
+			    "OK"
+			)
+		lineageTag: c4dc190e-382b-4497-bf9e-4312cf587980
+
+	/// Cell color of the status.
+	measure 'Status color' = SWITCH ( [Status], "Check now", "#D13B1E", "Watch", "#FFD27A", "OK", "#CFEBDD", "#E3E7ED" )
+		displayFolder: Report texts and colors
+		lineageTag: 4cc7063f-448c-467c-afaa-eec5d0377f47
+
+	/// Text color of the status.
+	measure 'Status text color' = IF ( [Status] = "Check now", "#FFFFFF", "#1B2433" )
+		displayFolder: Report texts and colors
+		lineageTag: 0a0df9bc-5c2b-4c55-b622-8710fc012ef0
+
+	/// Red when a machine needs a check.
+	measure 'Check color' = IF ( [Machines to check] > 0, "#D13B1E", "#1B2433" )
+		displayFolder: Report texts and colors
+		lineageTag: 4d5c259c-5fd2-41ed-ac65-19fa9dc162f7
+
+	/// Picture: announced failures out of 100.
+	measure 'Failures picture' =
+			-- 100 squares, one for each percent. The picture is text (SVG) that Power BI draws.
+			VAR Announced = ROUND ( [Failures announced %] * 100, 0 )
+			VAR Squares =
+			    CONCATENATEX (
+			        GENERATESERIES ( 0, 99 ),
+			        VAR X = MOD ( [Value], 10 ) * 15
+			        VAR Y = INT ( [Value] / 10 ) * 15
+			        RETURN
+			            "<rect x='" & X & "' y='" & Y & "' width='12' height='12' rx='2' fill='" & IF ( [Value] < Announced, "%23257de0", "%23D5DBE4" ) & "'/>"
+			    )
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 147 147'>" & Squares & "</svg>"
+		displayFolder: Report texts and colors
+		lineageTag: 17c801de-ab79-44e5-b5fb-a59f670035dd
+		dataCategory: ImageUrl
+
+	/// Chart title that follows the filters.
+	measure 'Title map' =
+			VAR ToCheck = [Machines to check]
+			VAR ToWatch = COUNTROWS ( FILTER ( VALUES ( dim_machine[machine_id] ), [Status] = "Watch" ) ) + 0
+			RETURN
+			    IF ( ToCheck = 0, "No machine needs a check now", ToCheck & IF ( ToCheck = 1, " machine needs", " machines need" ) & " a check now" ) & ", " & ToWatch & " to watch"
+		displayFolder: Report texts and colors
+		lineageTag: d73de0a2-c558-44da-a71e-74c5fe77641b
+
+	/// Chart title that follows the filters.
+	measure 'Title announced' = ROUND ( [Failures announced %] * 100, 0 ) & " of 100 failures come with a warning"
+		displayFolder: Report texts and colors
+		lineageTag: 0d8af17f-da35-49aa-8030-4a12d21caee4
+
+	/// Heading of the tooltip.
+	measure 'Title tooltip' = "Machine " & SELECTEDVALUE ( dim_machine[machine_id] ) & ": " & [Status]
+		displayFolder: Report texts and colors
+		lineageTag: 6b78d189-8c65-44ee-8918-234d10812f5b
+
+	/// Line under the heading of the tooltip.
+	measure 'Text tooltip' = "Line " & SELECTEDVALUE ( dim_machine[production_line] ) & ", " & SELECTEDVALUE ( dim_machine[model] ) & ", " & SELECTEDVALUE ( dim_machine[age_years] ) & " years old"
+		displayFolder: Report texts and colors
+		lineageTag: 442a4522-4873-47f3-bdea-62667054721c
+
+	/// Line under a key figure.
+	measure 'Text errors' = FORMAT ( [Errors], "#,0" ) & " errors in the same time"
+		displayFolder: Report texts and colors
+		lineageTag: 3e675476-30c9-4835-9d26-97c363517b82
+
+	/// Line under a key figure.
+	measure 'Text worst line' =
+			VAR Worst = MAXX ( TOPN ( 1, VALUES ( dim_machine[production_line] ), [Failures per machine], DESC, dim_machine[production_line] ), dim_machine[production_line] )
+			RETURN
+			    "Highest on line " & Worst & ": " & FORMAT ( CALCULATE ( [Failures per machine], dim_machine[production_line] = Worst ), "0.0" )
+		displayFolder: Report texts and colors
+		lineageTag: f0081ced-af8c-4b4a-92a3-937f66353f91
+
+	/// Line under a key figure.
+	measure 'Text highest risk' =
+			VAR LatestTime = [Latest reading]
+			VAR Top1 = TOPN ( 1, CALCULATETABLE ( fact_prediction, REMOVEFILTERS ( dim_date ), fact_prediction[feature_time] = LatestTime ), fact_prediction[failure_probability], DESC, fact_prediction[machine_id] )
+			RETURN
+			    "Highest: machine " & MAXX ( Top1, fact_prediction[machine_id] ) & " with " & FORMAT ( MAXX ( Top1, fact_prediction[failure_probability] ), "0%" )
+		displayFolder: Report texts and colors
+		lineageTag: 39019e77-fac6-4d06-aa00-2d976d41ac4e
+
+	/// Chart title that follows the filters.
+	measure 'Title hotspot' =
+			VAR Groups = FILTER ( SUMMARIZE ( dim_machine, dim_machine[model], dim_machine[production_line] ), [Failures] > 0 )
+			VAR Top1 = TOPN ( 1, Groups, [Failures per machine], DESC, dim_machine[model], ASC, dim_machine[production_line], ASC )
+			RETURN
+			    "Highest failure rate: " & MAXX ( Top1, dim_machine[model] ) & " on line " & MAXX ( Top1, dim_machine[production_line] )
+		displayFolder: Report texts and colors
+		lineageTag: 9a333bc8-b3c3-459d-9054-3b446403d80f
+
+	/// Chart title that follows the filters.
+	measure 'Title error' =
+			VAR Top1 = TOPN ( 1, VALUES ( fact_error[Error name] ), [Errors followed by failure %], DESC, fact_error[Error name] )
+			RETURN
+			    "After " & MAXX ( Top1, fact_error[Error name] ) & ", " & FORMAT ( MAXX ( Top1, [Errors followed by failure %] ), "0%" ) & " of cases fail within 2 days"
+		displayFolder: Report texts and colors
+		lineageTag: 32dfaaf7-860a-457f-b9cc-6cb13c4b83b0
+
+	/// Chart title that follows the filters.
+	measure 'Title warned' = "The model warned before " & [Warned before] & " of " & [Failures to predict] & " failures"
+		displayFolder: Report texts and colors
+		lineageTag: f36bddc5-6481-4fd2-9be5-1c05d9b2a431
+
+	/// Heading of the machine page.
+	measure 'Title machine' =
+			VAR Machine = SELECTEDVALUE ( dim_machine[machine_id] )
+			VAR Lines = CONCATENATEX ( VALUES ( dim_machine[production_line] ), dim_machine[production_line], " and ", dim_machine[production_line] )
+			RETURN
+			    IF ( ISBLANK ( Machine ), "All machines. Select one on the right.", "Machine " & Machine & ": " & SELECTEDVALUE ( dim_machine[model] ) & ", " & SELECTEDVALUE ( dim_machine[age_years] ) & " years old, line " & Lines )
+		displayFolder: Report texts and colors
+		lineageTag: 59c7ec33-907c-4384-bc1f-3036e93ef5ab
+
+	column Value
+		dataType: string
+		isHidden
+		lineageTag: 8da4fb01-e520-47f0-b98b-c2e281e1a511
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Value = text], {})
+				in
+				    Source
+

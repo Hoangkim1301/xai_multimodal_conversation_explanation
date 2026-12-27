@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Factory"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "434cebea-94e1-5eb4-a2b8-16f29157495b"
+  }
+}

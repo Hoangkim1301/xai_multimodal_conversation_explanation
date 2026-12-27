@@ -1,0 +1,65 @@
+/// Days that have data. The dates have gaps, so this is not marked as a date table.
+table dim_date
+	lineageTag: d67e455b-4392-45d0-9b87-fbec475f1bc6
+
+	column date_day
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: c110a8ab-a685-414a-9927-bf14c24ca7cd
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: aac2768c-7b0c-4da7-b668-c8b93c85cf6d
+		summarizeBy: none
+		sourceColumn: year_number
+
+	column month_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 429b2ade-f22e-4596-a59f-57d21ffdc5d1
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column quarter_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dcbed83f-6796-401f-b287-85b09ade3ec5
+		summarizeBy: none
+		sourceColumn: quarter_number
+
+	column day_of_week
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 02fea773-764d-45aa-bba2-ceb0d93fb5bc
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+	column Month = FORMAT ( dim_date[date_day], "yyyy-MM" )
+		dataType: string
+		lineageTag: a93f8ec0-0d8b-4679-876a-c916a42c7515
+		summarizeBy: none
+
+	/// Monday of the week.
+	column Week = dim_date[date_day] - WEEKDAY ( dim_date[date_day], 2 ) + 1
+		dataType: dateTime
+		formatString: d MMM
+		lineageTag: 0cc3cb4a-5746-4d7a-9d57-5d5df8d0d0c5
+		summarizeBy: none
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\dim_date.parquet"))
+				in
+				    Source
+
