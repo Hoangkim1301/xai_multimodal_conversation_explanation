@@ -48,11 +48,9 @@ def evaluate(model: Pipeline, test: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def train() -> dict[str, float]:
-    data = load_labelled()
-    train_rows = data[data["feature_time"] < TRAIN_END]
-    test_rows = data[data["feature_time"] >= TEST_START]
-    model = Pipeline(
+def build_model() -> Pipeline:
+    """The untrained pipeline, shared by training and the walk-forward check."""
+    return Pipeline(
         [
             (
                 "encode",
@@ -73,6 +71,13 @@ def train() -> dict[str, float]:
             ),
         ]
     )
+
+
+def train() -> dict[str, float]:
+    data = load_labelled()
+    train_rows = data[data["feature_time"] < TRAIN_END]
+    test_rows = data[data["feature_time"] >= TEST_START]
+    model = build_model()
     model.fit(train_rows[FEATURES], train_rows["target"])
     metrics = evaluate(model, test_rows)
 

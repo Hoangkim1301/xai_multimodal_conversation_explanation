@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
         sub.add_argument("--to", dest="last", type=parse_day)
     build = commands.add_parser("dbt", help="Run any dbt command, e.g. `dbt build`.")
     build.add_argument("args", nargs=argparse.REMAINDER)
-    for name in ("train", "dashboard", "export", "publish-alerts"):
+    for name in ("train", "walk-forward", "dashboard", "export", "publish-alerts"):
         commands.add_parser(name)
     change = commands.add_parser("change-machine", help="Create a new SCD2 version.")
     change.add_argument("machine_id", type=int)
@@ -75,6 +75,11 @@ def main(argv: list[str] | None = None) -> None:
         from factory_pipeline.train import train
 
         print(train())
+    elif args.command == "walk-forward":
+        from factory_pipeline.evaluate import evaluate_months
+
+        for month in evaluate_months():
+            print(month["month"], "model", month["model"], "rule", month["rule"])
     elif args.command == "score":
         from factory_pipeline.score import score
 

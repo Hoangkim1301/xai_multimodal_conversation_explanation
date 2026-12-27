@@ -1,0 +1,11 @@
+{
+  "run_on": "2026-12-27",
+  "result": "dbt build passed 27 of 27, twice; the second run was incremental",
+  "rows": {
+    "fact_telemetry": 810565,
+    "ml_features": 269389,
+    "stg_rejected_telemetry": 413,
+    "dim_machine": 100
+  },
+  "note": "dim_machine has one row fewer because the history of machine 7 was built up locally over several runs. Snowflake was loaded once, so it only knows the latest state."
+}

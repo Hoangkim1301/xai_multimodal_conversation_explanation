@@ -5,6 +5,7 @@ model was on data it did not train on. Written by `export`, read by the SIMXAI d
 import hashlib
 import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pandas as pd
 import pyarrow.dataset as ds
 
 from factory_pipeline import config, lake
+from factory_pipeline.evaluate import RESULT as WALK_FORWARD
 from factory_pipeline.features import FEATURES
 from factory_pipeline.train import TEST_START
 
@@ -26,6 +28,8 @@ EVENT_TABLES = (
     ("failures", "fact_failure", ["machine_id", "event_time", "component"]),
 )
 LATE_AFTER = pd.Timedelta(hours=24)
+SCHEMAS = {"staging": "main_staging", "marts": "main_marts"}
+THRESHOLDS = [round(step / 20, 2) for step in range(1, 20)]
 
 
 def _raw(name: str, columns: list[str]) -> pd.DataFrame:
@@ -85,6 +89,59 @@ def _machine_moves(con: duckdb.DuckDBPyConnection) -> list[dict]:
     ]
 
 
+def _json_file(path: Path) -> dict | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _dbt_models(con: duckdb.DuckDBPyConnection) -> list[dict]:
+    """Every dbt model as it is in the project: its SQL, what it reads, its columns and rows."""
+    result = []
+    for path in sorted((config.ROOT / "dbt" / "models").glob("*/*.sql")):
+        layer, name = path.parent.name, path.stem
+        sql = path.read_text(encoding="utf-8").strip()
+        table = f"{SCHEMAS[layer]}.{name}"
+        columns = con.execute(f"describe {table}").fetchall()
+        comment = re.search(r"^-- .*(?:\n-- .*)*", sql, re.MULTILINE)
+        reads = re.findall(r"ref\('(\w+)'\)", sql)
+        reads += [f"raw.{source}" for source in re.findall(r"source\('raw', '(\w+)'\)", sql)]
+        result.append(
+            {
+                "name": name,
+                "layer": layer,
+                "about": comment[0][3:].replace("\n-- ", " ") if comment else "",
+                "rows": con.execute(f"select count(*) from {table}").fetchone()[0],
+                "columns": [{"name": c[0], "type": c[1].lower()} for c in columns],
+                "reads": sorted(set(reads)),
+                "sql": sql,
+            }
+        )
+    return result
+
+
+def _machine_versions(con: duckdb.DuckDBPyConnection) -> list[dict]:
+    """The machines with more than one version, and the readings that belong to each version."""
+    rows = con.execute(
+        "select d.machine_id, d.version_number, d.production_line, d.valid_from, d.valid_to, "
+        " (select count(*) from main_marts.fact_telemetry t where t.machine_key = d.machine_key) "
+        "from main_marts.dim_machine d where d.machine_id in ("
+        " select machine_id from main_marts.dim_machine group by machine_id having count(*) > 1) "
+        "order by d.machine_id, d.version_number"
+    ).fetchall()
+    machines: dict[int, list[dict]] = {}
+    for machine, number, line, start, end, readings in rows:
+        machines.setdefault(machine, []).append(
+            {
+                "version": number,
+                "line": line,
+                # Version 1 starts at a placeholder date: it covers everything before the change.
+                "from": None if number == 1 else start.date().isoformat(),
+                "to": end.date().isoformat() if end else None,
+                "readings": readings,
+            }
+        )
+    return [{"machine_id": machine, "versions": v} for machine, v in machines.items()]
+
+
 def _model(con: duckdb.DuckDBPyConnection) -> dict | None:
     """Stored predictions of the current model against what happened, from the test period on."""
     path = config.MODEL_DIR / "factory_failure_model.pkl"
@@ -92,7 +149,7 @@ def _model(con: duckdb.DuckDBPyConnection) -> dict | None:
         return None
     version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
     rows = con.execute(
-        "select p.feature_time, p.prediction = 'failure' as flagged, "
+        "select p.feature_time, p.failure_probability, p.prediction = 'failure' as flagged, "
         "f.failure_next_24h = 1 as failed "
         "from ml.fact_prediction p join main_marts.ml_features f using (machine_id, feature_time) "
         "where p.model_version = ? and p.feature_time >= ? and f.failure_next_24h is not null",
@@ -119,6 +176,18 @@ def _model(con: duckdb.DuckDBPyConnection) -> dict | None:
         importance[plain] = importance.get(plain, 0.0) + float(value)
     top = sorted(importance.items(), key=lambda item: -item[1])[:8]
 
+    thresholds = []
+    for threshold in THRESHOLDS:
+        above = rows["failure_probability"] >= threshold
+        thresholds.append(
+            {
+                "threshold": threshold,
+                "caught": int((above & rows["failed"]).sum()),
+                "missed": int((~above & rows["failed"]).sum()),
+                "false_alarms": int((above & ~rows["failed"]).sum()),
+            }
+        )
+
     flagged = totals["caught"] + totals["false_alarms"]
     failed = totals["caught"] + totals["missed"]
     return {
@@ -133,6 +202,7 @@ def _model(con: duckdb.DuckDBPyConnection) -> dict | None:
             {"week": r["feature_time"], **{name: int(r[name]) for name in counted}}
             for r in by_week.to_dict("records")
         ],
+        "thresholds": thresholds,
         "importance": [{"feature": name, "share": round(share, 4)} for name, share in top],
     }
 
@@ -154,6 +224,10 @@ def build_report(target: Path | None = None) -> Path:
             },
             "checks": _checks(),
             "machine_moves": _machine_moves(con),
+            "machine_versions": _machine_versions(con),
+            "dbt_models": _dbt_models(con),
+            "snowflake": _json_file(config.ROOT / "snowflake" / "last_run.json"),
+            "walk_forward": _json_file(config.MODEL_DIR / WALK_FORWARD),
             "model": _model(con),
         }
     target.parent.mkdir(parents=True, exist_ok=True)
