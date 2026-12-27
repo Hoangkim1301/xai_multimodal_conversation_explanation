@@ -35,6 +35,8 @@ models:
   - name: agg_machine_daily
     description: Daily summary per machine, meant for dashboards and self-service reports.
     columns:
+      - name: production_line
+        description: Line the machine was on that day (at the last reading), not the current line.
       - name: avg_vibration
         description: Mean of the hourly vibration readings of that day.
       - name: failure_count

@@ -113,6 +113,28 @@ def test_machine_change_creates_a_new_version(warehouse):
     assert sum(v["readings"] for v in machine["versions"]) == 3 * 24
 
 
+def test_daily_table_keeps_the_line_of_that_day(warehouse):
+    uri, path = warehouse
+    fixture_lake.build(uri, days=2)
+    cli.dbt("build")
+    fixture_lake.build(uri, days=3, first_day=2, load_date="2015-01-11")
+    changed = fixture_lake.machines_with(line="B", updated_at="2015-01-03T12:00", machine=1)
+    fixture_lake.lake.write_partition(changed, "machines", "2015-01-11", uri)
+    cli.dbt("build")
+    daily = query(
+        path,
+        "select cast(date_day as varchar) as day, production_line "
+        "from main_marts.agg_machine_daily where machine_id = 1 order by date_day",
+    )
+    # The machine moved at noon on 3 January. That day stays one row, with the line it ended on.
+    assert daily.values.tolist() == [
+        ["2015-01-01", "A"],
+        ["2015-01-02", "A"],
+        ["2015-01-03", "B"],
+        ["2015-01-04", "B"],
+    ]
+
+
 def test_simulated_arrivals_are_deterministic():
     events = pd.DataFrame({"event_time": pd.date_range("2015-01-01", periods=2000, freq="h")})
     first = simulate.add_arrival(events, seed=1)
