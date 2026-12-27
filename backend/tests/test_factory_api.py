@@ -96,7 +96,10 @@ def test_overview_ranks_machines_and_counts_recent_failures(client, export):
     assert [m["machine_id"] for m in body["machines"]] == [2, 1]
     assert body["machines"][0]["instance"] == {"model": "model2", "volt_mean_3h": None}
     assert body["machines"][1]["instance"]["volt_mean_3h"] == 170.123
-    assert body["failures_by_month"] == [{"month": "2015-12", "failures": 1}]
+    # The data ends on 3 December, so this month is marked as incomplete.
+    assert body["failures_by_month"] == [{"month": "2015-12", "failures": 1, "partial_days": 3}]
+    # Only the flagged machine; volt_mean_3h has a single value, so it cannot be compared.
+    assert body["signals"] == {"2": []}
 
 
 def test_line_and_range_filters(client, export):
@@ -113,8 +116,8 @@ def test_maintenance_separates_replacements_after_a_failure(client, export):
     body = client.get("/factory/maintenance").json()
     assert body["replacements"] == {"total": 2, "after_failure": 1, "other": 1}
     assert body["replacements_by_month"] == [
-        {"month": "2015-11", "after_failure": 0, "other": 1},
-        {"month": "2015-12", "after_failure": 1, "other": 0},
+        {"month": "2015-11", "after_failure": 0, "other": 1, "partial_days": None},
+        {"month": "2015-12", "after_failure": 1, "other": 0, "partial_days": 3},
     ]
     assert body["failures_by_component"] == [{"component": "comp2", "count": 1}]
     assert body["errors_by_type"] == [{"error_id": "error1", "count": 1}]
@@ -158,3 +161,22 @@ def test_alerts_report_the_consumer_and_what_is_waiting(client, export):
         assert body["consumer_alive"] is alive
         assert body["queue"] == {"waiting": 2, "dead": 1}
         assert body["alerts"] == [{"machine_id": 2}]
+
+
+def test_signals_name_the_inputs_that_differ_most(client, export):
+    rows = pd.DataFrame(
+        {
+            "machine_id": [1, 2, 3],
+            "feature_time": [datetime(2015, 12, 3, 21)] * 3,
+            "prediction": ["no_failure", "failure", "no_failure"],
+            "failure_probability": [0.1, 0.9, 0.1],
+            "model_version": ["v1"] * 3,
+            "model": ["model1"] * 3,
+            "error1_count_24h": [0.0, 2.0, 0.0],
+            "age_years": [3, 3, 3],
+        }
+    )
+    rows.to_parquet(export / "machine_input.parquet")
+    assert client.get("/factory/overview").json()["signals"] == {
+        "2": [{"input": "error1_count_24h", "value": 2.0, "usual": 0.7}]
+    }

@@ -1,33 +1,31 @@
-// Columns over time come from the assistant-ui vocabulary (Vocab.jsx). The rest is CSS and SVG:
-// the vocabulary has no horizontal bars, no donut and no event marks on a line. Every value is also
-// available as text: in a tooltip, a label or the table behind "Show numbers".
+// Small charts in plain HTML and SVG. Every value is also available as text: as a label, in the
+// line above the chart while pointing at it, or in the table behind "Show numbers".
+import { useState } from "react";
+import { percent } from "./labels";
 import Vocab from "./Vocab";
 
 const SERIES = {
-  blue: "bg-blue-600 dark:bg-blue-500",
+  blue: "bg-[#257de0] dark:bg-[#338ced]",
+  orange: "bg-[#f47230] dark:bg-[#e76624]",
   amber: "bg-amber-500",
   red: "bg-red-600 dark:bg-red-500",
   gray: "bg-gray-300 dark:bg-gray-600",
 };
-
-// Series colors for the vocabulary chart, which reads them from --chart-1, --chart-2, ...
-const CHART_COLORS = {
-  blue: "rgb(37 99 235)",
-  amber: "rgb(245 158 11)",
-  red: "rgb(220 38 38)",
+const STROKES = {
+  blue: "stroke-[#257de0] dark:stroke-[#338ced]",
+  orange: "stroke-[#f47230] dark:stroke-[#e76624]",
 };
 
-function Numbers({ rows, labelKey, series }) {
+function Numbers({ rows, series, format = (value) => value ?? 0 }) {
   return (
-    <details className="mt-2 text-xs text-muted-foreground">
+    <details className="mt-3 text-xs text-muted-foreground">
       <summary className="cursor-pointer">Show numbers</summary>
       <div className="max-h-56 overflow-y-auto">
         <Vocab
           node={{
             $type: "Table",
-            sortable: true,
-            columns: [{ label: labelKey }, ...series.map((item) => ({ label: item.name, align: "end" }))],
-            rows: rows.map((row) => [row[labelKey], ...series.map((item) => row[item.key] ?? 0)]),
+            columns: [{ label: "Month" }, ...series.map((item) => ({ label: item.name, align: "end" }))],
+            rows: rows.map((row) => [row.label, ...series.map((item) => format(row[item.key]))]),
           }}
         />
       </div>
@@ -48,48 +46,123 @@ export function Legend({ series }) {
   );
 }
 
-/** Columns over time. Several `series` ({key, name, color}) are stacked. */
-export function ColumnChart({ rows, labelKey, series }) {
-  if (rows.length === 0) return <p className="text-xs text-muted-foreground">No data.</p>;
-  const colors = Object.fromEntries(
-    series.map((item, i) => [`--chart-${i + 1}`, CHART_COLORS[item.color]]),
-  );
+/**
+ * Columns over time. Rows carry `label`; several `series` ({key, name, color}) are stacked, the
+ * first at the bottom. A row with `partial_days` is drawn paler: its month is not complete.
+ */
+export function ColumnChart({ rows, series }) {
+  if (rows.length === 0) return <p className="text-xs text-muted-foreground">No data in this period.</p>;
+  const total = (row) => series.reduce((sum, item) => sum + (row[item.key] ?? 0), 0);
+  const max = Math.max(...rows.map(total)) || 1;
   return (
     <>
-      <Vocab
-        style={colors}
-        node={{
-          $type: "Chart",
-          variant: "bar",
-          stacked: true,
-          showAxis: true,
-          showLegend: series.length > 1,
-          series: series.map((item) => ({
-            label: item.name,
-            data: rows.map((row) => ({ label: String(row[labelKey]), value: row[item.key] ?? 0 })),
-          })),
-        }}
-      />
-      <Numbers rows={rows} labelKey={labelKey} series={series} />
+      {series.length > 1 && <Legend series={series} />}
+      <div className="flex gap-2 text-center text-[11px] text-muted-foreground">
+        {rows.map((row) => (
+          <div
+            key={row.month} className="min-w-0 flex-1"
+            title={`${row.label}: ${series.map((item) => `${row[item.key] ?? 0} ${item.name}`).join(", ")}`}
+          >
+            <div className="flex h-40 flex-col justify-end">
+              <span className="font-medium text-foreground tabular-nums">{total(row)}</span>
+              <div
+                className={`mx-auto mt-1 flex w-full max-w-12 flex-col-reverse gap-0.5 overflow-hidden rounded-t ${row.partial_days ? "opacity-50" : ""}`}
+                style={{ height: `${(80 * total(row)) / max}%` }}
+              >
+                {series.map((item) => (
+                  <span key={item.key} className={SERIES[item.color]} style={{ flexGrow: row[item.key] ?? 0 }} />
+                ))}
+              </div>
+            </div>
+            <div className="mt-1 border-t border-border pt-1">{row.label}</div>
+          </div>
+        ))}
+      </div>
+      {series.length > 1 && <Numbers rows={rows} series={series} />}
     </>
   );
 }
 
-/**
- * Labelled horizontal bars, for comparing a few categories. The longest bar fills the track unless
- * `total` is given: then each bar is its share of `total`, on a visible track.
- */
-export function BarList({ rows, labelKey, valueKey, format = (value) => value, total }) {
-  if (rows.length === 0) return <p className="text-xs text-muted-foreground">No data.</p>;
-  const max = total ?? Math.max(...rows.map((row) => row[valueKey]), 0);
+/** Shares (0 to 1) over time, one line per series. Pointing at a month shows its values. */
+export function LineChart({ title, rows, series }) {
+  const [active, setActive] = useState(null);
+  const x = (i) => (100 * (i + 0.5)) / rows.length;
+  const y = (value) => 100 - 100 * value;
+  const row = rows[active ?? rows.length - 1];
   return (
-    <ul className="space-y-1.5 text-xs">
+    <figure>
+      <figcaption className="text-sm font-medium text-foreground">{title}</figcaption>
+      <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+        <span className="w-8">{row.label}</span>
+        {series.map((item) => (
+          <span key={item.key} className="flex items-center gap-1.5">
+            <span className={`h-0.5 w-3 ${SERIES[item.color]}`} aria-hidden="true" />
+            {item.name}
+            <span className="font-semibold text-foreground tabular-nums">{percent(row[item.key])}</span>
+          </span>
+        ))}
+      </p>
+      <div className="mt-3 flex gap-2 text-[11px] text-muted-foreground">
+        <div className="flex h-40 w-8 flex-col justify-between text-right leading-none tabular-nums" aria-hidden="true">
+          <span>100%</span>
+          <span>50%</span>
+          <span>0%</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <svg
+            viewBox="0 0 100 100" preserveAspectRatio="none" className="h-40 w-full overflow-visible"
+            aria-hidden="true" onMouseLeave={() => setActive(null)}
+          >
+            {[0, 50, 100].map((line) => (
+              <line key={line} x1="0" x2="100" y1={line} y2={line} vectorEffect="non-scaling-stroke" className="stroke-border" />
+            ))}
+            {active != null && (
+              <line x1={x(active)} x2={x(active)} y1="0" y2="100" vectorEffect="non-scaling-stroke" className="stroke-gray-400" />
+            )}
+            {series.map((item) => (
+              <polyline
+                key={item.key} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke"
+                strokeLinejoin="round" className={STROKES[item.color]}
+                points={rows
+                  .map((r, i) => (r[item.key] == null ? null : `${x(i)},${y(r[item.key])}`))
+                  .filter(Boolean)
+                  .join(" ")}
+              />
+            ))}
+            {rows.map((r, i) => (
+              <rect
+                key={r.label} x={x(i) - 50 / rows.length} y="0" width={100 / rows.length} height="100"
+                fill="transparent" onMouseEnter={() => setActive(i)}
+              />
+            ))}
+          </svg>
+          <div className="mt-1.5 flex text-center" aria-hidden="true">
+            {rows.map((r) => (
+              <span key={r.label} className="flex-1">{r.label}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <Numbers rows={rows} series={series} format={(value) => percent(value)} />
+    </figure>
+  );
+}
+
+/**
+ * Labelled horizontal bars for comparing a few categories. The longest bar fills the width, unless
+ * `whole` is given (1 for shares): then a full track means that value.
+ */
+export function BarList({ rows, labelKey, valueKey, whole, format = (value) => value }) {
+  if (rows.length === 0) return <p className="text-xs text-muted-foreground">No data in this period.</p>;
+  const max = whole ?? Math.max(...rows.map((row) => row[valueKey]), 0);
+  return (
+    <ul className="space-y-2 text-xs">
       {rows.map((row) => (
-        <li key={row[labelKey]} className="flex items-center gap-2">
-          <span className="w-32 shrink-0 truncate text-muted-foreground" title={row[labelKey]}>
+        <li key={row[labelKey]} className="flex items-center gap-3">
+          <span className="w-48 shrink-0 truncate" title={row[labelKey]}>
             {row[labelKey]}
           </span>
-          <span className={`h-3 flex-1 ${total ? "rounded-r bg-muted" : ""}`} aria-hidden="true">
+          <span className={`h-3 flex-1 ${whole ? "rounded-r bg-muted" : ""}`} aria-hidden="true">
             <span
               className={`block h-full rounded-r ${SERIES.blue}`}
               style={{ width: `${max ? (100 * row[valueKey]) / max : 0}%` }}
@@ -99,39 +172,6 @@ export function BarList({ rows, labelKey, valueKey, format = (value) => value, t
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Share of one part in a whole. Only for two parts: more are easier to compare as bars. */
-export function Donut({ part, rest }) {
-  const total = part.value + rest.value;
-  if (!total) return <p className="text-xs text-muted-foreground">No data.</p>;
-  const share = (100 * part.value) / total;
-  return (
-    <div className="flex items-center gap-5">
-      <svg viewBox="0 0 36 36" className="size-32 shrink-0 -rotate-90" aria-hidden="true">
-        <circle cx="18" cy="18" r="15.9155" fill="none" strokeWidth="4" className="stroke-blue-600 dark:stroke-blue-500" />
-        <circle
-          cx="18" cy="18" r="15.9155" fill="none" strokeWidth="4" className="stroke-amber-500"
-          strokeDasharray={`${share} ${100 - share}`}
-        />
-      </svg>
-      <ul className="space-y-2 text-xs">
-        {[
-          [part, "amber", share],
-          [rest, "blue", 100 - share],
-        ].map(([item, color, percent]) => (
-          <li key={item.name} className="flex items-start gap-2">
-            <span className={`mt-1 size-2 rounded-sm ${SERIES[color]}`} aria-hidden="true" />
-            <span>
-              <span className="font-semibold tabular-nums">{percent.toFixed(0)}%</span>{" "}
-              {item.name}
-              <span className="text-muted-foreground"> ({item.value})</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

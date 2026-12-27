@@ -19,3 +19,12 @@ export default function Vocab({ node, style }) {
     </div>
   );
 }
+
+/** A short status. `tone` is "danger" or "success"; the text must say it too. */
+export function Badge({ value, tone }) {
+  return (
+    <span className="genui-root inline-flex">
+      {renderGenerativeUI({ $type: "Badge", value, variant: tone }, defaultGenerativeUILibrary)}
+    </span>
+  );
+}

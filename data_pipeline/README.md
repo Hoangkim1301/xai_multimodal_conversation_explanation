@@ -88,16 +88,17 @@ Open in the agent: upload `data/model/factory_failure_model.pkl` with `metadata.
 
 A web page over the exported files:
 
-| Tab | Shows |
+| Page | Shows |
 |---|---|
-| Overview | key figures, one tile per machine by production line, failures per month, alerts received |
-| Machines | risk table; per machine the four sensors with errors, maintenance and failures marked |
-| Maintenance | replacements after a failure or not, failures by component and age, error codes |
-| Data pipeline | rows arrived, rejected, duplicated, late and loaded; dbt test results |
-| Model | recall, precision, outcomes per week and feature importance on data not trained on |
+| Data platform | the pipeline as a map with the SQL behind each step, star schema, history of a moved machine, data quality, DuckDB next to Snowflake |
+| Operations | machines to check now, shop floor, alerts, failures and replacements, sensors per machine |
+| Model and agent | monthly walk-forward test against a simple rule, alarm threshold, feature importance, how the agent explains a prediction |
 
-"Ask why" opens a chat with the machine's input row. The last two tabs read
+"Ask why" opens a chat with the machine's input row. The first and last page read
 `pipeline_report.json`, which `export` writes; `run-day` and the Airflow DAG export at the end.
+The Snowflake numbers are a record of one run (`snowflake/last_run.json`), not a live connection.
+The walk-forward test retrains the model ten times, so it is a separate step after `train`:
+`python -m factory_pipeline.cli walk-forward`. Open the page directly with `/#factory`.
 
 1. `python -m factory_pipeline.cli dbt build`, then `... export` (the page shows the files).
 2. In the repo-root `.env` set `FACTORY_ENABLED=true`, and `pip install -e "backend[factory]"`.
@@ -142,4 +143,4 @@ the numbers show.
 ## Related
 
 - `docs/rabbitmq-plan.md` — alerts through RabbitMQ.
-- `docs/powerbi.md` — dashboard notes.
+- `docs/powerbi.md` — the Power BI report in `powerbi/`: open it, data model, expected numbers.

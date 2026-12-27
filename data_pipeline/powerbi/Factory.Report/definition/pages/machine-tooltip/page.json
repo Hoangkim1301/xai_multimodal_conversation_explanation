@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
+  "name": "machine-tooltip",
+  "displayName": "Machine tooltip",
+  "displayOption": "ActualSize",
+  "height": 230,
+  "width": 340,
+  "pageBinding": {
+    "name": "machine-tooltip-binding",
+    "type": "Tooltip",
+    "parameters": []
+  },
+  "visibility": "HiddenInViewMode",
+  "type": "Tooltip"
+}

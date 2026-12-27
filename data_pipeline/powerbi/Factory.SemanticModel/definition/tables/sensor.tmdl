@@ -1,0 +1,27 @@
+/// The four sensors, to put them on an axis. Not related to other tables.
+table sensor
+	lineageTag: 49549f07-471f-494a-973a-5cdd5a07262f
+
+	column Sensor
+		dataType: string
+		lineageTag: 6fc1f986-58e1-4b72-95f3-6f6fac9e02ac
+		summarizeBy: none
+		sourceColumn: Sensor
+		sortByColumn: sort_order
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c88820c9-8d10-485f-a958-acc5ef3ebcf5
+		summarizeBy: none
+		sourceColumn: sort_order
+
+	partition sensor = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Sensor = text, sort_order = Int64.Type], {{"Voltage", 1}, {"Rotation", 2}, {"Pressure", 3}, {"Vibration", 4}})
+				in
+				    Source
+

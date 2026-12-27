@@ -1,3 +1,5 @@
+import { Badge } from "./Vocab";
+
 const percent = (value) => `${(100 * value).toFixed(1)}%`;
 
 export default function MachineTable({ machines, onSelect, onAsk }) {
@@ -32,9 +34,9 @@ export default function MachineTable({ machines, onSelect, onAsk }) {
               <td className="px-3 py-2 tabular-nums">{percent(machine.failure_probability)}</td>
               <td className="px-3 py-2">
                 {machine.prediction === "failure" ? (
-                  <span className="font-medium text-red-600 dark:text-red-400">⚠ Check</span>
+                  <Badge tone="danger" value="Check" />
                 ) : (
-                  <span className="text-muted-foreground">✓ OK</span>
+                  <span className="text-muted-foreground">OK</span>
                 )}
               </td>
               <td className="px-3 py-2 text-right">

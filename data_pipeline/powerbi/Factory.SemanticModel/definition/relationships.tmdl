@@ -1,0 +1,40 @@
+relationship 7c80a016-c1e9-54c2-89fe-7563a6918a56
+	fromColumn: fact_failure.machine_key
+	toColumn: dim_machine.machine_key
+
+relationship 3e1dfea5-7404-50e7-bdad-c001b7064131
+	fromColumn: fact_failure.date_day
+	toColumn: dim_date.date_day
+
+relationship 7f3fa4d2-9002-516b-a3d5-b8fa464d28e7
+	fromColumn: fact_error.machine_key
+	toColumn: dim_machine.machine_key
+
+relationship 203728ec-918a-560d-bc93-11deb7a9862e
+	fromColumn: fact_error.date_day
+	toColumn: dim_date.date_day
+
+relationship 26b87e12-664c-52e5-8426-0ebc9e3d8267
+	fromColumn: fact_maintenance.machine_key
+	toColumn: dim_machine.machine_key
+
+relationship 827ddf18-9ca8-5794-9d9a-4b1d550c08b3
+	fromColumn: fact_maintenance.date_day
+	toColumn: dim_date.date_day
+
+relationship d823bbfe-2154-5305-8348-86d62926ad5a
+	fromColumn: agg_machine_daily.machine_key
+	toColumn: dim_machine.machine_key
+
+relationship d53a2429-c839-5671-97a5-b089d57baa7f
+	fromColumn: agg_machine_daily.date_day
+	toColumn: dim_date.date_day
+
+relationship prediction_machine_key
+	fromColumn: fact_prediction.machine_key
+	toColumn: dim_machine.machine_key
+
+relationship prediction_date_day
+	fromColumn: fact_prediction.date_day
+	toColumn: dim_date.date_day
+

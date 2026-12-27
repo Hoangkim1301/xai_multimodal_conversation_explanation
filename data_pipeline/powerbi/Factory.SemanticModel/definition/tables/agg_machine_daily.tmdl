@@ -1,0 +1,103 @@
+/// One row per machine and day.
+table agg_machine_daily
+	lineageTag: ac1213f8-d2e1-4488-9177-94d37ec4c8fe
+
+	column machine_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 92f857db-0c72-4c1c-9314-7984200cda92
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: ade4834c-daae-4a08-b3c3-e6baeaf1c796
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column machine_key
+		dataType: string
+		isHidden
+		lineageTag: dea076b8-d893-4e88-bd32-f3f47f126a01
+		summarizeBy: none
+		sourceColumn: machine_key
+
+	column avg_volt
+		dataType: double
+		lineageTag: 2be9fec5-17ec-483b-81c5-6ee549ea6a3e
+		summarizeBy: none
+		sourceColumn: avg_volt
+
+	column avg_rotate
+		dataType: double
+		lineageTag: b96b710a-e42a-405a-a3dc-225facb00b13
+		summarizeBy: none
+		sourceColumn: avg_rotate
+
+	column avg_pressure
+		dataType: double
+		lineageTag: 6a625a39-6791-471b-a424-de0fdaada918
+		summarizeBy: none
+		sourceColumn: avg_pressure
+
+	column avg_vibration
+		dataType: double
+		lineageTag: e09af7a6-a9b2-49b6-91c1-9dd79020cb02
+		summarizeBy: none
+		sourceColumn: avg_vibration
+
+	column readings
+		dataType: int64
+		formatString: 0
+		lineageTag: 378bdf21-a5b4-46a0-b56a-2093b556d7e8
+		summarizeBy: none
+		sourceColumn: readings
+
+	column model
+		dataType: string
+		isHidden
+		lineageTag: af38163d-971f-4f3b-a992-e0693e44c54d
+		summarizeBy: none
+		sourceColumn: model
+
+	column production_line
+		dataType: string
+		isHidden
+		lineageTag: 8d9bbf83-a111-4e4b-8b97-3ae2f4b2dbc8
+		summarizeBy: none
+		sourceColumn: production_line
+
+	column error_count
+		dataType: int64
+		formatString: 0
+		lineageTag: f80c1567-c70f-4b0c-92f8-3f4ed9e97c1a
+		summarizeBy: none
+		sourceColumn: error_count
+
+	column maintenance_count
+		dataType: int64
+		formatString: 0
+		lineageTag: afca77f5-32f8-44d1-9cee-168be67cab4f
+		summarizeBy: none
+		sourceColumn: maintenance_count
+
+	column failure_count
+		dataType: int64
+		formatString: 0
+		lineageTag: b622d364-3dab-486c-8384-48584b74881b
+		summarizeBy: none
+		sourceColumn: failure_count
+
+	partition agg_machine_daily = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(ExportFolder & "\agg_machine_daily.parquet"))
+				in
+				    Source
+
