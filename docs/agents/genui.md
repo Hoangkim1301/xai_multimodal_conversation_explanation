@@ -93,9 +93,6 @@ the frontend catalog. Add a golden case in the export script when you add a vali
 
 ## Not verified
 
-- A run against a real model: the tools work through a LangGraph `ToolNode` and the renderer works in a browser with a
-  scripted thread, but no live LLM turn was run. Check that the model calls `load_skill` before `render_spec`, fixes
-  errors with patches, and uses `ToolResult` for XAI output.
+- Widgets (`build_widget`, `edit_widget`) against a real model. `render_spec` does work with a live model (user report,
+  2026-12).
 - Docker build of the image (the `genui` extra is gone; `jsonschema` and `jsonpatch` are base dependencies).
-- The skill index sits in the `load_skill` description, not the system prompt. If a live model skips it, move the index into
-  the system prompt through `TurnPlugins` (ADR 0011).
