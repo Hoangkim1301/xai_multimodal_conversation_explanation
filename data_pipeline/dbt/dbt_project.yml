@@ -1,0 +1,17 @@
+name: factory
+version: "1.0.0"
+profile: factory
+model-paths: [models]
+snapshot-paths: [snapshots]
+test-paths: [tests]
+macro-paths: [macros]
+models:
+  factory:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+flags:
+  send_anonymous_usage_stats: false

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getLlmModels, onLlmSetupSaved } from "../../services/setupApi";
+import { useSetup } from "../Setup/setupContext";
 import {
   getSelectedLlm,
   setSelectedLlm,
@@ -37,6 +38,7 @@ export default function ModelPicker() {
   const selected = useSyncExternalStore(subscribeToSelectedLlm, getSelectedLlm);
   const [{ models, default: configured }, setList] = useState({ models: [], default: null });
   const [open, setOpen] = useState(false);
+  const { configured: isSetUp } = useSetup();
   const [setupVersion, setSetupVersion] = useState(0);
 
   useEffect(() => onLlmSetupSaved(() => setSetupVersion((value) => value + 1)), []);
@@ -62,7 +64,8 @@ export default function ModelPicker() {
   }, [models, selected]);
 
   const current = selected ?? configured;
-  if (!current) return null;
+  // Before setup the server only reports its built-in default, which is not the user's model.
+  if (!isSetUp || !current) return null;
 
   return (
     <div className="relative mb-0.5">

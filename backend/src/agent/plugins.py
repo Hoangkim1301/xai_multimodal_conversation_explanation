@@ -42,6 +42,11 @@ class Plugin:
     startup_check: Callable[[], None] | None = None
     active: Callable[[], bool] | None = None
     history: Callable[[list[BaseMessage]], list[BaseMessage]] | None = None
+    approve: frozenset[str] = frozenset()
+    """Tool names that pause for the user's approval before they run (docs/adr/0012)."""
+    unguarded: bool = False
+    """True when ``XAIToolGuard`` lets this plugin's tools through (no model, image or
+    FunctionSpec), like ``bash``. Read after the startup check, so tools may be added there."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,11 @@ def turn_plugins(plugins: Iterable[Plugin]) -> TurnPlugins:
         else:
             hidden.update(tool.name for tool in plugin.tools)
     return TurnPlugins(frozenset(hidden), tuple(skills))
+
+
+def unguarded_tool_names(plugins: Iterable[Plugin]) -> frozenset[str]:
+    """Tool names of the plugins marked ``unguarded``."""
+    return frozenset(tool.name for plugin in plugins if plugin.unguarded for tool in plugin.tools)
 
 
 def _is_active(plugin: Plugin) -> bool:

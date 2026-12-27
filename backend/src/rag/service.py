@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from src.config.runtime_config import embedding_config
 from src.config.settings import settings
 from src.rag import availability
 from src.rag.core.format import format_passages
@@ -44,20 +45,24 @@ class RagUnavailable(RuntimeError):
 @dataclass(frozen=True)
 class RagRuntime:
     store: Any
-    embedder: Any  # None when RAG_EMBED_MODEL is empty: keyword search only, no ingest
+    embedder: Any  # None without an embedding model: keyword search only
     chunker: Chunker
 
 
 _runtime: RagRuntime | None = None
+_runtime_model: str = ""
 _runtime_lock = threading.Lock()
 
 
 def runtime() -> RagRuntime:
     """The shared runtime, built on first use. Raises ``RagUnavailable`` when it cannot be."""
-    global _runtime
+    global _runtime, _runtime_model
     with _runtime_lock:
-        if _runtime is None:
+        # The embedding model can change in the Settings window while this process runs.
+        model = embedding_config().model
+        if _runtime is None or _runtime_model != model:
             _runtime = _build_runtime()
+            _runtime_model = model
         return _runtime
 
 
@@ -141,8 +146,6 @@ def ingest_content(
 ) -> IngestResult:
     """The one ingest path: used by the CLI and by the upload job runner (``rag/jobs.py``)."""
     current = runtime()
-    if current.embedder is None:
-        raise RagUnavailable("Ingest needs an embedding model: set RAG_EMBED_MODEL.")
     is_pdf = source.lower().endswith(".pdf")
     try:
         return ingest_bytes(
@@ -167,8 +170,6 @@ def rechunk_stored_document(ref: str) -> IngestResult:
     ``ValueError`` when nothing or more than one document matches.
     """
     current = runtime()
-    if current.embedder is None:
-        raise RagUnavailable("Re-chunking needs an embedding model: set RAG_EMBED_MODEL.")
     matches = current.store.find(ref)
     if not matches:
         raise ValueError(f"No stored document matches '{ref}'.")
@@ -325,7 +326,7 @@ def _build_runtime() -> RagRuntime:
     store = open_store(
         url,
         vector_size=settings.rag_embed_dim,
-        embed_model=settings.rag_embed_model.strip(),
+        embed_model=embedding_config().model,
     )
     chunker = _build_chunker()
     return RagRuntime(store=store, embedder=embedder, chunker=chunker)

@@ -46,10 +46,20 @@ Terms used across SIMXAI. Keep entries short; decisions live in `docs/adr/`.
 
 **Generative UI**: an interface whose layout the agent chooses at run time. Two kinds here: a spec (catalog components, no model code) and a widget (model-written HTML in a sandbox).
 
-**Catalog**: the components the agent may place in a spec, with a JSON Schema per component. Defined in `frontend/src/genui/catalog.js` and exported to `backend/src/genui/catalog.json`.
+**Catalog**: the components the agent may place in a spec, with a JSON Schema per component. Defined in `frontend/src/genui/catalog.js` and exported to `backend/src/agent/tools/genui/catalog.json`.
+
+**Skill**: a `SKILL.md` folder (Agent Skills format) of instructions the agent loads on demand with the `load_skill` tool; the tool description lists each skill's name and one-line description. Shipped in `backend/src/agent/skills/`; more roots through `SKILLS_DIRS`. _Avoid_: "skill" for a plugin's short always-on prompt text (`Plugin.skill`).
 
 **Spec**: a flat JSON description of a screen built from catalog components, with state, bindings and actions, written by the agent as JSONL patches through `render_spec`.
 
-**Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Phase 3 of ADR 0010; not built.
+**Widget**: HTML, CSS and JS written by the model and rendered in `SandboxFrame`. Built by `build_widget` / `edit_widget` (ADR 0010, `GENUI_WIDGETS_ENABLED`).
 
 **Artifact panel**: a side panel that previews files the coding agent wrote. Phase 4 of ADR 0010; not built. _Avoid_: calling a tool result or a spec an "artifact"; in code, `artifact` also means the UI-only part of a `ToolMessage`.
+
+**Subagent**: a separate `create_agent` run the main agent starts with the `task` tool to do one job in a fresh context and hand back one report (foreground, or as a background run). Plugin `subagents`, ADR 0015. _Avoid_: calling a Langfuse judge or the LangGraph outer graph a subagent.
+
+**Agent type**: a `backend/src/agent/subagents/<name>/AGENT.md` folder (prompt, tool names or globs, model-call cap) that `task` can start. Shipped: `research`, `general`.
+**Memory**: notes the agent keeps in files under `/memories` with the `memory` tool (`MEMORY_ENABLED`), read back in later chats. Global scope is shared by all chats. _Avoid_: "memory" for the chat history or the LangGraph checkpoint.
+**MCP server**: an external process or HTTP service that offers tools over the Model Context Protocol. Listed in `MCP_CONFIG`; its tools join the agent's tools by the MCP client plugin. Its tool output is untrusted text.
+
+**Approval**: the user's Allow/Deny for one gated tool call (`Plugin.approve`, `MCP_APPROVE`). Local deployments pause the run with an interrupt and the chat shows the buttons; hosted ones refuse the call. _Avoid_: "confirm" (the `L2T` guard's word for the same pause on `bash`).

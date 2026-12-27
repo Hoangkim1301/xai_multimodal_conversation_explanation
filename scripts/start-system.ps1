@@ -27,15 +27,15 @@ foreach ($parameterName in $PSBoundParameters.Keys) {
 }
 
 $dotenvPath = Join-Path $repoRoot ".env"
-$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME")
+$dotenvSettings = @("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "AGENT_MODEL", "LLM_CONTEXT_WINDOW", "SLACK_GATEWAY_ENABLED", "SYSTEM_PROMPT_LABEL", "SYSTEM_PROMPT_NAME", "SIMXAI_DATA_DIR")
 if (Test-Path $dotenvPath) {
     $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
     foreach ($line in Get-Content $dotenvPath) {
         if ($line -match '^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>.*)\s*$') {
             $name = $Matches["name"]
-            # RAG_* (document RAG), CODING_* (coding tool) and GENUI_* (generative UI) settings are
+            # RAG_*, CODING_*, GENUI_*, SKILLS_*, SUBAGENTS_*, MEMORY_*, MCP_*, FACTORY_* and GUARD_TIER_MODE settings are
             # read from .env too; the shell still wins.
-            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*") -or $processEnvironment.Contains($name)) {
+            if (($name -notin $dotenvSettings -and $name -notlike "RAG_*" -and $name -notlike "CODING_*" -and $name -notlike "GENUI_*" -and $name -notlike "SKILLS_*" -and $name -notlike "SUBAGENTS_*" -and $name -notlike "MEMORY_*" -and $name -notlike "MCP_*" -and $name -notlike "FACTORY_*" -and $name -ne "GUARD_TIER_MODE") -or $processEnvironment.Contains($name)) {
                 continue
             }
 
@@ -67,6 +67,26 @@ if ($codingEnabled -and -not $slackDisabled) {
     Write-Host "CODING_ENABLED=true cannot run together with the Slack gateway." -ForegroundColor Red
     Write-Host "Change one variable in .env: SLACK_GATEWAY_ENABLED=false (keep coding), or CODING_ENABLED=false (keep Slack)." -ForegroundColor Red
     exit 1
+}
+
+# MCP client (MCP_ENABLED in .env). A stdio server runs a command on this machine, so with one in
+# the config the Slack gateway must be off, as for coding mode.
+$mcpFlag = [Environment]::GetEnvironmentVariable("MCP_ENABLED", "Process")
+$mcpConfigPath = [Environment]::GetEnvironmentVariable("MCP_CONFIG", "Process")
+# Same default as the backend: mcp.json in SIMXAI_DATA_DIR, else ~/.simxai.
+if (-not $mcpConfigPath) {
+    $dataDir = if ($env:SIMXAI_DATA_DIR) { $env:SIMXAI_DATA_DIR } else { Join-Path $HOME ".simxai" }
+    $mcpConfigPath = Join-Path $dataDir "mcp.json"
+}
+if ([bool]$mcpFlag -and ($mcpFlag.Trim().ToLower() -in @("true", "1", "yes", "on")) -and -not $slackDisabled `
+        -and $mcpConfigPath -and (Test-Path $mcpConfigPath)) {
+    $mcpServers = (Get-Content $mcpConfigPath -Raw | ConvertFrom-Json).mcpServers
+    $hasStdio = @($mcpServers.PSObject.Properties | Where-Object { $_.Value.command }).Count -gt 0
+    if ($hasStdio) {
+        Write-Host "MCP_ENABLED=true with stdio servers cannot run together with the Slack gateway." -ForegroundColor Red
+        Write-Host "Change one variable in .env: SLACK_GATEWAY_ENABLED=false, or MCP_ENABLED=false." -ForegroundColor Red
+        exit 1
+    }
 }
 
 $environmentParameters = @{
@@ -143,7 +163,11 @@ $env:LLM_BASE_URL = $LlmBaseUrl
 $env:LLM_PROVIDER = if ($LlmProvider) { $LlmProvider } else { "openai-compatible" }
 # Absolute path so both LangGraph Server (runs from repo root) and FastAPI
 # (runs from backend/) resolve to the same uploads directory.
-$env:UPLOAD_DIR = Join-Path $repoRoot "uploads"
+if (-not $env:UPLOAD_DIR) {
+    $dataDir = if ($env:SIMXAI_DATA_DIR) { $env:SIMXAI_DATA_DIR } else { Join-Path $HOME ".simxai" }
+    $env:UPLOAD_DIR = Join-Path $dataDir "uploads"
+    & (Join-Path $PSScriptRoot "migrate-uploads.ps1") -From (Join-Path $repoRoot "uploads") -To $env:UPLOAD_DIR
+}
 
 if ($ApiKey) {
     $env:LLM_API_KEY = $ApiKey

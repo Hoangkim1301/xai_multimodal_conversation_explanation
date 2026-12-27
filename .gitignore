@@ -7,6 +7,7 @@ simxai.env
 simxai.local.env
 .env
 .env.*
+mcp.json
 /docs/superpowers
 /documents
 **/.env
@@ -45,6 +46,8 @@ IMPLEMENTATION_PLAN.md
 
 # AI coding-agent project memory
 memory/
+!backend/src/memory/
+!backend/tests/memory/
 
 # =============================================================================
 # PYTHON
@@ -136,5 +139,8 @@ runs/
 
 # Guard classifier: downloaded embedding model and training caches (never committed)
 models/
+# Source code that happens to live in a folder of that name.
+!backend/src/models/
+!backend/tests/models/
 promptfoo/ablation/classifier/cache/
 vendor-nemo/

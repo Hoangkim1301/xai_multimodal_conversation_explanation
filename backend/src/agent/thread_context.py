@@ -13,7 +13,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.context import XAIContext
 from src.agent.message_utils import message_content_to_text
-from src.config.settings import settings
+from src.config.runtime_config import llm_vision
 from src.models import instance_store, loader
 
 IMAGE_INSTANCE_TOOL_NAMES = frozenset(
@@ -244,7 +244,7 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
     if record is None or record.instance_type != "image":
         return messages
 
-    if settings.llm_vision is False:
+    if not llm_vision():
         return with_attachment_unavailable_notice(messages, context)
 
     index = last_human_index(messages)

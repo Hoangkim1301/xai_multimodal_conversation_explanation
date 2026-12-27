@@ -1,14 +1,23 @@
 // The generative UI catalog: the one definition both sides share (docs/adr/0009).
 //
 // The frontend renders specs against it. `npm run genui:export` writes the same catalog, the
-// tool declaration and the model guidance to backend/src/genui/catalog.json, which the Python
-// `render_spec` tool validates against. Keep this module free of JSX so Node can import it.
+// tool declaration to backend/src/agent/tools/genui/catalog.json, which the Python
+// `render_spec` tool validates against, and the guide to the generative-ui skill (SKILL.md). Keep this module free of JSX so Node can import it.
 import { z } from "zod";
 import { defaultGenerativeUILibrary } from "@assistant-ui/generative-ui/react";
 import { toSpecCatalog } from "@assistant-ui/generative-ui/spec";
 
 export const TOOL_NAME = "render_spec";
-export const GUIDE_TOOL_NAME = "read_ui_guide";
+export const SKILL_NAME = "generative-ui";
+export const SKILL_DESCRIPTION =
+  "Build an interface from the app's components with render_spec. Use for comparisons, forms, dashboards and step lists.";
+// First lines of the skill body, before the generated guide (docs/adr/0011).
+export const SKILL_INTRO =
+  "Generative UI: besides Markdown and the XAI tool cards you can show an interface built from the app's components. " +
+  "Load this skill once in a conversation before your first render_spec. " +
+  "Use Markdown for an answer read once, and render_spec for structured content the user scans or acts on: comparisons, forms, dashboards, step lists, or an explanation arranged around tool results. " +
+  "Show what an XAI tool returned with a ToolResult element, never retype its numbers. " +
+  "Add a short sentence of text next to the interface.";
 
 // Rules appended to the vocabulary's own composing rules (tool description and guide).
 export const CUSTOM_RULES = [

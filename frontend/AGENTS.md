@@ -80,15 +80,22 @@ There is no `@assistant-ui/react-ui` (it does not support 0.15 and was removed).
   under a failed assistant message), running dots, and the composer in
   `ThreadPrimitive.ViewportFooter` (`Composer` prop, `ChatImageComposer`).
 - `AssistantMessage.jsx`: text via `StreamedText` (`elements/streamed-text.tsx`: the vendored `streaming-text` word stream while the part runs, then the `MarkdownText` element; while streaming, markdown syntax and newlines show as raw words until the part completes, and the layout shifts at the end), reasoning through the vendored Reasoning element (grouped with `MessagePrimitive.GroupedParts`), and every tool call as
-  `ToolCall`: the "Model used" line, the registered `part.toolUI` card (hidden when the result is a
-  refusal), and a collapsed "Tool trace" (arguments and result as JSON). Tools with no registered UI
+  `ToolCall`: a collapsed "Tool trace" (arguments and result as JSON), then the "Model used" line and the
+  registered `part.toolUI` card below it (hidden when the result is a refusal). Tools with no registered UI
   show only the trace. Copy, Retry, `LLM: ...` and run time sit in an `ActionBarPrimitive` with
   no autohide (copy and regenerate show on every finished message).
 - `elements/markdown-text.tsx` (vendored, `npx assistant-ui setup --products elements/markdown-text` pulls the same files from `r.assistant-ui.com/markdown-text.json`; the CLI's registry name has no `elements-` prefix): renders answers with the element's own classes (no `prose`) once a part has settled, and gives every fenced code block a copy button. Two local edits: the copy control is a plain `<button aria-label="Copy">` (not `TooltipIconButton`, so no `radix-ui` or `components/ui`). Images from model text wait for a click unless the host is in `imageOrigins` (we pass none; the backend never emits markdown images). Links have no `text-primary` token here and inherit the text colour.
 
-Removed on purpose: per-turn grouping of consecutive assistant messages into one trace, the
-reasoning accordion, message editing. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
-replace the old `components` props and `ThreadPrimitive.If`.
+Removed on purpose: per-turn grouping of consecutive assistant messages into one trace and the
+reasoning accordion. `Thread`'s `Messages` children, `AuiIf` and `ActionBarPrimitive`
+replace the old `components` props and `ThreadPrimitive.If`. Message editing is back (see below).
+
+### Edit and regenerate (checkpoints)
+
+- Edit and Regenerate are the stock runtime actions. `useXAIRuntime` passes `getCheckpointId`, which makes `useLangGraphRuntime` show the buttons and fork the run. Without it there are no buttons.
+- `getCheckpointId(threadId, parentMessages)` calls `client.threads.getHistory` with `limit: 500` and `select: ["values.messages", "checkpoint"]`, then `utils/checkpointLookup.js` picks the newest state whose messages equal the kept prefix (same length, same ids). Message ids come from LangGraph; a user message carries the client-generated id in the run input, and the match assumes LangGraph stores that id (not yet checked against a live server). The id reaches our `stream` as `config.checkpointId`, and `unstable_createLangGraphStream` forwards it. Our wrapper does not touch it.
+- The SDK default history page is 10 states, and each turn writes several checkpoints. Keep the limit high enough to reach the target turn in long chats. A limit that is too low returns `null`, and the run then starts without a fork.
+- UI: `Thread.jsx` shows `ActionBarPrimitive.Edit` under each user bubble and swaps the bubble for a `ComposerPrimitive` edit composer while `message.composer.isEditing`. Regenerate is the existing `Reload` in `AssistantMessage.jsx`. The edit composer has no attachments (an image on the edited message is not re-shown in it).
 
 ### Vendored assistant-ui elements
 
@@ -156,6 +163,14 @@ the app moved to it. `src/index.css` carries what they assume: `tw-shimmer`, `tw
   (flowchart, sequence, class, state, ER, XY chart only; other types show the raw source). Streaming text is plain words, so
   the diagram appears when the part ends. The system prompt does not ask the model to emit mermaid yet.
 
+### Context ring (`elements/composer-context.tsx`, `Chat/ContextRing.jsx`)
+
+- Vendored from the registry's `composer.tsx` (`ComposerContext`) and trimmed: it takes `usage` (`tokens`, `system`, `tools`, `messages`, in tokens, not thousands) and `total`. It sits in `ChatImageComposer` next to `ModelPicker`. Hover shows system prompt, tools and messages; a row with 0 is hidden (chats from before the split existed show messages only), and system and tools carry a `~` because they are estimates.
+- The server reports one total per call, so the split is made in the backend: `with_context_split` (`agent/middleware.py`, called by `TurnContext`) puts `additional_kwargs["context_split"] = {system, tools}` on each reply, estimated at four characters per token from the system prompt text and the bound tool schemas. Messages = reported total minus those two (`latestUsage` also cuts them so they never exceed the total). The split exists only on the finished message (`updates` and loaded state), not on streamed chunks, so `recordContextTokens` merges instead of replacing.
+- Used = `usage_metadata.total_tokens` of the newest AI message that has one (a call's prompt plus answer is the whole conversation so far; never sum calls, the history repeats in each). The stream wrapper and `load` in `useLangGraphRuntime.js` record `[messageId, { tokens, system?, tools? }]` in `lib/contextUsage.js`; pure parsing is in `utils/messageUsage.js` (tested). `convertLangChainMessages` drops `usage_metadata`, so the runtime's own messages cannot be used. Keyed by message id: new chats, thread switches and edits need no reset.
+- Window = `LLM_CONTEXT_WINDOW` (default 256k), from `GET /api/health` `context_window` through `fetchContextWindow()`. The OpenAI-compatible server is not asked: `/v1/models` does not report it in general (vLLM adds `max_model_len`, not every server does).
+- It needs the backend to ask for streaming usage: `create_llm()` sets `stream_usage=True`, because `ChatOpenAI` enables it only for the official OpenAI URL. A server that ignores `stream_options.include_usage` leaves the ring at 0.
+
 ### 0.15 API gotchas
 
 - `aui.composer` is a property: `aui.composer.clearAttachments()`, not `aui.composer()`. A call-style
@@ -221,7 +236,7 @@ All direct API calls go through `services/api.js`:
 
 ### Training-Data Upload Flow
 
-The model upload modal supports optional CSV training-data upload:
+The Models settings tab supports optional CSV training-data upload:
 1. `CsvUpload.jsx` provides a drag-drop zone for `.csv`/`.txt` files (mirrors `ModelUpload.jsx`)
 2. Dropping/selecting a CSV auto-parses it (reuses `MetadataForm.jsx` parsing logic) to prefill `featuresRaw` and `targetClasses`
 3. On submit: model uploads first (`POST /upload`), then CSV uploads (`POST /upload/training-data`) with the returned `model_id`
@@ -249,19 +264,41 @@ The model upload modal supports optional CSV training-data upload:
 ## First-Run LLM Setup
 
 - `main.jsx` wraps `<App />` in `components/Setup/SetupGate.jsx`. The gate calls
-  `GET /api/setup/status` (via `services/setupApi.js`) and renders the app only once
-  `configured` is true, so `useXAIRuntime()` never runs before a model is set. It retries
-  every 3 s while the backend is still starting.
+  `GET /api/setup/status` (via `services/setupApi.js`), renders the app as soon as the
+  backend answers, and passes `configured` down through `useSetup()`
+  (`Setup/setupContext.js`). It reloads after every save and retries every 3 s while the
+  backend is still starting.
+- While not configured, `App.jsx` shows the app locked: chat area and conversation list are
+  `inert` (React 18 needs `inert=""`, not a boolean), `ModelPicker` is hidden, and the settings
+  window starts open on its Connections tab. It can be closed; a click on the locked chat area or
+  the sidebar's "Set up LLM" button reopens it. The app is mounted before setup, so anything read
+  once from the configured model must also refetch on `onLlmSetupSaved`.
 - The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
   `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`; it takes an `icon` slot) lists `GET /api/setup/models`
   (the server's `/models`, re-read each time the menu opens). The choice lives in `lib/selectedLlm.js`
   (localStorage `simxai.llmModel`) and `withThreadContext()` sends it as `llm_model` on every run, so it can
   change mid-chat; the backend reads `XAIContext.llm_model` in `TurnContext`. Until the user picks one the key is
   left out and the backend's configured model runs. Title generation and tool-side LLM calls still use the
-  configured model, and the sidebar's cluster `LlmSwitcher` is a separate GPU switch that stays.
-- `LlmSetupForm.jsx` is used full-page (gate) and in a dialog (`LlmSettingsDialog.jsx`, opened
-  from the sidebar's "LLM connection" button). Its validation lives in `utils/llmSetup.js`
-  (tested in `tests/utils/llmSetup.test.js`).
+  configured model, and the cluster `LlmSwitcher` (Connections tab) is a separate GPU switch that stays.
+- All settings live in one window, `Settings/SettingsDialog.jsx`, opened by the only sidebar
+  button. Tabs are listed in `App.jsx` (`settingsTabs`): Connections, Models, Features, Documents (RAG on
+  only), General. Add new settings there, not as new sidebar buttons. Models and Documents are
+  disabled until configured. Enabled tabs use `forceMount`, because Radix unmounts hidden
+  content and a half-filled upload form would be lost. Tabs come from the registry
+  (`components/ui/tabs.tsx`, vertical). The kit's Dialog and Switch exist for Base UI only, so the
+  dialog uses the `radix-ui` primitive directly and `components/ui/switch.tsx` is our Radix port.
+  A setting with one control goes in a `Settings/SettingRow.jsx`.
+  `Settings/ModelOptions.jsx` (Connections tab) saves each control on change through
+  `savePreferences()`, which also drops the cached `/api/health` answer.
+- The Models tab (`Settings/ModelsPanel.jsx`) shows the list and, behind "Add model", the upload
+  form; both stay mounted. The list has a select box (bulk actions, only on rows the filter shows)
+  and a switch (model scope) per row. Built to stay usable with 100+ models; its pure logic is in
+  `utils/modelList.js`. Not done: the agent still gets every switched-on model in its system
+  prompt (about 11k tokens for 100), there is no bulk upload, and the list is not virtualised.
+- The cluster model status is polled in `hooks/useClusterLlm.js`, called by `App.jsx`. Keep it
+  there: the chat stays blocked during a model switch also when the window is closed.
+- `LlmSetupForm.jsx` is used by first run and later changes (`Settings/ConnectionPanel.jsx`).
+  Its validation lives in `utils/llmSetup.js` (tested in `tests/utils/llmSetup.test.js`).
 - The form never displays a saved API key. A blank key field keeps the saved one. If the
   endpoint is unreachable, the save is rejected unless the user picks "Save anyway" (sends
   `skip_check: true`).
@@ -336,12 +373,18 @@ The model upload modal supports optional CSV training-data upload:
   attachment cannot be safely removed.
 - The frontend upload form keeps inspected values editable and gives CSV-derived feature/target metadata precedence over automatic suggestions. It must call the backend inspection endpoint rather than deserialize model files in the browser.
 
-### Generative UI (`src/genui/`, backend plugin `GENUI_ENABLED`)
+### Interrupts and tool approvals (docs/adr/0012)
 
-- `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/genui/catalog.json`; `npm run genui:check` and `tests/genui/specState.test.js` fail when it is stale. Keep `catalog.js` free of JSX (Node imports it).
+- `useXAIRuntime` `load` returns `interrupts` from `state.tasks`; `unstable_createLangGraphStream` already forwards `config.command`, so resumes work through our stream wrapper.
+- A `HumanInTheLoopMiddleware` review (MCP tools in `MCP_APPROVE`) arrives as `part.approval` on the tool-call part; `ToolCall` in `AssistantMessage.jsx` shows Allow/Deny via `part.respondToApproval`. Our own `ToolCall` replaces the stock `ToolFallback`, so approvals must be rendered there.
+- `InterruptPrompt.jsx` answers only the L2T bash confirm (`{type: "approval_request"}`, resume `{decision}`); other interrupts (MCP elicitation) are not shown, the backend declines elicitation.
+
+### Generative UI (`src/genui/`, backend tool `render_spec`, `GENUI_ENABLED`)
+
+- `catalog.js` is the one catalog definition (the 35 default components plus `ToolResult`). After a change run `npm run genui:export` and commit `backend/src/agent/tools/genui/catalog.json` and `backend/src/agent/skills/generative-ui/SKILL.md` (the guide, loaded by the agent with `load_skill`); `npm run genui:check` and `tests/genui/specState.test.js` fail when they are stale. Keep `catalog.js` free of JSX (Node imports it).
 - `toolkit.js` registers `render_spec` with a lazy `import("./genui/RenderSpecCard")`: the renderer, `generative-frame` and the vocabulary CSS are a separate chunk (about 200 kB) requested only on the first `render_spec`. Never import `src/genui/` statically from `App.jsx`, the runtime hook or `toolkit.js`.
 - `RenderSpecCard.jsx` draws `artifact.spec` (from `ToolMessage.artifact`) and, while the call streams, the growing `args.patches` (`specState.js`, pure and tested). `ToolResultElement.jsx` draws the registered tool card of an earlier call found in `s.thread.messages`.
-- `SandboxFrame.jsx` is the only component that may render model-written HTML. Its settings live in `sandboxOptions.js` (opaque origin, closed CSP, no `onCallTool`/`onUpdateModelContext`/`onCopyText`, confirmed links); change them only with ADR 0010 in view, and keep `tests/genui/sandboxOptions.test.js` green. No feature uses it yet.
+- `SandboxFrame.jsx` is the only component that may render model-written HTML. Its settings live in `sandboxOptions.js` (opaque origin, closed CSP, no `onCallTool`/`onUpdateModelContext`/`onCopyText`, confirmed links); change them only with ADR 0010 in view, and keep `tests/genui/sandboxOptions.test.js` green. `WidgetCard.jsx` (tools `build_widget`, `edit_widget`; lazy in `toolkit.js`; helper `widgetState.js`) renders `artifact.html` through it, with a skeleton while the tool runs.
 - `genui.css` is vendored and converted from the registry (`generative-ui-style.json`); `.genui-root` maps its tokens onto ours.
 
 ### Document RAG UI (`components/Rag/`, optional plugin)
@@ -350,3 +393,18 @@ The model upload modal supports optional CSV training-data upload:
 - Document attachments use `CompositeAttachmentAdapter` (exported by `@assistant-ui/react` 0.14, not `react-langgraph`) next to the image adapter, passed as `useXAIRuntime({ documentAdapter })`. `add()` uploads with `confirm=false` and fetches the estimate, returning `status: { type: "requires-action", reason: "composer-send" }` (the AssistantUI docs show 0.15 status names). `send()` confirms the job and returns `content: []`: the LangGraph converter flattens attachment `content` into the wire message, so an empty array keeps the file away from the model.
 - 0.14 composer API: there is no `composer().removeAttachment(id)` and no `getAttachmentByIndex`. The composer holds one draft, so `aui.composer().clearAttachments()` is the way to drop it. That call runs the adapter's `remove()`, which cancels an unsent job.
 - Job state is browser-side in `components/Rag/ragJobs.js` (polls `GET /rag/jobs/{id}`; a reload drops the list, not the server jobs). `search_documents` results are plain text; `parseSearchResult.js` is the only parser.
+
+## Factory dashboard (`components/Factory/`, optional plugin)
+
+- A page next to the chat over the `data_pipeline` export, not a chat tool. `App.jsx` calls `checkFactoryAvailable()` (`GET /api/factory/status`, 404 means off) and then imports `components/Factory/index.js`; never import that folder statically. The chat stays mounted (hidden) while the page is shown.
+- Numbers for filtered tabs come from `/api/factory/overview` and `/maintenance` (`line`, `days`; computed in `backend/src/factory/data.py`, not in the browser). The Data pipeline and Model tabs read `/pipeline`, the `pipeline_report.json` written by `data_pipeline/factory_pipeline/report.py`.
+- Column charts, tables and the pipeline steps are assistant-ui vocabulary nodes (`Chart`, `Table`, `Steps`) drawn by `Vocab.jsx` with `renderGenerativeUI`; no model is involved. Custom on purpose: `MachineTable` (the vocabulary `Table` and the Data table element take values only, no buttons), the sensor charts (event marks), bar lists, donut and floor map. Element `flow-graph` nodes hold a label only.
+- The Overview "Alerts received" panel reads `/api/factory/alerts`: two status files written by the pipeline's RabbitMQ publisher and consumer (`data_pipeline/docs/rabbitmq-plan.md`). The consumer counts as running when its file is under a minute old.
+- "Ask why" opens a new chat and appends a message that carries the machine's input row (`question.js`), so it needs the factory model uploaded (matched by name) but no MCP.
+
+## Per-message model name
+
+The "LLM: ..." line comes from the message itself (`additional_kwargs.llm_model`, set in
+`with_context_split`; fallback `response_metadata.model_name`), stored by id in
+`lib/messageModel.js`. Never render it from the current picker or `/api/health`: that renames
+older answers.

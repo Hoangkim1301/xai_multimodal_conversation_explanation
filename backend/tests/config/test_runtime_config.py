@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from src.config import runtime_config
@@ -12,7 +13,7 @@ from src.config.runtime_config import (
     saved_config,
     setup_file_path,
 )
-from src.config.settings import settings
+from src.config.settings import Settings, settings
 
 
 @pytest.fixture
@@ -45,8 +46,23 @@ def test_normalize_provider_accepts_aliases_and_rejects_unknown():
         normalize_provider("anthropic")
 
 
-def test_setup_file_lives_under_data_dir_config(data_dir):
-    assert setup_file_path() == data_dir / "config" / "llm.json"
+def test_the_settings_file_lives_in_the_data_dir(data_dir):
+    assert setup_file_path() == data_dir / "simxai.json"
+
+
+def test_older_files_are_read_and_kept_on_the_first_save(data_dir):
+    (data_dir / "config").mkdir()
+    (data_dir / "config" / "llm.json").write_text(
+        json.dumps({"provider": "openai", "base_url": "http://old/v1", "agent_model": "old"})
+    )
+    (data_dir / "config" / "app.json").write_text(json.dumps({"memory_enabled": True}))
+
+    assert llm_config().agent_model == "old"
+    runtime_config.save_app_settings({"llm_vision": False})
+
+    saved = json.loads((data_dir / "simxai.json").read_text())
+    assert saved["llm"]["agent_model"] == "old"
+    assert saved["settings"] == {"memory_enabled": True, "llm_vision": False}
 
 
 def test_no_data_dir_means_no_setup_file(monkeypatch):
@@ -61,7 +77,7 @@ def test_saved_config_round_trips(data_dir):
     path = save_llm_config(_config())
 
     assert path.exists()
-    stored = json.loads(path.read_text(encoding="utf-8"))
+    stored = json.loads(path.read_text(encoding="utf-8"))["llm"]
     assert stored["api_key"] == "secret-key"
     assert stored["agent_model"] == "served-model"
     assert saved_config() == _config()
@@ -85,7 +101,7 @@ def test_changes_to_the_file_are_picked_up_without_restart(data_dir):
 
 def test_corrupt_setup_file_falls_back_to_environment(data_dir):
     path = setup_file_path()
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{not json", encoding="utf-8")
 
     assert saved_config() is None
@@ -142,3 +158,48 @@ def test_environment_unknown_provider_does_not_raise(data_dir, monkeypatch, capl
 
     assert config.provider == "anthropic"
     assert "Unsupported LLM provider" in caplog.text
+
+
+def test_the_data_dir_defaults_to_the_user_home(monkeypatch):
+    monkeypatch.delenv("SIMXAI_DATA_DIR", raising=False)
+
+    assert Settings(_env_file=None).simxai_data_dir == str(Path.home() / ".simxai")
+    assert Settings(_env_file=None, simxai_data_dir="").simxai_data_dir.endswith(".simxai")
+
+
+def test_the_mcp_config_defaults_to_the_data_dir(monkeypatch, tmp_path):
+    monkeypatch.delenv("MCP_CONFIG", raising=False)
+
+    default = Settings(_env_file=None, simxai_data_dir=str(tmp_path))
+    explicit = Settings(_env_file=None, mcp_config="/elsewhere/mcp.json")
+
+    assert default.mcp_config == str(tmp_path / "mcp.json")
+    assert explicit.mcp_config == "/elsewhere/mcp.json"
+
+
+def test_uploads_default_to_the_data_dir(monkeypatch, tmp_path):
+    monkeypatch.delenv("UPLOAD_DIR", raising=False)
+
+    default = Settings(_env_file=None, simxai_data_dir=str(tmp_path))
+
+    assert default.upload_dir == str(tmp_path / "uploads")
+
+
+def test_a_saved_value_that_beats_the_environment_is_logged_once_without_values(
+    data_dir, monkeypatch, caplog
+):
+    monkeypatch.setattr(runtime_config, "_reported_overrides", set())
+    monkeypatch.setattr(
+        runtime_config, "_explicit_settings_fields", lambda: {"agent_model", "llm_api_key"}
+    )
+    monkeypatch.setattr(settings, "llm_api_key", "env-secret")
+    save_llm_config(_config())
+
+    llm_config()
+    llm_config()
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert sum(message.startswith("AGENT_MODEL is taken from") for message in messages) == 1
+    assert sum(message.startswith("LLM_API_KEY is taken from") for message in messages) == 1
+    assert not any(message.startswith("LLM_BASE_URL") for message in messages)
+    assert not any(value in caplog.text for value in ("secret-key", "env-secret"))

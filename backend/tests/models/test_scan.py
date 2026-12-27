@@ -7,7 +7,6 @@ from pathlib import Path
 import joblib
 import pytest
 from sklearn.tree import DecisionTreeClassifier
-
 from src.models import loader
 from src.models.scan import UnsafePickleError, is_denied, scan_torch_archive
 

@@ -9,7 +9,7 @@ from src.api.schemas import (
     RenameRequest,
     RenameResponse,
 )
-from src.models import loader
+from src.models import loader, samples
 from src.models import metadata as meta_module
 from src.models.catalog import build_model_catalog
 
@@ -22,6 +22,18 @@ async def list_models() -> ModelListResponse:
     summaries = [ModelSummary(**entry) for entry in build_model_catalog()]
 
     return ModelListResponse(models=summaries)
+
+
+@router.get("/samples")
+async def list_samples() -> dict:
+    """Sample models that ship with this deployment."""
+    return {"samples": samples.list_samples()}
+
+
+@router.post("/samples")
+async def load_samples() -> dict:
+    """Add the sample models to the model list."""
+    return {"model_ids": samples.load_samples()}
 
 
 @router.get("/{model_id}/card", response_class=PlainTextResponse)

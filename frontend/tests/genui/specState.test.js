@@ -72,7 +72,7 @@ test("the catalog has the default vocabulary and ToolResult, and no host actions
 });
 
 test("the committed backend catalog matches the frontend catalog", () => {
-  const path = fileURLToPath(new URL("../../../backend/src/genui/catalog.json", import.meta.url));
+  const path = fileURLToPath(new URL("../../../backend/src/agent/tools/genui/catalog.json", import.meta.url));
   const exported = JSON.parse(readFileSync(path, "utf8"));
   const { catalog } = buildGenuiCatalog();
   assert.deepEqual(Object.keys(exported.components), Object.keys(catalog.components));

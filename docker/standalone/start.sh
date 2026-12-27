@@ -2,7 +2,7 @@
 # Entrypoint for the all-in-one image: prepare the data volume, then run every service.
 set -euf
 
-mkdir -p /data/uploads/instances /data/langgraph /data/config /tmp/nginx
+mkdir -p /data/uploads/instances /data/langgraph /tmp/nginx
 
 # Names the app may be opened under. localhost always works; SIMXAI_ALLOWED_HOSTS adds more
 # (comma-separated, without port), and "*" turns the Host check off.

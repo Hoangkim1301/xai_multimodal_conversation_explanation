@@ -170,11 +170,17 @@ class PgChunkStore:
                 inspector = inspect(conn)
                 if inspector.has_table(TABLE_NAME):
                     recorded = inspector.get_table_comment(TABLE_NAME).get("text")
-                    if recorded != profile:
-                        raise IndexProfileMismatch(
-                            f"The RAG index profile is '{recorded}' but the settings give "
-                            f"'{profile}'. Re-create the index or restore the setting."
-                        )
+                    # Keyword only (no model) reads no vector, so any index will do. An index
+                    # that holds no vector yet takes the profile of the model now in use.
+                    if embed_model and recorded != profile:
+                        same_size = str(recorded).endswith(f";dim={vector_size}")
+                        if not same_size or conn.execute(text(_HAS_VECTORS_SQL)).first():
+                            raise IndexProfileMismatch(
+                                f"The RAG index profile is '{recorded}' but the settings give "
+                                f"'{profile}'. Delete the documents, then change the model."
+                            )
+                        conn.exec_driver_sql(f"COMMENT ON TABLE {TABLE_NAME} IS {_quote(profile)}")
+                    conn.execute(text(_NULLABLE_VECTOR_SQL))
                 else:
                     conn.execute(text(_create_table_sql(vector_size)))
                     conn.exec_driver_sql(f"COMMENT ON TABLE {TABLE_NAME} IS {_quote(profile)}")
@@ -290,13 +296,16 @@ def _create_table_sql(vector_size: int) -> str:
         f"CREATE TABLE IF NOT EXISTS {TABLE_NAME} ("  # noqa: S608
         "chunk_id TEXT PRIMARY KEY, "
         "content TEXT NOT NULL, "
-        f"embedding vector({int(vector_size)}) NOT NULL, "
+        f"embedding vector({int(vector_size)}), "
         "scope TEXT NOT NULL, "
         "document_id TEXT NOT NULL, "
         "langchain_metadata JSON)"
     )
 
 
+# Tables made before keyword-only ingest required a vector.
+_NULLABLE_VECTOR_SQL = f"ALTER TABLE {TABLE_NAME} ALTER COLUMN embedding DROP NOT NULL"
+_HAS_VECTORS_SQL = f"SELECT 1 FROM {TABLE_NAME} WHERE embedding IS NOT NULL LIMIT 1"  # noqa: S608
 _DENSE_INDEX_SQL = (
     f"CREATE INDEX IF NOT EXISTS {DENSE_INDEX} ON {TABLE_NAME} "  # noqa: S608
     "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)"
@@ -306,7 +315,7 @@ _DENSE_INDEX_SQL = (
 _DENSE_SQL = (
     "SELECT chunk_id, content, scope, document_id, langchain_metadata "  # noqa: S608
     f"FROM {TABLE_NAME} "
-    "WHERE scope = ANY(:labels) "
+    "WHERE scope = ANY(:labels) AND embedding IS NOT NULL "
     "ORDER BY embedding <=> CAST(:vector AS vector) "
     "LIMIT :k"
 )
@@ -354,7 +363,7 @@ def _row(chunk: Chunk, vector: list[float]) -> dict[str, str]:
     return {
         "chunk_id": chunk.chunk_id,
         "content": chunk.text,
-        "embedding": _vector_literal(vector),
+        "embedding": None if vector is None else _vector_literal(vector),
         "scope": chunk.scope,
         "document_id": chunk.document_id,
         "metadata": json.dumps(extra),

@@ -76,3 +76,27 @@ catalog cannot draw; code in a code block when the user asks for the code.
   latency matters, the fallback is `show_widget`-style output written by the main agent.
 - Unread at the time of writing: the `generative-frame` source of the opaque frame. The setting
   names above come from its security page.
+
+## Implementation note: phase 3 (2026-12-19)
+
+Built as the tool folder `backend/src/agent/tools/widget/` (`build_widget`, `edit_widget`), found by
+`discover_tools()` like `render_spec` (ADR 0011). Where it differs from the text above:
+
+- **Fragment, not a document.** `generative-frame` renders an HTML fragment (style, markup, then
+  scripts; or one `<svg>`) in a shell that supplies the theme tokens and the host API. The writer is
+  told to produce a fragment, and the tool strips `<!doctype>`, `<html>`, `<head>` and `<body>` tags
+  and code fences if it gets them anyway.
+- **The writing rules are a plain file, `tools/widget/rules.md`,** read as the system prompt of the one
+  internal model call. They are not a skill: the main model never needs them, so nothing is added to the
+  `load_skill` index and neither tool is gated on `load_skill`.
+- **One internal call per tool**, `nostream`-tagged, fresh context: rules, the request, and the
+  referenced tool results read from `runtime.state["messages"]` by `tool_call_id` (`*_b64` fields
+  dropped, each result capped). An unknown id returns an error string. `edit_widget` sends the latest
+  HTML with that title (found in earlier widget artifacts, like `render_spec`'s previous spec) and the
+  change, and returns the whole new document (not `old_string` patches).
+- **Checks**: non-empty, at most 200 KB, no external script, stylesheet, `@import`, `fetch`,
+  `XMLHttpRequest` or `WebSocket` (the CSP blocks them anyway; the error tells the model). The tool
+  returns a short text (title, version, size) and the artifact `{title, version, html,
+  source_call_ids}`. The model never sees the HTML.
+- Both names are in `UNGUARDED_TOOLS`. The browser draws the artifact in `SandboxFrame` with a skeleton
+  while the tool runs. Sandbox settings are unchanged. No "view source" disclosure (add later if wanted).

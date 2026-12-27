@@ -1,5 +1,6 @@
 import json
 
+from src.config.runtime_config import supports_thinking_toggle
 from src.config.settings import Settings
 
 
@@ -38,7 +39,8 @@ def test_thinking_toggle_covers_qwen_variants_only(tmp_path):
     for name, expected in [
         ("Qwen/Qwen3.8-27B", True),
         ("Qwen/Qwen3.8-27B-FP8", True),
+        ("qwen-3.8-27b", True),
         ("gpt-oss-120b", False),
     ]:
         active.write_text(json.dumps({"served_name": name}))
-        assert settings.supports_thinking_toggle is expected
+        assert supports_thinking_toggle(settings.effective_agent_model) is expected

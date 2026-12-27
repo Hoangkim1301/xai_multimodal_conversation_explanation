@@ -9,12 +9,13 @@ its own reply.
 import asyncio
 import json
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, hook_config
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import Runnable, RunnableLambda
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.config import get_stream_writer
 from langgraph.errors import GraphBubbleUp
 from langgraph.prebuilt.tool_node import ToolCallRequest
@@ -37,7 +38,7 @@ from src.agent.thread_context import (
     with_thread_image,
 )
 from src.config.prompts import resolve_system_prompt
-from src.config.runtime_config import coding_enabled
+from src.config.runtime_config import coding_enabled, supports_thinking_toggle, thinking_enabled
 from src.config.settings import settings
 from src.conv.function_spec import FUNCTION_SPECS
 from src.conv.validator import validate_args
@@ -50,9 +51,21 @@ MAX_REJECTED_TOOL_CALLS = 3
 MAX_MODEL_CALLS = 15
 """Model calls allowed in one user turn before the agent stops with a fixed reply."""
 
-UNGUARDED_TOOLS = frozenset({"bash", "render_spec", "read_ui_guide"})
-"""Plugin tools the guard lets through untouched: they have no model, image or FunctionSpec
-(``src.coding.plugin.TOOL_NAME`` and the two ``src.genui.plugin`` names; tests keep them equal)."""
+UNGUARDED_TOOLS = frozenset(
+    {
+        "bash",
+        "render_spec",
+        "load_skill",
+        "build_widget",
+        "edit_widget",
+        "task",
+        "task_status",
+        "memory",
+    }
+)
+"""Tools the guard lets through untouched: they have no model, image or FunctionSpec
+(``bash``, ``render_spec``, ``load_skill``, the widget tools, ``task`` and ``task_status`` of
+the subagents plugin and ``memory`` of the memory plugin; tests keep them equal)."""
 
 
 def max_model_calls() -> int:
@@ -93,6 +106,43 @@ def stream_writer() -> Callable[[dict], None]:
 
 def _turn_model_calls(messages: list) -> int:
     return sum(1 for message in _turn_messages(messages) if isinstance(message, AIMessage))
+
+
+def _estimated_tokens(text: str) -> int:
+    """Four characters per token: a rough count, good enough for a usage breakdown."""
+    return len(text) // 4
+
+
+def with_context_split(response: Any, request: Any) -> Any:
+    """Put an estimate of the system prompt and tool schemas on the reply's AI message.
+
+    The server reports one total per call. The composer's context ring splits it into system
+    prompt, tools and messages; the first two are estimated here from what was sent, and the
+    messages share is the reported total minus them (`additional_kwargs["context_split"]`).
+    Never raises: a failed estimate leaves the reply as it was.
+    """
+    try:
+        messages = getattr(response, "result", None)
+        replies = [m for m in (messages if messages is not None else [response]) if m]
+        replies = [m for m in replies if isinstance(m, AIMessage)]
+        if not replies:
+            return response
+        prompt = request.system_message
+        system = _estimated_tokens(str(prompt.content)) if prompt else 0
+        schemas = [
+            tool if isinstance(tool, dict) else convert_to_openai_tool(tool)
+            for tool in request.tools or []
+        ]
+        split = {"system": system, "tools": _estimated_tokens(json.dumps(schemas, default=str))}
+        model = getattr(getattr(request, "model", None), "model_name", None)
+        for reply in replies:
+            reply.additional_kwargs["context_split"] = split
+            # Saved with the message, so the UI names the model that wrote this reply.
+            if isinstance(model, str):
+                reply.additional_kwargs["llm_model"] = model
+    except Exception:  # noqa: BLE001 - a usage estimate must never break a model call
+        logger.debug("Could not estimate the context split", exc_info=True)
+    return response
 
 
 def _linked_to_prompt(prompt: Any | None, call: Callable[[], Any]) -> Runnable:
@@ -146,8 +196,10 @@ class TurnContext(AgentMiddleware):
         for plugin in self._plugins:
             if plugin.history is not None:
                 view = plugin.history(view)
+        model = llm_model(request.runtime.context)
+        thinking_off = not thinking_enabled() and supports_thinking_toggle(model)
         overrides: dict[str, Any] = {
-            "model": create_llm(model=llm_model(request.runtime.context)),
+            "model": create_llm(model=model, reasoning=not thinking_off, effort_off="none"),
             "system_message": SystemMessage(content=prompt_text),
             "messages": view,
         }
@@ -162,14 +214,16 @@ class TurnContext(AgentMiddleware):
         try:
             messages = with_thread_image(list(request.messages), context)
             run_request, prompt = self._model_request(request, messages)
-            return _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            return with_context_split(response, run_request)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
             # The provider rejected image input: retry once with a text-only notice.
             fallback = with_attachment_unavailable_notice(list(request.messages), context)
             run_request, prompt = self._model_request(request, fallback)
-            return _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+            return with_context_split(response, run_request)
 
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
@@ -178,7 +232,8 @@ class TurnContext(AgentMiddleware):
         try:
             messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
             run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
-            return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            return with_context_split(response, run_request)
         except Exception as exc:
             if not is_unsupported_multimodal_error(exc):
                 raise
@@ -186,7 +241,8 @@ class TurnContext(AgentMiddleware):
                 with_attachment_unavailable_notice, list(request.messages), context
             )
             run_request, prompt = await asyncio.to_thread(self._model_request, request, fallback)
-            return await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+            return with_context_split(response, run_request)
 
 
 def _tool_name(tool: Any) -> str | None:
@@ -312,7 +368,12 @@ class XAIToolGuard(AgentMiddleware):
     Checks, in order: model conflict or unknown model, missing image attachment
     for image tools, argument validation. Valid calls get the resolved model_id
     and the attached image instance, then run through the normal tool handler.
+    ``unguarded`` adds tool names (of plugins marked ``unguarded``) to ``UNGUARDED_TOOLS``.
     """
+
+    def __init__(self, unguarded: Iterable[str] = ()) -> None:
+        super().__init__()
+        self.unguarded = UNGUARDED_TOOLS | frozenset(unguarded)
 
     def _prepare(self, request: ToolCallRequest):
         """Return a refusal ToolMessage, or the request to run and the chosen model_id."""
@@ -322,7 +383,7 @@ class XAIToolGuard(AgentMiddleware):
         active_image_id = request.state.get("active_image_id")
         writer = stream_writer()
 
-        if name in UNGUARDED_TOOLS:
+        if name in self.unguarded:
             writer(
                 {
                     "ns": "step",

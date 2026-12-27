@@ -1,5 +1,5 @@
 import { CheckIcon, CopyIcon, RefreshCwIcon } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ActionBarPrimitive,
   AuiIf,
@@ -15,12 +15,12 @@ import {
 } from "../assistant-ui/elements/reasoning";
 import { Reasoning, ReasoningRoot } from "../assistant-ui/elements/reasoning.aui";
 import { ToolCall as ToolCallTrace } from "../assistant-ui/elements/tool-call";
-import { ghostButton } from "../assistant-ui/elements/surfaces";
+import { ghostButton, inkButton } from "../assistant-ui/elements/surfaces";
 import { cn } from "@/lib/utils";
 import { getRunDuration, subscribeToRunDuration } from "../../lib/runDuration";
-import { getSelectedLlm, subscribeToSelectedLlm } from "../../lib/selectedLlm";
-import { fetchLlmName } from "../../services/api";
+import { getMessageModel, subscribeToMessageModels } from "../../lib/messageModel";
 import { formatDuration } from "../../utils/formatDuration";
+import { isPendingApproval } from "../../utils/approvals";
 import { StreamedText } from "../assistant-ui/elements/streamed-text";
 
 function parseToolResult(result) {
@@ -42,7 +42,7 @@ function toJsonText(value) {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
-/** One tool call: the model used, its registered result card, and the collapsed request/result trace. */
+/** One tool call: the collapsed request/result trace, then the model used and the registered result card below it. */
 function ToolCall({ part }) {
   const [open, setOpen] = useState(false);
   const parsed = parseToolResult(part.result);
@@ -52,13 +52,17 @@ function ToolCall({ part }) {
 
   return (
     <div className="my-2 space-y-2">
-      {card && modelUsed ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Model used: <strong>{modelUsed.name}</strong>
-          {[modelUsed.modality, modelUsed.model_type].filter(Boolean).map((t) => ` · ${t}`)}
-        </p>
+      {isPendingApproval(part.approval) ? (
+        <div role="group" aria-label={`Approve ${toolName}`} className="flex items-center gap-2 text-sm">
+          <span>{part.approval.prompt ?? `Allow ${toolName}?`}</span>
+          <button type="button" className={cn(inkButton, "rounded-full px-3 py-1")} onClick={() => part.respondToApproval({ approved: true })}>
+            Allow
+          </button>
+          <button type="button" className={cn(ghostButton, "px-3 py-1")} onClick={() => part.respondToApproval({ approved: false })}>
+            Deny
+          </button>
+        </div>
       ) : null}
-      {card}
       <ToolCallTrace
         label={toolName}
         activeLabel={toolName}
@@ -70,6 +74,13 @@ function ToolCall({ part }) {
         open={open}
         onOpenChange={setOpen}
       />
+      {card && modelUsed ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Model used: <strong>{modelUsed.name}</strong>
+          {[modelUsed.modality, modelUsed.model_type].filter(Boolean).map((t) => ` · ${t}`)}
+        </p>
+      ) : null}
+      {card}
     </div>
   );
 }
@@ -101,16 +112,12 @@ export function BranchPicker() {
   );
 }
 
-const actionButton = cn(ghostButton, "size-7");
+export const actionButton = cn(ghostButton, "size-7");
 
 /** Copy, regenerate, model name and run time. Shown on the last message only, once it is done. */
 function Actions() {
-  const [llmName, setLlmName] = useState(null);
-  useEffect(() => {
-    fetchLlmName().then(setLlmName);
-  }, []);
-  const pickedLlm = useSyncExternalStore(subscribeToSelectedLlm, getSelectedLlm);
   const messageId = useAuiState((s) => s.message.id);
+  const llmName = useSyncExternalStore(subscribeToMessageModels, () => getMessageModel(messageId));
   const durationMs = useSyncExternalStore(subscribeToRunDuration, () => getRunDuration(messageId));
   const duration = formatDuration(durationMs);
 
@@ -130,7 +137,7 @@ function Actions() {
       <ActionBarPrimitive.Reload aria-label="Regenerate response" className={actionButton}>
         <RefreshCwIcon className="size-3.5" />
       </ActionBarPrimitive.Reload>
-      {pickedLlm ?? llmName ? <span className="ml-2">LLM: {pickedLlm ?? llmName}</span> : null}
+      {llmName ? <span className="ml-2">LLM: {llmName}</span> : null}
       {duration ? <span className="ml-2">Took {duration}</span> : null}
     </ActionBarPrimitive.Root>
   );

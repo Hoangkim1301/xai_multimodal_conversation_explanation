@@ -1,0 +1,2 @@
+# MCP server for AI agents (factory_pipeline/mcp_server.py). Kept apart from the pipeline image.
+fastmcp==4.2.10

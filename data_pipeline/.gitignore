@@ -1,0 +1,16 @@
+.env
+.venv/
+data/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+airflow/logs/
+__pycache__/
+*.duckdb
+*.duckdb.wal
+*.pkl
+
+# The repository ignores every models/ folder; these are dbt SQL models.
+!dbt/models/
+!dbt/models/**

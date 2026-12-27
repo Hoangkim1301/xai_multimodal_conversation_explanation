@@ -640,3 +640,31 @@ def test_a_table_created_by_the_old_langchain_postgres_store_still_opens_and_sea
     for chunk in (dense, keyword, bm25):
         assert (chunk.chunk_id, chunk.source, chunk.section) == ("old-1", "old.md", "Heat")
     assert {BM25_INDEX, TSVECTOR_INDEX, "rag_chunks_langchainvectorindex"} <= _index_names(url)
+
+
+def test_documents_are_stored_without_a_model_and_a_later_model_is_accepted(
+    rag_database_url, tmp_path, monkeypatch
+):
+    """Keyword-only ingest writes no vector, so a model chosen later can still take the index."""
+    url = _fresh_database_url(rag_database_url)
+    monkeypatch.setattr(settings, "rag_database_url", url)
+    monkeypatch.setattr(settings, "rag_embed_dim", 64)
+    monkeypatch.setattr(settings, "rag_embed_model", "")
+    monkeypatch.setattr(settings, "rag_retriever", "hybrid")
+    monkeypatch.setattr(service, "_runtime", None)
+
+    service.ingest_file(
+        _write_doc(tmp_path, "no-model.md", "A passage about zebrafish."), Scope.global_only()
+    )
+    assert "no-model.md" in search_documents.invoke({"query": "zebrafish"})
+
+    monkeypatch.setattr(settings, "rag_embed_model", "later-model")
+    monkeypatch.setattr(embedding, "build_embedder", lambda: FakeEmbedder())
+    service.ingest_file(
+        _write_doc(tmp_path, "with-model.md", "A passage about penguins."), Scope.global_only()
+    )
+    assert "no-model.md" in search_documents.invoke({"query": "zebrafish"})
+
+    monkeypatch.setattr(settings, "rag_embed_model", "another-model")
+    with pytest.raises(service.RagUnavailable, match="Delete the documents"):
+        service.runtime()

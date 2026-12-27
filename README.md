@@ -23,6 +23,12 @@ runs it, and answers from its output.
 
 </div>
 
+## Data Engineering use case
+
+[`data_pipeline/`](data_pipeline/README.md) is an ELT pipeline for a simulated factory: MySQL to a
+Parquet lake, dbt star schema with tests, daily Airflow run, failure prediction and a dashboard.
+The agent then explains why a machine is flagged.
+
 ## Why
 
 Explanation libraries answer precise questions, but only for people who know which method to call
@@ -76,6 +82,25 @@ Open <http://localhost:8080>, enter your LLM server address (and API key, if it 
 choose a model. For an LLM server on the same machine, use `host.docker.internal` instead of
 `localhost`. Uploads, chats and settings are kept in the `simxai-data` volume. The download is
 large (several GB).
+
+**With document search (RAG), optional.** Download
+[`docker/compose.rag.yaml`](docker/compose.rag.yaml), remove the container above if you started it
+(`docker rm -f simxai`; its data stays), then run:
+
+```bash
+docker compose -f compose.rag.yaml up -d
+```
+
+This adds a Postgres store and a **Documents** tab. Switch document search off and on in
+**Settings > Features**. There you also choose the embedding model: on your LLM server (default
+`bge-m3`), on another server, or none. It must give 1024 dimensions. Without one, documents are
+searched by keyword only. Delete the documents before changing to a different embedding model.
+
+**MCP servers, optional.** In **Settings > Connections**, add a server by its URL and switch MCP
+servers on. For a server on the same machine, use `host.docker.internal` instead of `localhost`.
+
+To try it without a model of your own, click **Load sample models**: it adds a Palmer penguins
+classifier and a BANKING77 text classifier. The agent still needs your LLM connection to answer.
 
 ### Run from source
 

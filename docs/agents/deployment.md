@@ -77,12 +77,13 @@ docker run -d --name simxai -p 8080:8080 -v simxai-data:/data simxai-standalone:
 ```
 
 - All state lives in the `/data` volume: uploads (`/data/uploads`), LangGraph threads
-  (`/data/langgraph`), and the LLM setup file (`/data/config/llm.json`, mode 0600). Keep the
+  (`/data/langgraph`), and the LLM setup file (`/data/simxai.json`, mode 0600). Keep the
   volume across upgrades.
-- On first visit the frontend's `SetupGate` shows the LLM setup window. It calls
+- On first visit the app opens with the LLM setup window over it. It calls
   `GET /api/setup/status` and `POST /api/setup/llm`; the POST probes the endpoint and saves
-  only if it is reachable (or the user chooses "Save anyway"). The app shows no chat until a
-  connection exists. Later changes use the sidebar's "LLM connection" dialog.
+  only if it is reachable (or the user chooses "Save anyway"). The window can be closed; chat
+  and the Models and Documents tabs stay locked until a connection exists, and the sidebar's
+  "Set up LLM" button ("Settings" afterwards) reopens it.
 - The setup file overrides `LLM_*` / `AGENT_MODEL` env vars. The env vars are the fallback, so
   Compose deployments that set them skip the setup window (`config_source()` reports
   `environment`).
@@ -125,7 +126,7 @@ does not start or manage the university's GPU-hosted LLM. The `backend` and
 
 - The automatic `Deploy and Verify` run after `Container Images` is off by default. It runs only when the repository variable `STAGING_DEPLOY_ENABLED` is `true` and the `DEPLOY_SSH_PRIVATE_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST` and `DEPLOY_USER` secrets exist (without them it fails at "Configure SSH trust"). Manual `workflow_dispatch` with an `image_tag` still works. Production promotion needs the staging job to succeed, so nothing deploys while the variable is unset.
 - `deploy/compose.yaml` supports `BACKEND_IMAGE_REF` and `FRONTEND_IMAGE_REF` digest overrides. The CD workflow resolves the published SHA tag to registry digests before deploying; keep the tag fallback for manual/local image-only updates.
-- Staging must override `COMPOSE_PROJECT_NAME`, `UPLOAD_VOLUME_NAME`, and `LANGGRAPH_VOLUME_NAME`, in addition to using different host ports. Fixed volume names otherwise make staging share production uploads or LangGraph chat state on the same Docker host.
+- Staging must override `COMPOSE_PROJECT_NAME`, `UPLOAD_VOLUME_NAME`, `LANGGRAPH_VOLUME_NAME`, and `MEMORY_VOLUME_NAME`, in addition to using different host ports. Fixed volume names otherwise make staging share production uploads or LangGraph chat state on the same Docker host.
 - `scripts/staging-smoke.sh` checks direct and frontend-proxy health endpoints, service state, and the exact LLM model from inside the agent container. Health checks alone do not prove browser/SSE/XAI readiness; enable the canonical staging evaluator only after the staging model catalog and reachable proxy URLs are provisioned.
 
 ## Runtime

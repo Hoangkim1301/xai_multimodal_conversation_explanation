@@ -13,8 +13,11 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:5173"]}'
       UPLOAD_DIR: /app/uploads
+      # Settings window files; one volume for backend and agent.
+      SIMXAI_DATA_DIR: /app/data
     volumes:
       - simxai_uploads:/app/uploads
+      - simxai_data:/app/data
     ports:
       - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8001}:8001"
     restart: unless-stopped
@@ -61,9 +64,12 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL}
       LLM_API_KEY: ${LLM_API_KEY:-}
       UPLOAD_DIR: /app/uploads
+      # Settings window files; one volume for backend and agent.
+      SIMXAI_DATA_DIR: /app/data
       LANGGRAPH_DISABLE_FILE_PERSISTENCE: "false"
     volumes:
       - simxai_uploads:/app/uploads
+      - simxai_data:/app/data
       - simxai_langgraph:/app/.langgraph_api
     ports:
       - "${AGENT_BIND:-127.0.0.1}:${AGENT_PORT:-8123}:8123"
@@ -120,6 +126,7 @@ services:
       start_period: 10s
 
 volumes:
+  simxai_data:
   simxai_uploads:
     name: simxai_uploads
   simxai_langgraph:

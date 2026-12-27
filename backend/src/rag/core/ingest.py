@@ -102,7 +102,7 @@ def ingest_bytes(
     content: bytes,
     scope: Scope,
     chunker: Chunker,
-    embedder: Embedder,
+    embedder: Embedder | None,
     store: ChunkStore,
     parser: Parser | None = None,
     progress: ProgressFn | None = None,
@@ -151,7 +151,7 @@ def rechunk_document(
     doc_id: str,
     *,
     chunker: Chunker,
-    embedder: Embedder,
+    embedder: Embedder | None,
     store: ChunkStore,
 ) -> IngestResult:
     """Chunk and embed a stored document again from its parsed markdown. No parser is called."""
@@ -180,7 +180,7 @@ def _store(
     markdown: str,
     parser_name: str,
     chunker: Chunker,
-    embedder: Embedder,
+    embedder: Embedder | None,
     store: ChunkStore,
     progress: ProgressFn | None,
     cancel: CancelCheck | None,
@@ -205,8 +205,9 @@ def _store(
         for index, span in enumerate(spans)
     ]
 
-    vectors: list[list[float]] = []
-    for offset in range(0, len(chunks), EMBED_BATCH_SIZE):
+    # Without an embedder the chunks are stored with no vector and found by keyword search.
+    vectors: list[list[float] | None] = [] if embedder else [None] * len(chunks)
+    for offset in range(0, len(chunks) if embedder else 0, EMBED_BATCH_SIZE):
         check_cancel(cancel)
         batch = chunks[offset : offset + EMBED_BATCH_SIZE]
         vectors.extend(embedder.embed_documents([chunk.text for chunk in batch]))

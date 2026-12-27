@@ -1,8 +1,22 @@
 import json
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Blank is a real choice here: an empty embedding model means keyword search only.
+BLANK_IS_A_VALUE = {"rag_embed_model"}
+
+
+def parse_token_count(value: object) -> object:
+    """``256k`` or ``1.5m`` as a token count. Anything else is returned unchanged."""
+    if isinstance(value, str):
+        text = value.strip().lower().replace("_", "").replace(",", "")
+        factor = {"k": 1_000, "m": 1_000_000}.get(text[-1:], 1)
+        if factor > 1:
+            return round(float(text[:-1]) * factor)
+    return value
 
 
 class Settings(BaseSettings):
@@ -12,15 +26,24 @@ class Settings(BaseSettings):
     """
 
     llm_provider: str = "openai-compatible"
+    # Command that restarts the agent server after a feature is switched in Settings. Empty: the
+    # user restarts the app. The all-in-one image sets it (docker/standalone/supervisord.conf).
+    simxai_agent_restart_cmd: str = ""
+    # Folder of sample models that "Load sample models" registers (src/models/samples.py).
+    simxai_samples_dir: str = ""
     llm_base_url: str = "http://localhost:8000/v1"
     llm_api_key: str | None = None
     agent_model: str = "qwen-3.5-9b"
     # Whether the chat LLM accepts images. Unset: send the image and retry without it if the
     # provider rejects it. False: never send it (text-only LLM). True: always send it.
     llm_vision: bool | None = None
+    # Context window of the chat model in tokens, for the usage ring in the composer. The server
+    # does not tell us, so it is set here: 256000 or 256k.
+    llm_context_window: int = Field(default=256_000, ge=1)
     active_model_file: str | None = None
     cors_origins: list[str] = ["http://localhost:5173"]
-    upload_dir: str = "../uploads"
+    # Uploaded models and instances. Unset: uploads/ in SIMXAI_DATA_DIR (~/.simxai).
+    upload_dir: str = ""
     max_upload_size_mb: int = 200
     max_instance_mb: int = 10
     max_image_pixels: int = 16_777_216
@@ -43,8 +66,9 @@ class Settings(BaseSettings):
     gefa_baseline: str = "blur"
     ig_steps: int = 50
     ig_baseline: str = "blur"
-    # Persistent data volume (standalone image). Holds the LLM setup file at config/llm.json.
-    simxai_data_dir: str = ""
+    # Where the Settings window saves (simxai.json). Default: ~/.simxai.
+    # Containers set it to a volume that the API and the agent share.
+    simxai_data_dir: str = Field(default_factory=lambda: str(Path.home() / ".simxai"))
     # Comma-separated tool names to leave out of the agent (see agent/tools/registry.py).
     disabled_tools: str = ""
     # Coding plugin switch (bash tool). Off: src.coding is never imported. It runs commands on
@@ -59,11 +83,60 @@ class Settings(BaseSettings):
     coding_command_timeout_s: float = Field(default=30.0, gt=0)
     # Model calls allowed in one coding turn (MAX_MODEL_CALLS applies when coding is off).
     coding_max_model_calls: int = Field(default=100, ge=1)
+    # MCP client plugin switch (docs/adr/0012). Off: src.mcp_client is never imported.
+    mcp_enabled: bool = False
+    # Absolute path of a JSON file in the {"mcpServers": {...}} format (see mcp.example.json).
+    # Unset: mcp.json in SIMXAI_DATA_DIR (~/.simxai).
+    mcp_config: str = ""
+    # Agent-visible tool names (comma separated) that pause for the user's approval before running.
+    mcp_approve: str = ""
+    # Seconds the startup check may take to connect to the servers and list their tools.
+    mcp_connect_timeout_s: float = Field(default=15.0, gt=0)
     # Guard layers for the ablation study, comma separated (for example "L1,L2"). Empty: none, and
     # src.guards is never imported (see agent/nodes.py).
     guard_layers: str = ""
-    # Generative UI plugin switch (render_spec). Off: src.genui is never imported (docs/adr/0009).
+    # Generative UI switch (render_spec tool). Off: the tool is left out (docs/adr/0009, 0011).
     genui_enabled: bool = False
+    # Widget tools (build_widget, edit_widget): model-written HTML in a sandbox frame (ADR 0010).
+    genui_widgets_enabled: bool = False
+    # Memory plugin switch (memory tool, docs/adr/0014). Off: src.memory is never imported.
+    memory_enabled: bool = False
+    # Absolute folder for memory files. Required when memory is on.
+    memory_dir: str = ""
+    # global: one memory shared by all chats (long-term). thread: one folder per chat thread.
+    memory_scope: str = "global"
+    # Longest text one write may carry (characters) and longest view result before it is cut.
+    memory_max_file_chars: int = Field(default=20000, ge=1)
+    memory_max_view_chars: int = Field(default=16000, ge=1)
+    # Agent skills (docs/adr/0011). Extra skill roots, absolute paths separated by ; or , (for
+    # example ~/.agents/skills). Empty: only the skills shipped in src/agent/skills.
+    skills_dirs: str = ""
+    # Comma-separated skill names to offer. Empty: every skill found.
+    skills_allow: str = ""
+    # Longest skill body (characters) that is loaded; a longer skill is skipped.
+    skills_max_chars: int = Field(default=40000, ge=1)
+    # Subagents plugin switch (task and task_status tools, docs/adr/0015). Off: src.subagents is
+    # never imported.
+    subagents_enabled: bool = False
+    # Seconds a foreground subagent may run before it is stopped.
+    subagents_timeout_s: float = Field(default=600.0, gt=0)
+    # LangGraph server URL for background subagent runs. Empty: the in-process server (or the SDK
+    # default http://localhost:8123 outside the server).
+    langgraph_url: str = ""
+    # Hardening middleware (docs/adr/0013). Retry counts: 0 turns that retry off.
+    harden_model_retries: int = Field(default=2, ge=0)
+    harden_tool_retries: int = Field(default=2, ge=0)
+    # Tool calls allowed in one agent run before the rest are refused. 0: no limit.
+    harden_tool_call_limit: int = Field(default=25, ge=0)
+    # Summarize older messages once the history reaches this many tokens (off by default).
+    harden_summarize: bool = False
+    harden_summarize_tokens: int = Field(default=60000, ge=1)
+    # Newest messages kept verbatim when summarizing.
+    harden_summarize_keep: int = Field(default=20, ge=1)
+    # Factory dashboard plugin: read-only web views of the data_pipeline Parquet export.
+    # Off: src.factory is never imported. Blank directory: data_pipeline/data/export.
+    factory_enabled: bool = False
+    factory_data_dir: str = ""
     # Document-RAG plugin switch. Off: src.rag is never imported (see agent/plugins.py).
     rag_enabled: bool = False
     # Postgres with pgvector for document RAG, e.g. postgresql://rag:<password>@host:5432/rag.
@@ -138,12 +211,30 @@ class Settings(BaseSettings):
                 pass
         return self.agent_model
 
-    @property
-    def supports_thinking_toggle(self) -> bool:
-        """The deployed Qwen thinking template accepts a per-request boolean."""
-        model = self.effective_agent_model.strip().lower().rsplit("/", 1)[-1]
-        provider = self.llm_provider.strip().lower().replace("_", "-")
-        return provider in {"openai", "openai-compatible"} and model.startswith("qwen3.8-27b")
+    @field_validator("llm_context_window", mode="before")
+    @classmethod
+    def _context_window_with_k(cls, value: object) -> object:
+        """Accept ``256k`` (and ``1.5m``) next to a plain token count."""
+        return parse_token_count(value)
+
+    @model_validator(mode="after")
+    def _paths_in_data_dir(self) -> "Settings":
+        data_dir = self.simxai_data_dir.strip()
+        if not self.mcp_config.strip() and data_dir:
+            self.mcp_config = str(Path(data_dir) / "mcp.json")
+        if not self.upload_dir.strip():
+            self.upload_dir = str(Path(data_dir or Path.home() / ".simxai") / "uploads")
+        return self
+
+    @model_validator(mode="before")
+    @classmethod
+    def _blank_uses_default(cls, data: object) -> object:
+        """A blank ``KEY=`` means "not set": the default applies, not a parse error."""
+        if isinstance(data, dict):
+            for name in cls.model_fields:
+                if data.get(name) == "" and name not in BLANK_IS_A_VALUE:
+                    del data[name]
+        return data
 
     model_config = SettingsConfigDict(
         env_file=".env",
