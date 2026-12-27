@@ -58,7 +58,8 @@ export default function App() {
 
   // Factory dashboard: a separate chunk, loaded only when the backend mounts the factory routes.
   const [factoryModule, setFactoryModule] = useState(null);
-  const [view, setView] = useState("chat");
+  // A link ending in #factory opens this page directly, without the setup window in front of it.
+  const [view, setView] = useState(window.location.hash === "#factory" ? "factory" : "chat");
   useEffect(() => {
     const controller = new AbortController();
     checkFactoryAvailable(controller.signal)
@@ -120,7 +121,7 @@ export default function App() {
   const needsSetup = !configured;
   const locked = needsSetup ? "" : undefined; // value for the `inert` attribute
   // The open tab of the settings window, or null while it is closed.
-  const [settingsTab, setSettingsTab] = useState(needsSetup ? "connection" : null);
+  const [settingsTab, setSettingsTab] = useState(needsSetup && view === "chat" ? "connection" : null);
   const [lastTab, setLastTab] = useState("connection");
   const [scenarioGenOpen, setScenarioGenOpen] = useState(false);
 
@@ -236,7 +237,7 @@ export default function App() {
                   : "w-full rounded-lg bg-muted py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-border"
               }
             >
-              {needsSetup ? "⚙ Set up LLM" : "⚙ Settings"}
+              ⚙ Settings
             </button>
           </div>
         </aside>
@@ -264,7 +265,7 @@ export default function App() {
               </button>
             </div>
           )}
-          <div className={view === "chat" ? "relative min-h-0 flex-1" : "hidden"} inert={locked}>
+          <div className={view === "chat" || !factoryModule ? "relative min-h-0 flex-1" : "hidden"} inert={locked}>
             {llmBusy && (
               <div
                 role="status"

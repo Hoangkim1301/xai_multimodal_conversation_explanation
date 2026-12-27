@@ -271,7 +271,7 @@ The Models settings tab supports optional CSV training-data upload:
 - While not configured, `App.jsx` shows the app locked: chat area and conversation list are
   `inert` (React 18 needs `inert=""`, not a boolean), `ModelPicker` is hidden, and the settings
   window starts open on its Connections tab. It can be closed; a click on the locked chat area or
-  the sidebar's "Set up LLM" button reopens it. The app is mounted before setup, so anything read
+  the sidebar's "Settings" button reopens it. The app is mounted before setup, so anything read
   once from the configured model must also refetch on `onLlmSetupSaved`.
 - The chat model is chosen in the composer, not in the connection form: `Chat/ModelPicker.jsx` (vendored
   `elements/composer-model.tsx`, trimmed from the registry's `elements-composer`; it takes an `icon` slot) lists `GET /api/setup/models`
@@ -397,9 +397,11 @@ The Models settings tab supports optional CSV training-data upload:
 ## Factory dashboard (`components/Factory/`, optional plugin)
 
 - A page next to the chat over the `data_pipeline` export, not a chat tool. `App.jsx` calls `checkFactoryAvailable()` (`GET /api/factory/status`, 404 means off) and then imports `components/Factory/index.js`; never import that folder statically. The chat stays mounted (hidden) while the page is shown.
-- Numbers for filtered tabs come from `/api/factory/overview` and `/maintenance` (`line`, `days`; computed in `backend/src/factory/data.py`, not in the browser). The Data pipeline and Model tabs read `/pipeline`, the `pipeline_report.json` written by `data_pipeline/factory_pipeline/report.py`.
-- Column charts, tables and the pipeline steps are assistant-ui vocabulary nodes (`Chart`, `Table`, `Steps`) drawn by `Vocab.jsx` with `renderGenerativeUI`; no model is involved. Custom on purpose: `MachineTable` (the vocabulary `Table` and the Data table element take values only, no buttons), the sensor charts (event marks), bar lists, donut and floor map. Element `flow-graph` nodes hold a label only.
-- The Overview "Alerts received" panel reads `/api/factory/alerts`: two status files written by the pipeline's RabbitMQ publisher and consumer (`data_pipeline/docs/rabbitmq-plan.md`). The consumer counts as running when its file is under a minute old.
+- Three pages in `FactoryDashboard.jsx`: `PlatformPage` (first), `OperationsPage`, `ModelPage`. A URL ending in `#factory` opens the dashboard directly, also without a language model.
+- Operations reads `/api/factory/overview` and `/maintenance` (`line`, `days`; computed in `backend/src/factory/data.py`, not in the browser). The other two read `/pipeline`, the `pipeline_report.json` written by `data_pipeline/factory_pipeline/report.py`: dbt SQL, columns and row counts come from the real project. Only the texts in `flow.js` and the agent steps in `ModelPage.jsx` are written by hand, so change them with the pipeline.
+- `partial_days` marks a month the range covers only in part; charts draw it paler. `signals` compares a flagged machine with the others and is not a model explanation.
+- Tables are assistant-ui vocabulary nodes drawn by `Vocab.jsx` with `renderGenerativeUI`; no model is involved. Status words use `Badge` from `Vocab.jsx`; pages switch with `ui/tabs.tsx`. The flow map, star schema, `MachineTable` (needs buttons) and all charts are custom HTML/SVG.
+- "Alerts sent to maintenance" reads `/api/factory/alerts`: two status files written by the pipeline's RabbitMQ publisher and consumer (`data_pipeline/docs/rabbitmq-plan.md`). The consumer counts as running when its file is under a minute old.
 - "Ask why" opens a new chat and appends a message that carries the machine's input row (`question.js`), so it needs the factory model uploaded (matched by name) but no MCP.
 
 ## Per-message model name

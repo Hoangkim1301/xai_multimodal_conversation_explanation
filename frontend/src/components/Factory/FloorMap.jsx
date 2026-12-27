@@ -9,14 +9,14 @@ export default function FloorMap({ machines, onSelect }) {
           .sort((a, b) => a.machine_id - b.machine_id);
         const flagged = onLine.filter((m) => m.prediction === "failure").length;
         return (
-          <div key={line} className="flex gap-3">
-            <div className="w-20 shrink-0 text-xs">
+          <div key={line}>
+            <div className="mb-1 flex gap-2 text-xs">
               <div className="font-medium">Line {line}</div>
               <div className={flagged ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}>
                 {flagged ? `${flagged} to check` : "all OK"}
               </div>
             </div>
-            <div className="flex flex-1 flex-wrap gap-1">
+            <div className="grid grid-cols-[repeat(13,minmax(0,1fr))] gap-1">
               {onLine.map((machine) => {
                 const check = machine.prediction === "failure";
                 const risk = `${(100 * machine.failure_probability).toFixed(1)}%`;
@@ -27,13 +27,13 @@ export default function FloorMap({ machines, onSelect }) {
                     onClick={() => onSelect(machine)}
                     title={`Machine ${machine.machine_id}, ${machine.machine_model}, failure probability ${risk}`}
                     aria-label={`Machine ${machine.machine_id}, ${check ? "check" : "OK"}, ${risk}`}
-                    className={`h-8 w-9 rounded-md border text-[11px] tabular-nums ${
+                    className={`h-6 rounded border text-[10px] tabular-nums ${
                       check
                         ? "border-red-700 bg-red-600 font-semibold text-white"
                         : "border-border bg-muted text-muted-foreground hover:border-blue-500 hover:text-foreground"
                     }`}
                   >
-                    {check ? `⚠${machine.machine_id}` : machine.machine_id}
+                    {machine.machine_id}
                   </button>
                 );
               })}

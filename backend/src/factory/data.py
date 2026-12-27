@@ -111,6 +111,43 @@ def _selected(line: str | None) -> tuple[pd.DataFrame, list[str]]:
     return machines, lines
 
 
+def _month_days(month: str, until: pd.Timestamp, days: int) -> int | None:
+    """Days of this month inside the range, or None when the whole month is. Charts mark these
+    months, because a month with four days of data is not a quiet month."""
+    period = pd.Period(month, freq="M")
+    first, last = period.start_time, min(period.end_time, until)
+    if days:
+        first = max(first, until - timedelta(days=days))
+    covered = (last.normalize() - first.normalize()).days + 1
+    return covered if covered < period.days_in_month else None
+
+
+def _signals(machines: pd.DataFrame, fleet: pd.DataFrame) -> dict[int, list[dict[str, Any]]]:
+    """The inputs of each machine that differ most from the other machines right now.
+
+    A plain comparison in standard deviations. It is not an explanation of the model.
+    """
+    names = [
+        name
+        for name in fleet.select_dtypes("number").columns
+        if name not in SCORE_COLUMNS and fleet[name].std() > 0
+    ]
+    mean, std = fleet[names].mean(), fleet[names].std()
+    result = {}
+    for _, row in machines.iterrows():
+        distance = ((row[names].astype(float) - mean) / std).dropna()
+        top = distance.abs().nlargest(3).index
+        result[int(row["machine_id"])] = [
+            {
+                "input": name,
+                "value": round(float(row[name]), 1),
+                "usual": round(float(mean[name]), 1),
+            }
+            for name in top
+        ]
+    return result
+
+
 def _by_month(rows: pd.DataFrame, name: str) -> pd.DataFrame:
     month = rows["event_time"].dt.strftime("%Y-%m").rename("month")
     return rows.groupby(month).size().reset_index(name=name)
@@ -136,6 +173,10 @@ def overview(line: str | None = None, days: int = DEFAULT_DAYS) -> dict[str, Any
     failures = _events("fact_failure", machines, until, days)
     replacements = _events("fact_maintenance", machines, until, days)
     after = int(_replaced_after_failure(replacements, _read("fact_failure")).sum())
+    months = _records(_by_month(failures, "failures"))
+    for month in months:
+        month["partial_days"] = _month_days(month["month"], until, days)
+    flagged = machines[machines["prediction"] == "failure"]
     return {
         "data_until": until.isoformat(sep=" "),
         "lines": lines,
@@ -147,7 +188,8 @@ def overview(line: str | None = None, days: int = DEFAULT_DAYS) -> dict[str, Any
             "replacements": len(replacements),
             "replacements_after_failure": after,
         },
-        "failures_by_month": _records(_by_month(failures, "failures")),
+        "failures_by_month": months,
+        "signals": _signals(flagged, _machines()),
         "machines": [_machine_entry(row) for row in machines.to_dict("records")],
     }
 
@@ -164,6 +206,10 @@ def maintenance(line: str | None = None, days: int = DEFAULT_DAYS) -> dict[str, 
     )
     months = months.fillna(0).sort_values("month")
     months[["after_failure", "other"]] = months[["after_failure", "other"]].astype(int)
+
+    month_rows = _records(months)
+    for month in month_rows:
+        month["partial_days"] = _month_days(month["month"], until, days)
 
     dim = _read("dim_machine")
     dim = dim[dim["is_current"] & dim["machine_id"].isin(machines["machine_id"])]
@@ -183,7 +229,7 @@ def maintenance(line: str | None = None, days: int = DEFAULT_DAYS) -> dict[str, 
             "after_failure": int(after.sum()),
             "other": int((~after).sum()),
         },
-        "replacements_by_month": _records(months),
+        "replacements_by_month": month_rows,
         "failures_by_component": _counts(failures, "component"),
         "errors_by_type": _counts(_events("fact_error", machines, until, days), "error_id"),
         "failures_by_age": ages,
