@@ -77,3 +77,20 @@ A trial account needs no credit card. Do not use a work or university account.
 
 `COPY INTO` skips files it already loaded, by name. A rewritten partition with new content has a new
 checksum and is loaded again, so staging must deduplicate (it does).
+
+## Evidence from the trial run (December 2026)
+
+Same dbt project, full lake, `dbt build` 27/27 on two runs. Row counts match DuckDB:
+`fact_telemetry` 810,565, `ml_features` 269,389, rejected readings 413.
+
+`fact_telemetry` in the marts schema:
+
+![fact_telemetry in Snowflake](../docs/screenshots/snowflake-fact-telemetry.png)
+
+Lineage from `fact_telemetry` to the tables built on it:
+
+![Lineage](../docs/screenshots/snowflake-lineage.png)
+
+Query history, with the `delete` and `insert` of the incremental run:
+
+![Query history](../docs/screenshots/snowflake-query-history.png)
