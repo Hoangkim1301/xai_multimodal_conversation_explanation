@@ -2,23 +2,22 @@
 
 ``MCP_CONFIG`` is a JSON file in the common ``{"mcpServers": {...}}`` format. LangChain's
 ``MCPAdapter`` (FastMCP) does the work: with several servers each tool name gets its server's name
-as a prefix. The tools are async and open the server connection per call (a stdio server stays
-alive between calls); the adapter turns server errors and timeouts into tool errors the model
-reads. Tool names listed in ``MCP_APPROVE`` need the user's approval (``agent/approvals.py``).
+as a prefix. Each server has its own connection, kept open between calls (``connections.py``), so a
+stateful server such as a browser keeps its state. Server errors and timeouts become tool errors the
+model reads. Tool names listed in ``MCP_APPROVE`` need the user's approval (``agent/approvals.py``).
 """
 
 import asyncio
-import concurrent.futures
 import json
 import logging
 from pathlib import Path
 from typing import Any
 
-from langchain_core._api import suppress_langchain_beta_warning
 from langchain_core.tools import BaseTool
 
 from src.agent.plugins import Plugin, PluginUnavailable
 from src.config.settings import settings
+from src.mcp_client.connections import ServerConnection, background_loop
 
 logger = logging.getLogger(__name__)
 
@@ -42,38 +41,52 @@ def read_config(raw_path: str) -> dict[str, Any]:
     return config
 
 
-async def _decline(message, response_type, params, context):
-    """Answer a server's elicitation request with "decline": the UI has no form for it yet."""
-    from fastmcp.client.elicitation import ElicitResult
-
-    return ElicitResult(action="decline")
-
-
 async def list_mcp_tools(target: Any, timeout: float) -> list[BaseTool]:
     """Connect to the servers (a ``{"mcpServers": ...}`` dict or a FastMCP object) and return
-    their tools as LangChain tools."""
-    from fastmcp import Client
+    their tools as LangChain tools. With several servers a failing one is skipped with a warning;
+    when all fail, the first error is raised. The connections are closed again and open on the
+    first call: FastAPI and the agent both list the tools, but only the agent calls them."""
+    future = asyncio.run_coroutine_threadsafe(_list_tools(target, timeout), background_loop())
+    return await asyncio.wrap_future(future)
 
-    with suppress_langchain_beta_warning():
-        from langchain.mcp import MCPAdapter
 
-    adapter = MCPAdapter(Client(target, elicitation_handler=_decline))
-    return await asyncio.wait_for(adapter.list_tools(), timeout)
+async def _list_tools(target: Any, timeout: float) -> list[BaseTool]:
+    servers = target["mcpServers"] if isinstance(target, dict) else {"mcp": target}
+    connections = [
+        ServerConnection(
+            name,
+            {"mcpServers": {name: server}} if isinstance(target, dict) else server,
+            prefix=len(servers) > 1,
+            timeout=timeout,
+        )
+        for name, server in servers.items()
+    ]
+    results = await asyncio.gather(*(c.list_tools() for c in connections), return_exceptions=True)
+    await asyncio.gather(*(c.close() for c in connections))
+    tools: list[BaseTool] = []
+    errors: list[BaseException] = []
+    for name, result in zip(servers, results, strict=True):
+        if isinstance(result, BaseException):
+            logger.warning("MCP server %r skipped: %s: %s", name, type(result).__name__, result)
+            errors.append(result)
+        else:
+            tools.extend(result)
+    if len(errors) == len(servers):
+        raise errors[0]
+    return tools
 
 
 def _startup_check() -> None:
     """List the servers' tools once. Any failure leaves the agent without MCP tools."""
     config = read_config(settings.mcp_config)
     timeout = settings.mcp_connect_timeout_s
-    # A private thread and loop: the check may run inside a server's event loop at import time.
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(asyncio.run, list_mcp_tools(config, timeout))
-        try:
-            tools = future.result(timeout + 5)
-        except Exception as exc:
-            raise PluginUnavailable(
-                f"MCP servers unreachable: {type(exc).__name__}: {exc}"
-            ) from exc
+    # Not awaited: the check may run inside a server's event loop at import time.
+    future = asyncio.run_coroutine_threadsafe(_list_tools(config, timeout), background_loop())
+    try:
+        tools = future.result(timeout + 10)
+    except Exception as exc:
+        future.cancel()
+        raise PluginUnavailable(f"MCP servers unreachable: {type(exc).__name__}: {exc}") from exc
     if not tools:
         raise PluginUnavailable("the MCP servers offer no tools")
     unknown = PLUGIN.approve - {tool.name for tool in tools}

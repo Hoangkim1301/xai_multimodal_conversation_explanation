@@ -87,10 +87,10 @@ Kept to the smallest version that works:
   expansion: FastMCP has none and the file is git-ignored. Server prefixes are FastMCP's own (server
   name, with several servers). Approvals are the setting `MCP_APPROVE` (explicit agent-visible tool
   names; `*` is not supported because the plugin is built before the tools are listed).
-- No timeout or truncation wrapper: the adapter's client times out after 300 s and turns server
+- No own timeout wrapper: our client times out after 300 s (`CALL_TIMEOUT_S`) and turns server
   errors into tool errors. Output is not truncated.
-- One failing server fails the whole startup check (the adapter connects them as one); then the
-  plugin is `PluginUnavailable`.
+- One adapter per server, as planned (before 2026-12-30 one FastMCP client held all servers). A
+  failing server is skipped with a warning; if all fail the plugin is `PluginUnavailable`.
 - Unguarded: `Plugin.unguarded` flag; `XAIToolGuard(unguarded_tool_names(plugins))`.
   `UNGUARDED_TOOLS` is unchanged.
 - Server elicitation is declined by a handler, since the UI has no form for it. `InterruptPrompt`
@@ -99,5 +99,15 @@ Kept to the smallest version that works:
   else a small middleware that refuses the call. The UI uses `part.approval` /
   `respondToApproval` in our own `ToolCall`, because our tool cards replace the stock
   `ToolFallback`.
-- Tools open the server connection per call (stdio servers stay alive between calls), so the
-  startup loop and the server's loop need not match. Not verified live under `langgraph dev`.
+- Connections are kept open between calls (2026-12-30, `mcp_client/connections.py`), as OpenCode and
+  Pi do. LangChain's tools connect per call by default. That loses an HTTP server's session, and
+  with several servers in one FastMCP client it also restarted every stdio server on each call, so
+  a browser lost its page.
+  - All connections live in one background event loop, because the tools are listed and called from
+    different loops and a connection belongs to the loop that opened it.
+  - The startup check lists the tools and disconnects; the first call opens the connection that is
+    then kept. FastAPI loads the plugin too, and would otherwise run a second copy of each server.
+  - A lost connection is replaced on the next call. Only an expired HTTP session is retried at
+    once, because the server refused that request; after other failures the tool may have run.
+  - All chats share the connection, and so its state (one browser for everyone).
+  - Not built: refreshing the tool list when a server changes it, a connection per chat.

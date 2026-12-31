@@ -2,6 +2,7 @@
 
 # ruff: noqa: S603 - test-only subprocess calls running this interpreter on a fixed snippet
 
+import asyncio
 import json
 import subprocess
 import sys
@@ -20,6 +21,15 @@ def add(a: int, b: int) -> int:
     '''Add two numbers.'''
     return a + b
 
+calls = 0
+
+@server.tool
+def count() -> int:
+    '''Count the calls this server process has seen.'''
+    global calls
+    calls += 1
+    return calls
+
 if __name__ == "__main__":
     server.run()
 """
@@ -37,6 +47,10 @@ def _stdio_config(tmp_path, *names: str) -> dict:
     return {
         "mcpServers": {name: {"command": sys.executable, "args": [str(script)]} for name in names}
     }
+
+
+def _tool(tools, name: str):
+    return next(tool for tool in tools if tool.name == name)
 
 
 def test_mcp_is_off_by_default():
@@ -96,9 +110,36 @@ async def test_in_process_server_tools_list_and_call():
 async def test_stdio_servers_are_prefixed_by_server_name(tmp_path):
     config = _stdio_config(tmp_path, "one", "two")
     tools = await mcp.list_mcp_tools(config, 30)
-    assert sorted(tool.name for tool in tools) == ["one_add", "two_add"]
-    result = await tools[0].ainvoke({"a": 2, "b": 5})
+    assert sorted(tool.name for tool in tools) == ["one_add", "one_count", "two_add", "two_count"]
+    result = await _tool(tools, "one_add").ainvoke({"a": 2, "b": 5})
     assert "7" in json.dumps(result)
+
+
+@pytest.mark.parametrize(("names", "tool"), [(["one"], "count"), (["one", "two"], "one_count")])
+def test_a_stdio_server_keeps_its_state_between_calls(tmp_path, names, tool):
+    # Listed in one event loop and called in another, as the plugin does.
+    tools = asyncio.run(mcp.list_mcp_tools(_stdio_config(tmp_path, *names), 30))
+
+    async def call_three_times() -> list[str]:
+        return [(await _tool(tools, tool).ainvoke({}))[0]["text"] for _ in range(3)]
+
+    assert asyncio.run(call_three_times()) == ["1", "2", "3"]
+
+
+async def test_a_failing_server_does_not_take_the_others_down(tmp_path, caplog):
+    config = _stdio_config(tmp_path, "one", "two")
+    config["mcpServers"]["gone"] = {"command": "definitely-not-a-command-xyz"}
+    tools = await mcp.list_mcp_tools(config, 30)
+    assert {tool.name for tool in tools} == {"one_add", "one_count", "two_add", "two_count"}
+    assert "'gone' skipped" in caplog.text
+    result = await _tool(tools, "two_add").ainvoke({"a": 2, "b": 5})
+    assert "7" in json.dumps(result)
+
+
+async def test_when_every_server_fails_the_error_is_raised():
+    gone = {"command": "definitely-not-a-command-xyz"}
+    with pytest.raises(Exception, match="definitely-not-a-command-xyz|connect|find|exist"):
+        await mcp.list_mcp_tools({"mcpServers": {"a": gone, "b": gone}}, 10)
 
 
 def test_startup_check_fills_the_plugin_tools(tmp_path, monkeypatch):
@@ -108,7 +149,8 @@ def test_startup_check_fills_the_plugin_tools(tmp_path, monkeypatch):
     monkeypatch.setattr(mcp, "_TOOLS", mcp.PLUGIN.tools)
     try:
         mcp._startup_check()
-        assert sorted(tool.name for tool in mcp.PLUGIN.tools) == ["one_add", "two_add"]
+        names = sorted(tool.name for tool in mcp.PLUGIN.tools)
+        assert names == ["one_add", "one_count", "two_add", "two_count"]
     finally:
         mcp.PLUGIN.tools.clear()
 
