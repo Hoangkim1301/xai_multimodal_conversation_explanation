@@ -34,8 +34,9 @@ from src.agent.thread_context import get_active_image_instance_id, is_unsupporte
 from src.agent.tools.registry import LOADED_PLUGINS, TOOLS
 from src.config.runtime_config import HardeningConfig, guard_layers, hardening_config
 
-NON_RETRYABLE_TOOLS = frozenset({"bash", "task"})
-"""Tools never retried: a second run would repeat a shell command or start another subagent."""
+NON_RETRYABLE_TOOLS = frozenset({"bash", "task", "codemode"})
+"""Tools never retried: a second run would repeat a shell command, start another subagent or
+repeat the actions of a script."""
 
 
 def prepare_turn(state: AgentState, runtime: Runtime[XAIContext]) -> dict:

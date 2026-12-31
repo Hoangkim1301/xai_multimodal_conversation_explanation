@@ -149,8 +149,11 @@ def test_startup_check_fills_the_plugin_tools(tmp_path, monkeypatch):
     monkeypatch.setattr(mcp, "_TOOLS", mcp.PLUGIN.tools)
     try:
         mcp._startup_check()
-        names = sorted(tool.name for tool in mcp.PLUGIN.tools)
-        assert names == ["one_add", "one_count", "two_add", "two_count"]
+        [codemode] = mcp.PLUGIN.tools
+        assert codemode.name == "codemode"
+        assert "one (functions one_*), two (functions two_*)" in codemode.description
+        for name in ("one_add", "one_count", "two_add", "two_count"):
+            assert f"tools.{name}(" in codemode.description
     finally:
         mcp.PLUGIN.tools.clear()
 

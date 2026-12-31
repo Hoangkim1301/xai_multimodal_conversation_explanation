@@ -177,4 +177,5 @@ async def tools_for(agent_type: AgentType) -> list[BaseTool]:
     from src.agent.tools.registry import LOADED_PLUGINS, TOOLS
 
     hidden = await asyncio.to_thread(lambda: turn_plugins(LOADED_PLUGINS).hidden_tools)
-    return resolve_tools(agent_type.tools, TOOLS, hidden)
+    main_only = {t.name for plugin in LOADED_PLUGINS if plugin.main_only for t in plugin.tools}
+    return resolve_tools(agent_type.tools, TOOLS, hidden | main_only)

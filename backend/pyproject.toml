@@ -60,6 +60,7 @@ mcp = [
     # MCP client plugin (MCP_ENABLED, docs/adr/0012): langchain.mcp.MCPAdapter is beta in 1.7.
     "langchain>=1.7,<2",
     "fastmcp>=4.2,<5",
+    "quickjs-rs>=0.3,<0.4",  # runs the codemode scripts
 ]
 rag = [
     # Document RAG plugin (RAG_ENABLED). Only imported when the plugin is on; see docs/plans.

@@ -47,6 +47,8 @@ class Plugin:
     unguarded: bool = False
     """True when ``XAIToolGuard`` lets this plugin's tools through (no model, image or
     FunctionSpec), like ``bash``. Read after the startup check, so tools may be added there."""
+    main_only: bool = False
+    """True when this plugin's tools are never given to a subagent."""
 
 
 @dataclass(frozen=True)

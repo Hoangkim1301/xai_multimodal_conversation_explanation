@@ -111,3 +111,18 @@ Kept to the smallest version that works:
     once, because the server refused that request; after other failures the tool may have run.
   - All chats share the connection, and so its state (one browser for everyone).
   - Not built: refreshing the tool list when a server changes it, a connection per chat.
+
+## Codemode (added later)
+
+The model calls MCP tools from a script instead of directly: one `codemode` tool runs JavaScript in
+QuickJS, as pi and opencode do. It is part of the MCP plugin, not a separate switch: `MCP_ENABLED`
+turns both on or off, and codemode holds only MCP tools.
+
+- A tool in `MCP_APPROVE` stays a direct tool and is not reachable from scripts, because the run
+  cannot pause for approval in the middle of a script (resuming would run it again from the start).
+- Images returned by the tools a script called are attached to its result (opencode's way). pi
+  needs the script to call `image()`, which a model has to learn.
+- `quickjs-rs` with our own small wrapper, not `langchain-quickjs`: the latter requires
+  `deepagents`. A Node subprocess was rejected because it does not isolate the script.
+- Cost: approvals, guards and the UI see one `codemode` call, not the calls inside it.
+
