@@ -58,11 +58,11 @@ def test_older_files_are_read_and_kept_on_the_first_save(data_dir):
     (data_dir / "config" / "app.json").write_text(json.dumps({"memory_enabled": True}))
 
     assert llm_config().agent_model == "old"
-    runtime_config.save_app_settings({"llm_vision": False})
+    runtime_config.save_app_settings({"thinking_enabled": False})
 
     saved = json.loads((data_dir / "simxai.json").read_text())
     assert saved["llm"]["agent_model"] == "old"
-    assert saved["settings"] == {"memory_enabled": True, "llm_vision": False}
+    assert saved["settings"] == {"memory_enabled": True, "thinking_enabled": False}
 
 
 def test_no_data_dir_means_no_setup_file(monkeypatch):

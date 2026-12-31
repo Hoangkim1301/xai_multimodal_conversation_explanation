@@ -390,15 +390,14 @@ def test_health_reports_the_model_saved_in_setup(client, monkeypatch):
 
 
 def test_preferences_override_the_environment_and_keep_other_values(client, monkeypatch):
-    monkeypatch.setattr(settings, "llm_vision", None)
     monkeypatch.setattr(settings, "llm_context_window", 256_000)
     start = client.get("/setup/preferences").json()
-    assert start == {"llm_vision": True, "llm_context_window": 256_000, "thinking_enabled": True}
+    assert start == {"llm_context_window": 256_000, "thinking_enabled": True}
 
-    client.post("/setup/preferences", json={"llm_vision": False})
+    client.post("/setup/preferences", json={"thinking_enabled": False})
     body = client.post("/setup/preferences", json={"llm_context_window": "32k"}).json()
 
-    assert body == {"llm_vision": False, "llm_context_window": 32_000, "thinking_enabled": True}
+    assert body == {"llm_context_window": 32_000, "thinking_enabled": False}
     assert client.get("/health").json()["context_window"] == 32_000
 
 

@@ -32,9 +32,7 @@ from src.agent.plugins import Plugin, turn_plugins
 from src.agent.thread_context import (
     IMAGE_INSTANCE_TOOL_NAMES,
     active_model_is_image,
-    is_unsupported_multimodal_error,
     last_human_index,
-    with_attachment_unavailable_notice,
     with_thread_image,
 )
 from src.config.prompts import resolve_system_prompt
@@ -211,38 +209,19 @@ class TurnContext(AgentMiddleware):
 
     def wrap_model_call(self, request, handler):
         context = request.runtime.context
-        try:
-            messages = with_thread_image(list(request.messages), context)
-            run_request, prompt = self._model_request(request, messages)
-            response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
-            return with_context_split(response, run_request)
-        except Exception as exc:
-            if not is_unsupported_multimodal_error(exc):
-                raise
-            # The provider rejected image input: retry once with a text-only notice.
-            fallback = with_attachment_unavailable_notice(list(request.messages), context)
-            run_request, prompt = self._model_request(request, fallback)
-            response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
-            return with_context_split(response, run_request)
+        messages = with_thread_image(list(request.messages), context)
+        run_request, prompt = self._model_request(request, messages)
+        response = _linked_to_prompt(prompt, lambda: handler(run_request)).invoke(None)
+        return with_context_split(response, run_request)
 
     async def awrap_model_call(self, request, handler):
         # The LangGraph server runs the agent asynchronously and rejects blocking file
         # I/O on the event loop, so the helpers that read files run in a worker thread.
         context = request.runtime.context
-        try:
-            messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
-            run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
-            response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
-            return with_context_split(response, run_request)
-        except Exception as exc:
-            if not is_unsupported_multimodal_error(exc):
-                raise
-            fallback = await asyncio.to_thread(
-                with_attachment_unavailable_notice, list(request.messages), context
-            )
-            run_request, prompt = await asyncio.to_thread(self._model_request, request, fallback)
-            response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
-            return with_context_split(response, run_request)
+        messages = await asyncio.to_thread(with_thread_image, list(request.messages), context)
+        run_request, prompt = await asyncio.to_thread(self._model_request, request, messages)
+        response = await _linked_to_prompt(prompt, lambda: handler(run_request)).ainvoke(None)
+        return with_context_split(response, run_request)
 
 
 def _tool_name(tool: Any) -> str | None:

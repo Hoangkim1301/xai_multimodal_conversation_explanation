@@ -13,7 +13,6 @@ from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.context import XAIContext
 from src.agent.message_utils import message_content_to_text
-from src.config.runtime_config import llm_vision
 from src.models import instance_store, loader
 
 IMAGE_INSTANCE_TOOL_NAMES = frozenset(
@@ -232,9 +231,8 @@ def last_human_index(messages: list[BaseMessage]) -> int | None:
 def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -> list[BaseMessage]:
     """Append the current chat image to the latest user message.
 
-    ``LLM_VISION=false`` (a text-only LLM) sends only a text note about the attachment. Unset
-    or true attaches the image; a provider that rejects it is handled by the retry in
-    `TurnContext.wrap_model_call`.
+    The image is always sent. A model that cannot read images makes the run fail, and the
+    chat shows the provider's error.
     """
     instance_id = get_active_image_instance_id(context)
     if instance_id is None:
@@ -243,9 +241,6 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
     record = instance_store.get(instance_id)
     if record is None or record.instance_type != "image":
         return messages
-
-    if not llm_vision():
-        return with_attachment_unavailable_notice(messages, context)
 
     index = last_human_index(messages)
     if index is None:
@@ -291,29 +286,6 @@ def with_thread_image(messages: list[BaseMessage], context: XAIContext | None) -
         }
     )
     return [*messages[:index], enriched_message, *messages[index + 1 :]]
-
-
-def with_attachment_unavailable_notice(
-    messages: list[BaseMessage], context: XAIContext | None
-) -> list[BaseMessage]:
-    """Tell a text-only retry that the chat still owns an image attachment."""
-    if get_active_image_instance_id(context) is None:
-        return messages
-
-    index = last_human_index(messages)
-    if index is None:
-        return messages
-
-    message = messages[index]
-    text = message_content_to_text(message.content)
-    notice = (
-        "\n\n[An image is attached to this chat, but the conversational LLM "
-        "could not inspect it. Do not claim that no image was uploaded. For an "
-        "explicit image prediction or explanation request, use the appropriate "
-        "image XAI tool.]"
-    )
-    updated_message = message.model_copy(update={"content": f"{text}{notice}"})
-    return [*messages[:index], updated_message, *messages[index + 1 :]]
 
 
 def is_unsupported_multimodal_error(exc: Exception) -> bool:

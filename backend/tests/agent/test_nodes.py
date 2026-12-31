@@ -50,24 +50,14 @@ def test_model_request_gets_the_turn_system_prompt(monkeypatch):
     assert recorder.requests[0].system_message.content == resolve_system_prompt([])[0]
 
 
-def test_wrap_model_call_retries_without_image_when_multimodal_is_unsupported(monkeypatch):
+def test_wrap_model_call_raises_when_the_model_rejects_images(monkeypatch):
     _patch_model(monkeypatch)
-    recorder = _Recorder(error_message="This model does not support image input", fail_times=1)
-    enriched = [HumanMessage(content=[{"type": "image_url"}])]
-    fallback = [HumanMessage(content="An image is attached but unavailable.")]
-    monkeypatch.setattr(middleware, "with_thread_image", lambda messages, context: enriched)
-    monkeypatch.setattr(
-        middleware, "with_attachment_unavailable_notice", lambda messages, context: fallback
-    )
+    recorder = _Recorder(error_message="This model does not support image input")
 
-    result = TurnContext().wrap_model_call(
-        _request([HumanMessage(content="Can you see this?")]), recorder
-    )
+    with pytest.raises(RuntimeError, match="does not support image input"):
+        TurnContext().wrap_model_call(_request([HumanMessage(content="See this?")]), recorder)
 
-    assert len(recorder.requests) == 2
-    assert recorder.requests[0].messages[-1].content == enriched[0].content
-    assert recorder.requests[1].messages[-1].content == fallback[0].content
-    assert result.content == "I know an image is attached."
+    assert len(recorder.requests) == 1
 
 
 def test_wrap_model_call_does_not_retry_unrelated_provider_errors(monkeypatch):

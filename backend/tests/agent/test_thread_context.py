@@ -8,7 +8,6 @@ from src.agent import middleware, thread_context
 from src.agent.context import XAIContext
 from src.agent.middleware import XAIToolGuard
 from src.agent.state import AgentState
-from src.config.settings import settings
 from src.models.instance_store import InstanceRecord
 
 
@@ -99,7 +98,7 @@ def test_thread_image_is_appended_without_a_capability_flag(monkeypatch, tmp_pat
 def test_thread_image_is_attached_even_when_the_agent_model_name_looks_text_only(
     monkeypatch, tmp_path
 ):
-    # No model-name allowlist: a text-only provider is handled by the provider-rejection retry.
+    # No model-name allowlist: every model gets the image.
     image_path = tmp_path / "chart.png"
     image_path.write_bytes(b"image-bytes")
     monkeypatch.setattr(
@@ -122,7 +121,6 @@ def test_thread_image_is_attached_even_when_the_agent_model_name_looks_text_only
 
     assert isinstance(result[-1].content, list)
     assert result[-1].content[1]["type"] == "image_url"
-    assert "could not inspect it" not in str(result[-1].content)
 
 
 def _stage_image(monkeypatch, tmp_path):
@@ -132,26 +130,6 @@ def _stage_image(monkeypatch, tmp_path):
     monkeypatch.setattr(
         thread_context.instance_store, "get", lambda instance_id: _chart_record(image_path)
     )
-
-
-@pytest.mark.parametrize("llm_vision", [None, True])
-def test_image_is_attached_unless_llm_vision_is_false(monkeypatch, tmp_path, llm_vision):
-    _stage_image(monkeypatch, tmp_path)
-    monkeypatch.setattr(settings, "llm_vision", llm_vision)
-
-    result = thread_context.with_thread_image([HumanMessage(content="Look")], XAIContext())
-
-    assert result[-1].content[1]["type"] == "image_url"
-
-
-def test_llm_vision_false_sends_only_a_text_note(monkeypatch, tmp_path):
-    _stage_image(monkeypatch, tmp_path)
-    monkeypatch.setattr(settings, "llm_vision", False)
-
-    result = thread_context.with_thread_image([HumanMessage(content="Look")], XAIContext())
-
-    assert isinstance(result[-1].content, str)
-    assert "could not inspect it" in result[-1].content
 
 
 def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkeypatch):
@@ -165,21 +143,6 @@ def test_thread_image_helper_leaves_messages_unchanged_without_attachment(monkey
     assert thread_context.with_thread_image(messages, XAIContext()) is messages
 
 
-def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
-    messages = [HumanMessage(content="Can you see this number?")]
-    monkeypatch.setattr(
-        thread_context,
-        "get_active_image_instance_id",
-        lambda context: "image-1",
-    )
-
-    result = thread_context.with_attachment_unavailable_notice(messages, XAIContext())
-
-    assert "Can you see this number?" in result[-1].content
-    assert "An image is attached to this chat" in result[-1].content
-    assert "Do not claim that no image was uploaded" in result[-1].content
-
-
 @pytest.mark.parametrize(
     "message",
     [
@@ -188,7 +151,7 @@ def test_attachment_unavailable_notice_preserves_user_text(monkeypatch):
         "Multimodal input is not supported by the selected model",
     ],
 )
-def test_explicit_unsupported_multimodal_errors_are_retryable(message):
+def test_explicit_unsupported_multimodal_errors_are_recognised(message):
     assert thread_context.is_unsupported_multimodal_error(RuntimeError(message))
 
 

@@ -34,9 +34,6 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:8000/v1"
     llm_api_key: str | None = None
     agent_model: str = "qwen-3.5-9b"
-    # Whether the chat LLM accepts images. Unset: send the image and retry without it if the
-    # provider rejects it. False: never send it (text-only LLM). True: always send it.
-    llm_vision: bool | None = None
     # Context window of the chat model in tokens, for the usage ring in the composer. The server
     # does not tell us, so it is set here: 256000 or 256k.
     llm_context_window: int = Field(default=256_000, ge=1)

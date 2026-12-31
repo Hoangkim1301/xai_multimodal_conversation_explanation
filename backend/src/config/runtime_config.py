@@ -478,15 +478,6 @@ def save_app_settings(changes: dict) -> None:
     _save_section("settings", {**saved_app_settings(), **changes})
 
 
-def llm_vision() -> bool:
-    """Whether chat images are sent to the model (``LLM_VISION``, on unless set to false)."""
-    saved = saved_app_settings().get("llm_vision")
-    if isinstance(saved, bool):
-        _note_override("llm_vision", saved)
-        return saved
-    return settings.llm_vision is not False
-
-
 def context_window() -> int:
     """The chat model's context window in tokens (``LLM_CONTEXT_WINDOW``)."""
     saved = saved_app_settings().get("llm_context_window")

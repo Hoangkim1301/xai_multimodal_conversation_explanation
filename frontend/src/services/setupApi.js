@@ -78,7 +78,7 @@ export async function getLlmModels(signal) {
   };
 }
 
-/** The model options: `{ llm_vision, llm_context_window }`. */
+/** The model options: `{ llm_context_window, thinking_enabled }`. */
 export async function getPreferences() {
   const response = await fetch(`${API_BASE}/setup/preferences`);
   if (!response.ok) {

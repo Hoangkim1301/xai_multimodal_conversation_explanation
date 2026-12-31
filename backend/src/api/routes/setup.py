@@ -33,7 +33,6 @@ from src.config.runtime_config import (
     genui_enabled,
     genui_widgets_enabled,
     llm_config,
-    llm_vision,
     mcp_enabled,
     mcp_servers,
     mcp_slack_conflict,
@@ -283,7 +282,6 @@ async def save_setup(request: LLMSetupRequest) -> LLMSetupResponse:
 
 
 class Preferences(BaseModel):
-    llm_vision: bool
     llm_context_window: int
     thinking_enabled: bool
 
@@ -291,14 +289,12 @@ class Preferences(BaseModel):
 class PreferencesUpdate(BaseModel):
     """Only the fields that are sent are saved."""
 
-    llm_vision: bool | None = None
     llm_context_window: int | str | None = None
     thinking_enabled: bool | None = None
 
 
 def _preferences() -> Preferences:
     return Preferences(
-        llm_vision=llm_vision(),
         llm_context_window=context_window(),
         thinking_enabled=thinking_enabled(),
     )

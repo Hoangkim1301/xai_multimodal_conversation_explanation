@@ -88,7 +88,7 @@ def _guard_middleware() -> tuple[list, list]:
 
 def _retry_predicate(exc: Exception) -> bool:
     """Retry transient failures. Not graph interrupts, and not an image the provider refused:
-    TurnContext answers that with a text-only retry, which a retry first would only delay."""
+    A retry cannot help there, so the error reaches the chat at once."""
     return not isinstance(exc, GraphBubbleUp) and not is_unsupported_multimodal_error(exc)
 
 

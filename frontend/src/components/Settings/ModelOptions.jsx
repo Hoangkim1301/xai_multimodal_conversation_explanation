@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { getPreferences, savePreferences } from "../../services/setupApi";
-import { Switch } from "../ui/switch";
 import SettingRow from "./SettingRow";
 
 /** How the chat model is used. Each control saves as soon as it is changed. */
@@ -42,16 +41,6 @@ export default function ModelOptions() {
       {error && <p className="mb-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
       {preferences && (
         <div className="divide-y divide-border">
-          <SettingRow
-            label="Send images to the model"
-            description="Turn off if your model only reads text."
-          >
-            <Switch
-              aria-label="Send images to the model"
-              checked={preferences.llm_vision}
-              onCheckedChange={(checked) => save({ llm_vision: checked })}
-            />
-          </SettingRow>
           <SettingRow
             label="Context window"
             description="Tokens your model accepts, such as 32000 or 256k. Used by the usage ring."
